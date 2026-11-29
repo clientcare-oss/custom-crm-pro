@@ -12,6 +12,7 @@ import {
   ObservatoryAmbientAnimations,
   ObservatoryMetalLabels,
 } from "@/components/workstation/ObservatoryConsoleParts";
+import { ObservatoryPunchClockDial } from "@/components/workstation/ObservatoryPunchClockDial";
 import { WaypointRadioSettingsModal } from "@/components/workstation/WaypointRadioSettingsModal";
 import { FOCUS_STATIONS, type FocusStationId } from "@/lib/observatoryAudioEngine";
 import { useObservatoryRadio } from "@/contexts/ObservatoryRadioContext";
@@ -164,6 +165,9 @@ export default function MyWorkstation() {
 
           {/* ── Razor-Sharp Retina Engraved Brass Plaque Labels ── */}
           <ObservatoryMetalLabels />
+
+          {/* ── Live Real-Time Vintage Analog Punch Clock Dial (1–12 Numerals + Ticking Hands) ── */}
+          <ObservatoryPunchClockDial />
 
           {/* ── 1. INTERACTIVE CRT MONITOR (Click to Play / Stop Sequential Station Playlist) ── */}
           <button
