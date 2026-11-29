@@ -58,13 +58,39 @@ export function getCloudflareToken(): string | null {
 export const PROD_D1_DATABASE_ID = 'f90072b5-4842-4423-a221-ab62a01a25a6';
 export const DEV_D1_DATABASE_ID = 'b10b6b6c-8d2b-434a-809a-0e4e1c8c0cea';
 
-export async function queryCloudflareD1(sql: string, params: any[] = []) {
+export async function queryCloudflareD1(sql: string, params: any[] = []): Promise<any> {
   // Sanitize MySQL-specific constructs for SQLite / D1 compatibility
   let sanitizedSql = sql
     .replace(/\(now\(\)\)/gi, 'CURRENT_TIMESTAMP')
     .replace(/on duplicate key update/gi, 'ON CONFLICT DO UPDATE SET');
 
   const isWrite = /^\s*(insert|update|delete|replace)/i.test(sanitizedSql);
+  const isDdl = /^\s*(create|alter|drop|pragma)/i.test(sanitizedSql);
+
+  // 0. Inside Cloudflare Workers (or tests mounting a D1 binding), ALWAYS execute directly against env.DB
+  const cfDb = (globalThis as any).__CF_ENV_DB__;
+  if (cfDb) {
+    const normalizedParams = params.map((p) => {
+      if (p === undefined) return null;
+      if (p instanceof Date) return p.toISOString();
+      return p;
+    });
+    const stmt =
+      normalizedParams.length > 0
+        ? cfDb.prepare(sanitizedSql).bind(...normalizedParams)
+        : cfDb.prepare(sanitizedSql);
+    if (isWrite || isDdl) {
+      const res = await stmt.run();
+      const rows: any = [];
+      if (res?.meta?.last_row_id !== undefined && res?.meta?.last_row_id !== null) {
+        rows.insertId = Number(res.meta.last_row_id);
+        rows.lastInsertRowid = Number(res.meta.last_row_id);
+      }
+      return rows;
+    }
+    const res = await stmt.all();
+    return Array.isArray(res?.results) ? res.results : [];
+  }
   const isProduction = process.env.NODE_ENV === 'production';
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || 'fa65a33e99b08d8202d3afa0b305a1c4';
   

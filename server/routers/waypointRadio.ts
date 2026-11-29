@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { queryCloudflareD1 } from "../_core/d1Client";
 import { deleteFromR2 } from "../_core/r2Client";
-import { isAuthorizedRadioAdminUser } from "../radioUpload";
+import { deleteRadioAudioFromD1, isAuthorizedRadioAdminUser } from "../radioUpload";
 import {
   ALL_WAYPOINT_RADIO_FOLDERS,
   DEFAULT_WAYPOINT_RADIO_SETTINGS,
@@ -41,9 +41,11 @@ const ambientCategorySchema = z.enum([
 ]);
 
 let schemaReady = false;
+let schemaReadyDb: unknown = null;
 
 async function ensureWaypointRadioTables(): Promise<void> {
-  if (schemaReady) return;
+  const cfDb = (globalThis as any).__CF_ENV_DB__ ?? null;
+  if (schemaReady && schemaReadyDb === cfDb) return;
   await queryCloudflareD1(
     `CREATE TABLE IF NOT EXISTS waypoint_radio_tracks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,6 +76,7 @@ async function ensureWaypointRadioTables(): Promise<void> {
     )`
   );
   schemaReady = true;
+  schemaReadyDb = cfDb;
 }
 
 function mapTrackRow(row: Record<string, any>): WaypointRadioTrack {
@@ -219,7 +222,13 @@ export const waypointRadioRouter = router({
         "SELECT * FROM waypoint_radio_tracks WHERE file_key = ? ORDER BY id DESC LIMIT 1",
         [input.fileKey]
       );
-      return inserted?.[0] ? mapTrackRow(inserted[0]) : null;
+      if (!inserted?.[0]) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Audio file uploaded, but track record could not be verified in database.",
+        });
+      }
+      return mapTrackRow(inserted[0]);
     }),
 
   /** Update track metadata, toggle enable/disable, or replace underlying audio file cleanly */
@@ -302,8 +311,9 @@ export const waypointRadioRouter = router({
         params
       );
 
-      // If audio file was replaced, clean up old R2 object
+      // If audio file was replaced, clean up old D1 audio chunks & R2 object
       if (input.fileKey && input.fileKey !== existing.fileKey && existing.fileKey) {
+        await deleteRadioAudioFromD1(existing.fileKey);
         await deleteFromR2(existing.fileKey);
       }
 
@@ -408,6 +418,7 @@ export const waypointRadioRouter = router({
 
       await queryCloudflareD1("DELETE FROM waypoint_radio_tracks WHERE id = ?", [input.id]);
       if (oldKey) {
+        await deleteRadioAudioFromD1(oldKey);
         await deleteFromR2(oldKey);
       }
       return { success: true };

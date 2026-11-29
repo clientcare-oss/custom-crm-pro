@@ -292,9 +292,63 @@ export default {
           } catch (d1Err) {
             console.warn("[Worker Storage D1 Lookup Error]", d1Err);
           }
+
+          // Second: Check chunked Waypoint Radio audio stored in D1 radio_audio_chunks (with HTTP Range support)
+          try {
+            const chunkRes = await env.DB.prepare(
+              "SELECT chunk_index, mime_type, data_b64 FROM radio_audio_chunks WHERE file_key = ? ORDER BY chunk_index ASC"
+            )
+              .bind(key)
+              .all();
+            const chunks = Array.isArray(chunkRes?.results) ? chunkRes.results : [];
+            if (chunks.length > 0) {
+              const mimeType = String(chunks[0]?.mime_type || "audio/mpeg");
+              const parts = chunks.map((c: any) => Buffer.from(String(c.data_b64 || ""), "base64"));
+              const fullBuf = Buffer.concat(parts);
+              const totalLen = fullBuf.length;
+
+              const baseHeaders: Record<string, string> = {
+                "Content-Type": mimeType,
+                "Accept-Ranges": "bytes",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+                "Cache-Control": "public, max-age=86400",
+              };
+
+              const rangeHeader = request.headers.get("range");
+              if (rangeHeader && rangeHeader.startsWith("bytes=")) {
+                const match = rangeHeader.match(/bytes=(\d*)-(\d*)/);
+                if (match) {
+                  const start = match[1] ? parseInt(match[1], 10) : 0;
+                  const end = match[2] ? Math.min(totalLen - 1, parseInt(match[2], 10)) : totalLen - 1;
+                  if (Number.isFinite(start) && Number.isFinite(end) && start <= end && start < totalLen) {
+                    const sliced = fullBuf.subarray(start, end + 1);
+                    return new Response(request.method === "HEAD" ? null : sliced, {
+                      status: 206,
+                      headers: {
+                        ...baseHeaders,
+                        "Content-Range": `bytes ${start}-${end}/${totalLen}`,
+                        "Content-Length": String(sliced.length),
+                      },
+                    });
+                  }
+                }
+              }
+
+              return new Response(request.method === "HEAD" ? null : fullBuf, {
+                status: 200,
+                headers: {
+                  ...baseHeaders,
+                  "Content-Length": String(totalLen),
+                },
+              });
+            }
+          } catch (chunkErr) {
+            console.warn("[Worker Storage Radio Chunk Lookup Error]", chunkErr);
+          }
         }
 
-        // Second: Fall back to R2 signed URL
+        // Third: Fall back to R2 signed URL
         const signedUrl = await getR2SignedDownloadUrl(key);
         return Response.redirect(signedUrl, 307);
       } catch (err: any) {

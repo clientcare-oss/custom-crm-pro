@@ -1,6 +1,9 @@
 import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
+import { createClient } from "@libsql/client";
+import { queryCloudflareD1 } from "./_core/d1Client";
+import { saveRadioAudioToD1, deleteRadioAudioFromD1, RADIO_AUDIO_CHUNK_BYTES } from "./radioUpload";
 import {
   WAYPOINT_RADIO_STATIONS,
   WAYPOINT_AMBIENT_CATEGORIES,
@@ -104,6 +107,63 @@ describe("Waypoint Radio official station & audio library configuration", () => 
           (p) => p.id === DEFAULT_WAYPOINT_RADIO_SETTINGS.ambientPresetByCategory[cat.id]
         )
       ).toBe(true);
+    }
+  });
+
+  it("persists and streams chunked Waypoint Radio audio & metadata through Cloudflare Worker env.DB", async () => {
+    const memClient = createClient({ url: ":memory:" });
+    (globalThis as any).__CF_ENV_DB__ = {
+      prepare(sqlStr: string) {
+        let boundArgs: any[] = [];
+        return {
+          bind(...params: any[]) {
+            boundArgs = params;
+            return this;
+          },
+          async all() {
+            const res = await memClient.execute({ sql: sqlStr, args: boundArgs });
+            return { results: [...res.rows] };
+          },
+          async run() {
+            const res = await memClient.execute({ sql: sqlStr, args: boundArgs });
+            return {
+              meta: {
+                last_row_id: Number(res.lastInsertRowid || 0),
+                changes: res.rowsAffected,
+              },
+            };
+          },
+        };
+      },
+    };
+
+    try {
+      const sampleKey = "Waypoint Radio/03 - Flow FM/Announcements/test_announcement.mp3";
+      // Create a payload spanning 2 chunks so multi-chunk reassembly is verified
+      const payload = Buffer.alloc(RADIO_AUDIO_CHUNK_BYTES + 1024, 0x42);
+      await saveRadioAudioToD1(sampleKey, payload, "audio/mpeg");
+
+      const chunkRows = await queryCloudflareD1(
+        "SELECT chunk_index, total_chunks, mime_type, total_bytes, data_b64 FROM radio_audio_chunks WHERE file_key = ? ORDER BY chunk_index ASC",
+        [sampleKey]
+      );
+      expect(chunkRows).toHaveLength(2);
+      expect(Number(chunkRows[0].total_chunks)).toBe(2);
+      expect(String(chunkRows[0].mime_type)).toBe("audio/mpeg");
+      const reassembled = Buffer.concat(
+        chunkRows.map((r: any) => Buffer.from(String(r.data_b64), "base64"))
+      );
+      expect(reassembled.equals(payload)).toBe(true);
+
+      await deleteRadioAudioFromD1(sampleKey);
+      const afterDelete = await queryCloudflareD1(
+        "SELECT chunk_index FROM radio_audio_chunks WHERE file_key = ?",
+        [sampleKey]
+      );
+      expect(afterDelete).toHaveLength(0);
+    } finally {
+      delete (globalThis as any).__CF_ENV_DB__;
+      memClient.close();
     }
   });
 });

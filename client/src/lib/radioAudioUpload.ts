@@ -74,34 +74,6 @@ export function probeAudioDurationSec(file: File): Promise<number | null> {
   });
 }
 
-function xhrPutBinary(
-  url: string,
-  file: File,
-  mimeType: string,
-  onProgress?: (pct: number) => void
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url, true);
-    xhr.setRequestHeader("Content-Type", mimeType);
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable && onProgress) {
-        onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
-      }
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        onProgress?.(100);
-        resolve();
-      } else {
-        reject(new Error(`Direct storage upload returned HTTP ${xhr.status}`));
-      }
-    };
-    xhr.onerror = () => reject(new Error("Direct storage upload network error"));
-    xhr.send(file);
-  });
-}
-
 function xhrDirectServerUpload(
   folderPath: string,
   file: File,
@@ -159,44 +131,8 @@ export async function uploadWaypointRadioAudio(
   const durationSec = await probeAudioDurationSec(file);
   const suggestedTitle = deriveTrackTitleFromFileName(file.name);
 
-  // Use direct multipart upload on localhost so local uploads/ mirror is guaranteed for instant dev streaming,
-  // and try R2 presigned PUT first in hosted production for large WAV files.
-  const isLocalhost =
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-
-  if (!isLocalhost) {
-    try {
-      const presignRes = await fetch("/api/radio/presign", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          folderPath,
-          fileName: file.name,
-          fileSize: file.size,
-        }),
-      });
-      if (presignRes.ok) {
-        const presigned = await presignRes.json();
-        if (presigned?.uploadUrl && presigned?.fileKey && presigned?.fileUrl) {
-          await xhrPutBinary(presigned.uploadUrl, file, presigned.mimeType || "audio/mpeg", onProgress);
-          return {
-            fileKey: presigned.fileKey,
-            fileUrl: presigned.fileUrl,
-            fileName: presigned.safeName || file.name,
-            fileSize: file.size,
-            mimeType: presigned.mimeType || "audio/mpeg",
-            durationSec,
-            suggestedTitle,
-          };
-        }
-      }
-    } catch {
-      // Fall back cleanly to /api/radio/upload
-    }
-  }
-
+  // Upload directly through /api/radio/upload so audio is durably persisted to Cloudflare D1 chunks
+  // (plus local uploads/ mirror in dev and R2 when enabled) with smooth live XHR progress.
   const uploaded = await xhrDirectServerUpload(folderPath, file, onProgress);
   return {
     fileKey: uploaded.fileKey,

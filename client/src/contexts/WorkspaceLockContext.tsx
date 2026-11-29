@@ -238,13 +238,16 @@ export function WorkspaceLockProvider({ children }: { children: React.ReactNode 
     }
   }, [location, isStartScreenOpen]);
 
-  // Whenever workspace is locked on the server, immediately force Start Screen open
+  // Keep optimistic lock synchronized with authoritative server lock state (and auto-clear stale locks if no PIN is configured)
   useEffect(() => {
-    if (lockState?.isLocked) {
+    if (!lockState) return;
+    if (lockState.isLocked && lockState.hasPinSet) {
       setOptimisticLocked(true);
       setIsStartScreenOpen(true);
+    } else if (!lockState.isLocked || !lockState.hasPinSet) {
+      setOptimisticLocked(false);
     }
-  }, [lockState?.isLocked]);
+  }, [lockState?.isLocked, lockState?.hasPinSet]);
 
   // Track last active CRM route when unlocked and inside the workspace
   useEffect(() => {

@@ -234,6 +234,27 @@ export function registerStorageProxy(app: Express) {
         return;
       }
 
+      // 1b. Check chunked Waypoint Radio audio in D1 / SQLite radio_audio_chunks
+      try {
+        const chunkRows = await queryCloudflareD1(
+          "SELECT chunk_index, mime_type, data_b64 FROM radio_audio_chunks WHERE file_key = ? ORDER BY chunk_index ASC",
+          [key]
+        );
+        if (chunkRows && chunkRows.length > 0) {
+          const parts = chunkRows.map((r: any) => Buffer.from(String(r.data_b64 || ""), "base64"));
+          const buffer = Buffer.concat(parts);
+          res.set("Content-Type", String(chunkRows[0]?.mime_type || "audio/mpeg"));
+          res.set("Accept-Ranges", "bytes");
+          res.set("Access-Control-Allow-Origin", "*");
+          res.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+          res.set("Cache-Control", "private, max-age=3600");
+          res.send(buffer);
+          return;
+        }
+      } catch {
+        // table may not exist yet; continue to R2 fallback
+      }
+
       // 2. Fall back to R2 signed URL
       const signedUrl = await getR2SignedDownloadUrl(key);
       res.set("Cache-Control", "private, max-age=3600");

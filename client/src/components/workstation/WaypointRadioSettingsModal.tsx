@@ -36,6 +36,11 @@ export function WaypointRadioSettingsModal({ open, onClose }: WaypointRadioSetti
 
   if (!open || !isRadioAdmin) return null;
 
+  const totalMusicCount = tracks.filter((t) => t.kind === "music").length;
+  const totalAnnouncementCount = tracks.filter(
+    (t) => t.kind === "announcement" || t.kind === "general_announcement" || t.kind === "commercial"
+  ).length;
+
   return (
     <div
       className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#000412]/80 backdrop-blur-sm"
@@ -114,6 +119,16 @@ export function WaypointRadioSettingsModal({ open, onClose }: WaypointRadioSetti
               >
                 <Icon className="w-3.5 h-3.5 text-[#C5A059]" />
                 {tab.label}
+                {tab.id === "music" && totalMusicCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[#0B1E4C] text-[#FFE394] border border-[#C5A059]/30">
+                    {totalMusicCount}
+                  </span>
+                )}
+                {tab.id === "announcements" && totalAnnouncementCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[#0B1E4C] text-[#FFE394] border border-[#C5A059]/30">
+                    {totalAnnouncementCount}
+                  </span>
+                )}
               </button>
             );
           })}

@@ -496,14 +496,16 @@ export async function getOrCreateEmployeeWorkspaceRecord(
           ? (rawTimeout as IdleTimeoutMinutes)
           : globalIdleTimeoutMinutes;
 
+        const pinSalt = colPinSalt ? String(colPinSalt) : null;
+        const pinHash = colPinHash ? String(colPinHash) : null;
         const loaded: EmployeeWorkspaceLockRecord = {
           employeeKey,
           userId: Number(colUserId || user.id || 0),
           openId: String(colOpenId || user.openId || ""),
           shortcutIds: sanitizeShortcutIdsForStaff(parsedShortcuts, staffAccess),
-          pinSalt: colPinSalt ? String(colPinSalt) : null,
-          pinHash: colPinHash ? String(colPinHash) : null,
-          isLocked: Boolean(Number(colIsLocked)),
+          pinSalt,
+          pinHash,
+          isLocked: Boolean(pinSalt && pinHash) && Boolean(Number(colIsLocked)),
           previousPath:
             colPreviousPath && String(colPreviousPath) !== "/dashboard"
               ? String(colPreviousPath)

@@ -4,9 +4,66 @@ import path from "path";
 import { createContext, authenticateClerkOrSession } from "./_core/context";
 import { resolveStaffAccess } from "./_core/staffAccess";
 import { getR2SignedUploadUrl, uploadToR2 } from "./_core/r2Client";
+import { queryCloudflareD1 } from "./_core/d1Client";
 import { isValidRadioFolder } from "../shared/waypointRadio";
 
 const MAX_AUDIO_BYTES = 120 * 1024 * 1024; // 120MB (supports high-res Suno WAV & MP3 files)
+// 512 KB raw binary -> ~683 KB base64 per row, safely below Cloudflare D1's 1 MB row/statement limit
+export const RADIO_AUDIO_CHUNK_BYTES = 512 * 1024;
+
+let radioChunksSchemaReady = false;
+let radioChunksSchemaDb: unknown = null;
+
+export async function ensureRadioAudioChunksTable(): Promise<void> {
+  const cfDb = (globalThis as any).__CF_ENV_DB__ ?? null;
+  if (radioChunksSchemaReady && radioChunksSchemaDb === cfDb) return;
+  await queryCloudflareD1(
+    `CREATE TABLE IF NOT EXISTS radio_audio_chunks (
+      file_key TEXT NOT NULL,
+      chunk_index INTEGER NOT NULL,
+      total_chunks INTEGER NOT NULL,
+      mime_type TEXT NOT NULL,
+      total_bytes INTEGER NOT NULL,
+      data_b64 TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (file_key, chunk_index)
+    )`
+  );
+  radioChunksSchemaReady = true;
+  radioChunksSchemaDb = cfDb;
+}
+
+export async function saveRadioAudioToD1(
+  fileKey: string,
+  buffer: Buffer,
+  mimeType: string
+): Promise<void> {
+  await ensureRadioAudioChunksTable();
+  const totalBytes = buffer.length;
+  const totalChunks = Math.max(1, Math.ceil(totalBytes / RADIO_AUDIO_CHUNK_BYTES));
+
+  await queryCloudflareD1("DELETE FROM radio_audio_chunks WHERE file_key = ?", [fileKey]);
+  for (let i = 0; i < totalChunks; i++) {
+    const start = i * RADIO_AUDIO_CHUNK_BYTES;
+    const end = Math.min(totalBytes, start + RADIO_AUDIO_CHUNK_BYTES);
+    const sliceB64 = buffer.subarray(start, end).toString("base64");
+    await queryCloudflareD1(
+      `INSERT INTO radio_audio_chunks (file_key, chunk_index, total_chunks, mime_type, total_bytes, data_b64)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [fileKey, i, totalChunks, mimeType, totalBytes, sliceB64]
+    );
+  }
+}
+
+export async function deleteRadioAudioFromD1(fileKey: string): Promise<void> {
+  if (!fileKey) return;
+  try {
+    await ensureRadioAudioChunksTable();
+    await queryCloudflareD1("DELETE FROM radio_audio_chunks WHERE file_key = ?", [fileKey]);
+  } catch (err) {
+    console.warn("[RadioUpload] Failed to delete radio audio chunks:", err);
+  }
+}
 
 const ALLOWED_AUDIO_EXTS: Record<string, string> = {
   ".mp3": "audio/mpeg",
@@ -164,7 +221,8 @@ export function registerRadioUploadRoutes(app: Express) {
 
         const fileKey = buildRadioStorageKey(folderPath, parsed.safeName);
         persistLocalRadioFile(fileKey, buffer);
-        await uploadToR2(fileKey, buffer, parsed.mimeType);
+        await saveRadioAudioToD1(fileKey, buffer, parsed.mimeType);
+        await uploadToR2(fileKey, buffer, parsed.mimeType).catch(() => {});
 
         return res.json({
           fileKey,
@@ -314,7 +372,8 @@ export async function handleRadioWorkerRequest(
     }
 
     const fileKey = buildRadioStorageKey(folderPath, parsed.safeName);
-    await uploadToR2(fileKey, buffer, parsed.mimeType);
+    await saveRadioAudioToD1(fileKey, buffer, parsed.mimeType);
+    await uploadToR2(fileKey, buffer, parsed.mimeType).catch(() => {});
 
     return new globalThis.Response(
       JSON.stringify({
