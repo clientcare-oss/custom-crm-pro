@@ -8,8 +8,8 @@ import { queryCloudflareD1 } from "./_core/d1Client";
 import { isValidRadioFolder } from "../shared/waypointRadio";
 
 const MAX_AUDIO_BYTES = 120 * 1024 * 1024; // 120MB (supports high-res Suno WAV & MP3 files)
-// 512 KB raw binary -> ~683 KB base64 per row, safely below Cloudflare D1's 1 MB row/statement limit
-export const RADIO_AUDIO_CHUNK_BYTES = 512 * 1024;
+// 64 KB raw binary -> ~87 KB base64 per row, safely below Cloudflare D1's 100 KB SQL/statement limit
+export const RADIO_AUDIO_CHUNK_BYTES = 64 * 1024;
 
 let radioChunksSchemaReady = false;
 let radioChunksSchemaDb: unknown = null;
