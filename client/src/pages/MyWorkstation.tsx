@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
-import { Volume2, VolumeX, Power, Settings, Repeat } from "lucide-react";
+import { Volume2, VolumeX, Square, Settings, Repeat, Music2 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -44,6 +44,7 @@ export default function MyWorkstation() {
     hasActiveAmbiance,
     isPlaying,
     isMuted,
+    musicVolume,
     repeatEnabled,
     ambiance,
     currentTrack,
@@ -59,6 +60,8 @@ export default function MyWorkstation() {
     toggleMusic,
     toggleRepeat,
     stopRadio,
+    stopAllAmbiance,
+    setMusicVolume,
     setAmbianceChannel,
   } = useObservatoryRadio();
 
@@ -270,19 +273,19 @@ export default function MyWorkstation() {
             <Repeat className="w-[1.45cqh] h-[1.45cqh]" />
           </button>
 
-          {/* ── 2B. CLEAR MASTER RADIO OFF BUTTON (Shuts down Music + All 4 Ambient Sounds) ── */}
+          {/* ── 2B. MASTER RADIO STOP BUTTON (Completely Stops Music + All 6 Ambient Sounds, Zero Background Drain) ── */}
           <button
             type="button"
             onClick={stopRadio}
             disabled={!isPlaying}
             data-testid="workstation-radio-off-btn"
             className={`wp-ws-off-btn ${isPlaying ? "wp-ws-off-btn-live" : "opacity-70 cursor-default"}`}
-            title={isPlaying ? "Turn off all Focus Radio music and ambient sounds" : "Focus Radio is currently off"}
-            aria-label="Turn Focus Radio Off"
+            title={isPlaying ? "Stop all Focus Radio music and ambient sounds completely" : "Focus Radio is currently stopped"}
+            aria-label="Stop Focus Radio"
           >
             <span className="wp-ws-off-led" aria-hidden="true" />
-            <Power className="w-[1.32cqh] h-[1.32cqh] shrink-0" />
-            <span>OFF</span>
+            <Square className="w-[1.05cqh] h-[1.05cqh] fill-current shrink-0" />
+            <span>STOP</span>
           </button>
 
           {/* ── 2C. UNDERSTATED ADMIN-ONLY RECESSED BRUSHED-BRASS SETTINGS GEAR ── */}
@@ -329,8 +332,35 @@ export default function MyWorkstation() {
             aria-label="Next Focus Radio station"
           />
 
-          {/* ── 4. SIX DRAGGABLE ILLUMINATED BRASS VERTICAL AMBIANCE SLIDERS ── */}
+          {/* ── 4A. COMPACT RECESSED AMBIANCE-ONLY STOP SWITCH (Completely Stops & Disconnects All 6 Ambient Sliders) ── */}
+          <button
+            type="button"
+            onClick={stopAllAmbiance}
+            disabled={!hasActiveAmbiance}
+            data-testid="workstation-ambiance-stop-btn"
+            className={`wp-ws-amb-stop-btn ${hasActiveAmbiance ? "wp-ws-amb-stop-btn-live" : "opacity-55 cursor-default"}`}
+            title={
+              hasActiveAmbiance
+                ? "Stop all 6 ambient sounds completely (keeps station music playing)"
+                : "All ambient sounds are currently stopped"
+            }
+            aria-label="Stop all ambient sounds"
+          >
+            <span className="wp-ws-amb-stop-dot" aria-hidden="true" />
+            <span>STOP</span>
+          </button>
+
+          {/* ── 4. MUSIC VOLUME + SIX AMBIANCE SLIDERS (Pulling Music to 0% or Clicking ♪ Truly Stops Music) ── */}
           <div className="wp-ws-sliders-zone">
+            <div className="wp-ws-slider-col-music">
+              <AmbianceVerticalSlider
+                label={isMusicPlaying ? "Music (click to stop)" : "Music (stopped — click or drag up to play)"}
+                value={isMusicPlaying ? musicVolume : 0}
+                defaultOnValue={musicVolume > 0.05 ? musicVolume : settings.musicVolume}
+                icon={<Music2 className="w-[1.42cqw] h-[1.42cqw]" />}
+                onChange={(v) => setMusicVolume(v)}
+              />
+            </div>
             <AmbianceVerticalSlider
               label="Fan"
               value={ambiance.fan}

@@ -557,20 +557,112 @@
   box-shadow: 0 0 10px rgba(255, 210, 102, 0.55);
 }
 
-/* ── 4. SIX DRAGGABLE ILLUMINATED BRASS VERTICAL AMBIANCE SLIDERS (Fan, Rain, Ocean, Train, Crickets, Thunder) ── */
+/* ── 4A. COMPACT RECESSED AMBIANCE-ONLY MUTE SWITCH (Beside AMBIANCE CONTROLS strip) ── */
+.wp-ws-amb-stop-btn {
+  position: absolute;
+  left: 63.6%;
+  top: 49.45%;
+  width: 5.1%;
+  height: 2.2%;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22cqw;
+  border-radius: 9999px;
+  cursor: pointer;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
+  font-size: 0.88cqh;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1.2px solid transparent;
+  background-image:
+    linear-gradient(180deg, #1d1711 0%, #100c08 55%, #070504 100%),
+    linear-gradient(180deg, #cca862 0%, #7d5b25 50%, #3a270d 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  color: rgba(214, 188, 138, 0.76);
+  text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.96);
+  box-shadow:
+    inset 0 0.8px 0.8px rgba(255, 236, 184, 0.2),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.94),
+    0 1.5px 4px rgba(0, 0, 0, 0.92),
+    0 0 0 0.8px rgba(3, 2, 1, 0.9);
+  transition: filter 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.wp-ws-amb-stop-btn:hover:not(:disabled) {
+  filter: brightness(1.16);
+  color: #fff4d6;
+}
+
+.wp-ws-amb-stop-btn:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.97);
+}
+
+.wp-ws-amb-stop-btn-live {
+  background-image:
+    linear-gradient(180deg, #2d2112 0%, #191209 55%, #0d0904 100%),
+    linear-gradient(180deg, #f0cf84 0%, #a97c31 50%, #4e3410 100%);
+  color: #fae6b8;
+}
+
+.wp-ws-amb-stop-dot {
+  width: 0.56cqh;
+  height: 0.56cqh;
+  min-width: 4px;
+  min-height: 4px;
+  border-radius: 9999px;
+  border: 0.6px solid rgba(16, 10, 5, 0.9);
+  background: radial-gradient(circle at 38% 34%, rgba(138, 104, 52, 0.5) 0%, rgba(44, 30, 14, 0.9) 80%);
+}
+
+.wp-ws-amb-stop-btn-live .wp-ws-amb-stop-dot {
+  background: radial-gradient(circle at 34% 30%, #fff4cc 0%, #f5b942 50%, #b56810 95%);
+  box-shadow: 0 0 4px rgba(255, 198, 72, 0.85), 0 0 7px rgba(245, 158, 11, 0.48);
+}
+
+/* ── 4. MUSIC VOLUME + SIX AMBIANCE SLIDERS (Music | Fan, Rain, Ocean, Train, Coffee Shop, Thunder) ── */
 .wp-ws-sliders-zone {
   position: absolute;
-  left: 42.3%;
+  left: 41.8%;
   top: 52.1%;
-  width: 26.8%;
+  width: 27.3%;
   height: 11.5%;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: 1.06fr repeat(6, 1fr);
   border-radius: 0.48cqw;
   background: linear-gradient(180deg, rgba(7, 10, 16, 0.96) 0%, rgba(12, 15, 22, 0.94) 55%, rgba(6, 8, 13, 0.96) 100%);
   box-shadow:
     inset 0 2px 8px rgba(0, 0, 0, 0.9),
     inset 0 0 0 1px rgba(186, 148, 84, 0.22);
+}
+
+/* Dedicated Music Volume slot on far left, cleanly divided from the 6 ambient channels */
+.wp-ws-slider-col-music {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(212, 164, 76, 0.08) 0%, rgba(18, 13, 7, 0.22) 100%);
+  border-top-left-radius: 0.45cqw;
+  border-bottom-left-radius: 0.45cqw;
+}
+
+.wp-ws-slider-col-music > .wp-ws-slider-col {
+  flex: 1;
+}
+
+.wp-ws-slider-col-music::after {
+  content: "";
+  position: absolute;
+  top: 7%;
+  bottom: 7%;
+  right: 0;
+  width: 1.5px;
+  background: linear-gradient(180deg, transparent 0%, rgba(226, 184, 98, 0.52) 50%, transparent 100%);
+  pointer-events: none;
 }
 
 .wp-ws-slider-col {

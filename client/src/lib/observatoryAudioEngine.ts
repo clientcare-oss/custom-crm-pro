@@ -119,6 +119,7 @@ export class ObservatoryAudioEngine {
   private levels: AmbianceLevels = { ...EMPTY_AMBIANCE };
   private muted = false;
   private settings: WaypointRadioSettings = { ...DEFAULT_WAYPOINT_RADIO_SETTINGS };
+  private userMusicVolume: number | null = null;
   private repeatEnabled = true;
 
   // Library snapshot (strictly sequential — NEVER shuffled)
@@ -196,16 +197,49 @@ export class ObservatoryAudioEngine {
     );
   }
 
+  private getEffectiveMusicVolume(): number {
+    const raw = this.userMusicVolume !== null ? this.userMusicVolume : this.settings.musicVolume;
+    return raw < 0.02 ? 0 : Math.min(1, raw);
+  }
+
+  private getEffectiveAnnouncementVolume(): number {
+    const musicVol = this.getEffectiveMusicVolume();
+    if (musicVol <= 0) return 0;
+    const baseMusic = Math.max(0.1, this.settings.musicVolume || 0.85);
+    const ratio = (this.settings.announcementVolume ?? 0.9) / baseMusic;
+    return Math.min(1, Math.max(0, musicVol * ratio));
+  }
+
+  /** Adjust music & station announcement gain live without affecting any ambient sliders */
+  public setMusicVolume(value: number) {
+    const clamped = value < 0.02 ? 0 : Math.min(1, value);
+    this.userMusicVolume = clamped;
+    if (this.ctx && this.musicMasterGain) {
+      this.musicMasterGain.gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.06);
+    }
+    if (this.ctx && this.announcementGain) {
+      this.announcementGain.gain.setTargetAtTime(
+        this.getEffectiveAnnouncementVolume(),
+        this.ctx.currentTime,
+        0.05
+      );
+    }
+  }
+
   /** Sync live track catalog and playback/ambient preset settings WITHOUT interrupting music */
   public syncLibrary(tracks: WaypointRadioTrack[], settings: WaypointRadioSettings) {
     this.allTracks = tracks;
     this.settings = settings;
 
     if (this.ctx && this.musicMasterGain) {
-      this.musicMasterGain.gain.setTargetAtTime(settings.musicVolume, this.ctx.currentTime, 0.1);
+      this.musicMasterGain.gain.setTargetAtTime(this.getEffectiveMusicVolume(), this.ctx.currentTime, 0.1);
     }
     if (this.ctx && this.announcementGain) {
-      this.announcementGain.gain.setTargetAtTime(settings.announcementVolume, this.ctx.currentTime, 0.05);
+      this.announcementGain.gain.setTargetAtTime(
+        this.getEffectiveAnnouncementVolume(),
+        this.ctx.currentTime,
+        0.05
+      );
     }
 
     if (this.currentTrackId !== null) {
@@ -259,13 +293,13 @@ export class ObservatoryAudioEngine {
     this.musicCompressor = comp;
 
     const musicMaster = ctx.createGain();
-    musicMaster.gain.value = this.settings.musicVolume;
+    musicMaster.gain.value = this.getEffectiveMusicVolume();
     comp.connect(musicMaster);
     musicMaster.connect(master);
     this.musicMasterGain = musicMaster;
 
     const annGain = ctx.createGain();
-    annGain.gain.value = this.settings.announcementVolume;
+    annGain.gain.value = this.getEffectiveAnnouncementVolume();
     annGain.connect(master);
     this.announcementGain = annGain;
 
@@ -571,7 +605,7 @@ export class ObservatoryAudioEngine {
     return true;
   }
 
-  public stopMusic() {
+  public stopMusic(immediate = false) {
     this.playbackGeneration += 1;
     this.isMusicPlaying = false;
     this.currentTrackId = null;
@@ -583,7 +617,7 @@ export class ObservatoryAudioEngine {
       this.announcementEl.currentTime = 0;
     }
 
-    const fadeOut = Math.max(0.12, this.settings.fadeOutSec);
+    const fadeOut = immediate ? 0.18 : Math.max(0.12, this.settings.fadeOutSec);
     if (this.ctx) {
       const now = this.ctx.currentTime;
       this.decks.forEach((d) => {
@@ -593,11 +627,20 @@ export class ObservatoryAudioEngine {
         d.gain.gain.linearRampToValueAtTime(0, now + fadeOut);
         const el = d.el;
         window.setTimeout(() => {
-          if (!this.isMusicPlaying) el.pause();
-        }, Math.round((fadeOut + 0.1) * 1000));
+          if (!this.isMusicPlaying) {
+            el.pause();
+            el.removeAttribute("src");
+            el.load();
+          }
+        }, Math.round((fadeOut + 0.08) * 1000));
       });
     } else {
-      this.decks.forEach((d) => d?.el.pause());
+      this.decks.forEach((d) => {
+        if (!d) return;
+        d.el.pause();
+        d.el.removeAttribute("src");
+        d.el.load();
+      });
     }
 
     this.emitStatus();
@@ -698,9 +741,39 @@ export class ObservatoryAudioEngine {
           );
         }
       }
+
+      if (clamped === 0) {
+        this.scheduleAmbientChannelDisconnect(channel);
+      }
     }
 
     this.suspendContextIfAllSilent();
+  }
+
+  private scheduleAmbientChannelDisconnect(channel: AmbianceChannelKey) {
+    window.setTimeout(() => {
+      if (this.levels[channel] > 0) return;
+      try {
+        this.synthAmbianceSources[channel]?.stop();
+        this.synthAmbianceSources[channel]?.disconnect();
+      } catch {
+        // ignore
+      }
+      this.synthAmbianceSources[channel] = null;
+      try {
+        this.synthAmbianceGains[channel]?.disconnect();
+      } catch {
+        // ignore
+      }
+      this.synthAmbianceGains[channel] = null;
+      try {
+        this.customAmbianceSources[channel]?.stop();
+        this.customAmbianceSources[channel]?.disconnect();
+      } catch {
+        // ignore
+      }
+      this.customAmbianceSources[channel] = null;
+    }, 260);
   }
 
   private isAnyAmbianceActive(): boolean {
@@ -713,25 +786,34 @@ export class ObservatoryAudioEngine {
         if (!this.isMusicPlaying && !this.isAnyAmbianceActive() && this.ctx && this.ctx.state === "running") {
           void this.ctx.suspend();
         }
-      }, 450);
+      }, 360);
     }
   }
 
-  public stopAll() {
-    this.muted = false;
-    this.stopMusic();
+  /** Truly stop & disconnect all 6 ambient channels cleanly without interrupting active station music */
+  public stopAllAmbiance() {
     (Object.keys(this.levels) as AmbianceChannelKey[]).forEach((ch) => {
       this.levels[ch] = 0;
       if (this.ctx) {
         const now = this.ctx.currentTime;
-        this.synthAmbianceGains[ch]?.gain.setTargetAtTime(0, now, 0.08);
-        this.customAmbianceGains[ch]?.gain.setTargetAtTime(0, now, 0.08);
+        this.synthAmbianceGains[ch]?.gain.cancelScheduledValues(now);
+        this.synthAmbianceGains[ch]?.gain.setTargetAtTime(0, now, 0.06);
+        this.customAmbianceGains[ch]?.gain.cancelScheduledValues(now);
+        this.customAmbianceGains[ch]?.gain.setTargetAtTime(0, now, 0.06);
       }
+      this.scheduleAmbientChannelDisconnect(ch);
     });
+    this.suspendContextIfAllSilent();
+  }
+
+  public stopAll() {
+    this.muted = false;
+    this.stopMusic(true);
+    this.stopAllAmbiance();
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0, now, 0.08);
+      this.masterGain.gain.setTargetAtTime(0, now, 0.06);
     }
     this.suspendContextIfAllSilent();
   }

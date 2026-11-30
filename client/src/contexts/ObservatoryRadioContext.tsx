@@ -18,6 +18,7 @@ import {
 
 const STATION_STORAGE_KEY = "waypoint_radio_station_v3";
 const REPEAT_STORAGE_KEY = "waypoint_radio_repeat_pref_v1";
+const MUSIC_VOL_STORAGE_KEY = "waypoint_radio_music_vol_v1";
 
 interface ObservatoryRadioContextValue {
   stationId: FocusStationId;
@@ -26,6 +27,7 @@ interface ObservatoryRadioContextValue {
   hasActiveAmbiance: boolean;
   isPlaying: boolean;
   isMuted: boolean;
+  musicVolume: number;
   repeatEnabled: boolean;
   ambiance: AmbianceLevels;
   currentTrack: WaypointRadioTrack | null;
@@ -42,6 +44,9 @@ interface ObservatoryRadioContextValue {
   toggleMusic: () => void;
   toggleRepeat: () => void;
   stopRadio: () => void;
+  stopAllAmbiance: () => void;
+  setMusicVolume: (val: number) => void;
+  toggleMusicMute: () => void;
   toggleMute: () => void;
   setAmbianceChannel: (channel: keyof AmbianceLevels, val: number) => void;
 }
@@ -109,6 +114,21 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
   const [isPlayingAnnouncement, setIsPlayingAnnouncement] = useState(false);
   const [activeAnnouncementTitle, setActiveAnnouncementTitle] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
+  const [musicVolume, setMusicVolumeState] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem(MUSIC_VOL_STORAGE_KEY);
+      if (saved !== null) {
+        const parsed = parseFloat(saved);
+        if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_WAYPOINT_RADIO_SETTINGS.musicVolume;
+  });
+  const lastNonZeroMusicVolRef = useRef<number>(
+    musicVolume > 0.05 ? musicVolume : DEFAULT_WAYPOINT_RADIO_SETTINGS.musicVolume
+  );
   const [ambiance, setAmbiance] = useState<AmbianceLevels>(() => ({ ...EMPTY_AMBIANCE }));
 
   const hasActiveAmbiance = useMemo(
@@ -140,6 +160,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
     if (!engineRef.current) {
       const eng = new ObservatoryAudioEngine();
       eng.setRepeat(repeatEnabled);
+      eng.setMusicVolume(musicVolume);
       eng.syncLibrary(tracks, settings);
       eng.setStatusListener((snap: PlaybackStatusSnapshot) => {
         setIsMusicPlaying(snap.isMusicPlaying);
@@ -151,7 +172,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       engineRef.current = eng;
     }
     return engineRef.current;
-  }, [repeatEnabled, tracks, settings]);
+  }, [repeatEnabled, musicVolume, tracks, settings]);
 
   // Keep engine synced live whenever library tracks or playback settings change
   useEffect(() => {
@@ -234,9 +255,12 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
     const eng = getEngine();
     eng.syncLibrary(tracks, settings);
     if (isMusicPlayingRef.current) {
-      eng.stopMusic();
+      eng.stopMusic(true);
       setIsMusicPlaying(false);
     } else {
+      const volToUse = musicVolume > 0.04 ? musicVolume : Math.max(0.35, lastNonZeroMusicVolRef.current);
+      eng.setMusicVolume(volToUse);
+      setMusicVolumeState(volToUse);
       const started = eng.startStationMusic(stationId, 0);
       if (started && isMutedRef.current) {
         eng.setMuted(false);
@@ -244,7 +268,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       }
       setIsMusicPlaying(started);
     }
-  }, [getEngine, stationId, tracks, settings]);
+  }, [getEngine, stationId, tracks, settings, musicVolume]);
 
   const toggleRepeat = useCallback(() => {
     setRepeatEnabled((prev) => {
@@ -265,6 +289,50 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
     setIsMuted(false);
     setAmbiance({ ...EMPTY_AMBIANCE });
   }, []);
+
+  const stopAllAmbiance = useCallback(() => {
+    engineRef.current?.stopAllAmbiance();
+    setAmbiance({ ...EMPTY_AMBIANCE });
+  }, []);
+
+  const setMusicVolume = useCallback(
+    (val: number) => {
+      const cleanVal = val < 0.03 ? 0 : Math.min(1, val);
+      if (cleanVal <= 0) {
+        // Truly STOP music playback when pulled to 0% so zero audio streams or runs in the background
+        engineRef.current?.stopMusic(true);
+        setIsMusicPlaying(false);
+        return;
+      }
+
+      lastNonZeroMusicVolRef.current = cleanVal;
+      setMusicVolumeState(cleanVal);
+      try {
+        localStorage.setItem(MUSIC_VOL_STORAGE_KEY, String(cleanVal));
+      } catch {
+        // ignore
+      }
+
+      const eng = getEngine();
+      eng.syncLibrary(tracks, settings);
+      if (isMutedRef.current) {
+        eng.setMuted(false);
+        setIsMuted(false);
+      }
+      eng.setMusicVolume(cleanVal);
+
+      // Dragging the Music slider up from stopped starts the current station cleanly at this volume
+      if (!isMusicPlayingRef.current) {
+        const started = eng.startStationMusic(stationId, 0);
+        setIsMusicPlaying(started);
+      }
+    },
+    [getEngine, stationId, tracks, settings]
+  );
+
+  const toggleMusicMute = useCallback(() => {
+    toggleMusic();
+  }, [toggleMusic]);
 
   const toggleMute = useCallback(() => {
     if (!isPlayingRef.current) return;
@@ -302,6 +370,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       hasActiveAmbiance,
       isPlaying,
       isMuted,
+      musicVolume,
       repeatEnabled,
       ambiance,
       currentTrack,
@@ -318,6 +387,9 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       toggleMusic,
       toggleRepeat,
       stopRadio,
+      stopAllAmbiance,
+      setMusicVolume,
+      toggleMusicMute,
       toggleMute,
       setAmbianceChannel,
     }),
@@ -328,6 +400,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       hasActiveAmbiance,
       isPlaying,
       isMuted,
+      musicVolume,
       repeatEnabled,
       ambiance,
       currentTrack,
@@ -344,6 +417,9 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       toggleMusic,
       toggleRepeat,
       stopRadio,
+      stopAllAmbiance,
+      setMusicVolume,
+      toggleMusicMute,
       toggleMute,
       setAmbianceChannel,
     ]
