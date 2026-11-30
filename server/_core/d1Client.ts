@@ -5,6 +5,34 @@ import { createClient } from '@libsql/client';
 
 let cachedToken: string | null = null;
 let localClient: any = null;
+let localTaskSchemaVerified = false;
+
+async function ensureLocalTaskColumns(client: any): Promise<void> {
+  if (localTaskSchemaVerified) return;
+  localTaskSchemaVerified = true;
+  const statements: Array<{ table: string; column: string; ddl: string }> = [
+    { table: 'internalTasks', column: 'assignmentSource', ddl: "ALTER TABLE internalTasks ADD COLUMN assignmentSource TEXT DEFAULT 'manager'" },
+    { table: 'internalTasks', column: 'assignedByUserId', ddl: 'ALTER TABLE internalTasks ADD COLUMN assignedByUserId INTEGER' },
+    { table: 'internalTasks', column: 'assignedByName', ddl: 'ALTER TABLE internalTasks ADD COLUMN assignedByName TEXT' },
+    { table: 'projectTasks', column: 'assignmentSource', ddl: "ALTER TABLE projectTasks ADD COLUMN assignmentSource TEXT DEFAULT 'manager'" },
+    { table: 'projectTasks', column: 'assignedByUserId', ddl: 'ALTER TABLE projectTasks ADD COLUMN assignedByUserId INTEGER' },
+    { table: 'projectTasks', column: 'assignedByName', ddl: 'ALTER TABLE projectTasks ADD COLUMN assignedByName TEXT' },
+  ];
+  for (const tbl of ['internalTasks', 'projectTasks']) {
+    try {
+      const info = await client.execute({ sql: `PRAGMA table_info(${tbl})`, args: [] });
+      const existing = new Set((info.rows || []).map((r: any) => String(r.name ?? r[1] ?? '')));
+      if (existing.size === 0) continue;
+      for (const s of statements.filter((x) => x.table === tbl)) {
+        if (!existing.has(s.column)) {
+          await client.execute({ sql: s.ddl, args: [] }).catch(() => {});
+        }
+      }
+    } catch {
+      // Ignore if table does not exist yet in a fresh test DB
+    }
+  }
+}
 
 export function getLocalDbClient() {
   if (!localClient) {
@@ -113,7 +141,9 @@ export async function queryCloudflareD1(sql: string, params: any[] = []): Promis
 
   if (useLocalSqlite) {
     try {
-      const res = await getLocalDbClient().execute({ sql: sanitizedSql, args: params });
+      const client = getLocalDbClient();
+      await ensureLocalTaskColumns(client);
+      const res = await client.execute({ sql: sanitizedSql, args: params });
       const rows: any = res.rows ? [...res.rows] : [];
       if (res.lastInsertRowid !== undefined && res.lastInsertRowid !== null) {
         rows.insertId = Number(res.lastInsertRowid);

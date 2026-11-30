@@ -247,12 +247,16 @@ export function buildUnifiedTaskItems(
     const normalizedStatus = normalizeStatusValue(t.status);
     const prog = resolveTaskProgress(null, done, steps.length);
     const dueMs = t.dueDate ? new Date(t.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+    const isSeenByClient =
+      t.seenByClient === true ||
+      (t.seenByClient as unknown) === 1 ||
+      String(t.seenByClient ?? "").trim().toLowerCase() === "true";
 
     items.push({
       key: `project-${t.id}`,
       id: t.id,
       kind: "project",
-      category: t.seenByClient ? "client" : "case",
+      category: isSeenByClient ? "client" : "case",
       title: t.title,
       description: t.description ?? null,
       normalizedStatus,
@@ -276,7 +280,7 @@ export function buildUnifiedTaskItems(
       linkedStudentName: t.clientName ?? null,
       linkedFileName: null,
       linkedFileUrl: null,
-      seenByClient: Boolean(t.seenByClient),
+      seenByClient: isSeenByClient,
       checklistTotal: steps.length,
       checklistDone: done,
       rawStudent: t,

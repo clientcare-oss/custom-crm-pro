@@ -12,8 +12,12 @@ interface WorkstationTaskTableRowProps {
   isSelected: boolean;
   compact: boolean;
   isTogglingComplete: boolean;
+  isSelectMode?: boolean;
+  isMultiSelected?: boolean;
+  isDeletionPending?: boolean;
   onSelect: (item: WorkstationTaskItem) => void;
   onToggleComplete: (item: WorkstationTaskItem) => void;
+  onToggleMultiSelect?: (item: WorkstationTaskItem) => void;
 }
 
 function PriorityBadge({ priority }: { priority: WorkstationTaskItem["priority"] }) {
@@ -69,8 +73,12 @@ export function WorkstationTaskTableRow({
   isSelected,
   compact,
   isTogglingComplete,
+  isSelectMode = false,
+  isMultiSelected = false,
+  isDeletionPending = false,
   onSelect,
   onToggleComplete,
+  onToggleMultiSelect,
 }: WorkstationTaskTableRowProps) {
   const dueInfo = formatDueColumn(item.dueDate, item.isComplete);
   const estLabel = formatEstMinutes(item.estimatedMinutes);
@@ -78,22 +86,42 @@ export function WorkstationTaskTableRow({
   const stuckReason =
     item.normalizedStatus === "stuck" && item.stuckReason ? item.stuckReason : null;
 
+  const handleRowActivate = () => {
+    if (isSelectMode && onToggleMultiSelect) {
+      onToggleMultiSelect(item);
+      return;
+    }
+    onSelect(item);
+  };
+
+  const handleCheckboxClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isSelectMode && onToggleMultiSelect) {
+      onToggleMultiSelect(item);
+      return;
+    }
+    onToggleComplete(item);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      onSelect(item);
+      handleRowActivate();
     }
   };
+
+  const checkedVisual = isSelectMode ? isMultiSelected : item.isComplete;
+  const rowHighlight = isSelectMode ? isMultiSelected : isSelected;
 
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={() => onSelect(item)}
+      onClick={handleRowActivate}
       onKeyDown={handleKeyDown}
-      aria-selected={isSelected}
-      className={`wp-ht-row ${isSelected ? "wp-ht-row-selected" : ""} ${
-        item.isComplete ? "wp-ht-row-complete" : ""
+      aria-selected={rowHighlight}
+      className={`wp-ht-row ${rowHighlight ? "wp-ht-row-selected" : ""} ${
+        item.isComplete && !isSelectMode ? "wp-ht-row-complete" : ""
       }`}
     >
       {/* Desktop & Tablet Table Layout (>= 768px) */}
@@ -102,15 +130,28 @@ export function WorkstationTaskTableRow({
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            disabled={isTogglingComplete}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleComplete(item);
-            }}
-            aria-label={item.isComplete ? `Mark ${item.title} incomplete` : `Complete ${item.title}`}
-            className={`wp-ht-checkbox ${item.isComplete ? "wp-ht-checkbox-checked" : ""}`}
+            disabled={!isSelectMode && isTogglingComplete}
+            onClick={handleCheckboxClick}
+            aria-label={
+              isSelectMode
+                ? isMultiSelected
+                  ? `Deselect ${item.title}`
+                  : `Select ${item.title}`
+                : item.isComplete
+                ? `Mark ${item.title} incomplete`
+                : `Complete ${item.title}`
+            }
+            className={`wp-ht-checkbox ${
+              isSelectMode
+                ? isMultiSelected
+                  ? "!bg-[#b58e47]/40 !border-[#ecd194] !text-[#fff3d2]"
+                  : ""
+                : item.isComplete
+                ? "wp-ht-checkbox-checked"
+                : ""
+            }`}
           >
-            {item.isComplete && <Check className="h-3 w-3 stroke-[2.8]" />}
+            {checkedVisual && <Check className="h-3 w-3 stroke-[2.8]" />}
           </button>
 
           <div className="min-w-0">
@@ -118,16 +159,25 @@ export function WorkstationTaskTableRow({
               className={`font-serif text-[15.5px] leading-snug truncate ${
                 item.isComplete
                   ? "line-through text-[#9b9384]"
-                  : isSelected
+                  : rowHighlight
                   ? "font-bold text-[#fff8e6]"
                   : "font-semibold text-[#f5eedb]"
               }`}
             >
               {item.title}
             </div>
-            {(item.linkedStudentName || item.projectName) && (
-              <div className="text-[11px] text-[#9b9280] truncate mt-0.5">
-                {[item.linkedStudentName, item.projectName].filter(Boolean).join(" · ")}
+            {(item.linkedStudentName || item.projectName || isDeletionPending) && (
+              <div className="flex items-center gap-1.5 text-[11px] text-[#9b9280] truncate mt-0.5">
+                {(item.linkedStudentName || item.projectName) && (
+                  <span className="truncate">
+                    {[item.linkedStudentName, item.projectName].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+                {isDeletionPending && (
+                  <span className="shrink-0 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0 text-[10px] font-medium text-amber-300">
+                    Deletion Pending
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -184,15 +234,28 @@ export function WorkstationTaskTableRow({
         <div className="flex items-start gap-2.5 min-w-0">
           <button
             type="button"
-            disabled={isTogglingComplete}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleComplete(item);
-            }}
-            aria-label={item.isComplete ? `Mark ${item.title} incomplete` : `Complete ${item.title}`}
-            className={`wp-ht-checkbox mt-0.5 ${item.isComplete ? "wp-ht-checkbox-checked" : ""}`}
+            disabled={!isSelectMode && isTogglingComplete}
+            onClick={handleCheckboxClick}
+            aria-label={
+              isSelectMode
+                ? isMultiSelected
+                  ? `Deselect ${item.title}`
+                  : `Select ${item.title}`
+                : item.isComplete
+                ? `Mark ${item.title} incomplete`
+                : `Complete ${item.title}`
+            }
+            className={`wp-ht-checkbox mt-0.5 ${
+              isSelectMode
+                ? isMultiSelected
+                  ? "!bg-[#b58e47]/40 !border-[#ecd194] !text-[#fff3d2]"
+                  : ""
+                : item.isComplete
+                ? "wp-ht-checkbox-checked"
+                : ""
+            }`}
           >
-            {item.isComplete && <Check className="h-3 w-3 stroke-[2.8]" />}
+            {checkedVisual && <Check className="h-3 w-3 stroke-[2.8]" />}
           </button>
 
           <div className="flex-1 min-w-0">

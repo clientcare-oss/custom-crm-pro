@@ -22,6 +22,7 @@ import { trpc } from "@/lib/trpc";
 import type { TaskEditPayload } from "@/components/EditTaskModal";
 import type { TaskToDeleteInfo } from "@/components/tasks/TaskDeleteRequestModal";
 import { TaskAssignmentBadge } from "@/components/tasks/TaskAssignmentBadge";
+import { TaskDetailResourcesBlock } from "@/components/tasks/TaskDetailResourcesBlock";
 import type { InternalTaskStatus } from "./WorkstationTaskRow";
 import {
   formatDueColumn,
@@ -673,38 +674,31 @@ export function WorkstationTaskDetailPanel({
         )}
       </div>
 
-      {/* Linked Resources / Student File */}
-      {(item.linkedFileUrl || (item.rawInternal?.resources?.length ?? 0) > 0) && (
+      {/* Linked Student File & Manageable Resources */}
+      {item.kind === "general" ? (
+        <TaskDetailResourcesBlock
+          taskId={item.id}
+          linkedFileName={item.linkedFileName}
+          linkedFileUrl={item.linkedFileUrl}
+          resources={item.rawInternal?.resources ?? []}
+        />
+      ) : item.linkedFileUrl ? (
         <div className="space-y-1.5 pt-2 border-t border-[#9a7b46]/25">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#a99c83]">
-            Attachments &amp; Resources
+            Attached File
           </div>
-          {item.linkedFileUrl && (
-            <a
-              href={item.linkedFileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs text-[#d6be90] hover:text-[#f5eedb] truncate"
-            >
-              <FileText className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{item.linkedFileName || "Linked file"}</span>
-              <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
-            </a>
-          )}
-          {(item.rawInternal?.resources ?? []).map((r) => (
-            <a
-              key={r.id}
-              href={r.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs text-[#b5c7e6] hover:text-white truncate"
-            >
-              <ExternalLink className="h-3 w-3 shrink-0" />
-              <span className="truncate">{r.label}</span>
-            </a>
-          ))}
+          <a
+            href={item.linkedFileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 text-xs text-[#d6be90] hover:text-[#f5eedb] truncate"
+          >
+            <FileText className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{item.linkedFileName || "Linked file"}</span>
+            <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
+          </a>
         </div>
-      )}
+      ) : null}
 
       {/* Footer Actions: Edit & Permission-Respecting Delete */}
       <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#9a7b46]/28">

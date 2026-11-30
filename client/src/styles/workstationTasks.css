@@ -73,6 +73,11 @@
   color: #f4edd9;
 }
 
+/* Standalone full-page variant (PG-009 /tasks): no desk lip or hinges, flush top bezel */
+.wp-ht-surface-standalone {
+  padding-top: clamp(28px, 3.2%, 44px);
+}
+
 .wp-ht-title {
   font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
   font-size: clamp(1.65rem, 2.5vw, 2.25rem);
