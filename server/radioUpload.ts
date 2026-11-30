@@ -222,7 +222,9 @@ export function registerRadioUploadRoutes(app: Express) {
         const fileKey = buildRadioStorageKey(folderPath, parsed.safeName);
         persistLocalRadioFile(fileKey, buffer);
         await saveRadioAudioToD1(fileKey, buffer, parsed.mimeType);
-        await uploadToR2(fileKey, buffer, parsed.mimeType).catch(() => {});
+        if (process.env.R2_ENABLED === "true") {
+          await uploadToR2(fileKey, buffer, parsed.mimeType).catch(() => {});
+        }
 
         return res.json({
           fileKey,
@@ -373,7 +375,9 @@ export async function handleRadioWorkerRequest(
 
     const fileKey = buildRadioStorageKey(folderPath, parsed.safeName);
     await saveRadioAudioToD1(fileKey, buffer, parsed.mimeType);
-    await uploadToR2(fileKey, buffer, parsed.mimeType).catch(() => {});
+    if (process.env.R2_ENABLED === "true") {
+      await uploadToR2(fileKey, buffer, parsed.mimeType).catch(() => {});
+    }
 
     return new globalThis.Response(
       JSON.stringify({

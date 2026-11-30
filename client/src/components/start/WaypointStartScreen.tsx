@@ -379,6 +379,15 @@ export default function WaypointStartScreen() {
         setIsSubmittingPin(false);
         if (!res.ok) {
           setPinDigits("");
+          // If server reports no PIN is configured, never trap the user on the unlock keypad
+          if (res.error && /no pin is configured/i.test(res.error)) {
+            setPinError(null);
+            setLockAfterSetup(false);
+            setFirstSetupPin("");
+            setPinMode("closed");
+            toast.info("No PIN is configured on this account yet — workspace unlocked.");
+            return;
+          }
           setPinError(res.error || "Incorrect PIN");
           if (res.cooldownRemainingSeconds && res.cooldownRemainingSeconds > 0) {
             setCooldownSeconds(res.cooldownRemainingSeconds);

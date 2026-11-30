@@ -266,6 +266,39 @@ export default {
       try {
         const key = decodeURIComponent(url.pathname.replace(/^\/storage\//, ""));
 
+        // 0. Fast Edge CDN path for bundled Waypoint Radio static audio assets (native 200/206 streaming, 0 D1 reads)
+        if (key.startsWith("Waypoint Radio/") && env.ASSETS) {
+          try {
+            const encodedAssetPath =
+              "/radio-audio/" +
+              key
+                .split("/")
+                .map((seg) => encodeURIComponent(seg))
+                .join("/");
+            const assetReq = new Request(new URL(encodedAssetPath, request.url), request);
+            const assetRes = await env.ASSETS.fetch(assetReq);
+            const assetCt = (assetRes.headers.get("content-type") || "").toLowerCase();
+            if (
+              (assetRes.status === 200 || assetRes.status === 206) &&
+              !assetCt.includes("text/html")
+            ) {
+              const outHeaders = new Headers(assetRes.headers);
+              outHeaders.set("Access-Control-Allow-Origin", "*");
+              outHeaders.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+              if (!outHeaders.has("Accept-Ranges")) {
+                outHeaders.set("Accept-Ranges", "bytes");
+              }
+              return new Response(assetRes.body, {
+                status: assetRes.status,
+                statusText: assetRes.statusText,
+                headers: outHeaders,
+              });
+            }
+          } catch (assetErr) {
+            console.warn("[Worker Storage Radio Asset Lookup Error]", assetErr);
+          }
+        }
+
         // First: Check Cloudflare D1 file_blobs
         if (env.DB) {
           try {
@@ -293,19 +326,27 @@ export default {
             console.warn("[Worker Storage D1 Lookup Error]", d1Err);
           }
 
-          // Second: Check chunked Waypoint Radio audio stored in D1 radio_audio_chunks (with HTTP Range support)
+          // Second: Check chunked Waypoint Radio audio stored in D1 radio_audio_chunks (range-sliced for large files)
           try {
-            const chunkRes = await env.DB.prepare(
-              "SELECT chunk_index, mime_type, data_b64 FROM radio_audio_chunks WHERE file_key = ? ORDER BY chunk_index ASC"
+            const metaRow = (await env.DB.prepare(
+              "SELECT total_chunks, mime_type, total_bytes, LENGTH(data_b64) AS first_b64_len FROM radio_audio_chunks WHERE file_key = ? AND chunk_index = 0 LIMIT 1"
             )
               .bind(key)
-              .all();
-            const chunks = Array.isArray(chunkRes?.results) ? chunkRes.results : [];
-            if (chunks.length > 0) {
-              const mimeType = String(chunks[0]?.mime_type || "audio/mpeg");
-              const parts = chunks.map((c: any) => Buffer.from(String(c.data_b64 || ""), "base64"));
-              const fullBuf = Buffer.concat(parts);
-              const totalLen = fullBuf.length;
+              .first()) as {
+              total_chunks?: number;
+              mime_type?: string;
+              total_bytes?: number;
+              first_b64_len?: number;
+            } | null;
+
+            if (metaRow && Number(metaRow.total_bytes || 0) > 0) {
+              const totalLen = Number(metaRow.total_bytes);
+              const totalChunks = Math.max(1, Number(metaRow.total_chunks || 1));
+              const mimeType = String(metaRow.mime_type || "audio/mpeg");
+              const chunkSizeBytes =
+                totalChunks === 1
+                  ? totalLen
+                  : Math.floor((Number(metaRow.first_b64_len || 0) * 3) / 4);
 
               const baseHeaders: Record<string, string> = {
                 "Content-Type": mimeType,
@@ -315,33 +356,74 @@ export default {
                 "Cache-Control": "public, max-age=86400",
               };
 
+              if (request.method === "HEAD") {
+                return new Response(null, {
+                  status: 200,
+                  headers: { ...baseHeaders, "Content-Length": String(totalLen) },
+                });
+              }
+
+              // Default range window capped at 2MB so large D1-uploaded songs never exceed D1's single-query response limit
+              const MAX_D1_WINDOW = 2 * 1024 * 1024;
               const rangeHeader = request.headers.get("range");
+              let start = 0;
+              let end = totalLen - 1;
+              let isPartial = false;
+
               if (rangeHeader && rangeHeader.startsWith("bytes=")) {
                 const match = rangeHeader.match(/bytes=(\d*)-(\d*)/);
                 if (match) {
-                  const start = match[1] ? parseInt(match[1], 10) : 0;
-                  const end = match[2] ? Math.min(totalLen - 1, parseInt(match[2], 10)) : totalLen - 1;
-                  if (Number.isFinite(start) && Number.isFinite(end) && start <= end && start < totalLen) {
-                    const sliced = fullBuf.subarray(start, end + 1);
-                    return new Response(request.method === "HEAD" ? null : sliced, {
-                      status: 206,
-                      headers: {
-                        ...baseHeaders,
-                        "Content-Range": `bytes ${start}-${end}/${totalLen}`,
-                        "Content-Length": String(sliced.length),
-                      },
-                    });
-                  }
+                  start = match[1] ? parseInt(match[1], 10) : 0;
+                  const reqEnd = match[2] ? Math.min(totalLen - 1, parseInt(match[2], 10)) : totalLen - 1;
+                  end = Math.min(reqEnd, start + MAX_D1_WINDOW - 1);
+                  isPartial = true;
                 }
+              } else if (totalLen > MAX_D1_WINDOW) {
+                end = MAX_D1_WINDOW - 1;
+                isPartial = true;
               }
 
-              return new Response(request.method === "HEAD" ? null : fullBuf, {
-                status: 200,
-                headers: {
-                  ...baseHeaders,
-                  "Content-Length": String(totalLen),
-                },
-              });
+              if (start >= totalLen || start > end) {
+                return new Response("Range Not Satisfiable", {
+                  status: 416,
+                  headers: { ...baseHeaders, "Content-Range": `bytes */${totalLen}` },
+                });
+              }
+
+              const startChunk = chunkSizeBytes > 0 ? Math.floor(start / chunkSizeBytes) : 0;
+              const endChunk =
+                chunkSizeBytes > 0
+                  ? Math.min(totalChunks - 1, Math.floor(end / chunkSizeBytes))
+                  : totalChunks - 1;
+
+              const chunkRes = await env.DB.prepare(
+                "SELECT chunk_index, data_b64 FROM radio_audio_chunks WHERE file_key = ? AND chunk_index >= ? AND chunk_index <= ? ORDER BY chunk_index ASC"
+              )
+                .bind(key, startChunk, endChunk)
+                .all();
+              const chunks = Array.isArray(chunkRes?.results) ? chunkRes.results : [];
+              if (chunks.length > 0) {
+                const combined = Buffer.concat(
+                  chunks.map((c: any) => Buffer.from(String(c.data_b64 || ""), "base64"))
+                );
+                const sliceOffset = Math.max(0, start - startChunk * chunkSizeBytes);
+                const sliceLen = end - start + 1;
+                const payload = combined.subarray(sliceOffset, sliceOffset + sliceLen);
+
+                return new Response(payload, {
+                  status: isPartial ? 206 : 200,
+                  headers: isPartial
+                    ? {
+                        ...baseHeaders,
+                        "Content-Range": `bytes ${start}-${start + payload.length - 1}/${totalLen}`,
+                        "Content-Length": String(payload.length),
+                      }
+                    : {
+                        ...baseHeaders,
+                        "Content-Length": String(payload.length),
+                      },
+                });
+              }
             }
           } catch (chunkErr) {
             console.warn("[Worker Storage Radio Chunk Lookup Error]", chunkErr);

@@ -418,6 +418,10 @@ export function WorkspaceLockProvider({ children }: { children: React.ReactNode 
           targetDestinationPath: destinationOverride || pendingDestinationPath || undefined,
         });
         if (!res.unlocked) {
+          if (res.errorMessage && /no pin is configured/i.test(res.errorMessage)) {
+            setOptimisticLocked(false);
+            utils.workspaceLock.getState.invalidate();
+          }
           const cooldownRemainingSeconds =
             res.lockedUntilMs && res.lockedUntilMs > Date.now()
               ? Math.ceil((res.lockedUntilMs - Date.now()) / 1000)

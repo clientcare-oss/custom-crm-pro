@@ -708,6 +708,15 @@ export async function verifyAndUnlockEmployeeWorkspace(
   }
 
   if (!record.pinSalt || !record.pinHash) {
+    // Auto-heal impossible state: an account with no PIN configured can never remain locked
+    if (record.isLocked) {
+      record.isLocked = false;
+      record.failedAttempts = 0;
+      record.lockedUntilMs = null;
+      record.requiresReauth = false;
+      record.updatedAtMs = now;
+      await persistRecord(record);
+    }
     return {
       unlocked: false,
       redirectToPath: record.previousPath,

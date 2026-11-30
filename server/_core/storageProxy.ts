@@ -218,6 +218,26 @@ export function registerStorageProxy(app: Express) {
         return;
       }
 
+      // 0b. Check bundled Waypoint Radio audio in client/public/radio-audio/ (strictly confined)
+      if (key.startsWith("Waypoint Radio/")) {
+        const publicRadioRoot = path.resolve(process.cwd(), "client", "public", "radio-audio");
+        const publicAudioPath = path.resolve(publicRadioRoot, key);
+        if (
+          publicAudioPath.startsWith(publicRadioRoot + path.sep) &&
+          fs.existsSync(publicAudioPath) &&
+          fs.statSync(publicAudioPath).isFile()
+        ) {
+          const ext = path.extname(publicAudioPath).toLowerCase();
+          res.set("Content-Type", ext === ".wav" ? "audio/wav" : "audio/mpeg");
+          res.set("Accept-Ranges", "bytes");
+          res.set("Access-Control-Allow-Origin", "*");
+          res.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+          res.set("Cache-Control", "private, max-age=3600");
+          res.sendFile(publicAudioPath);
+          return;
+        }
+      }
+
       // 1. Check Cloudflare D1 / SQLite file_blobs
       const { queryCloudflareD1 } = await import("./d1Client");
       const rows = await queryCloudflareD1(
