@@ -248,6 +248,7 @@ export interface WaypointRadioSettings {
   crossfadeSec: number;
   musicVolume: number;        // 0..1
   announcementVolume: number; // 0..1
+  ambianceVolume: number;     // 0..2.5 (master ambiance gain with soft-limiter, 1.0 = 100%, up to 250% boost)
   defaultRepeat: boolean;
   announcementEveryNSongs: number; // 0 = disabled
   commercialEveryNSongs: number;   // 0 = disabled
@@ -261,6 +262,7 @@ export const DEFAULT_WAYPOINT_RADIO_SETTINGS: WaypointRadioSettings = {
   crossfadeSec: 3.0,
   musicVolume: 0.85,
   announcementVolume: 0.9,
+  ambianceVolume: 1.35,
   defaultRepeat: true,
   announcementEveryNSongs: 3,
   commercialEveryNSongs: 5,

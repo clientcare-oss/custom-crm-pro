@@ -28,6 +28,7 @@ interface ObservatoryRadioContextValue {
   isPlaying: boolean;
   isMuted: boolean;
   musicVolume: number;
+  ambianceVolume: number;
   repeatEnabled: boolean;
   ambiance: AmbianceLevels;
   currentTrack: WaypointRadioTrack | null;
@@ -46,6 +47,7 @@ interface ObservatoryRadioContextValue {
   stopRadio: () => void;
   stopAllAmbiance: () => void;
   setMusicVolume: (val: number) => void;
+  setAmbianceVolume: (val: number) => void;
   toggleMusicMute: () => void;
   toggleMute: () => void;
   setAmbianceChannel: (channel: keyof AmbianceLevels, val: number) => void;
@@ -130,6 +132,15 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
     musicVolume > 0.05 ? musicVolume : DEFAULT_WAYPOINT_RADIO_SETTINGS.musicVolume
   );
   const [ambiance, setAmbiance] = useState<AmbianceLevels>(() => ({ ...EMPTY_AMBIANCE }));
+  const [ambianceVolume, setAmbianceVolumeState] = useState<number>(
+    () => settings.ambianceVolume ?? DEFAULT_WAYPOINT_RADIO_SETTINGS.ambianceVolume
+  );
+
+  useEffect(() => {
+    setAmbianceVolumeState(
+      settings.ambianceVolume ?? DEFAULT_WAYPOINT_RADIO_SETTINGS.ambianceVolume
+    );
+  }, [settings.ambianceVolume]);
 
   const hasActiveAmbiance = useMemo(
     () =>
@@ -330,6 +341,12 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
     [getEngine, stationId, tracks, settings]
   );
 
+  const setAmbianceVolume = useCallback((val: number) => {
+    const cleanVal = val < 0.02 ? 0 : Math.min(2.5, Math.max(0, val));
+    setAmbianceVolumeState(cleanVal);
+    engineRef.current?.setAmbianceVolume(cleanVal);
+  }, []);
+
   const toggleMusicMute = useCallback(() => {
     toggleMusic();
   }, [toggleMusic]);
@@ -371,6 +388,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       isPlaying,
       isMuted,
       musicVolume,
+      ambianceVolume,
       repeatEnabled,
       ambiance,
       currentTrack,
@@ -389,6 +407,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       stopRadio,
       stopAllAmbiance,
       setMusicVolume,
+      setAmbianceVolume,
       toggleMusicMute,
       toggleMute,
       setAmbianceChannel,
@@ -401,6 +420,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       isPlaying,
       isMuted,
       musicVolume,
+      ambianceVolume,
       repeatEnabled,
       ambiance,
       currentTrack,
@@ -419,6 +439,7 @@ export function ObservatoryRadioProvider({ children }: { children: React.ReactNo
       stopRadio,
       stopAllAmbiance,
       setMusicVolume,
+      setAmbianceVolume,
       toggleMusicMute,
       toggleMute,
       setAmbianceChannel,

@@ -348,12 +348,12 @@ export default function CrewQuarters() {
   const clientMessagesCount = dbUnreadCount;
   const newMessagesCount = dbUnreadCount;
 
-  // Dedicated Full-Viewport Layout for Crew Messages (PG-038-MSG)
-  // Renders the full-viewport Waypoint Admiralty Switchboard Console with integrated Go Back trigger
+  // Dedicated Edge-to-Edge Viewport Layout for Crew Messages (PG-038-MSG)
+  // Renders the Vintage Widescreen Message Station cleanly inside the CRM content area
   if (currentTab === "messages") {
     return (
       <ScopedErrorBoundary moduleName="Crew Messages">
-        <div className="h-screen max-h-screen bg-[#070C18] text-[#FFF4D4] flex flex-col overflow-hidden select-none p-1.5 sm:p-2">
+        <div className="h-[calc(100dvh-3.5rem)] md:h-svh max-h-svh bg-[#000820] text-[#F2EFE4] flex flex-col overflow-hidden p-0">
           <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
             <CrewMessagesWorkspace
               initialConversationId={selectedConversationId}

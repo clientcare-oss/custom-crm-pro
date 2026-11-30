@@ -96,6 +96,8 @@ export class ObservatoryAudioEngine {
   private musicMasterGain: GainNode | null = null;
   private musicCompressor: DynamicsCompressorNode | null = null;
   private announcementGain: GainNode | null = null;
+  private ambianceMasterGain: GainNode | null = null;
+  private ambianceLimiter: DynamicsCompressorNode | null = null;
 
   private decks: [MusicDeck | null, MusicDeck | null] = [null, null];
   private activeDeckIdx: 0 | 1 = 0;
@@ -120,6 +122,7 @@ export class ObservatoryAudioEngine {
   private muted = false;
   private settings: WaypointRadioSettings = { ...DEFAULT_WAYPOINT_RADIO_SETTINGS };
   private userMusicVolume: number | null = null;
+  private userAmbianceVolume: number | null = null;
   private repeatEnabled = true;
 
   // Library snapshot (strictly sequential — NEVER shuffled)
@@ -210,6 +213,23 @@ export class ObservatoryAudioEngine {
     return Math.min(1, Math.max(0, musicVol * ratio));
   }
 
+  private getEffectiveAmbianceVolume(): number {
+    const raw =
+      this.userAmbianceVolume !== null
+        ? this.userAmbianceVolume
+        : (this.settings.ambianceVolume ?? DEFAULT_WAYPOINT_RADIO_SETTINGS.ambianceVolume);
+    return raw < 0.02 ? 0 : Math.min(2.5, Math.max(0, raw));
+  }
+
+  /** Adjust master ambiance gain live (0..2.5) without affecting music or interrupting playback */
+  public setAmbianceVolume(value: number) {
+    const clamped = value < 0.02 ? 0 : Math.min(2.5, Math.max(0, value));
+    this.userAmbianceVolume = clamped;
+    if (this.ctx && this.ambianceMasterGain) {
+      this.ambianceMasterGain.gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.06);
+    }
+  }
+
   /** Adjust music & station announcement gain live without affecting any ambient sliders */
   public setMusicVolume(value: number) {
     const clamped = value < 0.02 ? 0 : Math.min(1, value);
@@ -228,8 +248,12 @@ export class ObservatoryAudioEngine {
 
   /** Sync live track catalog and playback/ambient preset settings WITHOUT interrupting music */
   public syncLibrary(tracks: WaypointRadioTrack[], settings: WaypointRadioSettings) {
+    const prevAmbVol = this.settings.ambianceVolume;
     this.allTracks = tracks;
     this.settings = settings;
+    if (settings.ambianceVolume !== prevAmbVol) {
+      this.userAmbianceVolume = null;
+    }
 
     if (this.ctx && this.musicMasterGain) {
       this.musicMasterGain.gain.setTargetAtTime(this.getEffectiveMusicVolume(), this.ctx.currentTime, 0.1);
@@ -239,6 +263,13 @@ export class ObservatoryAudioEngine {
         this.getEffectiveAnnouncementVolume(),
         this.ctx.currentTime,
         0.05
+      );
+    }
+    if (this.ctx && this.ambianceMasterGain) {
+      this.ambianceMasterGain.gain.setTargetAtTime(
+        this.getEffectiveAmbianceVolume(),
+        this.ctx.currentTime,
+        0.08
       );
     }
 
@@ -303,6 +334,21 @@ export class ObservatoryAudioEngine {
     annGain.connect(master);
     this.announcementGain = annGain;
 
+    // Dedicated Ambiance Bus with soft-limiter so ambiance volume can boost cleanly up to 250%
+    const ambLimiter = ctx.createDynamicsCompressor();
+    ambLimiter.threshold.value = -6;
+    ambLimiter.knee.value = 12;
+    ambLimiter.ratio.value = 6;
+    ambLimiter.attack.value = 0.005;
+    ambLimiter.release.value = 0.15;
+    ambLimiter.connect(master);
+    this.ambianceLimiter = ambLimiter;
+
+    const ambMaster = ctx.createGain();
+    ambMaster.gain.value = this.getEffectiveAmbianceVolume();
+    ambMaster.connect(ambLimiter);
+    this.ambianceMasterGain = ambMaster;
+
     const annEl = new Audio();
     annEl.crossOrigin = "anonymous";
     annEl.preload = "auto";
@@ -346,7 +392,8 @@ export class ObservatoryAudioEngine {
     }
 
     const targetGain = this.customAmbianceUrls[channel] ? 0 : this.levels[channel] * spec.scale;
-    const { source, gain } = connectAmbientSpecChain(this.ctx, spec, this.masterGain, 0);
+    const ambDest = this.ambianceMasterGain ?? this.masterGain;
+    const { source, gain } = connectAmbientSpecChain(this.ctx, spec, ambDest, 0);
     gain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.14);
 
     this.synthAmbianceSources[channel] = source;
@@ -700,13 +747,13 @@ export class ObservatoryAudioEngine {
       if (!gain) {
         gain = this.ctx.createGain();
         gain.gain.value = 0;
-        gain.connect(this.masterGain);
+        gain.connect(this.ambianceMasterGain ?? this.masterGain);
         this.customAmbianceGains[channel] = gain;
       }
       src.connect(gain);
       src.start();
       this.customAmbianceSources[channel] = src;
-      gain.gain.setTargetAtTime(this.levels[channel] * 0.75, this.ctx.currentTime, 0.15);
+      gain.gain.setTargetAtTime(this.levels[channel] * 0.95, this.ctx.currentTime, 0.15);
     } catch (err) {
       console.warn(`[WaypointRadio] Failed to decode custom ambience ${url}, using built-in preset:`, err);
       this.rebuildBuiltInChannel(channel, this.getConfiguredPresetId(channel));
@@ -725,7 +772,7 @@ export class ObservatoryAudioEngine {
         if (clamped > 0 && !this.customAmbianceSources[channel]) {
           void this.refreshAmbientChannelPlayback(channel);
         } else if (this.customAmbianceGains[channel]) {
-          this.customAmbianceGains[channel]!.gain.setTargetAtTime(clamped * 0.75, now, 0.12);
+          this.customAmbianceGains[channel]!.gain.setTargetAtTime(clamped * 0.95, now, 0.12);
         }
         this.synthAmbianceGains[channel]?.gain.setTargetAtTime(0, now, 0.1);
       } else {

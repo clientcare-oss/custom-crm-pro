@@ -5,9 +5,7 @@ import {
   Square,
   RefreshCw,
   Trash2,
-  Repeat,
   Volume2,
-  Sliders,
   CheckCircle2,
   AlertCircle,
   Waves,
@@ -34,6 +32,7 @@ import {
   createBuiltInAmbientSpec,
   connectAmbientSpecChain,
 } from "@/lib/observatoryAudioEngine";
+import { useObservatoryRadio } from "@/contexts/ObservatoryRadioContext";
 
 interface AmbienceTabProps {
   tracks: WaypointRadioTrack[];
@@ -42,7 +41,11 @@ interface AmbienceTabProps {
 }
 
 export function RadioAmbienceTab({ tracks, settings, onLibraryChanged }: AmbienceTabProps) {
+  const { setAmbianceVolume } = useObservatoryRadio();
   const [selectedCategory, setSelectedCategory] = useState<AmbientCategoryId>("coffee-shop");
+  const [masterAmbianceVol, setMasterAmbianceVol] = useState<number>(
+    settings.ambianceVolume ?? DEFAULT_WAYPOINT_RADIO_SETTINGS.ambianceVolume
+  );
   const [volumes, setVolumes] = useState<Record<AmbientCategoryId, number>>(
     settings.ambientDefaultVolumes
   );
@@ -72,6 +75,9 @@ export function RadioAmbienceTab({ tracks, settings, onLibraryChanged }: Ambienc
   const updateSettingsMutation = trpc.waypointRadio.updateSettings.useMutation();
 
   useEffect(() => {
+    setMasterAmbianceVol(
+      settings.ambianceVolume ?? DEFAULT_WAYPOINT_RADIO_SETTINGS.ambianceVolume
+    );
     setVolumes(settings.ambientDefaultVolumes);
     setSelectedPresets(
       settings.ambientPresetByCategory || DEFAULT_WAYPOINT_RADIO_SETTINGS.ambientPresetByCategory
@@ -99,17 +105,17 @@ export function RadioAmbienceTab({ tracks, settings, onLibraryChanged }: Ambienc
     return () => stopSeamlessPreview();
   }, []);
 
-  // Live-adjust loop preview volume as the default volume slider moves
+  // Live-adjust loop preview volume as either default volume or master ambiance volume moves
   useEffect(() => {
     if (loopGainRef.current && loopCtxRef.current) {
       const vol = volumes[selectedCategory] ?? 0.55;
       loopGainRef.current.gain.setTargetAtTime(
-        vol * loopScaleRef.current,
+        vol * loopScaleRef.current * masterAmbianceVol,
         loopCtxRef.current.currentTime,
         0.08
       );
     }
-  }, [volumes, selectedCategory]);
+  }, [volumes, selectedCategory, masterAmbianceVol]);
 
   const toggleBuiltInPresetPreview = (category: AmbientCategoryId, presetId: string) => {
     const key = `${category}:${presetId}`;
@@ -125,7 +131,12 @@ export function RadioAmbienceTab({ tracks, settings, onLibraryChanged }: Ambienc
       const spec = createBuiltInAmbientSpec(ctx, category, presetId);
       loopScaleRef.current = spec.scale * 1.15;
       const vol = Math.max(0.25, volumes[category] ?? 0.55);
-      const { source, gain } = connectAmbientSpecChain(ctx, spec, ctx.destination, vol * loopScaleRef.current);
+      const { source, gain } = connectAmbientSpecChain(
+        ctx,
+        spec,
+        ctx.destination,
+        vol * loopScaleRef.current * masterAmbianceVol
+      );
       loopSourceRef.current = source;
       loopGainRef.current = gain;
       setPreviewPresetKey(key);
@@ -184,9 +195,9 @@ export function RadioAmbienceTab({ tracks, settings, onLibraryChanged }: Ambienc
       src.buffer = seamlessBuf;
       src.loop = true;
 
-      loopScaleRef.current = 0.85;
+      loopScaleRef.current = 0.95;
       const gain = ctx.createGain();
-      gain.gain.value = (volumes[selectedCategory] ?? 0.55) * 0.85;
+      gain.gain.value = (volumes[selectedCategory] ?? 0.55) * 0.95 * masterAmbianceVol;
       src.connect(gain);
       gain.connect(ctx.destination);
       src.start();
@@ -249,10 +260,11 @@ export function RadioAmbienceTab({ tracks, settings, onLibraryChanged }: Ambienc
   const handleSaveAmbientSettings = async () => {
     try {
       await updateSettingsMutation.mutateAsync({
+        ambianceVolume: masterAmbianceVol,
         ambientDefaultVolumes: volumes,
       });
       onLibraryChanged();
-      toast.success("Ambient default volume saved.");
+      toast.success("Ambiance volume settings saved.");
     } catch (err: any) {
       toast.error(err?.message || "Failed to save ambient settings.");
     }
@@ -260,6 +272,47 @@ export function RadioAmbienceTab({ tracks, settings, onLibraryChanged }: Ambienc
 
   return (
     <div className="space-y-4">
+      {/* 0. Master Ambiance Volume Boost Control (applies live across all 6 ambient sliders) */}
+      <div className="rounded-lg bg-[#05102E] border border-[#C5A059]/35 p-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex-1 min-w-[240px] space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-[#FFF4D4] font-serif text-sm font-semibold">
+              <Volume2 className="w-4 h-4 text-[#C5A059]" />
+              Ambiance Volume (Master Boost)
+            </span>
+            <span className="font-mono text-[#DFBE77] font-semibold">
+              {Math.round(masterAmbianceVol * 100)}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={250}
+            step={5}
+            aria-label="Master Ambiance Volume"
+            value={Math.round(masterAmbianceVol * 100)}
+            onChange={(e) => {
+              const next = Number(e.target.value) / 100;
+              setMasterAmbianceVol(next);
+              setAmbianceVolume(next);
+            }}
+            className="w-full accent-[#C5A059] cursor-pointer"
+          />
+          <p className="text-[11px] text-[#8B9BB8]">
+            Controls overall loudness for all 6 ambient channels (Fan, Rain, Ocean, Train, Coffee Shop, Thunder) with built-in soft-limiting up to 250%.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={updateSettingsMutation.isPending}
+          onClick={() => void handleSaveAmbientSettings()}
+          className="px-4 py-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#A6833E] text-[#050D24] hover:brightness-110 cursor-pointer shrink-0"
+        >
+          Save Ambiance Volume
+        </button>
+      </div>
+
       {/* 1. Ambient Sound Category Selector (6 Dedicated Radio Sliders) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
         {WAYPOINT_AMBIENT_CATEGORIES.map((cat) => {
@@ -582,226 +635,4 @@ export function RadioAmbienceTab({ tracks, settings, onLibraryChanged }: Ambienc
   );
 }
 
-interface PlaybackTabProps {
-  settings: WaypointRadioSettings;
-  onLibraryChanged: () => void;
-}
-
-export function RadioPlaybackTab({ settings, onLibraryChanged }: PlaybackTabProps) {
-  const [draft, setDraft] = useState<WaypointRadioSettings>(settings);
-  const [savedNotice, setSavedNotice] = useState(false);
-
-  const updateSettingsMutation = trpc.waypointRadio.updateSettings.useMutation();
-
-  useEffect(() => {
-    setDraft(settings);
-  }, [settings]);
-
-  const handleSave = async () => {
-    setSavedNotice(false);
-    try {
-      await updateSettingsMutation.mutateAsync({
-        fadeInSec: draft.fadeInSec,
-        fadeOutSec: draft.fadeOutSec,
-        crossfadeSec: draft.crossfadeSec,
-        musicVolume: draft.musicVolume,
-        announcementVolume: draft.announcementVolume,
-        defaultRepeat: draft.defaultRepeat,
-        announcementEveryNSongs: draft.announcementEveryNSongs,
-        commercialEveryNSongs: draft.commercialEveryNSongs,
-      });
-      onLibraryChanged();
-      setSavedNotice(true);
-      toast.success("Waypoint Radio playback settings saved.");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to save playback settings.");
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Card 1: Fade & Crossfade Durations */}
-        <div className="rounded-lg bg-[#05102E] border border-[#C5A059]/25 p-4 space-y-4">
-          <div className="flex items-center gap-2 text-[#FFF4D4] font-serif text-sm font-semibold">
-            <Sliders className="w-4 h-4 text-[#C5A059]" />
-            Fade &amp; Crossfade Transitions
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-[#C9BA9B]">Music Fade-In Duration</span>
-              <span className="font-mono text-[#DFBE77]">{draft.fadeInSec.toFixed(1)}s</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={10}
-              step={0.5}
-              value={draft.fadeInSec}
-              onChange={(e) => setDraft((d) => ({ ...d, fadeInSec: Number(e.target.value) }))}
-              className="w-full accent-[#C5A059] cursor-pointer"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-[#C9BA9B]">Music Fade-Out Duration</span>
-              <span className="font-mono text-[#DFBE77]">{draft.fadeOutSec.toFixed(1)}s</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={10}
-              step={0.5}
-              value={draft.fadeOutSec}
-              onChange={(e) => setDraft((d) => ({ ...d, fadeOutSec: Number(e.target.value) }))}
-              className="w-full accent-[#C5A059] cursor-pointer"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-[#C9BA9B]">Song-to-Song Crossfade</span>
-              <span className="font-mono text-[#DFBE77]">{draft.crossfadeSec.toFixed(1)}s</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={12}
-              step={0.5}
-              value={draft.crossfadeSec}
-              onChange={(e) => setDraft((d) => ({ ...d, crossfadeSec: Number(e.target.value) }))}
-              className="w-full accent-[#C5A059] cursor-pointer"
-            />
-          </div>
-        </div>
-
-        {/* Card 2: Independent Volume Controls */}
-        <div className="rounded-lg bg-[#05102E] border border-[#C5A059]/25 p-4 space-y-4">
-          <div className="flex items-center gap-2 text-[#FFF4D4] font-serif text-sm font-semibold">
-            <Volume2 className="w-4 h-4 text-[#C5A059]" />
-            Independent Volume Levels
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-[#C9BA9B]">Music Volume</span>
-              <span className="font-mono text-[#DFBE77]">{Math.round(draft.musicVolume * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(draft.musicVolume * 100)}
-              onChange={(e) => setDraft((d) => ({ ...d, musicVolume: Number(e.target.value) / 100 }))}
-              className="w-full accent-[#C5A059] cursor-pointer"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-[#C9BA9B]">Announcements &amp; Voiceovers Volume</span>
-              <span className="font-mono text-[#DFBE77]">{Math.round(draft.announcementVolume * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(draft.announcementVolume * 100)}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, announcementVolume: Number(e.target.value) / 100 }))
-              }
-              className="w-full accent-[#C5A059] cursor-pointer"
-            />
-          </div>
-
-          <p className="text-[11px] text-[#8B9BB8] pt-1">
-            Built-in loudness leveling keeps perceived volume steady. Fades and crossfades apply to music only — spoken announcements and commercials never fade.
-          </p>
-        </div>
-      </div>
-
-      {/* Card 3: Sequential Repeat & Commercial / Announcement Scheduling */}
-      <div className="rounded-lg bg-[#05102E] border border-[#C5A059]/25 p-4 space-y-4">
-        <div className="flex items-center gap-2 text-[#FFF4D4] font-serif text-sm font-semibold">
-          <Repeat className="w-4 h-4 text-[#C5A059]" />
-          Sequential Repeat &amp; Break Frequency
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-[#030A22] border border-[#C5A059]/20">
-            <div>
-              <div className="text-xs font-semibold text-[#FFF4D4]">Playlist Repeat Default</div>
-              <div className="text-[11px] text-[#8B9BB8]">Loop back to song #1 after last song</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDraft((d) => ({ ...d, defaultRepeat: !d.defaultRepeat }))}
-              className={`px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition-colors ${draft.defaultRepeat
-                ? "bg-[#C5A059] border-[#FFE394] text-[#050D24]"
-                : "bg-[#000820] border-[#C5A059]/30 text-[#9AA9C5]"
-                }`}
-            >
-              {draft.defaultRepeat ? "ON" : "OFF"}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-[#030A22] border border-[#C5A059]/20">
-            <div>
-              <div className="text-xs font-semibold text-[#FFF4D4]">Commercial Frequency</div>
-              <div className="text-[11px] text-[#8B9BB8]">Every N songs (0 = Off)</div>
-            </div>
-            <input
-              type="number"
-              min={0}
-              max={50}
-              value={draft.commercialEveryNSongs}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, commercialEveryNSongs: Math.max(0, Number(e.target.value) || 0) }))
-              }
-              className="w-16 px-2 py-1 rounded bg-[#000820] border border-[#C5A059]/40 text-xs text-center font-mono text-[#FFF4D4]"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-[#030A22] border border-[#C5A059]/20">
-            <div>
-              <div className="text-xs font-semibold text-[#FFF4D4]">Announcement Frequency</div>
-              <div className="text-[11px] text-[#8B9BB8]">Every N songs (0 = Off)</div>
-            </div>
-            <input
-              type="number"
-              min={0}
-              max={50}
-              value={draft.announcementEveryNSongs}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, announcementEveryNSongs: Math.max(0, Number(e.target.value) || 0) }))
-              }
-              className="w-16 px-2 py-1 rounded bg-[#000820] border border-[#C5A059]/40 text-xs text-center font-mono text-[#FFF4D4]"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Footer Save Bar */}
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <div>
-          {savedNotice && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              Settings saved and applied live without interrupting playback.
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          disabled={updateSettingsMutation.isPending}
-          onClick={() => void handleSave()}
-          className="px-5 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#A6833E] text-[#050D24] hover:brightness-110 transition-all cursor-pointer shadow-sm"
-        >
-          {updateSettingsMutation.isPending ? "Saving..." : "Save Playback Settings"}
-        </button>
-      </div>
-    </div>
-  );
-}
+export { RadioPlaybackTab } from "./RadioPlaybackTab";

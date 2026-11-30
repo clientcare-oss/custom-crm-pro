@@ -160,6 +160,7 @@ export function CreateTaskInline({ studentContactId, parentContactId, caseId, pr
       }
       createGeneral.mutate({
         title: title.trim(),
+        priority: (priority as "High" | "Medium" | "Low") || "Medium",
         assigneeId: generalAssigneeId,
         assigneeContactId: generalAssigneeContactId,
         assignmentSource,

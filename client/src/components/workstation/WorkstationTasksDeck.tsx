@@ -1,15 +1,6 @@
-import React, { useMemo, useState } from "react";
-import {
-  ArrowUp,
-  CheckSquare,
-  Compass,
-  ExternalLink,
-  Loader2,
-  Plus,
-  Radar,
-  Search,
-  X,
-} from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUp, ExternalLink, Loader2, Plus, X } from "lucide-react";
+import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
@@ -18,49 +9,72 @@ import {
   TaskDeleteRequestModal,
   type TaskToDeleteInfo,
 } from "@/components/tasks/TaskDeleteRequestModal";
+import type { AssignmentFilterValue } from "@/components/tasks/TaskAssignmentArea";
+import type { WorkstationStudentTask } from "./WorkstationTaskRow";
 import {
-  WorkstationInternalTaskRow,
-  type WorkstationInternalTask,
-  type WorkstationStudentTask,
-} from "@/components/workstation/WorkstationTaskRow";
-import { WorkstationStudentTaskRow } from "@/components/workstation/WorkstationStudentTaskRow";
-import { WorkstationTaskComposer } from "@/components/workstation/WorkstationTaskComposer";
-
-type ScopeFilter = "all" | "mine" | "general" | "cases";
-type StatusFilter = "open" | "in_progress" | "attention" | "complete" | "all";
+  buildUnifiedTaskItems,
+  matchesOriginFilter,
+  ORIGIN_FILTER_OPTIONS,
+  STATUS_FILTER_OPTIONS,
+  type ExtendedInternalTask,
+  type UnifiedStatusFilter,
+  type WorkstationTaskItem,
+} from "./workstationTaskHelpers";
+import { WorkstationTaskTableRow } from "./WorkstationTaskTableRow";
+import { WorkstationTaskDetailPanel } from "./WorkstationTaskDetailPanel";
+import { WorkstationTaskCreateInset } from "./WorkstationTaskCreateInset";
+import "@/styles/workstationTasks.css";
 
 interface WorkstationTasksDeckProps {
   onScrollToBridge: () => void;
   onCloseDeck: () => void;
   onNavigate: (path: string) => void;
-}
-
-type UnifiedTaskItem =
-  | { kind: "general"; task: WorkstationInternalTask; isComplete: boolean; isInProgress: boolean; isAttention: boolean; dueMs: number }
-  | { kind: "case"; task: WorkstationStudentTask; isComplete: boolean; isInProgress: boolean; isAttention: boolean; dueMs: number };
-
-function parseDueMs(raw: Date | string | null | undefined): number {
-  if (!raw) return Number.MAX_SAFE_INTEGER;
-  const t = new Date(raw).getTime();
-  return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+  scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export function WorkstationTasksDeck({
   onScrollToBridge,
   onCloseDeck,
   onNavigate,
+  scrollContainerRef,
 }: WorkstationTasksDeckProps) {
   const { user } = useAuth();
+  const utils = trpc.useUtils();
   const isStaff = Boolean(user && user.role !== "client");
 
-  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("open");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [composerOpen, setComposerOpen] = useState(false);
+  const currentUserId = useMemo(() => {
+    if (!user) return null;
+    const parsed = Number((user as { id?: number | string }).id);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }, [user]);
+
+  const isOwnerOrAdmin = Boolean(
+    user && (user.role === "admin" || currentUserId === 1)
+  );
+
+  // Default state: All Sources, All statuses, full-width list with no task selected
+  const [originFilter, setOriginFilter] = useState<AssignmentFilterValue>("all");
+  const [statusFilter, setStatusFilter] = useState<UnifiedStatusFilter>("all");
+  const [selectedTaskKey, setSelectedTaskKey] = useState<string | null>(null);
+  const [createInsetOpen, setCreateInsetOpen] = useState(false);
+  const [isDesktopSplit, setIsDesktopSplit] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setIsDesktopSplit(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const [editPayload, setEditPayload] = useState<TaskEditPayload | null>(null);
   const [deleteRequestTask, setDeleteRequestTask] = useState<TaskToDeleteInfo | null>(null);
+  const savedScrollTopRef = useRef<number | null>(null);
 
+  // Reuse existing /tasks queries directly so both views share one live cache
   const { data: rawInternalTasks = [], isLoading: loadingInternal } =
     trpc.internalTasks.list.useQuery(
       { status: "all" },
@@ -74,6 +88,9 @@ export function WorkstationTasksDeck({
   const { data: teamUsers = [] } = trpc.internalTasks.getTeamUsers.useQuery(undefined, {
     enabled: isStaff,
   });
+  const { data: contactsList = [] } = trpc.contacts.list.useQuery(undefined, {
+    enabled: isStaff,
+  });
   const { data: projectsList = [] } = trpc.projects.list.useQuery(undefined, {
     enabled: isStaff,
   });
@@ -81,6 +98,22 @@ export function WorkstationTasksDeck({
     { status: "pending" },
     { enabled: isStaff }
   );
+
+  const quickUpdateInternal = trpc.internalTasks.update.useMutation({
+    onSuccess: () => {
+      utils.internalTasks.list.invalidate();
+      utils.tasks.getAll.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Could not update task"),
+  });
+
+  const quickUpdateProject = trpc.tasks.update.useMutation({
+    onSuccess: () => {
+      utils.tasks.getAll.invalidate();
+      utils.internalTasks.list.invalidate();
+    },
+    onError: (err) => toast.error(err.message || "Could not update case task"),
+  });
 
   const pendingGeneralIds = useMemo(() => {
     const ids = new Set<number>();
@@ -98,434 +131,391 @@ export function WorkstationTasksDeck({
     return ids;
   }, [pendingDeletions]);
 
-  const currentUserId = useMemo(() => {
-    if (!user) return null;
-    const rawId = (user as { id?: number | string }).id;
-    const parsed = Number(rawId);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-  }, [user]);
+  const allItems = useMemo(
+    () =>
+      buildUnifiedTaskItems(
+        rawInternalTasks as ExtendedInternalTask[],
+        rawStudentTasks as WorkstationStudentTask[]
+      ),
+    [rawInternalTasks, rawStudentTasks]
+  );
 
-  const currentUserName = useMemo(() => {
-    return ((user as { name?: string | null } | null)?.name ?? "").trim().toLowerCase();
-  }, [user]);
-
-  const defaultAssigneeId = useMemo(() => {
-    if (!currentUserId) return "";
-    const matched = (teamUsers as Array<{ id: number; name: string }>).some(
-      (u) => u.id === currentUserId
-    );
-    return matched ? String(currentUserId) : "";
-  }, [currentUserId, teamUsers]);
-
-  const unifiedTasks = useMemo<UnifiedTaskItem[]>(() => {
-    const nowMs = Date.now();
-    const list: UnifiedTaskItem[] = [];
-
-    for (const t of rawInternalTasks as WorkstationInternalTask[]) {
-      const isComplete = t.status === "complete";
-      const isInProgress = t.status === "in_progress";
-      const dueMs = parseDueMs(t.dueDate);
-      const isOverdue = !isComplete && dueMs < nowMs;
-      const isAttention = !isComplete && (isOverdue || t.status === "stuck" || t.status === "paused");
-      list.push({ kind: "general", task: t, isComplete, isInProgress, isAttention, dueMs });
-    }
-
-    for (const t of rawStudentTasks as WorkstationStudentTask[]) {
-      const status = (t.status ?? "Todo").toLowerCase();
-      const isComplete = status === "done" || status === "complete" || status === "completed";
-      const isInProgress = status === "in progress" || status === "in_progress";
-      const dueMs = parseDueMs(t.dueDate);
-      const isOverdue = !isComplete && dueMs < nowMs;
-      const p = (t.priority ?? "").toLowerCase();
-      const isAttention = !isComplete && (isOverdue || p === "high" || p === "urgent");
-      list.push({ kind: "case", task: t, isComplete, isInProgress, isAttention, dueMs });
-    }
-
-    list.sort((a, b) => {
-      if (a.isComplete !== b.isComplete) return a.isComplete ? 1 : -1;
-      if (a.isAttention !== b.isAttention) return a.isAttention ? -1 : 1;
-      if (a.dueMs !== b.dueMs) return a.dueMs - b.dueMs;
-      return b.task.id - a.task.id;
-    });
-
-    return list;
-  }, [rawInternalTasks, rawStudentTasks]);
-
-  const stats = useMemo(() => {
-    let open = 0;
-    let inProgress = 0;
-    let attention = 0;
-    let complete = 0;
-    for (const item of unifiedTasks) {
-      if (item.isComplete) {
-        complete += 1;
-      } else {
-        open += 1;
-        if (item.isInProgress) inProgress += 1;
-        if (item.isAttention) attention += 1;
-      }
-    }
-    return { open, inProgress, attention, complete, total: unifiedTasks.length };
-  }, [unifiedTasks]);
-
-  const filteredTasks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return unifiedTasks.filter((item) => {
-      if (scopeFilter === "general" && item.kind !== "general") return false;
-      if (scopeFilter === "cases" && item.kind !== "case") return false;
-      if (scopeFilter === "mine") {
-        if (item.kind === "general") {
-          const idMatch = currentUserId !== null && item.task.assigneeId === currentUserId;
-          const nameMatch =
-            Boolean(currentUserName) &&
-            (item.task.assigneeName ?? "").trim().toLowerCase() === currentUserName;
-          if (!idMatch && !nameMatch) return false;
-        } else {
-          const idMatch =
-            currentUserId !== null &&
-            (item.task.assignedToUserId === currentUserId || item.task.assignedTo === currentUserId);
-          const nameMatch =
-            Boolean(currentUserName) &&
-            (item.task.assignedToUserName ?? "").trim().toLowerCase() === currentUserName;
-          if (!idMatch && !nameMatch) return false;
-        }
-      }
-
-      if (statusFilter === "open" && item.isComplete) return false;
-      if (statusFilter === "in_progress" && !item.isInProgress) return false;
-      if (statusFilter === "attention" && !item.isAttention) return false;
-      if (statusFilter === "complete" && !item.isComplete) return false;
-
-      if (q) {
-        const haystack =
-          item.kind === "general"
-            ? [
-                item.task.title,
-                item.task.description,
-                item.task.projectName,
-                item.task.assigneeName,
-                item.task.linkedStudentName,
-              ]
-            : [
-                item.task.title,
-                item.task.description,
-                item.task.projectName,
-                item.task.clientName,
-                item.task.assignedToUserName,
-              ];
-        if (!haystack.some((v) => (v ?? "").toLowerCase().includes(q))) return false;
-      }
-
+  const filteredItems = useMemo(() => {
+    return allItems.filter((item) => {
+      if (!matchesOriginFilter(item, originFilter)) return false;
+      if (statusFilter !== "all" && item.normalizedStatus !== statusFilter) return false;
       return true;
     });
-  }, [unifiedTasks, scopeFilter, statusFilter, searchQuery, currentUserId, currentUserName]);
+  }, [allItems, originFilter, statusFilter]);
 
+  const generalItems = useMemo(
+    () => filteredItems.filter((i) => i.category === "general"),
+    [filteredItems]
+  );
+  const caseItems = useMemo(
+    () => filteredItems.filter((i) => i.category === "case"),
+    [filteredItems]
+  );
+  const clientItems = useMemo(
+    () => filteredItems.filter((i) => i.category === "client"),
+    [filteredItems]
+  );
+
+  const selectedTask = useMemo(
+    () => (selectedTaskKey ? allItems.find((i) => i.key === selectedTaskKey) ?? null : null),
+    [allItems, selectedTaskKey]
+  );
+
+  // If selected task was deleted externally, restore full-width view
+  useEffect(() => {
+    if (selectedTaskKey && !selectedTask) {
+      setSelectedTaskKey(null);
+    }
+  }, [selectedTaskKey, selectedTask]);
+
+  const insetOpen = Boolean(selectedTask || createInsetOpen);
+  const showCompactTable = insetOpen && isDesktopSplit;
+
+  const restoreScrollPosition = useCallback(() => {
+    const targetTop = savedScrollTopRef.current;
+    const scroller = scrollContainerRef?.current;
+    if (targetTop === null || !scroller) return;
+    window.requestAnimationFrame(() => {
+      scroller.scrollTop = targetTop;
+      savedScrollTopRef.current = null;
+    });
+  }, [scrollContainerRef]);
+
+  const closeInset = useCallback(() => {
+    setSelectedTaskKey(null);
+    setCreateInsetOpen(false);
+    restoreScrollPosition();
+  }, [restoreScrollPosition]);
+
+  const handleSelectTask = useCallback(
+    (item: WorkstationTaskItem) => {
+      if (selectedTaskKey === item.key && !createInsetOpen) {
+        closeInset();
+        return;
+      }
+      if (!insetOpen && scrollContainerRef?.current) {
+        savedScrollTopRef.current = scrollContainerRef.current.scrollTop;
+      }
+      setCreateInsetOpen(false);
+      setSelectedTaskKey(item.key);
+    },
+    [selectedTaskKey, createInsetOpen, insetOpen, scrollContainerRef, closeInset]
+  );
+
+  const handleToggleCreateInset = useCallback(() => {
+    if (createInsetOpen) {
+      closeInset();
+      return;
+    }
+    if (!insetOpen && scrollContainerRef?.current) {
+      savedScrollTopRef.current = scrollContainerRef.current.scrollTop;
+    }
+    setSelectedTaskKey(null);
+    setCreateInsetOpen(true);
+  }, [createInsetOpen, insetOpen, scrollContainerRef, closeInset]);
+
+  const handleToggleComplete = useCallback(
+    (item: WorkstationTaskItem) => {
+      if (item.kind === "general") {
+        quickUpdateInternal.mutate({
+          id: item.id,
+          status: item.isComplete ? "in_progress" : "complete",
+        });
+      } else {
+        quickUpdateProject.mutate({
+          id: item.id,
+          status: item.isComplete ? "In Progress" : "Done",
+        });
+      }
+    },
+    [quickUpdateInternal, quickUpdateProject]
+  );
+
+  // Close open inset / mobile drawer on Escape
+  useEffect(() => {
+    if (!insetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeInset();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [insetOpen, closeInset]);
+
+  const totalVisible = filteredItems.length;
+  const totalCompleteVisible = filteredItems.filter((i) => i.isComplete).length;
   const isLoading = loadingInternal || loadingStudent;
+  const isToggling = quickUpdateInternal.isPending || quickUpdateProject.isPending;
 
-  return (
-    <ScopedErrorBoundary moduleName="Workstation Tasks Deck">
-      <section className="wp-wz-lower-deck" aria-label="My Tasks Lower Command Deck">
-        {/* Seamless riveted cast-bronze seam bulkhead connecting workbench to Lower Deck */}
-        <div className="wp-wz-deck-seam" aria-hidden="true">
-          <span className="wp-wz-deck-rivet" />
-          <span className="wp-wz-deck-seam-line" />
-          <span className="wp-wz-deck-seam-emblem">
-            <Compass className="h-3.5 w-3.5" />
+  const renderSection = (title: string, items: WorkstationTaskItem[], showCompletionAlways = false) => {
+    const sectionComplete = items.filter((i) => i.isComplete).length;
+    const sectionOpen = items.length - sectionComplete;
+    if (!showCompletionAlways && items.length === 0) return null;
+
+    return (
+      <div className="mb-5 last:mb-0">
+        <div className="flex items-baseline justify-between gap-2 pb-2 flex-wrap">
+          <div className="flex items-baseline gap-3">
+            <h3 className="wp-ht-section-title">{title}</h3>
+            {showCompactTable && items.length > 0 && (
+              <span className="wp-ht-completion-label text-[13px]">
+                {sectionOpen} open
+              </span>
+            )}
+          </div>
+          <span className="wp-ht-completion-label">
+            {sectionComplete} of {items.length} complete
           </span>
-          <span className="wp-wz-deck-seam-line" />
-          <span className="wp-wz-deck-rivet" />
         </div>
 
-        <div className="wp-wz-deck-shell">
-          <div className="wp-wz-deck-panel">
-            <span className="wp-wz-corner-rivet top-2.5 left-2.5" aria-hidden="true" />
-            <span className="wp-wz-corner-rivet top-2.5 right-2.5" aria-hidden="true" />
-            <span className="wp-wz-corner-rivet bottom-2.5 left-2.5" aria-hidden="true" />
-            <span className="wp-wz-corner-rivet bottom-2.5 right-2.5" aria-hidden="true" />
+        {/* Desktop Table Header */}
+        <div
+          className={`hidden md:grid wp-ht-thead ${
+            showCompactTable ? "wp-ht-grid-compact" : "wp-ht-grid-full"
+          }`}
+        >
+          <div>Task</div>
+          <div>Priority</div>
+          <div>Est. time</div>
+          <div>Due</div>
+          {!showCompactTable && (
+            <>
+              <div>Status</div>
+              <div>Progress</div>
+            </>
+          )}
+        </div>
 
-            {/* ── Header Bar ── */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#7c633a]/30">
-              <div className="flex items-center gap-3.5">
-                <div className="wp-wz-deck-emblem-box">
-                  <CheckSquare className="h-5 w-5 text-[#cbb07b]" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="wp-wz-deck-heading">My Tasks</h2>
-                    <span className="wp-wz-deck-tag">COMMAND WATCH</span>
-                  </div>
-                  <p className="text-[12.5px] text-[#a5967a] mt-0.5">
-                    Live general &amp; student case to-dos synced with your Lighthouse watch board
-                  </p>
+        {items.length === 0 ? (
+          <div className="py-10 text-center border-b border-[#9a7b46]/24">
+            <p className="font-serif text-[15px] text-[#d8ccb2]">
+              No tasks match the current filters
+            </p>
+            <p className="text-xs text-[#919ab0] mt-1">
+              {originFilter !== "all" || statusFilter !== "all"
+                ? "Switch Assignment origin or status filter above, or create a new task."
+                : "Click + New Task in the upper right to add one."}
+            </p>
+          </div>
+        ) : (
+          <div>
+            {items.map((item) => (
+              <WorkstationTaskTableRow
+                key={item.key}
+                item={item}
+                isSelected={selectedTaskKey === item.key}
+                compact={showCompactTable}
+                isTogglingComplete={isToggling}
+                onSelect={handleSelectTask}
+                onToggleComplete={handleToggleComplete}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const insetBody = createInsetOpen ? (
+    <WorkstationTaskCreateInset
+      teamUsers={teamUsers as Array<{ id: number; name: string }>}
+      contacts={contactsList as Array<{ id: number; firstName?: string | null; lastName?: string | null; jobTitle?: string | null }>}
+      projectsList={projectsList as Array<{ id: number; name: string }>}
+      onClose={closeInset}
+    />
+  ) : selectedTask ? (
+    <WorkstationTaskDetailPanel
+      item={selectedTask}
+      contacts={contactsList as Array<{ id: number; phone?: string | null; firstName?: string | null; lastName?: string | null }>}
+      isDeletionPending={
+        selectedTask.kind === "general"
+          ? pendingGeneralIds.has(selectedTask.id)
+          : pendingProjectIds.has(selectedTask.id)
+      }
+      isOwnerOrAdmin={isOwnerOrAdmin}
+      onClose={closeInset}
+      onEdit={setEditPayload}
+      onRequestDelete={setDeleteRequestTask}
+      onNavigate={onNavigate}
+    />
+  ) : null;
+
+  return (
+    <ScopedErrorBoundary moduleName="My Tasks Workstation Surface">
+      <section className="wp-ht-section" aria-label="My Tasks Hinged Work Surface">
+        <div className="wp-ht-photo-shell">
+          {/* 3-Band Photorealistic Hinged Brass & Mottled Navy (#000820) Hardware Chassis */}
+          <div className="wp-ht-photo-backdrop" aria-hidden="true">
+            <img
+              src="/images/workstation/tasks-chassis-top.jpg"
+              alt=""
+              className="wp-ht-photo-top"
+              draggable={false}
+            />
+            <div className="wp-ht-photo-mid" />
+            <img
+              src="/images/workstation/tasks-chassis-bot.jpg"
+              alt=""
+              className="wp-ht-photo-bot"
+              draggable={false}
+            />
+          </div>
+
+          {/* Live Interactive Recessed Surface Content */}
+          <div className="wp-ht-surface">
+            {/* Upper Header Row: My Tasks + Assignment origin + "+ New Task" */}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="wp-ht-title">My Tasks</h2>
+
+                <div className="mt-2.5 flex items-center gap-3 flex-wrap">
+                  <label
+                    htmlFor="wp-ht-origin-filter"
+                    className="font-serif text-[14px] text-[#dfd5bd] shrink-0"
+                  >
+                    Assignment origin
+                  </label>
+                  <select
+                    id="wp-ht-origin-filter"
+                    value={originFilter}
+                    onChange={(e) => setOriginFilter(e.target.value as AssignmentFilterValue)}
+                    className="wp-ht-origin-select min-w-[162px]"
+                  >
+                    {ORIGIN_FILTER_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value} className="bg-[#030b20] text-[#f3ecda]">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="hidden md:block flex-1 wp-ht-rule" aria-hidden="true" />
                 </div>
               </div>
 
+              <div className="flex items-center gap-2 shrink-0 sm:pt-1">
+                <button
+                  type="button"
+                  onClick={handleToggleCreateInset}
+                  aria-expanded={createInsetOpen}
+                  className={`wp-ht-new-btn ${createInsetOpen ? "wp-ht-new-btn-active" : ""}`}
+                >
+                  <Plus className="h-4 w-4 text-[#d6be90]" />
+                  <span>New Task</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 6 Status Filter Pills (Exact Required Order) */}
+            <div
+              className="wp-ht-status-bar mt-4 mb-5"
+              role="tablist"
+              aria-label="Filter tasks by status"
+            >
+              {STATUS_FILTER_OPTIONS.map((opt) => {
+                const active = statusFilter === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setStatusFilter(opt.value)}
+                    className={`wp-ht-status-pill ${active ? "wp-ht-status-pill-active" : ""}`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Main Task Table + Optional Right Recessed Detail / Create Inset */}
+            {isLoading ? (
+              <div className="py-14 flex flex-col items-center justify-center gap-2.5 text-[#c7bea8]">
+                <Loader2 className="h-6 w-6 animate-spin text-[#b4904d]" />
+                <span className="font-serif text-sm tracking-wide">
+                  Loading live tasks...
+                </span>
+              </div>
+            ) : (
+              <div className="wp-ht-workspace">
+                <div className="wp-ht-list-pane">
+                  {renderSection("General Tasks", generalItems, true)}
+                  {renderSection("Case Tasks", caseItems)}
+                  {renderSection("Client-Facing Tasks", clientItems)}
+                </div>
+
+                {/* Desktop Right Inset Panel (>= 1024px) */}
+                {insetOpen && insetBody && (
+                  <aside
+                    className="wp-ht-inset-wrap"
+                    aria-label={createInsetOpen ? "Create new task" : "Selected task details"}
+                  >
+                    {insetBody}
+                  </aside>
+                )}
+              </div>
+            )}
+
+            {/* Understated Hinged Footer Bar */}
+            <div className="mt-5 pt-3 border-t border-[#9a7b46]/24 flex items-center justify-between gap-2 flex-wrap text-[12px] text-[#9b9380]">
+              <span>
+                {totalCompleteVisible} of {totalVisible} complete in current list
+              </span>
               <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => setComposerOpen((v) => !v)}
-                  className="wp-wz-deck-bronze-btn"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>{composerOpen ? "Hide Composer" : "New Task"}</span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => onNavigate("/tasks")}
-                  className="wp-wz-deck-ghost-btn"
-                  title="Open full Tasks workspace (PG-009)"
+                  className="wp-ht-ghost-btn"
+                  title="Open full Tasks workspace (/tasks)"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>Full Tasks</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate("/my-workstation/radar")}
-                  className="wp-wz-deck-ghost-btn"
-                  title="Open Harbor Radar (PG-054)"
-                >
-                  <Radar className="h-3.5 w-3.5" />
-                  <span>Radar</span>
-                </button>
-
                 <button
                   type="button"
                   onClick={onScrollToBridge}
-                  className="wp-wz-deck-ghost-btn"
-                  title="Scroll back up to the Lighthouse Bridge"
+                  className="wp-ht-ghost-btn"
+                  title="Scroll back up to workstation console"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
-                  <span>Bridge</span>
+                  <span>Workstation</span>
                 </button>
-
                 <button
                   type="button"
                   onClick={onCloseDeck}
-                  className="wp-wz-deck-ghost-btn hover:!border-[#8d4c3e]/65 hover:!text-[#e2b4a5]"
-                  title="Close Lower Deck and return to single-screen view"
-                  aria-label="Close My Tasks Deck"
+                  className="wp-ht-ghost-btn"
+                  title="Close task surface"
                 >
                   <X className="h-3.5 w-3.5" />
                   <span>Close</span>
                 </button>
               </div>
             </div>
-
-            {/* ── 4 Recessed Patina Watch Stat Plates ── */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
-              <button
-                type="button"
-                onClick={() => setStatusFilter("open")}
-                className={`wp-wz-deck-stat ${statusFilter === "open" ? "wp-wz-deck-stat-active" : ""}`}
-              >
-                <span className="wp-wz-deck-stat-label">Open Tasks</span>
-                <span className="wp-wz-deck-stat-value">{stats.open}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStatusFilter("in_progress")}
-                className={`wp-wz-deck-stat ${statusFilter === "in_progress" ? "wp-wz-deck-stat-active" : ""}`}
-              >
-                <span className="wp-wz-deck-stat-label">In Progress</span>
-                <span className="wp-wz-deck-stat-value text-[#9ec0cf]">{stats.inProgress}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStatusFilter("attention")}
-                className={`wp-wz-deck-stat ${statusFilter === "attention" ? "wp-wz-deck-stat-active" : ""}`}
-              >
-                <span className="wp-wz-deck-stat-label">Overdue / Priority</span>
-                <span
-                  className={`wp-wz-deck-stat-value ${
-                    stats.attention > 0 ? "text-[#d58a76]" : ""
-                  }`}
-                >
-                  {stats.attention}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStatusFilter("complete")}
-                className={`wp-wz-deck-stat ${statusFilter === "complete" ? "wp-wz-deck-stat-active" : ""}`}
-              >
-                <span className="wp-wz-deck-stat-label">Completed</span>
-                <span className="wp-wz-deck-stat-value text-[#87b89e]">{stats.complete}</span>
-              </button>
-            </div>
-
-            {composerOpen && (
-              <WorkstationTaskComposer
-                defaultAssigneeId={defaultAssigneeId}
-                teamUsers={teamUsers as Array<{ id: number; name: string }>}
-                projectsList={projectsList as Array<{ id: number; name: string }>}
-                onClose={() => setComposerOpen(false)}
-              />
-            )}
-
-            {/* ── Filter & Search Bar ── */}
-            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-4 pb-3 border-b border-[#7c633a]/22">
-              <div className="relative flex-1 max-w-md">
-                <Search className="h-3.5 w-3.5 text-[#8e7e62] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search tasks, students, cases, or assignees..."
-                  className="wp-wz-deck-input w-full !pl-8 !pr-7"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8e7e62] hover:text-[#e2d4b5] cursor-pointer"
-                    aria-label="Clear search"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="wp-wz-deck-pill-group" role="group" aria-label="Task scope">
-                  {(
-                    [
-                      ["all", "All"],
-                      ["mine", "Assigned to Me"],
-                      ["general", "General"],
-                      ["cases", "Student Cases"],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setScopeFilter(val)}
-                      className={`wp-wz-deck-pill ${
-                        scopeFilter === val ? "wp-wz-deck-pill-active" : ""
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="wp-wz-deck-pill-group" role="group" aria-label="Task status">
-                  {(
-                    [
-                      ["open", "Open"],
-                      ["in_progress", "Active"],
-                      ["attention", "Priority"],
-                      ["complete", "Done"],
-                      ["all", "All"],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setStatusFilter(val)}
-                      className={`wp-wz-deck-pill ${
-                        statusFilter === val ? "wp-wz-deck-pill-active" : ""
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* ── Live Task Feed ── */}
-            {isLoading ? (
-              <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-[#a79779]">
-                <Loader2 className="h-6 w-6 animate-spin text-[#a3834d]" />
-                <span className="text-sm font-serif tracking-wide">
-                  Loading live watch tasks...
-                </span>
-              </div>
-            ) : filteredTasks.length === 0 ? (
-              <div className="py-12 text-center rounded-lg border border-dashed border-[#7a6139]/34 bg-[#110f0c]/70 px-4">
-                <p className="font-serif text-base text-[#d5be90]">
-                  {stats.total === 0
-                    ? "Your Watch Log Is Clear"
-                    : "No tasks match the active filter"}
-                </p>
-                <p className="text-xs text-[#94856b] mt-1">
-                  {stats.total === 0
-                    ? "Create a new task above to start tracking work directly from your workstation."
-                    : "Try switching status or scope tabs, or clear your search term."}
-                </p>
-                <div className="flex items-center justify-center gap-2 mt-4">
-                  {(searchQuery || scopeFilter !== "all" || statusFilter !== "open") && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery("");
-                        setScopeFilter("all");
-                        setStatusFilter("open");
-                      }}
-                      className="wp-wz-deck-ghost-btn"
-                    >
-                      Reset Filters
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setComposerOpen(true)}
-                    className="wp-wz-deck-bronze-btn"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>New Task</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {filteredTasks.map((item) =>
-                  item.kind === "general" ? (
-                    <WorkstationInternalTaskRow
-                      key={`g-${item.task.id}`}
-                      task={item.task}
-                      isDeletionPending={pendingGeneralIds.has(item.task.id)}
-                      onEdit={setEditPayload}
-                      onRequestDelete={setDeleteRequestTask}
-                      onNavigate={onNavigate}
-                    />
-                  ) : (
-                    <WorkstationStudentTaskRow
-                      key={`c-${item.task.id}`}
-                      task={item.task}
-                      isDeletionPending={pendingProjectIds.has(item.task.id)}
-                      onEdit={setEditPayload}
-                      onRequestDelete={setDeleteRequestTask}
-                      onNavigate={onNavigate}
-                    />
-                  )
-                )}
-              </div>
-            )}
-
-            {/* ── Footer Return Cue ── */}
-            <div className="mt-5 pt-3 border-t border-[#7c633a]/22 flex items-center justify-between text-[11.5px] text-[#8d7f66]">
-              <span>
-                Showing {filteredTasks.length} of {stats.total} live task
-                {stats.total === 1 ? "" : "s"}
-              </span>
-              <button
-                type="button"
-                onClick={onScrollToBridge}
-                className="inline-flex items-center gap-1 text-[#bfa678] hover:text-[#e3cf9f] transition-colors cursor-pointer"
-              >
-                <ArrowUp className="h-3 w-3" />
-                <span>Back to Lighthouse Bridge</span>
-              </button>
-            </div>
           </div>
         </div>
       </section>
+
+      {/* Narrow Screen (< 1024px) Slide-Over Drawer for Task Details & + New Task */}
+      {insetOpen && insetBody && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={createInsetOpen ? "New Task" : selectedTask?.title || "Task Details"}
+        >
+          <div
+            onClick={closeInset}
+            className="absolute inset-0 bg-[#000412]/78 backdrop-blur-[2px]"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 w-[min(400px,92vw)] h-full overflow-y-auto bg-[#000820] border-l border-[#9e7c42]/55 p-3.5 shadow-2xl">
+            {insetBody}
+          </div>
+        </div>
+      )}
 
       <EditTaskModal
         task={editPayload}

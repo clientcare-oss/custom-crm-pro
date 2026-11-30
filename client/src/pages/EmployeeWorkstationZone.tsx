@@ -116,7 +116,9 @@ export default function EmployeeWorkstationZone() {
     const vp = viewportRef.current;
     const deck = lowerDeckRef.current;
     if (!vp || !deck) return;
-    vp.scrollTo({ top: deck.offsetTop, behavior: "smooth" });
+    // Frame the lower edge of the brass desk console + visible hinges + My Tasks surface
+    const peekOffset = vp.clientWidth >= 900 ? Math.min(180, Math.round(vp.clientHeight * 0.22)) : 0;
+    vp.scrollTo({ top: Math.max(0, deck.offsetTop - peekOffset), behavior: "smooth" });
   }, []);
 
   const openLowerDeck = useCallback(
@@ -390,6 +392,7 @@ export default function EmployeeWorkstationZone() {
               onScrollToBridge={scrollToBridge}
               onCloseDeck={closeLowerDeck}
               onNavigate={setLocation}
+              scrollContainerRef={viewportRef}
             />
           </div>
         )}

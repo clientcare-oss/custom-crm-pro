@@ -1,0 +1,717 @@
+/* ============================================================================
+ * Waypoint Employee Workstation — Photorealistic Hinged My Tasks Surface (PG-053)
+ * Uses a seamless 3-band photographic chassis (hammered bronze desk lip + twin
+ * 3D riveted antique-brass mortise hinges + straight vertical aged-brass rails
+ * + mottled #000820 midnight-navy slate interior), brushed antique-brass plates
+ * for active controls, 3D glass status jewels, and glossy recessed progress bars.
+ * ============================================================================ */
+
+.wp-ht-section {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  min-height: 76vh;
+  user-select: text;
+  background: #000614;
+  padding: 0 0 28px;
+  box-sizing: border-box;
+}
+
+.wp-ht-section,
+.wp-ht-section *,
+.wp-ht-section *::before,
+.wp-ht-section *::after {
+  box-sizing: border-box;
+}
+
+/* ── Photorealistic 3-Band Expanding Hinged Chassis Shell ── */
+.wp-ht-photo-shell {
+  position: relative;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  min-height: 540px;
+  background: #010612;
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.88);
+}
+
+.wp-ht-photo-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.wp-ht-photo-top,
+.wp-ht-photo-bot {
+  display: block;
+  width: 100%;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.wp-ht-photo-mid {
+  width: 100%;
+  flex: 1 1 0%;
+  min-height: 0;
+  background-image: url("/images/workstation/tasks-chassis-mid-seamless.jpg");
+  background-size: 100% auto;
+  background-position: top center;
+  background-repeat: repeat-y;
+}
+
+/* ── Live Foreground Work Surface Inside the Photorealistic Brass Frame ── */
+.wp-ht-surface {
+  position: relative;
+  z-index: 2;
+  /* Top padding clears the hammered bronze desk lip + twin 3D brass hinges proportionally */
+  padding: clamp(68px, 8.6%, 118px) clamp(26px, 4.4%, 60px) clamp(32px, 4.2%, 56px);
+  color: #f4edd9;
+}
+
+.wp-ht-title {
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  color: #f7f0dd;
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.92),
+    0 0 18px rgba(240, 210, 148, 0.08);
+}
+
+.wp-ht-section-title {
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: #f5eedb;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88);
+}
+
+.wp-ht-completion-label {
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 0.98rem;
+  color: #e4d8bd;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* Engraved antique-brass hairline divider */
+.wp-ht-rule {
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    rgba(216, 182, 114, 0.68) 0%,
+    rgba(182, 146, 82, 0.44) 68%,
+    rgba(148, 114, 58, 0.22) 100%
+  );
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.72);
+}
+
+/* Recessed Assignment Origin Select Dropdown */
+.wp-ht-origin-select {
+  height: 36px;
+  padding: 0 34px 0 14px;
+  border-radius: 9px;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: #f4ebd4;
+  background-color: rgba(3, 10, 26, 0.88);
+  border: 1.5px solid rgba(188, 152, 90, 0.68);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.86),
+    inset 0 1px 0 rgba(235, 206, 146, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.55);
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23e2c78d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.wp-ht-origin-select:hover,
+.wp-ht-origin-select:focus {
+  border-color: rgba(226, 190, 122, 0.9);
+  background-color: rgba(6, 16, 40, 0.95);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.86),
+    0 0 10px rgba(196, 156, 86, 0.2);
+}
+
+/* Tactile "+ New Task" sculpted brass-rimmed obsidian button (upper right) */
+.wp-ht-new-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f7f0dd;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(180deg, #091736 0%, #030a1c 62%, #020612 100%) padding-box,
+    linear-gradient(
+      180deg,
+      #8b6c38 0%,
+      #ecd39b 22%,
+      #b9924c 52%,
+      #6f5324 85%,
+      #cfa963 100%
+    ) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(244, 224, 178, 0.16),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.72),
+    0 5px 14px rgba(0, 0, 0, 0.76);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 140ms ease, transform 90ms ease, box-shadow 140ms ease;
+}
+
+.wp-ht-new-btn:hover,
+.wp-ht-new-btn-active {
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 232, 188, 0.26),
+    0 0 16px rgba(212, 174, 102, 0.24),
+    0 6px 16px rgba(0, 0, 0, 0.82);
+}
+
+.wp-ht-new-btn:active {
+  transform: translateY(1px);
+}
+
+/* Photorealistic brushed antique-brass primary action plate ("Start call", "Create Task") */
+.wp-ht-brass-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #140f08;
+  text-shadow: 0 1px 0 rgba(255, 244, 212, 0.45);
+  border: 1.5px solid #e6c786;
+  background-color: #c8a258;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 242, 206, 0.32) 0%,
+      rgba(210, 172, 98, 0.08) 44%,
+      rgba(74, 52, 18, 0.34) 100%
+    ),
+    url("/images/workstation/tasks-brass-plate.jpg");
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 248, 224, 0.58),
+    inset 0 -2px 4px rgba(58, 40, 14, 0.56),
+    0 5px 14px rgba(0, 0, 0, 0.82);
+  cursor: pointer;
+  transition: filter 140ms ease, transform 90ms ease;
+}
+
+.wp-ht-brass-action:hover:not(:disabled) {
+  filter: brightness(1.07) contrast(1.02);
+}
+
+.wp-ht-brass-action:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 5px rgba(42, 28, 8, 0.62),
+    0 2px 6px rgba(0, 0, 0, 0.72);
+}
+
+.wp-ht-brass-action:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* Understated secondary brass-trimmed utility button */
+.wp-ht-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #d4c6ab;
+  background: rgba(3, 10, 26, 0.85);
+  border: 1px solid rgba(176, 142, 84, 0.48);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.wp-ht-ghost-btn:hover {
+  color: #fff8e8;
+  background: rgba(10, 22, 52, 0.94);
+  border-color: rgba(218, 182, 114, 0.78);
+}
+
+/* ── 6 Status Filter Pills (Photorealistic Aged Brass Active + Recessed Navy Inactive) ── */
+.wp-ht-status-bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.wp-ht-status-pill {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f0e6cf;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  border: 1.5px solid rgba(176, 142, 82, 0.62);
+  background: linear-gradient(180deg, rgba(8, 20, 48, 0.86) 0%, rgba(2, 8, 24, 0.94) 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(224, 192, 128, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.52);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, filter 140ms ease, color 140ms ease;
+}
+
+.wp-ht-status-pill:hover {
+  border-color: rgba(220, 184, 116, 0.86);
+  color: #fffaf0;
+}
+
+.wp-ht-status-pill-active {
+  color: #151008;
+  text-shadow: 0 1px 0 rgba(255, 244, 210, 0.48);
+  border: 1.5px solid #e7c989;
+  background-color: #c8a258;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 242, 202, 0.34) 0%,
+      rgba(208, 168, 92, 0.06) 48%,
+      rgba(74, 52, 16, 0.38) 100%
+    ),
+    url("/images/workstation/tasks-brass-plate.jpg");
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 248, 224, 0.6),
+    inset 0 -2px 4px rgba(58, 40, 14, 0.56),
+    0 4px 12px rgba(0, 0, 0, 0.76);
+}
+
+.wp-ht-status-pill-active:hover {
+  color: #100c06;
+  filter: brightness(1.06);
+}
+
+/* ── Desktop Split Layout (Full-Width Default vs Right Riveted Detail/Create Inset) ── */
+.wp-ht-workspace {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+}
+
+.wp-ht-list-pane {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+/* Desktop 6-column full-width table grid */
+.wp-ht-grid-full {
+  display: grid;
+  grid-template-columns: minmax(220px, 2.35fr) 100px 92px 104px minmax(176px, 1.45fr) 190px;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Desktop 4-column compact grid when right inset panel is open */
+.wp-ht-grid-compact {
+  display: grid;
+  grid-template-columns: minmax(175px, 2.25fr) 88px 78px 88px;
+  align-items: center;
+  gap: 10px;
+}
+
+.wp-ht-thead {
+  padding: 11px 12px 10px;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #e4d8be;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  border-top: 1.5px solid rgba(196, 160, 96, 0.62);
+  border-bottom: 1px solid rgba(176, 142, 84, 0.42);
+}
+
+.wp-ht-row {
+  padding: 13px 12px;
+  border-bottom: 1px solid rgba(172, 138, 80, 0.30);
+  border-left: 1px solid transparent;
+  border-right: 1px solid transparent;
+  border-top: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+}
+
+.wp-ht-row:hover {
+  background: rgba(188, 150, 82, 0.09);
+}
+
+.wp-ht-row-selected {
+  background: linear-gradient(90deg, rgba(192, 152, 80, 0.22) 0%, rgba(124, 94, 46, 0.10) 100%);
+  border: 1.5px solid rgba(214, 176, 106, 0.82);
+  border-radius: 8px;
+  margin: 2px 0;
+  box-shadow:
+    inset 0 1px 0 rgba(244, 220, 162, 0.2),
+    0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.wp-ht-row-complete {
+  opacity: 0.82;
+}
+
+/* Square engraved brass-framed checkbox */
+.wp-ht-checkbox {
+  width: 19px;
+  height: 19px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(2, 7, 20, 0.92);
+  border: 1.5px solid rgba(192, 156, 92, 0.78);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.88),
+    0 1px 2px rgba(0, 0, 0, 0.65);
+  color: #84dd96;
+  cursor: pointer;
+  transition: border-color 130ms ease, background-color 130ms ease;
+}
+
+.wp-ht-checkbox:hover {
+  border-color: rgba(232, 198, 130, 0.95);
+  background: rgba(10, 22, 52, 0.95);
+}
+
+.wp-ht-checkbox-checked {
+  background: rgba(44, 114, 62, 0.36);
+  border-color: rgba(124, 206, 142, 0.85);
+}
+
+/* ── Photorealistic 3D Beveled Enamel Priority Badges ── */
+.wp-ht-prio-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 220, 0.22),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.48),
+    0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+.wp-ht-prio-high {
+  background: linear-gradient(180deg, #7c352b 0%, #5b221b 58%, #411611 100%);
+  border: 1px solid rgba(176, 96, 84, 0.74);
+  color: #f8e5de;
+}
+
+.wp-ht-prio-medium {
+  background: linear-gradient(180deg, #5e503f 0%, #42372b 58%, #2e261d 100%);
+  border: 1px solid rgba(154, 134, 102, 0.68);
+  color: #f0e6d2;
+}
+
+.wp-ht-prio-low {
+  background: linear-gradient(180deg, #2a4066 0%, #1c2c4a 58%, #121e34 100%);
+  border: 1px solid rgba(102, 128, 168, 0.64);
+  color: #d6e4f8;
+}
+
+/* ── Photorealistic 3D Domed Glass Jewel Status Indicators ── */
+.wp-ht-dot {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: inline-block;
+  border: 1px solid rgba(255, 248, 232, 0.22);
+}
+
+.wp-ht-dot::after {
+  content: "";
+  position: absolute;
+  top: 1.5px;
+  left: 2.5px;
+  width: 4.5px;
+  height: 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+}
+
+.wp-ht-dot-not_started {
+  background: radial-gradient(circle at 38% 34%, #e5dfd3 0%, #9b9283 48%, #4d473f 100%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 5px rgba(180, 172, 158, 0.28);
+}
+
+.wp-ht-dot-in_progress {
+  background: radial-gradient(circle at 38% 34%, #c2ebff 0%, #48a7f0 46%, #18589e 100%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(72, 174, 248, 0.68);
+}
+
+.wp-ht-dot-paused {
+  background: radial-gradient(circle at 38% 34%, #ffebb0 0%, #e4a134 48%, #8f570d 100%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(236, 168, 52, 0.65);
+}
+
+.wp-ht-dot-stuck {
+  background: radial-gradient(circle at 38% 34%, #ffc8be 0%, #e05344 48%, #861d14 100%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(232, 82, 68, 0.68);
+}
+
+.wp-ht-dot-complete {
+  background: radial-gradient(circle at 38% 34%, #d0ffce 0%, #4ec263 48%, #1a6d2a 100%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(78, 204, 102, 0.65);
+}
+
+/* ── Photorealistic 3D Recessed Brass-Rimmed Cylindrical Progress Bars ── */
+.wp-ht-progress-track {
+  position: relative;
+  flex: 1 1 0%;
+  height: 14px;
+  padding: 1.5px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #01040c 0%, #061024 58%, #0c1830 100%);
+  border: 1.25px solid rgba(168, 136, 82, 0.72);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.96),
+    inset 0 -1px 2px rgba(182, 152, 98, 0.14),
+    0 1px 3px rgba(0, 0, 0, 0.72);
+}
+
+.wp-ht-progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 260ms ease;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.48),
+    0 0 6px rgba(0, 0, 0, 0.5);
+}
+
+.wp-ht-fill-not_started {
+  background: linear-gradient(180deg, #bdb097 0%, #86775c 52%, #594e3a 100%);
+}
+
+.wp-ht-fill-in_progress {
+  background: linear-gradient(180deg, #a8e4ff 0%, #52b1f2 46%, #246bb0 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.52),
+    inset 0 -2px 3px rgba(8, 36, 72, 0.58),
+    0 0 8px rgba(72, 174, 248, 0.42);
+}
+
+.wp-ht-fill-paused {
+  background: linear-gradient(180deg, #ffe298 0%, #dda038 48%, #986214 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 250, 224, 0.52),
+    inset 0 -2px 3px rgba(68, 42, 6, 0.58),
+    0 0 8px rgba(232, 166, 54, 0.36);
+}
+
+.wp-ht-fill-stuck {
+  background: linear-gradient(180deg, #f7a294 0%, #cf5648 48%, #88261c 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 232, 224, 0.48),
+    inset 0 -2px 3px rgba(68, 14, 10, 0.58),
+    0 0 8px rgba(226, 84, 68, 0.38);
+}
+
+.wp-ht-fill-complete {
+  background: linear-gradient(180deg, #adf0ae 0%, #55b960 48%, #277631 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(240, 255, 240, 0.52),
+    inset 0 -2px 3px rgba(10, 52, 18, 0.58),
+    0 0 8px rgba(82, 200, 96, 0.4);
+}
+
+/* ── Right Riveted Brass-Framed Detail / Create Inset Plaque (Desktop >= 1024px) ── */
+.wp-ht-inset-wrap {
+  width: 364px;
+  flex-shrink: 0;
+  margin-left: 20px;
+  padding-left: 20px;
+  border-left: 1.5px solid rgba(182, 146, 86, 0.40);
+}
+
+.wp-ht-inset-card {
+  position: relative;
+  border-radius: 12px;
+  padding: 22px 20px 20px;
+  border: 2.5px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(4, 12, 30, 0.84) 0%, rgba(2, 8, 22, 0.92) 100%) padding-box,
+    url("/images/workstation/tasks-navy-surface.jpg") center / cover padding-box,
+    linear-gradient(
+      145deg,
+      #8b6c36 0%,
+      #ecd49d 22%,
+      #a88242 50%,
+      #6a4f22 78%,
+      #d8b56f 100%
+    ) border-box;
+  box-shadow:
+    inset 0 0 0 1px rgba(12, 22, 46, 0.88),
+    inset 0 3px 16px rgba(0, 2, 12, 0.88),
+    0 14px 32px rgba(0, 0, 0, 0.82);
+}
+
+/* Photorealistic 3D dome-head antique-brass corner rivets */
+.wp-ht-rivet {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle at 32% 30%, #f5dfb0 0%, #b58f4b 44%, #5d451e 78%, #22180a 100%);
+  box-shadow:
+    0 1.5px 3px rgba(0, 0, 0, 0.94),
+    inset 0 -1px 1px rgba(24, 16, 6, 0.8);
+}
+
+/* Recessed inputs inside Detail / Create inset */
+.wp-ht-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #f4edd9;
+  background: rgba(2, 8, 22, 0.92);
+  border: 1px solid rgba(172, 138, 82, 0.54);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.82);
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.wp-ht-input::placeholder {
+  color: #7d869c;
+}
+
+.wp-ht-input:focus {
+  border-color: rgba(224, 188, 120, 0.86);
+}
+
+.wp-ht-textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #f4edd9;
+  background: rgba(2, 8, 22, 0.92);
+  border: 1px solid rgba(172, 138, 82, 0.54);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.82);
+  outline: none;
+  resize: vertical;
+}
+
+.wp-ht-textarea:focus {
+  border-color: rgba(224, 188, 120, 0.86);
+}
+
+/* ── Narrow Screens (< 1024px & < 768px): Wrap Filters, Stack Rows, Drawer Details ── */
+@media (max-width: 1023px) {
+  .wp-ht-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .wp-ht-status-pill {
+    flex: 1 1 auto;
+    min-width: 96px;
+  }
+
+  .wp-ht-inset-wrap {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .wp-ht-section {
+    padding: 0 6px 28px;
+  }
+
+  .wp-ht-photo-shell {
+    min-height: 0;
+    border-radius: 12px;
+    border: 2px solid rgba(192, 156, 92, 0.72);
+    background:
+      linear-gradient(180deg, rgba(2, 10, 28, 0.74) 0%, rgba(1, 7, 22, 0.84) 100%),
+      url("/images/workstation/tasks-navy-surface.jpg") center / cover;
+    overflow: hidden;
+  }
+
+  .wp-ht-photo-backdrop {
+    display: none;
+  }
+
+  .wp-ht-surface {
+    padding: 18px 14px 18px;
+  }
+
+  .wp-ht-new-btn {
+    height: 38px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  .wp-ht-status-pill {
+    height: 33px;
+    font-size: 12.5px;
+    padding: 0 10px;
+    min-width: 0;
+  }
+}

@@ -58,6 +58,7 @@ interface InternalTaskEdit {
   title: string;
   description?: string | null;
   status: string;
+  priority?: string | null;
   assigneeId?: number | null;
   assigneeContactId?: number | null;
   assignmentSource?: "manager" | "system_automation" | "self" | "employee" | null;
@@ -137,7 +138,7 @@ export function EditTaskModal({ task, open, onClose }: Props) {
       } else {
         setAssigneeId("");
       }
-      setPriority("Medium");
+      setPriority(task.priority ?? "Medium");
       setStudentId(task.linkedStudentId ? String(task.linkedStudentId) : "");
     }
   }, [task]);
@@ -290,7 +291,8 @@ export function EditTaskModal({ task, open, onClose }: Props) {
         id: task.id,
         title: title.trim(),
         description: description || undefined,
-        status: status as "not_started" | "in_progress" | "stuck" | "complete",
+        status: status as "not_started" | "in_progress" | "paused" | "stuck" | "complete",
+        priority: (priority as "High" | "Medium" | "Low") || "Medium",
         dueDate: dueDate || null,
         assigneeId: userAssignee,
         assigneeContactId: contactAssignee,
@@ -387,6 +389,7 @@ export function EditTaskModal({ task, open, onClose }: Props) {
                     <>
                       <SelectItem value="not_started" className="text-xs">Not Started</SelectItem>
                       <SelectItem value="in_progress" className="text-xs">In Progress</SelectItem>
+                      <SelectItem value="paused" className="text-xs">Paused</SelectItem>
                       <SelectItem value="stuck" className="text-xs">Stuck</SelectItem>
                       <SelectItem value="complete" className="text-xs">Complete</SelectItem>
                     </>

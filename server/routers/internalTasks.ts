@@ -7,6 +7,12 @@ import { ENV } from "../_core/env";
 import { storagePut } from "../storage";
 import { notifyOwner } from "../_core/notification";
 import { brainDumpItems, brainDumpImages } from "../../drizzle/schema";
+import {
+  addResourcePreservingMeta,
+  extractTaskMeta,
+  mergeTaskMeta,
+  removeResourcePreservingMeta,
+} from "../lib/taskMeta";
 
 export const internalTasksRouter = router({
 
@@ -100,12 +106,18 @@ export const internalTasksRouter = router({
             }
           }
 
+          const { resources: parsedResources, meta: taskMeta } = extractTaskMeta(t.resources);
+
           return {
             ...t,
             assignmentSource: source,
             assignedByName,
             assignedByUserId,
-            resources: t.resources ? JSON.parse(t.resources) : [],
+            resources: parsedResources,
+            priority: taskMeta.priority,
+            estimatedMinutes: taskMeta.estimatedMinutes,
+            progressPercent: taskMeta.progressPercent,
+            stuckReason: taskMeta.stuckReason,
             assigneeName: t.assigneeId ? userMap[t.assigneeId] : (t.assigneeContactId ? contactMap[t.assigneeContactId] : null),
             projectName: t.projectId ? projectMap[t.projectId] : null,
             subtasks: (subtasksByTask[t.id] || []).map(s => ({
@@ -129,6 +141,10 @@ export const internalTasksRouter = router({
         title: z.string().min(1),
         description: z.string().optional(),
         status: z.enum(["not_started", "in_progress", "paused", "stuck", "complete"]).optional(),
+        priority: z.enum(["High", "Medium", "Low"]).optional(),
+        estimatedMinutes: z.number().int().positive().max(10080).nullable().optional(),
+        progressPercent: z.number().min(0).max(100).nullable().optional(),
+        stuckReason: z.string().max(400).nullable().optional(),
         projectId: z.number().optional(),
         assigneeId: z.number().optional(),
         assigneeContactId: z.number().optional(),
@@ -143,12 +159,21 @@ export const internalTasksRouter = router({
         resources: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role === "client") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Clients cannot create internal tasks" });
+        }
         const database = await db.getDb();
         if (!database) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { internalTasks } = await import("../../drizzle/schema");
         const isCreatorAdmin = ctx.user.role === "admin" || ctx.user.id === 1;
         const defaultSource = input.assignmentSource || (isCreatorAdmin ? "manager" : input.assigneeId === ctx.user.id ? "self" : "employee");
         const defaultAssignedByName = input.assignedByName || (defaultSource === "manager" ? (ctx.user.name || "Byron Honea") : defaultSource === "system_automation" ? "System Automation" : (ctx.user.name || "Team Member"));
+        const serializedResources = mergeTaskMeta(input.resources || "[]", {
+          priority: input.priority ?? null,
+          estimatedMinutes: input.estimatedMinutes ?? null,
+          progressPercent: input.progressPercent ?? null,
+          stuckReason: input.stuckReason ?? null,
+        });
 
         const result = await database.insert(internalTasks).values({
           title: input.title,
@@ -161,7 +186,7 @@ export const internalTasksRouter = router({
           assignedByUserId: ctx.user.id,
           assignedByName: defaultAssignedByName,
           dueDate: input.dueDate ? new Date(input.dueDate) : undefined,
-          resources: input.resources || "[]",
+          resources: serializedResources,
           linkedFileId: input.linkedFileId,
           linkedFileName: input.linkedFileName,
           linkedFileUrl: input.linkedFileUrl,
@@ -186,6 +211,10 @@ export const internalTasksRouter = router({
         title: z.string().optional(),
         description: z.string().optional(),
         status: z.enum(["not_started", "in_progress", "paused", "stuck", "complete"]).optional(),
+        priority: z.enum(["High", "Medium", "Low"]).nullable().optional(),
+        estimatedMinutes: z.number().int().positive().max(10080).nullable().optional(),
+        progressPercent: z.number().min(0).max(100).nullable().optional(),
+        stuckReason: z.string().max(400).nullable().optional(),
         projectId: z.number().nullable().optional(),
         assigneeId: z.number().nullable().optional(),
         assigneeContactId: z.number().nullable().optional(),
@@ -199,6 +228,9 @@ export const internalTasksRouter = router({
         linkedStudentName: z.string().nullable().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role === "client") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Clients cannot update internal tasks" });
+        }
         const database = await db.getDb();
         if (!database) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         const { internalTasks } = await import("../../drizzle/schema");
@@ -226,6 +258,26 @@ export const internalTasksRouter = router({
         if (data.linkedFileUrl !== undefined) updateData.linkedFileUrl = data.linkedFileUrl;
         if (data.linkedStudentId !== undefined) updateData.linkedStudentId = data.linkedStudentId;
         if (data.linkedStudentName !== undefined) updateData.linkedStudentName = data.linkedStudentName;
+
+        const hasMetaPatch =
+          data.priority !== undefined ||
+          data.estimatedMinutes !== undefined ||
+          data.progressPercent !== undefined ||
+          data.stuckReason !== undefined;
+
+        if (hasMetaPatch) {
+          const [existing] = await database
+            .select({ resources: internalTasks.resources })
+            .from(internalTasks)
+            .where(eq(internalTasks.id, id))
+            .limit(1);
+          updateData.resources = mergeTaskMeta(existing?.resources, {
+            priority: data.priority,
+            estimatedMinutes: data.estimatedMinutes,
+            progressPercent: data.progressPercent,
+            stuckReason: data.stuckReason,
+          });
+        }
         
         // Set startedAt when status changes to "in_progress"
         if (data.status === "in_progress") {
@@ -697,9 +749,12 @@ export const internalTasksRouter = router({
         const { internalTasks } = await import("../../drizzle/schema");
         const [task] = await database.select({ resources: internalTasks.resources }).from(internalTasks).where(eq(internalTasks.id, input.taskId));
         if (!task) throw new TRPCError({ code: "NOT_FOUND" });
-        const resources = task.resources ? JSON.parse(task.resources) : [];
-        resources.push({ label: input.label, url: input.url, id: Date.now() });
-        await database.update(internalTasks).set({ resources: JSON.stringify(resources) }).where(eq(internalTasks.id, input.taskId));
+        const nextResources = addResourcePreservingMeta(task.resources, {
+          label: input.label,
+          url: input.url,
+          id: Date.now(),
+        });
+        await database.update(internalTasks).set({ resources: nextResources }).where(eq(internalTasks.id, input.taskId));
         return { success: true };
       }),
 
@@ -711,8 +766,8 @@ export const internalTasksRouter = router({
         const { internalTasks } = await import("../../drizzle/schema");
         const [task] = await database.select({ resources: internalTasks.resources }).from(internalTasks).where(eq(internalTasks.id, input.taskId));
         if (!task) throw new TRPCError({ code: "NOT_FOUND" });
-        const resources = (task.resources ? JSON.parse(task.resources) : []).filter((r: any) => r.id !== input.resourceId);
-        await database.update(internalTasks).set({ resources: JSON.stringify(resources) }).where(eq(internalTasks.id, input.taskId));
+        const nextResources = removeResourcePreservingMeta(task.resources, input.resourceId);
+        await database.update(internalTasks).set({ resources: nextResources }).where(eq(internalTasks.id, input.taskId));
         return { success: true };
       }),
 

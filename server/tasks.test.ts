@@ -427,5 +427,89 @@ describe("Task Assignment Area & Origin Tracking", () => {
   });
 });
 
+// ── Workstation My Tasks Metadata, Progress, Stuck Reasons & Self-Assignment ──
+
+describe("Workstation My Tasks Metadata & Permissions", () => {
+  it("extractTaskMeta and mergeTaskMeta persist priority, est. time, progress, and stuck reason cleanly", async () => {
+    const {
+      extractTaskMeta,
+      mergeTaskMeta,
+      addResourcePreservingMeta,
+      removeResourcePreservingMeta,
+    } = await import("./lib/taskMeta");
+
+    const encoded = mergeTaskMeta("[]", {
+      priority: "High",
+      estimatedMinutes: 20,
+      progressPercent: 25,
+      stuckReason: "Waiting for school records",
+    });
+
+    const parsed1 = extractTaskMeta(encoded);
+    expect(parsed1.resources).toEqual([]);
+    expect(parsed1.meta).toEqual({
+      priority: "High",
+      estimatedMinutes: 20,
+      progressPercent: 25,
+      stuckReason: "Waiting for school records",
+    });
+
+    const withResource = addResourcePreservingMeta(encoded, {
+      id: 42,
+      label: "Intake Checklist",
+      url: "https://example.com/checklist.pdf",
+    });
+    const parsed2 = extractTaskMeta(withResource);
+    expect(parsed2.resources).toHaveLength(1);
+    expect(parsed2.resources[0].label).toBe("Intake Checklist");
+    expect(parsed2.meta.stuckReason).toBe("Waiting for school records");
+
+    const removed = removeResourcePreservingMeta(withResource, 42);
+    const parsed3 = extractTaskMeta(removed);
+    expect(parsed3.resources).toEqual([]);
+    expect(parsed3.meta.priority).toBe("High");
+    expect(parsed3.meta.progressPercent).toBe(25);
+  });
+
+  it("allows employee to create and self-assign a general task with est. time and progress", async () => {
+    const empCaller = appRouter.createCaller(createEmployeeContext(2));
+    const created = await empCaller.internalTasks.create({
+      title: "Return intake call",
+      description: "Call the family to confirm intake availability.",
+      priority: "High",
+      estimatedMinutes: 10,
+      progressPercent: 0,
+      assigneeId: 2,
+      assignmentSource: "self",
+      status: "not_started",
+    });
+    expect(created).toBeDefined();
+    expect(typeof created.id).toBe("number");
+  });
+
+  it("saves stuck reason and progress updates via internalTasks.update", async () => {
+    const empCaller = appRouter.createCaller(createEmployeeContext(2));
+    const updated = await empCaller.internalTasks.update({
+      id: 301,
+      status: "stuck",
+      stuckReason: "Waiting for school records",
+      progressPercent: 25,
+      estimatedMinutes: 20,
+    });
+    expect(updated.success).toBe(true);
+  });
+
+  it("blocks client accounts from creating or updating internal tasks", async () => {
+    const clientCaller = appRouter.createCaller(createClientContext(99));
+    await expect(
+      clientCaller.internalTasks.create({ title: "Unauthorized task" })
+    ).rejects.toThrow("Clients cannot create internal tasks");
+
+    await expect(
+      clientCaller.internalTasks.update({ id: 1, status: "complete" })
+    ).rejects.toThrow("Clients cannot update internal tasks");
+  });
+});
+
 
 

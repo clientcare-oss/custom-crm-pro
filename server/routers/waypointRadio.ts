@@ -433,6 +433,7 @@ export const waypointRadioRouter = router({
         crossfadeSec: z.number().min(0).max(15).optional(),
         musicVolume: z.number().min(0).max(1).optional(),
         announcementVolume: z.number().min(0).max(1).optional(),
+        ambianceVolume: z.number().min(0).max(2.5).optional(),
         defaultRepeat: z.boolean().optional(),
         announcementEveryNSongs: z.number().int().min(0).max(50).optional(),
         commercialEveryNSongs: z.number().int().min(0).max(50).optional(),

@@ -88,10 +88,12 @@ describe("Waypoint Radio official station & audio library configuration", () => 
     expect(resolveFolderForTrack({ kind: "music", stationId: "deep-focus" })).toBeNull();
   });
 
-  it("configures 3s music fade-in, 5s music fade-out, repeat ON by default, and all 6 ambient sounds", () => {
+  it("configures 3s music fade-in, 5s music fade-out, repeat ON by default, ambiance volume boost, and all 6 ambient sounds", () => {
     expect(DEFAULT_WAYPOINT_RADIO_SETTINGS.fadeInSec).toBe(3);
     expect(DEFAULT_WAYPOINT_RADIO_SETTINGS.fadeOutSec).toBe(5);
     expect(DEFAULT_WAYPOINT_RADIO_SETTINGS.defaultRepeat).toBe(true);
+    expect(DEFAULT_WAYPOINT_RADIO_SETTINGS.ambianceVolume).toBeGreaterThanOrEqual(1);
+    expect(DEFAULT_WAYPOINT_RADIO_SETTINGS.ambianceVolume).toBeLessThanOrEqual(2.5);
     expect(WAYPOINT_AMBIENT_CATEGORIES.map((c) => c.name)).toEqual([
       "Fan",
       "Rain",

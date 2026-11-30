@@ -1,0 +1,724 @@
+/* ============================================================================
+ * Waypoint Vintage Widescreen Message Station (PG-038-MSG)
+ * Desktop (>= 900px): Photorealistic blank hardware chassis
+ * (/images/crew-messages/vintage-station-chassis.jpg) with sub-pixel live
+ * interactive overlays mounted into every physical bezel, VFD, glass, and key.
+ * Mobile (< 900px): Responsive matte midnight-navy (#000820) deck with
+ * slide-over Inbox drawer and zero horizontal scrolling.
+ * ============================================================================ */
+
+.vms-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: #000820;
+  color: #f2efe4;
+}
+
+/* ── DESKTOP PHOTOREALISTIC CHASSIS STAGE (>= 900px) ── */
+.vms-desktop-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 0%;
+  overflow: hidden;
+  container-type: size;
+  background: #000820;
+}
+
+.vms-chassis-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Engraved italic "— Message Station —" below the physical /// WAYPOINT aluminum nameplate */
+.vms-slot-subtitle {
+  position: absolute;
+  left: 3.2%;
+  top: 10.2%;
+  width: 20.1%;
+  height: 4.5%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55cqw;
+  font-family: Georgia, "Playfair Display", serif;
+  font-style: italic;
+  font-size: clamp(10px, 1.18cqw, 16px);
+  letter-spacing: 0.025em;
+  color: #d6def0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+  pointer-events: none;
+}
+
+.vms-slot-subtitle::before,
+.vms-slot-subtitle::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(164, 186, 232, 0.52), transparent);
+}
+
+/* Recessed VFD Unread Counter slots over physical black module */
+.vms-slot-vfd-left {
+  position: absolute;
+  left: 3.5%;
+  top: 15.9%;
+  width: 5.5%;
+  height: 6.5%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 0 0.25cqw;
+  pointer-events: none;
+}
+
+.vms-slot-vfd-screen {
+  position: absolute;
+  left: 9.2%;
+  top: 16.5%;
+  width: 13.0%;
+  height: 5.3%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "DotGothic16", "Courier New", ui-monospace, monospace;
+  font-size: clamp(10px, 1.18cqw, 16px);
+  letter-spacing: 0.13em;
+  color: #b4ddff;
+  text-shadow: 0 0 8px rgba(120, 196, 255, 0.65);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.vms-slot-vfd-screen-zero {
+  color: #6b84ad;
+  text-shadow: 0 0 4px rgba(107, 132, 173, 0.25);
+}
+
+/* Raised All & Unread hardware keycap overlays */
+.vms-slot-filter-key {
+  position: absolute;
+  top: 24.9%;
+  height: 4.8%;
+  z-index: 12;
+  border-radius: 0.4cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(10px, 1.04cqw, 14px);
+  font-weight: 600;
+  color: #cfd7e8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.vms-slot-filter-key:hover {
+  color: #ffffff;
+  background: rgba(164, 196, 255, 0.1);
+}
+
+.vms-slot-filter-key-active {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(132, 168, 240, 0.22) 0%, rgba(56, 94, 178, 0.14) 100%);
+  border-color: rgba(176, 204, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(232, 244, 255, 0.3), 0 0 10px rgba(74, 132, 244, 0.25);
+}
+
+/* Recessed Inbox Well over physical dark faceplate inset */
+.vms-slot-inbox-well {
+  position: absolute;
+  left: 3.3%;
+  top: 31.3%;
+  width: 19.9%;
+  height: 33.7%;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  padding: 0.55cqw 0.65cqw 0.45cqw;
+  overflow: hidden;
+}
+
+/* Bottom "New message" physical hardware keycap overlay */
+.vms-slot-new-msg {
+  position: absolute;
+  left: 3.8%;
+  top: 66.2%;
+  width: 18.8%;
+  height: 6.6%;
+  z-index: 12;
+  border-radius: 0.45cqw;
+  display: flex;
+  align-items: center;
+  color: #eef2fa;
+  font-size: clamp(10.5px, 1.08cqw, 14.5px);
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.vms-slot-new-msg:hover {
+  background: rgba(164, 196, 255, 0.11);
+  border-color: rgba(164, 196, 255, 0.32);
+}
+
+.vms-slot-new-msg:active {
+  background: rgba(0, 4, 16, 0.35);
+}
+
+/* Main Recessed Near-Square Color Display mounted strictly inside the physical CRT/LCD glass */
+.vms-slot-display {
+  position: absolute;
+  left: 25.5%;
+  top: 4.5%;
+  width: 71.4%;
+  height: 70.0%;
+  z-index: 12;
+  border-radius: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse 68% 58% at 50% 44%, rgba(12, 28, 66, 0.34) 0%, transparent 72%);
+}
+
+/* Ribbed Vent Strip Interactive Hardware Overlays */
+.vms-slot-rib-leds {
+  position: absolute;
+  left: 75.8%;
+  top: 81.3%;
+  width: 5.4%;
+  height: 4.4%;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  pointer-events: none;
+}
+
+.vms-slot-rib-mic {
+  position: absolute;
+  left: 82.2%;
+  top: 80.5%;
+  width: 6.2%;
+  height: 6.0%;
+  z-index: 12;
+  border-radius: 0.4cqw;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 1.1cqw;
+  color: #dce4f4;
+  background: transparent;
+  cursor: pointer;
+  transition: background 130ms ease, color 130ms ease;
+}
+
+.vms-slot-rib-mic:hover {
+  background: rgba(164, 196, 255, 0.12);
+  color: #ffffff;
+}
+
+.vms-slot-rib-speaker {
+  position: absolute;
+  left: 89.6%;
+  top: 80.2%;
+  width: 7.4%;
+  height: 6.7%;
+  z-index: 12;
+  border-radius: 0.4cqw;
+  background: transparent;
+  cursor: pointer;
+  transition: background 130ms ease, box-shadow 130ms ease;
+}
+
+.vms-slot-rib-speaker:hover {
+  background: rgba(164, 196, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(164, 196, 255, 0.35);
+}
+
+/* 4 Sloped Chamfered Tactile Hardware Keys over real physical keys */
+.vms-slot-hw-key {
+  position: absolute;
+  top: 89.2%;
+  height: 7.5%;
+  z-index: 12;
+  border-radius: 0.5cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 0.35cqw;
+  font-size: clamp(11px, 1.24cqw, 16px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #eef2fa;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 110ms ease, color 110ms ease, transform 80ms ease, border-color 110ms ease;
+}
+
+.vms-slot-hw-key:hover:not(:disabled) {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(190, 214, 255, 0.14) 0%, rgba(120, 152, 224, 0.05) 100%);
+  border-color: rgba(176, 204, 255, 0.32);
+}
+
+.vms-slot-hw-key:active:not(:disabled) {
+  transform: translateY(1.5px);
+  background: rgba(0, 4, 14, 0.32);
+}
+
+.vms-slot-hw-key:disabled {
+  color: rgba(186, 198, 222, 0.38);
+  cursor: not-allowed;
+}
+
+/* ── SHARED LAMP, INBOX LIST, MONITOR & COMPOSER STYLES ── */
+.vms-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.vms-led-violet {
+  background: radial-gradient(circle at 35% 32%, #f5e6ff 0%, #b46cff 46%, #6d28d9 100%);
+  box-shadow: 0 0 7px rgba(180, 108, 255, 0.92), 0 0 13px rgba(139, 92, 246, 0.55);
+}
+
+.vms-led-blue {
+  background: radial-gradient(circle at 35% 32%, #e8f4ff 0%, #58a6ff 46%, #1d4ed8 100%);
+  box-shadow: 0 0 7px rgba(88, 166, 255, 0.95), 0 0 13px rgba(37, 99, 235, 0.55);
+}
+
+.vms-led-off {
+  background: radial-gradient(circle at 35% 32%, #7483a1 0%, #3d4861 58%, #1d2436 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24), 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.vms-led-recording {
+  background: radial-gradient(circle at 35% 32%, #ffe4e6 0%, #f43f5e 48%, #9f1239 100%);
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.95), 0 0 14px rgba(244, 63, 94, 0.55);
+  animation: vmsPulseLed 1.1s ease-in-out infinite;
+}
+
+@keyframes vmsPulseLed {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.vms-inbox-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(96, 122, 178, 0.45) transparent;
+}
+
+.vms-inbox-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.vms-inbox-scroll::-webkit-scrollbar-thumb {
+  background: rgba(96, 122, 178, 0.42);
+  border-radius: 9999px;
+}
+
+.vms-thread-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  text-align: left;
+  font-size: clamp(11.5px, 1.02cqw, 13.5px);
+  color: #d7deed;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.vms-thread-row:hover {
+  background: rgba(34, 54, 102, 0.48);
+  color: #ffffff;
+}
+
+.vms-thread-row-active {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: rgba(147, 197, 253, 0.58);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(219, 234, 254, 0.32),
+    0 2px 8px rgba(15, 42, 118, 0.65);
+}
+
+.vms-thread-row-active:hover {
+  background: linear-gradient(180deg, #2d6cf2 0%, #2054e2 100%);
+}
+
+.vms-unread-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2.5px 5.5px;
+  border-radius: 9999px;
+  background: rgba(139, 92, 246, 0.28);
+  color: #e6d1ff;
+  border: 1px solid rgba(167, 139, 250, 0.56);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vms-thread-row-active .vms-unread-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.vms-screen-btn {
+  height: 31px;
+  padding: 0 12px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #edeae0;
+  background: rgba(5, 13, 34, 0.78);
+  border: 1px solid rgba(190, 200, 218, 0.46);
+  cursor: pointer;
+  transition: background 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.vms-screen-btn:hover,
+.vms-screen-btn-active {
+  background: rgba(34, 62, 124, 0.7);
+  border-color: rgba(235, 240, 250, 0.78);
+  color: #ffffff;
+}
+
+.vms-date-bar {
+  padding: 5px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #edf2fc;
+  background: linear-gradient(90deg, rgba(44, 69, 124, 0.74) 0%, rgba(35, 56, 102, 0.56) 100%);
+  border-top: 1px solid rgba(146, 174, 232, 0.22);
+  border-bottom: 1px solid rgba(146, 174, 232, 0.18);
+}
+
+.vms-feed-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(114, 142, 200, 0.42) transparent;
+}
+
+.vms-feed-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.vms-feed-scroll::-webkit-scrollbar-thumb {
+  background: rgba(114, 142, 200, 0.4);
+  border-radius: 9999px;
+}
+
+.vms-inline-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: min(260px, 100%);
+  max-width: min(440px, 100%);
+  margin-top: 7px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: rgba(4, 12, 32, 0.84);
+  border: 1px solid rgba(196, 202, 214, 0.46);
+  color: #f3efe4;
+  font-size: 13px;
+  transition: background 130ms ease, border-color 130ms ease;
+}
+
+.vms-inline-card:hover {
+  background: rgba(20, 38, 82, 0.78);
+  border-color: rgba(235, 240, 250, 0.75);
+}
+
+.vms-composer-bar {
+  margin: 6px 14px 10px;
+  padding: 4px 5px 4px 10px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(4, 11, 28, 0.9);
+  border: 1px solid rgba(196, 202, 214, 0.5);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.vms-composer-bar:focus-within {
+  border-color: rgba(147, 197, 253, 0.85);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.65),
+    0 0 0 2px rgba(59, 130, 246, 0.22);
+}
+
+.vms-send-btn {
+  height: 30px;
+  padding: 0 18px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f8fafc;
+  background: linear-gradient(180deg, #8b94a6 0%, #6f7889 55%, #5b6373 100%);
+  border: 1px solid rgba(226, 232, 240, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 1px 3px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: filter 120ms ease, opacity 120ms ease;
+  flex-shrink: 0;
+}
+
+.vms-send-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.vms-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── MOBILE / NARROW VIEWPORT FALLBACK (< 900px) ── */
+.vms-mobile-shell {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .vms-desktop-stage {
+    display: none;
+  }
+
+  .vms-mobile-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0b1636 0%, #030a22 30%, #000820 100%);
+  }
+}
+
+/* Mobile drawer faceplate & hardware chrome (only shown < 900px or inside mobile inbox drawer) */
+.vms-drawer-faceplate {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 11px;
+  background: linear-gradient(180deg, #0b1636 0%, #040b22 100%);
+  overflow: hidden;
+}
+
+.vms-nameplate {
+  position: relative;
+  margin: 0 auto;
+  padding: 5px 18px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: linear-gradient(180deg, #dedbd2 0%, #c4c0b4 48%, #9f9b8f 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 3px 8px rgba(0, 2, 10, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  color: #161820;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.vms-vfd-housing {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #0b1430 0%, #060d24 100%);
+  border: 1px solid rgba(92, 118, 174, 0.34);
+  box-shadow: inset 0 2px 6px rgba(0, 2, 10, 0.85);
+}
+
+.vms-vfd-window {
+  flex: 1;
+  height: 26px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #030916 0%, #071329 55%, #040b1a 100%);
+  border: 1px solid rgba(46, 76, 134, 0.52);
+  font-family: "DotGothic16", "Courier New", ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: #b4ddff;
+  text-shadow: 0 0 8px rgba(120, 192, 255, 0.58);
+}
+
+.vms-tactile-tab {
+  height: 30px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c2cde2;
+  background: linear-gradient(180deg, #27324e 0%, #172038 55%, #11182c 100%);
+  border: 1px solid rgba(114, 138, 188, 0.34);
+  box-shadow: inset 0 1px 0 rgba(206, 222, 255, 0.22), 0 2px 5px rgba(0, 2, 10, 0.78);
+  cursor: pointer;
+}
+
+.vms-tactile-tab-active {
+  color: #ffffff;
+  background: linear-gradient(180deg, #3a4a70 0%, #243356 60%, #1a2745 100%);
+  border-color: rgba(164, 192, 248, 0.62);
+}
+
+.vms-inbox-well {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 7px;
+  padding: 8px 8px 6px;
+  background: linear-gradient(180deg, #040a1c 0%, #030715 100%);
+  border: 1px solid rgba(80, 104, 158, 0.3);
+  box-shadow: inset 0 3px 10px rgba(0, 1, 8, 0.9);
+  overflow: hidden;
+}
+
+.vms-new-msg-btn {
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #29334d 0%, #182034 55%, #111829 100%);
+  border: 1px solid rgba(120, 144, 194, 0.36);
+  box-shadow: inset 0 1px 0 rgba(214, 228, 255, 0.24), 0 3px 8px rgba(0, 2, 10, 0.8);
+  color: #eef2fa;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vms-mobile-monitor {
+  flex: 1 1 0%;
+  min-height: 0;
+  margin: 6px 6px 4px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  background: radial-gradient(ellipse 88% 72% at 50% 42%, #0b1a3d 0%, #050f29 66%, #020819 100%);
+  border: 1.5px solid rgba(102, 130, 190, 0.32);
+  box-shadow: inset 0 0 28px rgba(0, 3, 14, 0.85);
+}
+
+.vms-mobile-deck {
+  flex-shrink: 0;
+  padding: 4px 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #030a20;
+}
+
+.vms-mobile-rib {
+  height: 22px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #020614 0%, #0a1432 100%);
+  border: 1px solid rgba(94, 118, 174, 0.24);
+}
+
+.vms-ribbed-grooves {
+  flex: 1;
+  height: 14px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(180deg, #1b2644 0px, #1b2644 1.5px, #020612 1.5px, #020612 3.5px);
+}
+
+.vms-speaker-grille {
+  width: 44px;
+  height: 15px;
+  border-radius: 3px;
+  background-color: #131c36;
+  background-image: radial-gradient(circle, #02050f 1.15px, transparent 1.35px);
+  background-size: 4.5px 4px;
+  background-position: 2px 1.5px;
+  border: 1px solid rgba(114, 138, 190, 0.34);
+  cursor: pointer;
+}
+
+.vms-tactile-key {
+  height: 32px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e8ecf5;
+  background: linear-gradient(180deg, #323c56 0%, #20283f 56%, #13192b 100%);
+  border: 1px solid rgba(132, 154, 204, 0.34);
+  border-bottom: 2.5px solid #090e1d;
+  box-shadow: inset 0 1px 0 rgba(214, 228, 255, 0.26), 0 3px 8px rgba(0, 2, 10, 0.85);
+  cursor: pointer;
+}
+
+.vms-tactile-key:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
