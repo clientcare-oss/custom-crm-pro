@@ -1,15 +1,17 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { BrainItem, ViewMode, Status, Priority, DEFAULT_CATEGORIES } from "./types";
+import { BrainItem, ViewMode, DEFAULT_CATEGORIES } from "./types";
 import NotesHeader from "./NotesHeader";
 import NotesWallView from "./NotesWallView";
 import NotesListView from "./NotesListView";
 import NoteEditorDialog from "./NoteEditorDialog";
-import TakeActionMenu from "./TakeActionMenu";
+import TakeActionMenu, { type TakeActionRequest, type TakeActionType } from "./TakeActionMenu";
 import BulkClassifyModal from "./BulkClassifyModal";
-import { Lock, Building, FolderSync, ShieldCheck, User } from "lucide-react";
+import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
+import { Lock, FolderSync } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import "@/styles/notesStudio.css";
 
 interface NotesWorkspaceProps {
   scope?: "employee" | "company";
@@ -31,15 +33,15 @@ export default function NotesWorkspace({
   const [activeCategory, setActiveCategory] = useState("All");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
+  const [selectedNoteId, setSelectedNoteId] = useState<number | null>(null);
   const [editNote, setEditNote] = useState<BrainItem | null>(null);
   const [editOpen, setEditOpen] = useState(false);
-  const [actionNote, setActionNote] = useState<BrainItem | null>(null);
+  const [actionRequest, setActionRequest] = useState<TakeActionRequest | null>(null);
   const [classifyModalOpen, setClassifyModalOpen] = useState(false);
 
   const utils = trpc.useUtils();
 
-  // Load all notes from database
-  const { data: allNotes = [], isLoading } = trpc.brainDump.list.useQuery(
+  const { data: allNotes = [] } = trpc.brainDump.list.useQuery(
     {
       scope: scope === "company" ? "company" : "employee",
       employeeId: scope === "employee" ? targetEmployeeId : undefined,
@@ -47,7 +49,6 @@ export default function NotesWorkspace({
     { refetchOnWindowFocus: false }
   );
 
-  // Load summary counts
   const { data: summaryStats } = trpc.brainDump.summary.useQuery(
     {
       scope: scope === "company" ? "company" : "employee",
@@ -56,7 +57,6 @@ export default function NotesWorkspace({
     { refetchOnWindowFocus: false }
   );
 
-  // Load all unclassified notes for migration
   const { data: unclassifiedNotes = [] } = trpc.brainDump.list.useQuery(
     { scope: "unclassified" },
     { enabled: isCeoOrAdmin, refetchOnWindowFocus: false }
@@ -65,7 +65,6 @@ export default function NotesWorkspace({
   const { data: dbCategories = [] } = trpc.brainDump.categories.useQuery();
   const allCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...dbCategories]));
 
-  // Create Note Mutation
   const createMutation = trpc.brainDump.create.useMutation({
     onSuccess: () => {
       utils.brainDump.list.invalidate();
@@ -74,7 +73,6 @@ export default function NotesWorkspace({
     onError: (e) => toast.error(e.message),
   });
 
-  // Update Note Mutation
   const updateMutation = trpc.brainDump.update.useMutation({
     onSuccess: () => {
       utils.brainDump.list.invalidate();
@@ -83,27 +81,24 @@ export default function NotesWorkspace({
     onError: (e) => toast.error(e.message),
   });
 
-  // Delete Note Mutation
   const deleteMutation = trpc.brainDump.delete.useMutation({
     onSuccess: () => {
       utils.brainDump.list.invalidate();
       utils.brainDump.summary.invalidate();
-      toast.success("Note deleted.");
+      toast.success("Idea deleted.");
     },
     onError: (e) => toast.error(e.message),
   });
 
-  // Bulk Classify Mutation
   const bulkClassifyMutation = trpc.brainDump.bulkClassify.useMutation({
     onSuccess: (data) => {
-      toast.success(`Moved ${data.count} notes!`);
+      toast.success(`Moved ${data.count} ideas!`);
       utils.brainDump.list.invalidate();
       utils.brainDump.summary.invalidate();
     },
     onError: (e) => toast.error(e.message),
   });
 
-  // Filtered Notes for Display
   const filteredNotes = useMemo(() => {
     let result = [...(allNotes as BrainItem[])];
 
@@ -132,7 +127,14 @@ export default function NotesWorkspace({
     });
   }, [allNotes, activeCategory, statusFilter, search]);
 
-  // Derived Summary Counts
+  const activeSelectedNote = useMemo(() => {
+    if (selectedNoteId !== null) {
+      const found = filteredNotes.find((n) => n.id === selectedNoteId);
+      if (found) return found;
+    }
+    return filteredNotes[0] ?? null;
+  }, [filteredNotes, selectedNoteId]);
+
   const counts = useMemo(() => {
     const list = allNotes as BrainItem[];
     return {
@@ -144,7 +146,6 @@ export default function NotesWorkspace({
     };
   }, [allNotes, summaryStats]);
 
-  // Quick Add handler (from Wall Quick Capture dock)
   const handleQuickAdd = async (title: string, category: string = "General") => {
     const res = await createMutation.mutateAsync({
       title,
@@ -153,7 +154,8 @@ export default function NotesWorkspace({
       employeeId: scope === "employee" ? targetEmployeeId : undefined,
       organizationId: scope === "company" ? "waypoint" : "default",
     });
-    toast.success("Note captured! 💡");
+    if (res?.id) setSelectedNoteId(res.id);
+    toast.success("Idea pinned to board!");
     return res;
   };
 
@@ -179,25 +181,24 @@ export default function NotesWorkspace({
 
   const handleSaveNote = async (data: Partial<BrainItem> & { id: number }) => {
     if (data.id === 0) {
-      // New note creation
-      await createMutation.mutateAsync({
-        title: data.title || "Untitled Note",
+      const created = await createMutation.mutateAsync({
+        title: data.title || "Untitled Idea",
         body: data.body || undefined,
         category: data.category || "General",
         status: data.status || "not_started",
         priority: data.priority || "medium",
-        scope: (data.scope as any) || scope,
+        scope: (data.scope as "employee" | "company" | "unclassified") || scope,
         employeeId: data.employeeId || (scope === "employee" ? targetEmployeeId : undefined),
         bringUpDate: data.bringUpDate || undefined,
         nextStep: data.nextStep || undefined,
         pinned: data.pinned ?? false,
         tags: data.tags || [],
       });
-      toast.success("New note saved! 💡");
+      if (created?.id) setSelectedNoteId(created.id);
+      toast.success("New idea saved!");
     } else {
-      // Existing note update
-      await updateMutation.mutateAsync(data as any);
-      toast.success("Note updated. 💡");
+      await updateMutation.mutateAsync(data as Parameters<typeof updateMutation.mutateAsync>[0]);
+      toast.success("Idea updated.");
     }
   };
 
@@ -218,7 +219,7 @@ export default function NotesWorkspace({
       bringUpDate: note.bringUpDate || undefined,
       tags: note.tags,
     });
-    toast.success("Note duplicated!");
+    toast.success("Idea duplicated!");
   };
 
   const handleBulkMove = (ids: number[], targetScope: "employee" | "company") => {
@@ -230,23 +231,36 @@ export default function NotesWorkspace({
     });
   };
 
-  const handleBulkStatusChange = (ids: number[], status: any) => {
+  const handleBulkStatusChange = (
+    ids: number[],
+    status: "not_started" | "in_progress" | "done" | "archived"
+  ) => {
     ids.forEach((id) => {
       updateMutation.mutate({ id, status });
     });
-    toast.success(`Updated ${ids.length} notes!`);
+    toast.success(`Updated ${ids.length} ideas!`);
   };
 
-  // Header Title & Subtitle based on scope
+  const triggerTakeAction = (note: BrainItem | null, action: TakeActionType) => {
+    if (!note) {
+      toast.info("Pin or select an idea on the corkboard first.");
+      return;
+    }
+    setSelectedNoteId(note.id);
+    setActionRequest({ note, action, nonce: Date.now() });
+  };
+
   const isReviewingAnotherEmployee =
     scope === "employee" && targetEmployeeId !== "emp-byron-honea" && Boolean(targetEmployeeName);
 
   const headerTitle =
     scope === "company"
-      ? `${companyName} · Company Notes`
+      ? `${companyName} · Company ${viewMode === "list" ? "Notes" : "Ideas"}`
       : isReviewingAnotherEmployee
-      ? `${targetEmployeeName} · Employee Notes`
-      : "My Notes";
+      ? `${targetEmployeeName} · ${viewMode === "list" ? "Notes" : "Ideas"}`
+      : viewMode === "list"
+      ? "My Notes"
+      : "My Ideas";
 
   const headerSubtitle =
     scope === "company"
@@ -256,126 +270,131 @@ export default function NotesWorkspace({
       : "Capture it. Organize it. Turn it into action.";
 
   return (
-    <div className="w-full flex flex-col gap-3.5 pb-12 select-text">
-      {/* ── Employee Disclosure Banner (Tasteful, integrated) ──────────── */}
-      {scope === "employee" && (
-        <div className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#0f172a]/70 border border-blue-900/40 text-[11px] text-slate-400">
-          <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span>
-            <strong className="text-slate-200">Your Employee Notes:</strong> This is your private business workspace. Other employees cannot view your notes. Company administrators can access this workspace when needed. Nothing here is added to a client record.
-          </span>
-        </div>
-      )}
+    <ScopedErrorBoundary moduleName="My Ideas Corkboard Studio">
+      <div className="w-full flex flex-col gap-3 pb-8 select-text">
+        {/* ── Legacy Unclassified Migration Alert Banner (Admins only) ── */}
+        {isCeoOrAdmin && (summaryStats?.unclassified ?? unclassifiedNotes.length) > 0 && (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-600/10 to-transparent border border-amber-500/40 text-xs text-amber-200 shadow-md">
+            <div className="flex items-center gap-2">
+              <FolderSync className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+              <span>
+                <strong className="text-amber-300">
+                  {summaryStats?.unclassified ?? unclassifiedNotes.length} legacy BrainDump notes
+                </strong>{" "}
+                are unclassified. Categorize them into My Ideas or {companyName} Company Ideas.
+              </span>
+            </div>
 
-      {/* ── Unclassified Migration Alert Banner (When legacy notes need classification) ── */}
-      {isCeoOrAdmin && (summaryStats?.unclassified ?? unclassifiedNotes.length) > 0 && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-600/10 to-transparent border border-amber-500/40 text-xs text-amber-200 shadow-md">
-          <div className="flex items-center gap-2">
-            <FolderSync className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+            <Button
+              size="sm"
+              onClick={() => setClassifyModalOpen(true)}
+              className="text-xs h-7 px-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold shrink-0 shadow-sm cursor-pointer"
+            >
+              Review &amp; Classify All
+            </Button>
+          </div>
+        )}
+
+        {/* ── Unified Photorealistic "My Ideas" Corkboard Studio ── */}
+        <div className="wp-ideas-studio">
+          <NotesHeader
+            title={headerTitle}
+            subtitle={headerSubtitle}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            search={search}
+            onSearchChange={setSearch}
+            category={activeCategory}
+            onCategoryChange={setActiveCategory}
+            categories={allCategories}
+            status={statusFilter}
+            onStatusChange={setStatusFilter}
+            onAddClick={handleOpenAddDialog}
+            isCompanyScope={scope === "company"}
+          />
+
+          {viewMode === "wall" ? (
+            <NotesWallView
+              notes={filteredNotes}
+              selectedNote={activeSelectedNote}
+              summaryCounts={counts}
+              onNoteClick={(note) => {
+                setSelectedNoteId(note.id);
+                setEditNote(note);
+                setEditOpen(true);
+              }}
+              onSelectNote={(note) => {
+                setSelectedNoteId(note.id);
+                toast.info(`Selected "${note.title}" for Take Action`);
+              }}
+              onTogglePin={handleTogglePin}
+              onQuickAdd={handleQuickAdd}
+              onTakeActionClick={(action) => triggerTakeAction(activeSelectedNote, action)}
+              isQuickAdding={createMutation.isPending}
+            />
+          ) : (
+            <NotesListView
+              notes={filteredNotes}
+              summaryCounts={counts}
+              activeStatusFilter={statusFilter}
+              onStatusFilterChange={setStatusFilter}
+              onEditClick={(note) => {
+                setSelectedNoteId(note.id);
+                setEditNote(note);
+                setEditOpen(true);
+              }}
+              onTakeActionClick={(note) => triggerTakeAction(note, "choose")}
+              onTogglePin={handleTogglePin}
+              onDuplicate={handleDuplicate}
+              onDelete={(id) => deleteMutation.mutate({ id })}
+              onBulkMove={handleBulkMove}
+              onBulkStatusChange={handleBulkStatusChange}
+              companyName={companyName}
+            />
+          )}
+        </div>
+
+        {/* ── Subtle Employee Privacy Notice Below Studio ── */}
+        {scope === "employee" && (
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#0d1524]/75 border border-[#23324a]/60 text-[11px] text-[#8da1be]">
+            <Lock className="w-3.5 h-3.5 text-[#eab84b] shrink-0" />
             <span>
-              <strong className="text-amber-300">
-                {summaryStats?.unclassified ?? unclassifiedNotes.length} legacy BrainDump notes
-              </strong>{" "}
-              are unclassified. Review and categorize them into Byron's My Notes or {companyName} Company Notes.
+              <strong className="text-[#dce6f5]">Private Employee Workspace:</strong> Other employees cannot view your ideas. Administrators can access when needed. Nothing here is added to a client record.
             </span>
           </div>
+        )}
 
-          <Button
-            size="sm"
-            onClick={() => setClassifyModalOpen(true)}
-            className="text-xs h-7 px-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold shrink-0 shadow-sm cursor-pointer"
-          >
-            Review & Classify All
-          </Button>
-        </div>
-      )}
-
-      {/* ── Approved Global Charcoal Header ──────────────────────────────── */}
-      <NotesHeader
-        title={headerTitle}
-        subtitle={headerSubtitle}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        search={search}
-        onSearchChange={setSearch}
-        category={activeCategory}
-        onCategoryChange={setActiveCategory}
-        categories={allCategories}
-        status={statusFilter}
-        onStatusChange={setStatusFilter}
-        onAddClick={handleOpenAddDialog}
-        isCompanyScope={scope === "company"}
-      />
-
-      {/* ── Main View: Wall View (Corkboard) or List View (Table) ────────── */}
-      {viewMode === "wall" ? (
-        <NotesWallView
-          notes={filteredNotes}
-          summaryCounts={counts}
-          onNoteClick={(note) => {
-            setEditNote(note);
-            setEditOpen(true);
+        {/* ── Dialogs ── */}
+        <NoteEditorDialog
+          note={editNote}
+          open={editOpen}
+          onClose={() => {
+            setEditOpen(false);
+            setEditNote(null);
           }}
-          onQuickAdd={handleQuickAdd}
-          onTakeActionClick={(actionType) => {
-            const firstNote = filteredNotes[0] || null;
-            if (!firstNote) {
-              toast.info("Please select or click a note to perform actions.");
-              return;
-            }
-            setActionNote(firstNote);
-          }}
-          isQuickAdding={createMutation.isPending}
-        />
-      ) : (
-        <NotesListView
-          notes={filteredNotes}
-          summaryCounts={counts}
-          onEditClick={(note) => {
-            setEditNote(note);
-            setEditOpen(true);
-          }}
-          onTakeActionClick={(note) => setActionNote(note)}
-          onTogglePin={handleTogglePin}
-          onDuplicate={handleDuplicate}
+          onSave={handleSaveNote}
           onDelete={(id) => deleteMutation.mutate({ id })}
-          onBulkMove={handleBulkMove}
-          onBulkStatusChange={handleBulkStatusChange}
+          onTakeAction={(note) => triggerTakeAction(note, "choose")}
+          categories={allCategories}
+          isCeoOrAdmin={isCeoOrAdmin}
           companyName={companyName}
         />
-      )}
 
-      {/* ── Note Editor Dialog ───────────────────────────────────────────── */}
-      <NoteEditorDialog
-        note={editNote}
-        open={editOpen}
-        onClose={() => {
-          setEditOpen(false);
-          setEditNote(null);
-        }}
-        onSave={handleSaveNote}
-        onDelete={(id) => deleteMutation.mutate({ id })}
-        onTakeAction={(note) => setActionNote(note)}
-        categories={allCategories}
-        isCeoOrAdmin={isCeoOrAdmin}
-        companyName={companyName}
-      />
+        <TakeActionMenu
+          selectedNote={activeSelectedNote}
+          actionRequest={actionRequest}
+          onActionComplete={() => setActionRequest(null)}
+          canAssign={isCeoOrAdmin}
+        />
 
-      {/* ── Take Action Dialogs ─────────────────────────────────────────── */}
-      <TakeActionMenu
-        selectedNote={actionNote}
-        onActionComplete={() => setActionNote(null)}
-        canAssign={isCeoOrAdmin}
-      />
-
-      {/* ── Bulk Migration Modal ────────────────────────────────────────── */}
-      <BulkClassifyModal
-        open={classifyModalOpen}
-        onClose={() => setClassifyModalOpen(false)}
-        unclassifiedNotes={unclassifiedNotes as BrainItem[]}
-        companyName={companyName}
-        onMigrationSuccess={() => setClassifyModalOpen(false)}
-      />
-    </div>
+        <BulkClassifyModal
+          open={classifyModalOpen}
+          onClose={() => setClassifyModalOpen(false)}
+          unclassifiedNotes={unclassifiedNotes as BrainItem[]}
+          companyName={companyName}
+          onMigrationSuccess={() => setClassifyModalOpen(false)}
+        />
+      </div>
+    </ScopedErrorBoundary>
   );
 }

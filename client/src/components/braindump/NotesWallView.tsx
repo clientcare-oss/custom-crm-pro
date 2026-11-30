@@ -1,33 +1,27 @@
 import React, { useState, useRef, useCallback } from "react";
-import { BrainItem, Status } from "./types";
+import { BrainItem } from "./types";
 import StickyNote from "./StickyNote";
-import {
-  IvyGreeneryDecor,
-  BrassCompassDecor,
-  PencilCupDecor,
-  BigIdeasSignDecor,
-  PolaroidLighthouseDecor,
-} from "./CorkboardDecorations";
+import type { TakeActionType } from "./TakeActionMenu";
 import {
   Zap,
   Image as ImageIcon,
   Mic,
   MicOff,
   Loader2,
-  Plus,
   Send,
-  UserCheck,
-  Calendar,
+  Users,
+  Clock,
   Archive,
   CheckCircle2,
+  SlidersHorizontal,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { uploadImageFile } from "./uploadImage";
 
 interface NotesWallViewProps {
   notes: BrainItem[];
+  selectedNote: BrainItem | null;
   summaryCounts: {
     total: number;
     pinned: number;
@@ -36,15 +30,20 @@ interface NotesWallViewProps {
     notStarted: number;
   };
   onNoteClick: (note: BrainItem) => void;
-  onQuickAdd: (title: string, category?: string) => Promise<any>;
-  onTakeActionClick: (action: "my_tasks" | "recommend" | "assign" | "bring_up" | "archive") => void;
+  onSelectNote: (note: BrainItem) => void;
+  onTogglePin: (note: BrainItem) => void;
+  onQuickAdd: (title: string, category?: string) => Promise<{ id: number } | undefined>;
+  onTakeActionClick: (action: Exclude<TakeActionType, "choose">) => void;
   isQuickAdding?: boolean;
 }
 
 export default function NotesWallView({
   notes,
+  selectedNote,
   summaryCounts,
   onNoteClick,
+  onSelectNote,
+  onTogglePin,
   onQuickAdd,
   onTakeActionClick,
   isQuickAdding = false,
@@ -56,7 +55,10 @@ export default function NotesWallView({
   const audioChunksRef = useRef<Blob[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const utils = trpc.useUtils();
+  const attachImageMutation = trpc.brainDumpImages.upload.useMutation({
+    onError: (err) => toast.error(err.message || "Could not attach image to idea"),
+  });
+
   const transcribeMutation = trpc.voice.transcribe.useMutation({
     onSuccess: (data) => {
       if (data.text) {
@@ -116,90 +118,83 @@ export default function NotesWallView({
     try {
       await onQuickAdd(text);
       setQuickText("");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to add note");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to add idea");
+    }
+  };
+
+  const handleCaptureImageFile = async (file: File) => {
+    const toastId = toast.loading("Capturing image idea...");
+    try {
+      const url = await uploadImageFile(file);
+      const title =
+        quickText.trim() ||
+        `Image Idea — ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+      const created = await onQuickAdd(title, "Resources");
+      if (created?.id) {
+        await attachImageMutation.mutateAsync({
+          brainDumpItemId: created.id,
+          imageUrl: url,
+        });
+      }
+      setQuickText("");
+      toast.success("Image idea pinned to board!", { id: toastId });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to upload image", { id: toastId });
     }
   };
 
   const handleImageUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const file = files[0];
-    const toastId = toast.loading("Capturing image note...");
-    try {
-      const url = await uploadImageFile(file);
-      const title =
-        quickText.trim() ||
-        `Image Note — ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
-      await onQuickAdd(title, "Resources");
-      setQuickText("");
-      toast.success("Image note captured!", { id: toastId });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to upload image", { id: toastId });
+    await handleCaptureImageFile(files[0]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handlePaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith("image/")) {
+        const file = items[i].getAsFile();
+        if (file) {
+          e.preventDefault();
+          await handleCaptureImageFile(file);
+          return;
+        }
+      }
     }
   };
 
   return (
-    <div className="w-full flex flex-col gap-4">
-      {/* ── Main Physical Corkboard Outer Frame ──────────────────────────── */}
-      <div
-        className="relative w-full rounded-[28px] sm:rounded-[36px] p-4 sm:p-7 lg:p-9 overflow-hidden transition-all duration-300"
-        style={{
-          backgroundColor: "#3a2212",
-          backgroundImage:
-            "linear-gradient(135deg, #422815 0%, #2b170a 50%, #422815 100%)",
-          boxShadow:
-            "inset 0 0 20px rgba(0,0,0,0.8), 0 15px 45px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.08)",
-        }}
-      >
-        {/* Inner Wood Bevel Rim Shadow */}
-        <div className="absolute inset-2 sm:inset-3 rounded-[22px] sm:rounded-[30px] border border-[#52331b] pointer-events-none shadow-inner" />
-
-        {/* ── Corkboard Surface ─────────────────────────────────────────── */}
-        <div
-          className="relative rounded-[20px] sm:rounded-[26px] p-6 sm:p-10 lg:p-12 min-h-[560px] overflow-hidden"
-          style={{
-            backgroundColor: "#a87a51",
-            backgroundImage: `
-              radial-gradient(ellipse at 50% 30%, rgba(255, 237, 204, 0.22) 0%, rgba(0,0,0,0.38) 100%),
-              radial-gradient(#875c36 15%, transparent 16%),
-              radial-gradient(#b8875c 15%, transparent 16%)
-            `,
-            backgroundSize: "100% 100%, 8px 8px, 12px 12px",
-            backgroundPosition: "0 0, 0 0, 4px 4px",
-            boxShadow:
-              "inset 0 0 40px rgba(0,0,0,0.65), inset 0 2px 8px rgba(0,0,0,0.7)",
-          }}
-        >
-          {/* Subtle Warm Lighting Highlights */}
-          <div className="absolute -top-32 left-1/4 w-96 h-96 bg-amber-200/10 rounded-full blur-3xl pointer-events-none" />
-
-          {/* ── Atmospheric Perimeter Decorations ───────────────────────── */}
-          <IvyGreeneryDecor className="absolute -top-3 -left-3" />
-          <BrassCompassDecor className="absolute top-28 -left-2 hidden sm:block" />
-          <PencilCupDecor className="absolute -bottom-2 left-4 hidden md:block" />
-          <PolaroidLighthouseDecor className="absolute top-14 -right-1 hidden lg:block" />
-          <BigIdeasSignDecor className="absolute bottom-20 -right-2 hidden lg:block" />
-
-          {/* ── Sticky Notes Grid ───────────────────────────────────────── */}
+    <div className="w-full flex flex-col">
+      {/* ── Photorealistic Dark Walnut-Framed Corkboard Stage ─────────────── */}
+      <div className="wp-ideas-cork-stage">
+        <div className="wp-ideas-cork-scroll">
           {notes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-[380px] text-center p-8 z-10 relative">
-              <div className="p-4 rounded-3xl bg-[#fef9c3]/90 shadow-[0_8px_25px_rgba(0,0,0,0.3)] max-w-sm transform -rotate-1 border border-amber-300">
-                <p className="text-base font-bold text-slate-900 font-serif italic">
-                  "No notes on the board yet."
+            <div className="flex flex-col items-center justify-center min-h-[380px] text-center p-6">
+              <div
+                style={{ transform: "rotate(-1.2deg)" }}
+                className="wp-sticky-paper max-w-xs w-full !min-h-[168px] text-left"
+              >
+                <p className="wp-sticky-handwriting text-lg">
+                  Your corkboard is ready for fresh ideas.
                 </p>
-                <p className="text-xs text-slate-700 mt-1.5 leading-relaxed">
-                  Click <span className="font-bold text-amber-800">+ Add Note</span> above or use the Quick Capture dock below to post your first thought!
+                <p className="wp-sticky-body-hand mt-2">
+                  Click <strong>+ Add Idea</strong> above or type in <strong>Quick Capture</strong> below to pin your first sticky note!
                 </p>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 sm:gap-7 relative z-10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-5 gap-y-7 items-start">
               {notes.map((note, index) => (
                 <StickyNote
                   key={note.id}
                   note={note}
-                  onClick={onNoteClick}
                   index={index}
+                  isSelected={selectedNote?.id === note.id}
+                  onClick={onNoteClick}
+                  onSelectForAction={onSelectNote}
+                  onTogglePin={onTogglePin}
                 />
               ))}
             </div>
@@ -207,27 +202,32 @@ export default function NotesWallView({
         </div>
       </div>
 
-      {/* ── Bottom Operational Dock (Quick Capture, Take Action, Live Summary) ── */}
-      <div className="w-full rounded-2xl bg-[#0c1424] border border-blue-900/60 p-3 sm:p-4 shadow-[0_8px_30px_rgba(0,0,0,0.7)] text-slate-200">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-          {/* Left Block: ⚡ Quick Capture (Cols 1-5) */}
-          <div className="lg:col-span-5 flex flex-col gap-1.5 pr-0 lg:pr-3 border-b lg:border-b-0 lg:border-r border-blue-900/40 pb-3 lg:pb-0">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
-              <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              <span>Quick Capture</span>
+      {/* ── Bottom Operational Studio Dock (Quick Capture · Take Action · Summary) ── */}
+      <div className="wp-ideas-dock">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+          {/* Panel 1: ⚡ Quick Capture (Cols 1-5) */}
+          <div className="wp-ideas-dock-card lg:col-span-5 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#e9edf5]">
+                <Zap className="w-3.5 h-3.5 text-[#f3c155] fill-[#f3c155]" />
+                <span>Quick Capture</span>
+              </span>
+              <span className="text-[10.5px] text-[#788ca8] hidden sm:inline">
+                Enter to pin · Ctrl+V pastes screenshot
+              </span>
             </div>
 
-            <form onSubmit={handleQuickSubmit} className="flex items-center gap-1.5 w-full">
-              <div className="relative flex-1 flex items-center bg-[#070c18] border border-slate-700/80 rounded-xl px-2.5 h-9 focus-within:border-amber-400 transition-colors">
+            <form onSubmit={handleQuickSubmit} className="flex items-center gap-2 w-full">
+              <div className="relative flex-1 flex items-center bg-[#080e19] border border-[#2a3852] rounded-xl px-3 h-10 focus-within:border-[#f3c155]/75 transition-colors">
                 <input
                   type="text"
                   value={quickText}
                   onChange={(e) => setQuickText(e.target.value)}
+                  onPaste={handlePaste}
                   placeholder="Type an idea, record audio, or paste an image..."
-                  className="w-full bg-transparent text-xs text-white placeholder:text-slate-500 outline-none pr-14"
+                  className="w-full bg-transparent text-[12.5px] text-[#eef3fa] placeholder:text-[#6f83a0] outline-none pr-16"
                 />
 
-                {/* Hidden file input */}
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -236,148 +236,161 @@ export default function NotesWallView({
                   className="hidden"
                 />
 
-                {/* Image button */}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="text-slate-400 hover:text-amber-400 p-1 cursor-pointer transition-colors"
-                  title="Attach screenshot or image"
-                >
-                  <ImageIcon className="w-4 h-4" />
-                </button>
+                <div className="absolute right-2 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="p-1.5 rounded-lg text-[#94a8c5] hover:text-[#f5c75d] hover:bg-white/5 cursor-pointer transition-colors"
+                    title="Attach screenshot or image"
+                    aria-label="Attach image"
+                  >
+                    <ImageIcon className="w-4 h-4" />
+                  </button>
 
-                {/* Voice button */}
-                <button
-                  type="button"
-                  onClick={isRecording ? stopVoiceRecording : startVoiceRecording}
-                  disabled={isUploading}
-                  className={`p-1 cursor-pointer transition-colors ${
-                    isRecording
-                      ? "text-rose-500 animate-pulse"
-                      : "text-slate-400 hover:text-amber-400"
-                  }`}
-                  title={isRecording ? "Stop recording" : "Record voice note"}
-                >
-                  {isUploading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
-                  ) : isRecording ? (
-                    <MicOff className="w-4 h-4" />
-                  ) : (
-                    <Mic className="w-4 h-4" />
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={isRecording ? stopVoiceRecording : startVoiceRecording}
+                    disabled={isUploading}
+                    className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
+                      isRecording
+                        ? "text-rose-400 bg-rose-500/15 animate-pulse"
+                        : "text-[#94a8c5] hover:text-[#f5c75d] hover:bg-white/5"
+                    }`}
+                    title={isRecording ? "Stop voice recording" : "Record voice idea"}
+                    aria-label={isRecording ? "Stop recording" : "Record voice idea"}
+                  >
+                    {isUploading ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-[#f5c75d]" />
+                    ) : isRecording ? (
+                      <MicOff className="w-4 h-4" />
+                    ) : (
+                      <Mic className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
-              <Button
+              <button
                 type="submit"
-                size="sm"
                 disabled={!quickText.trim() || isQuickAdding}
-                className="h-9 px-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold text-xs shrink-0 shadow-sm cursor-pointer"
+                className="wp-ideas-add-btn !h-10 !px-5 !rounded-xl !text-[12.5px] shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                {isQuickAdding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Add"}
-              </Button>
+                {isQuickAdding ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add"}
+              </button>
             </form>
           </div>
 
-          {/* Middle Block: ⚡ Take Action (Cols 6-9) */}
-          <div className="lg:col-span-4 flex flex-col gap-1.5 px-0 lg:px-2 border-b lg:border-b-0 lg:border-r border-blue-900/40 pb-3 lg:pb-0">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
-              <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              <span>Take Action</span>
+          {/* Panel 2: ⚡ Take Action (Cols 6-10) */}
+          <div className="wp-ideas-dock-card lg:col-span-5 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#e9edf5]">
+                <Zap className="w-3.5 h-3.5 text-[#f3c155] fill-[#f3c155]" />
+                <span>Take Action</span>
+              </span>
+              {selectedNote && (
+                <span className="text-[10.5px] text-[#9eb2ce] truncate max-w-[210px]" title={selectedNote.title}>
+                  Active: <strong className="text-[#f3c65f] font-semibold">{selectedNote.title}</strong>
+                </span>
+              )}
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+            <div className="grid grid-cols-5 gap-1.5">
               <button
+                type="button"
                 onClick={() => onTakeActionClick("my_tasks")}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#070c18] hover:bg-[#121c32] border border-blue-900/60 hover:border-amber-400/60 text-[11px] font-semibold text-slate-200 transition-all cursor-pointer whitespace-nowrap"
-                title="Convert note into task for yourself"
+                className="wp-ideas-action-tile"
+                title="Convert active idea into a task in My Tasks"
               >
-                <Plus className="w-3 h-3 text-emerald-400" />
-                <span>Add to My Tasks</span>
+                <CheckCircle2 className="w-4 h-4 text-[#a8bad4]" />
+                <span>Add to<br />My Tasks</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => onTakeActionClick("recommend")}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#070c18] hover:bg-[#121c32] border border-blue-900/60 hover:border-amber-400/60 text-[11px] font-semibold text-slate-200 transition-all cursor-pointer whitespace-nowrap"
-                title="Recommend this task to a teammate via Crew Messages"
+                className="wp-ideas-action-tile"
+                title="Recommend task to a teammate via Crew Messages"
               >
-                <Send className="w-3 h-3 text-cyan-400" />
-                <span>Recommend</span>
+                <Send className="w-4 h-4 text-[#a8bad4]" />
+                <span>Recommend<br />Task</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => onTakeActionClick("assign")}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#070c18] hover:bg-[#121c32] border border-blue-900/60 hover:border-amber-400/60 text-[11px] font-semibold text-slate-200 transition-all cursor-pointer whitespace-nowrap"
-                title="Directly assign task (Manager / Admin)"
+                className="wp-ideas-action-tile"
+                title="Directly assign task to a team member"
               >
-                <UserCheck className="w-3 h-3 text-amber-400" />
-                <span>Assign</span>
+                <Users className="w-4 h-4 text-[#a8bad4]" />
+                <span>Assign<br />Task</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => onTakeActionClick("bring_up")}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#070c18] hover:bg-[#121c32] border border-blue-900/60 hover:border-amber-400/60 text-[11px] font-semibold text-slate-200 transition-all cursor-pointer whitespace-nowrap"
-                title="Schedule a Bring Up reminder"
+                className="wp-ideas-action-tile"
+                title="Set a Bring Up Later reminder date"
               >
-                <Calendar className="w-3 h-3 text-indigo-400" />
-                <span>Bring Up</span>
+                <Clock className="w-4 h-4 text-[#a8bad4]" />
+                <span>Bring Up<br />Later</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => onTakeActionClick("archive")}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#070c18] hover:bg-[#121c32] border border-blue-900/60 hover:border-amber-400/60 text-[11px] font-semibold text-slate-200 transition-all cursor-pointer whitespace-nowrap"
-                title="Archive selected note"
+                className="wp-ideas-action-tile hover:!border-rose-400/50"
+                title="Archive active idea"
               >
-                <Archive className="w-3 h-3 text-slate-400" />
+                <Archive className="w-4 h-4 text-[#a8bad4]" />
                 <span>Archive</span>
               </button>
             </div>
           </div>
 
-          {/* Right Block: 📈 Live Calculated Summary (Cols 10-12) */}
-          <div className="lg:col-span-3 flex flex-col gap-1.5 pl-0 lg:pl-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
-              <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
+          {/* Panel 3: Summary (Cols 11-12) */}
+          <div className="wp-ideas-dock-card lg:col-span-2 flex flex-col justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#e9edf5]">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#8ea5c6]" />
               <span>Summary</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <div className="space-y-1 text-[11.5px]">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-400 text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-orange-400" />
-                  Total:
+                <span className="inline-flex items-center gap-2 text-[#a7b8d0]">
+                  <span className="w-2 h-2 rounded-full bg-[#e67e22]" />
+                  Total
                 </span>
-                <span className="font-mono font-bold text-white text-[13px]">
+                <span className="font-mono font-bold text-[#f2f6fc] tabular-nums">
                   {summaryCounts.total}
                 </span>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-400 text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  Pinned:
+                <span className="inline-flex items-center gap-2 text-[#a7b8d0]">
+                  <span className="w-2 h-2 rounded-full bg-[#f0b429]" />
+                  Pinned
                 </span>
-                <span className="font-mono font-bold text-white text-[13px]">
+                <span className="font-mono font-bold text-[#f2f6fc] tabular-nums">
                   {summaryCounts.pinned}
                 </span>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-400 text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-blue-400" />
-                  In Progress:
+                <span className="inline-flex items-center gap-2 text-[#a7b8d0]">
+                  <span className="w-2 h-2 rounded-full bg-[#3b82f6]" />
+                  In Progress
                 </span>
-                <span className="font-mono font-bold text-white text-[13px]">
+                <span className="font-mono font-bold text-[#f2f6fc] tabular-nums">
                   {summaryCounts.inProgress}
                 </span>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-400 text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  Done:
+                <span className="inline-flex items-center gap-2 text-[#a7b8d0]">
+                  <span className="w-2 h-2 rounded-full bg-[#22c55e]" />
+                  Done
                 </span>
-                <span className="font-mono font-bold text-white text-[13px]">
+                <span className="font-mono font-bold text-[#f2f6fc] tabular-nums">
                   {summaryCounts.done}
                 </span>
               </div>

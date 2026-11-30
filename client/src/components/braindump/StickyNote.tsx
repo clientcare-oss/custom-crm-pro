@@ -1,157 +1,185 @@
 import React from "react";
 import { BrainItem, getCategoryStyle, PRIORITY_CONFIG } from "./types";
 import Pushpin, { PinColor } from "./Pushpin";
-import { Calendar, Star, Image as ImageIcon, Mic, Link as LinkIcon, CheckCircle2 } from "lucide-react";
+import { Calendar, Star, Link2, CheckCircle2, Target } from "lucide-react";
 
 interface StickyNoteProps {
   note: BrainItem;
   onClick: (note: BrainItem) => void;
+  onSelectForAction?: (note: BrainItem) => void;
+  onTogglePin?: (note: BrainItem) => void;
+  isSelected?: boolean;
   index: number;
 }
 
-// Consistent slight rotation for natural physical corkboard feel
-const ROTATIONS = [
-  "-rotate-1",
-  "rotate-1",
-  "-rotate-2",
-  "rotate-0",
-  "rotate-2",
-  "-rotate-1.5",
-  "rotate-1.5",
-  "-rotate-0.5",
-  "rotate-0.5",
-];
+// Gentle natural corkboard tilt angles matching the photorealistic studio layout
+const TILT_DEGREES = [-1.6, 0.9, -1.2, 1.4, -0.8, 1.1, -1.5, 0.7, -0.9, 1.3];
+const PIN_COLORS: PinColor[] = ["blue", "yellow", "magenta", "yellow", "blue", "yellow", "green", "blue", "purple", "yellow", "purple", "blue", "yellow", "magenta", "blue"];
 
-const PIN_COLORS: PinColor[] = ["blue", "yellow", "magenta", "purple", "green", "red"];
+function formatShortDate(raw?: string | Date | null): string {
+  if (!raw) return "";
+  try {
+    const d = typeof raw === "string" ? new Date(raw) : raw;
+    if (Number.isNaN(d.getTime())) return typeof raw === "string" ? raw : "";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  } catch {
+    return typeof raw === "string" ? raw : "";
+  }
+}
 
-export default function StickyNote({ note, onClick, index }: StickyNoteProps) {
-  const rotationClass = note.wallRotation !== undefined && note.wallRotation !== 0
-    ? `rotate-[${note.wallRotation}deg]`
-    : ROTATIONS[index % ROTATIONS.length];
+export default function StickyNote({
+  note,
+  onClick,
+  onSelectForAction,
+  onTogglePin,
+  isSelected = false,
+  index,
+}: StickyNoteProps) {
+  const angle =
+    typeof note.wallRotation === "number" && note.wallRotation !== 0
+      ? note.wallRotation
+      : TILT_DEGREES[index % TILT_DEGREES.length];
 
   const pinColor = (note.pinColor as PinColor) || PIN_COLORS[index % PIN_COLORS.length];
   const priorityInfo = PRIORITY_CONFIG[note.priority] || PRIORITY_CONFIG.medium;
-
-  // Format date preview cleanly e.g. "Sep 28" or "Oct 2"
-  const formatBringUp = (dateStr?: string | null) => {
-    if (!dateStr) return null;
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const formattedBringUp = formatBringUp(note.bringUpDate);
+  const displayDate = formatShortDate(note.bringUpDate) || formatShortDate(note.createdAt) || "Today";
   const isDone = note.status === "done";
   const categoryStyle = getCategoryStyle(note.category);
+
+  const isHigh = note.priority === "high" || note.priority === "urgent";
+  const isLow = note.priority === "low";
 
   return (
     <div
       onClick={() => onClick(note)}
-      className={`group relative cursor-pointer select-none transition-all duration-200 transform ${rotationClass} hover:rotate-0 hover:scale-[1.04] hover:z-30 w-full`}
+      style={{ transform: `rotate(${angle}deg)` }}
+      className={`wp-sticky-wrap group w-full ${isSelected ? "wp-sticky-wrap-selected" : ""}`}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick(note);
+        }
+      }}
     >
-      {/* 3D Pushpin on top center */}
-      <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 transition-transform group-hover:-translate-y-0.5">
-        <Pushpin color={pinColor} size={22} />
+      {/* Photorealistic 3D Acrylic Pushpin centered at top */}
+      <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 transition-transform duration-200 group-hover:-translate-y-0.5">
+        <Pushpin color={pinColor} size={30} />
       </div>
 
-      {/* Sticky Paper Note Card */}
-      <div
-        className={`relative rounded-sm p-4 pt-5 pb-3.5 flex flex-col justify-between min-h-[175px] sm:min-h-[190px] shadow-[0_4px_12px_rgba(0,0,0,0.35),0_1px_3px_rgba(0,0,0,0.2)] group-hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)] transition-shadow border-t border-white/40 ${
-          isDone
-            ? "bg-[#fefce8]/90 opacity-80"
-            : "bg-gradient-to-b from-[#fef9c3] via-[#fef08a] to-[#fde047]/90"
-        }`}
-        style={{
-          boxShadow: "2px 4px 10px rgba(0,0,0,0.25), inset 0 -1px 2px rgba(0,0,0,0.08)",
-        }}
-      >
-        {/* Top Indicators: Star if pinned, or media icon */}
-        <div className="absolute top-2 right-2 flex items-center gap-1 text-slate-700/80">
-          {note.pinned && (
-            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-600 drop-shadow-xs" />
-          )}
+      {/* Curled Tactile Yellow Sticky Note Paper */}
+      <div className={`wp-sticky-paper ${isDone ? "wp-sticky-paper-done" : ""}`}>
+        {/* Top-left subtle target button to select note for bottom Take Action dock without opening modal */}
+        {onSelectForAction && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectForAction(note);
+            }}
+            title={isSelected ? "Selected for Take Action" : "Select for Take Action dock"}
+            aria-label={`Select ${note.title} for Take Action`}
+            className={`absolute top-1.5 left-1.5 p-1 rounded-full transition-opacity cursor-pointer ${
+              isSelected
+                ? "opacity-100 bg-[#b57c16]/25 text-[#5c3b07]"
+                : "opacity-0 group-hover:opacity-85 hover:bg-black/10 text-[#5c4a26]"
+            }`}
+          >
+            <Target className="w-3.5 h-3.5" />
+          </button>
+        )}
+
+        {/* Top-right indicators: Pin Star & Task Link */}
+        <div className="absolute top-1.5 right-2 flex items-center gap-1">
           {note.taskConvertedId && (
-            <span title="Task Created">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span title="Converted to CRM Task" className="text-[#2e5a44]">
+              <Link2 className="w-3.5 h-3.5 stroke-[2.2]" />
             </span>
           )}
+          {isDone && (
+            <span title="Done" className="text-[#276743]">
+              <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onTogglePin?.(note);
+            }}
+            title={note.pinned ? "Unpin idea" : "Pin idea to top"}
+            aria-label={note.pinned ? `Unpin ${note.title}` : `Pin ${note.title}`}
+            className={`p-0.5 rounded transition-opacity cursor-pointer ${
+              note.pinned
+                ? "opacity-100 text-[#8a5708]"
+                : "opacity-0 group-hover:opacity-75 text-[#6b5428] hover:text-[#8a5708]"
+            }`}
+          >
+            <Star
+              className={`w-3.5 h-3.5 ${note.pinned ? "fill-[#d8931a] stroke-[#6e4206]" : "stroke-[1.9]"}`}
+            />
+          </button>
         </div>
 
-        {/* Content Area */}
-        <div className="space-y-1.5 pr-2">
-          {/* Note Title */}
+        {/* Handwritten Idea Content */}
+        <div className="space-y-1 pr-3 pt-1">
           <h3
-            className={`text-sm sm:text-[15px] font-bold text-slate-900 leading-snug line-clamp-3 tracking-tight ${
-              isDone ? "line-through text-slate-600" : ""
+            className={`wp-sticky-handwriting line-clamp-3 ${
+              isDone ? "line-through opacity-65" : ""
             }`}
           >
             {note.title}
           </h3>
 
-          {/* Short preview if available */}
           {note.body && (
-            <p className="text-[11px] text-slate-700/90 line-clamp-2 leading-relaxed font-normal">
-              {note.body}
-            </p>
+            <p className="wp-sticky-body-hand line-clamp-2 opacity-85">{note.body}</p>
           )}
         </div>
 
-        {/* Middle: Category Pills */}
-        <div className="pt-2 flex flex-wrap gap-1.5 items-center">
+        {/* Soft Pastel Category & Tag Pills */}
+        <div className="pt-2.5 flex flex-wrap gap-1.5 items-center">
           <span
-            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border shadow-2xs ${categoryStyle.bg} ${categoryStyle.text} ${categoryStyle.border}`}
+            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border ${categoryStyle.bg} ${categoryStyle.text} ${categoryStyle.border}`}
           >
             {note.category}
           </span>
-          {(note.tags || []).slice(0, 2).map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-white/70 text-slate-700 border border-slate-300/60"
-            >
-              #{tag}
-            </span>
-          ))}
+          {(note.tags || []).slice(0, 1).map((tag) => {
+            const tagStyle = getCategoryStyle(tag);
+            return (
+              <span
+                key={tag}
+                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border ${tagStyle.bg} ${tagStyle.text} ${tagStyle.border}`}
+              >
+                {tag}
+              </span>
+            );
+          })}
         </div>
 
-        {/* Footer: Bring Up Date & Priority Badge */}
-        <div className="pt-2 mt-2 border-t border-amber-900/10 flex items-center justify-between text-[11px] font-semibold text-slate-700">
-          {/* Bring Up Date (Calendar Icon) */}
-          <div className="flex items-center gap-1 text-slate-700">
-            <Calendar className="w-3 h-3 text-slate-600 shrink-0" />
-            <span className="text-[10px] font-medium tracking-tight">
-              {formattedBringUp || "No Date"}
-            </span>
-          </div>
+        {/* Bottom Row: Calendar Date + Circular Priority Marker */}
+        <div className="pt-2 mt-2 border-t border-[#8f6a20]/18 flex items-center justify-between text-[11px]">
+          <span className="inline-flex items-center gap-1.5 text-[#3b311f] font-medium">
+            <Calendar className="w-3 h-3 text-[#4e4028] shrink-0" />
+            <span className="tracking-tight">{displayDate}</span>
+          </span>
 
-          {/* Priority Indicator Pill */}
-          <div className="flex items-center gap-1">
+          <span className="inline-flex items-center gap-1">
             <span
-              className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-black text-white shrink-0 ${
-                note.priority === "high" || note.priority === "urgent"
-                  ? "bg-red-500"
-                  : note.priority === "medium"
-                  ? "bg-blue-500"
-                  : "bg-emerald-500"
+              className={`w-3.5 h-3.5 rounded-full inline-flex items-center justify-center text-[9px] font-black text-white shrink-0 ${
+                isHigh ? "bg-[#c83b2b]" : isLow ? "bg-[#438e49]" : "bg-[#2c6cb0]"
               }`}
             >
-              {priorityInfo.symbol}
+              {isHigh ? "!" : isLow ? "↓" : "i"}
             </span>
             <span
-              className={`text-[10px] font-bold ${
-                note.priority === "high" || note.priority === "urgent"
-                  ? "text-red-700"
-                  : note.priority === "medium"
-                  ? "text-blue-700"
-                  : "text-emerald-700"
+              className={`text-[10.5px] font-bold ${
+                isHigh ? "text-[#a72e20]" : isLow ? "text-[#2c6e32]" : "text-[#26527f]"
               }`}
             >
               {priorityInfo.label}
             </span>
-          </div>
+          </span>
         </div>
       </div>
     </div>

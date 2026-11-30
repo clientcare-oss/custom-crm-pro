@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { CheckSquare, Calendar, Mail, AlertTriangle, ArrowRight, X } from "lucide-react";
+import { CoffeeCupSteam } from "@/components/workstation/CoffeeCupSteam";
 
 const DRUM_W = 385;
 const DRUM_H = 330;
@@ -133,32 +134,18 @@ function RadarShipSilhouette({
   );
 }
 
-/** Rotating Interior Fresnel Glass Lens (Zero Extra Shine) + Delicate Coffee Mug Steam */
+/** Rotating Interior Fresnel Glass Lens (Zero Extra Shine) + Flowing Subtle Coffee Mug Steam */
 export function LighthouseAmbientEffects() {
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden z-[2]" aria-hidden="true">
-      {/* Interior cylindrical Fresnel glass drum rotating smoothly behind stationary brass bars */}
-      <FresnelRotatingLens />
-
-      {/* Delicate rising steam wisps above the Waypoint lighthouse coffee mug */}
-      <div
-        className="absolute overflow-visible"
-        style={{ left: "14.8%", top: "53.5%", width: "4.6%", height: "15.0%" }}
-      >
-        <div
-          className="wp-wz-steam-wisp"
-          style={{ left: "26%", width: "28%", height: "42%", animationDelay: "0s" }}
-        />
-        <div
-          className="wp-wz-steam-wisp"
-          style={{ left: "48%", width: "32%", height: "48%", animationDelay: "1.5s", animationDuration: "5.1s" }}
-        />
-        <div
-          className="wp-wz-steam-wisp"
-          style={{ left: "34%", width: "24%", height: "38%", animationDelay: "2.9s", animationDuration: "4.8s" }}
-        />
+    <>
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-[2]" aria-hidden="true">
+        {/* Interior cylindrical Fresnel glass drum rotating smoothly behind stationary brass bars */}
+        <FresnelRotatingLens />
       </div>
-    </div>
+
+      {/* Subtle continuously flowing organic steam rising from the foreground Waypoint coffee mug */}
+      <CoffeeCupSteam />
+    </>
   );
 }
 
@@ -172,10 +159,11 @@ export interface WatchCounts {
 interface TodaysWatchBoardProps {
   counts: WatchCounts;
   onNavigate: (path: string) => void;
+  onOpenTasksDeck?: () => void;
 }
 
 /** Left Hanging Aged Parchment Board — Live CRM "Today's Watch" */
-export function TodaysWatchBoard({ counts, onNavigate }: TodaysWatchBoardProps) {
+export function TodaysWatchBoard({ counts, onNavigate, onOpenTasksDeck }: TodaysWatchBoardProps) {
   return (
     <div className="wp-wz-watch-board" role="region" aria-label="Today's Watch summary">
       <div className="wp-wz-watch-heading">Today&apos;s Watch</div>
@@ -183,9 +171,9 @@ export function TodaysWatchBoard({ counts, onNavigate }: TodaysWatchBoardProps) 
       <div className="flex flex-col flex-1 justify-evenly pt-[0.25cqw]">
         <button
           type="button"
-          onClick={() => onNavigate("/tasks")}
+          onClick={() => (onOpenTasksDeck ? onOpenTasksDeck() : onNavigate("/tasks"))}
           className="wp-wz-watch-row"
-          title="Open My Tasks (PG-009)"
+          title="Open My Tasks below workstation"
         >
           <span className="flex items-center gap-[0.45cqw] min-w-0">
             <CheckSquare className="w-[1.28cqw] h-[1.28cqw] text-[#2B1A0A] stroke-[2.2] shrink-0" />
@@ -285,10 +273,17 @@ interface WatchAlertsPopoverProps {
   onClose: () => void;
   counts: WatchCounts;
   onNavigate: (path: string) => void;
+  onOpenTasksDeck?: () => void;
 }
 
 /** Compact Admiralty Watch Alerts popover anchored below the top-right Bell button */
-export function WatchAlertsPopover({ open, onClose, counts, onNavigate }: WatchAlertsPopoverProps) {
+export function WatchAlertsPopover({
+  open,
+  onClose,
+  counts,
+  onNavigate,
+  onOpenTasksDeck,
+}: WatchAlertsPopoverProps) {
   if (!open) return null;
   const totalAlerts = counts.messages + counts.atRisk;
 
@@ -347,7 +342,11 @@ export function WatchAlertsPopover({ open, onClose, counts, onNavigate }: WatchA
           type="button"
           onClick={() => {
             onClose();
-            onNavigate("/tasks");
+            if (onOpenTasksDeck) {
+              onOpenTasksDeck();
+            } else {
+              onNavigate("/tasks");
+            }
           }}
           className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-[#020A17]/80 border border-[#3A2C18]/70 hover:border-[#C5A059]/60 transition-colors cursor-pointer"
         >

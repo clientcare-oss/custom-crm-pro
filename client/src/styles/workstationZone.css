@@ -12,8 +12,35 @@
   min-height: 0;
   overflow: hidden;
   display: flex;
-  background: #040b16;
+  flex-direction: column;
+  background: #090c11;
   user-select: none;
+}
+
+.wp-wz-viewport-scrollable {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 108, 62, 0.48) #0b0e14;
+}
+
+.wp-wz-viewport-scrollable::-webkit-scrollbar {
+  width: 8px;
+}
+
+.wp-wz-viewport-scrollable::-webkit-scrollbar-track {
+  background: #0b0e14;
+}
+
+.wp-wz-viewport-scrollable::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(138, 108, 62, 0.52) 0%, rgba(102, 78, 43, 0.56) 100%);
+  border-radius: 9999px;
+  border: 1.5px solid #0b0e14;
+}
+
+.wp-wz-viewport-scrollable::-webkit-scrollbar-thumb:hover {
+  background: rgba(162, 129, 76, 0.68);
 }
 
 .wp-wz-stage {
@@ -21,6 +48,8 @@
   z-index: 1;
   width: 100%;
   height: 100%;
+  min-height: 100%;
+  flex-shrink: 0;
   container-type: size;
   overflow: hidden;
 }
@@ -36,25 +65,7 @@
   user-select: none;
 }
 
-/* ── AMBIENT COFFEE STEAM & HARBOR RADAR ANIMATIONS (Zero artificial Fresnel shine) ── */
-@keyframes wpWzSteamRise {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 12%, 0) scaleX(0.85);
-  }
-  28% {
-    opacity: 0.38;
-  }
-  70% {
-    opacity: 0.22;
-    transform: translate3d(6%, -42%, 0) scaleX(1.22);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-4%, -90%, 0) scaleX(1.45);
-  }
-}
-
+/* ── HARBOR RADAR ANIMATIONS (Zero artificial Fresnel shine; coffee steam uses canvas) ── */
 @keyframes wpWzRadarSweep {
   from {
     transform: rotate(0deg);
@@ -104,14 +115,18 @@
   z-index: 2;
 }
 
-.wp-wz-steam-wisp {
+.wp-wz-coffee-steam-canvas {
   position: absolute;
-  bottom: 0;
-  border-radius: 9999px;
-  background: radial-gradient(ellipse at center, rgba(255, 250, 240, 0.68) 0%, rgba(255, 245, 225, 0.16) 55%, transparent 100%);
-  filter: blur(3.5px);
+  left: 12.1%;
+  top: 50.8%;
+  width: 9.6%;
+  height: 18.8%;
+  z-index: 7;
   pointer-events: none;
-  animation: wpWzSteamRise 4.4s ease-in-out infinite;
+  filter: blur(2.4px);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  will-change: contents;
 }
 
 /* ── TOP HEADER PLAQUE & HARDWARE BUTTONS ── */
@@ -396,4 +411,465 @@
   text-shadow:
     0 2px 6px rgba(0, 0, 0, 0.98),
     0 0 18px rgba(255, 220, 128, 0.65);
+}
+
+/* Active docked Lower Deck indicator on cast-brass console plaque (subtle matte patina) */
+.wp-wz-console-btn-active {
+  background: radial-gradient(ellipse 82% 70% at 50% 52%, rgba(176, 138, 76, 0.19) 0%, transparent 74%);
+}
+
+.wp-wz-console-btn-active .wp-wz-console-label {
+  color: #efe0bd;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.98),
+    0 0 10px rgba(178, 142, 82, 0.4);
+}
+
+.wp-wz-console-active-pip {
+  position: absolute;
+  bottom: 0.95cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28%;
+  height: 0.24cqw;
+  min-height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent 0%, #a5844c 25%, #c2a067 50%, #a5844c 75%, transparent 100%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* Subtle matte patina cue centered at bottom edge of bridge when a Lower Deck is docked */
+.wp-wz-deck-scroll-cue {
+  position: absolute;
+  bottom: 1.0%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45cqw;
+  padding: 0.34cqw 1.05cqw;
+  border-radius: 9999px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.88cqw;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #dcd0b4;
+  background: linear-gradient(180deg, rgba(24, 21, 17, 0.94) 0%, rgba(15, 18, 24, 0.96) 100%);
+  border: 1px solid rgba(150, 120, 72, 0.52);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(196, 164, 108, 0.14);
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.wp-wz-deck-scroll-cue:hover {
+  color: #efe5cc;
+  border-color: rgba(178, 145, 90, 0.72);
+  transform: translateX(-50%) translateY(1px);
+}
+
+/* ============================================================================
+ * LOWER COMMAND DECK — Matte Oil-Rubbed Patina Gold & Blackened Cast Iron
+ * Forged in the exact warm weathered bronze & dark cast-iron patina of the
+ * Lighthouse console above — strictly satin/matte, never glossy or neon.
+ * ============================================================================ */
+
+.wp-wz-lower-deck {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  min-height: 76vh;
+  user-select: text;
+  background:
+    radial-gradient(ellipse 85% 32% at 50% 0%, rgba(124, 92, 46, 0.13) 0%, transparent 65%),
+    linear-gradient(180deg, #16100a 0%, #13110e 58px, #0f0e0c 220px, #0c0b0a 100%);
+  padding-bottom: 56px;
+}
+
+/* Cast-iron & riveted patina-bronze seam rail connecting desk photo to lower deck */
+.wp-wz-deck-seam {
+  position: relative;
+  width: 100%;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 28px;
+  background: linear-gradient(180deg, #181008 0%, #241b11 48%, #14110d 100%);
+  border-top: 1px solid rgba(154, 121, 68, 0.44);
+  border-bottom: 1px solid rgba(132, 102, 56, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(196, 160, 100, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.7);
+}
+
+.wp-wz-deck-seam-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(138, 108, 60, 0.18) 0%,
+    rgba(168, 134, 78, 0.52) 50%,
+    rgba(138, 108, 60, 0.18) 100%
+  );
+}
+
+.wp-wz-deck-seam-emblem {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #c2a066;
+  background: linear-gradient(180deg, #2a2115 0%, #17130e 100%);
+  border: 1px solid rgba(164, 131, 76, 0.56);
+  box-shadow: inset 0 1px 0 rgba(204, 170, 112, 0.16), 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.wp-wz-deck-rivet {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #a5854f 0%, #634c29 65%, #2b2011 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.wp-wz-deck-shell {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 26px 24px 12px;
+}
+
+.wp-wz-deck-panel {
+  position: relative;
+  border-radius: 12px;
+  padding: 24px 26px 22px;
+  background-color: #171411;
+  background-image:
+    radial-gradient(ellipse 92% 48% at 50% 0%, rgba(154, 120, 66, 0.11) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(34, 28, 20, 0.45) 0%, rgba(19, 17, 14, 0.25) 100%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(202, 168, 108, 0.014) 0px,
+      rgba(202, 168, 108, 0.014) 1px,
+      transparent 1px,
+      transparent 5px
+    );
+  border: 1.5px solid rgba(154, 123, 71, 0.46);
+  outline: 1px solid rgba(90, 70, 38, 0.32);
+  outline-offset: -5px;
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(202, 168, 110, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8);
+}
+
+.wp-wz-corner-rivet {
+  position: absolute;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle at 35% 35%, #a1814c 0%, #5c4624 70%, #261c0f 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.wp-wz-deck-emblem-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #272015 0%, #171410 100%);
+  border: 1px solid rgba(160, 128, 74, 0.5);
+  box-shadow: inset 0 1px 0 rgba(202, 168, 110, 0.16), 0 3px 8px rgba(0, 0, 0, 0.7);
+}
+
+.wp-wz-deck-heading {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.52rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: #d6bc88;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88);
+}
+
+.wp-wz-deck-tag {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: #bda578;
+  background: #12100d;
+  border: 1px solid rgba(146, 116, 66, 0.38);
+}
+
+/* Recessed matte patina stat plates */
+.wp-wz-deck-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #12100d 0%, #161310 100%);
+  border: 1px solid rgba(142, 113, 65, 0.34);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.62);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.wp-wz-deck-stat:hover {
+  border-color: rgba(172, 138, 82, 0.56);
+}
+
+.wp-wz-deck-stat-active {
+  border-color: rgba(182, 146, 86, 0.72);
+  background: linear-gradient(180deg, #1f1911 0%, #171410 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(204, 170, 112, 0.16),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.wp-wz-deck-stat-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a19071;
+}
+
+.wp-wz-deck-stat-value {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #dcc391;
+}
+
+/* Matte weathered patina-bronze primary button (zero glossy glare) */
+.wp-wz-deck-bronze-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: #f0e5cd;
+  background: linear-gradient(180deg, #755b31 0%, #564120 100%);
+  border: 1px solid rgba(172, 140, 84, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(212, 182, 126, 0.2),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.wp-wz-deck-bronze-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #836738 0%, #624a25 100%);
+  border-color: rgba(190, 156, 96, 0.72);
+  color: #faf3e4;
+}
+
+.wp-wz-deck-bronze-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Matte cast-iron secondary button */
+.wp-wz-deck-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #cabaa0;
+  background: #14120f;
+  border: 1px solid rgba(142, 113, 65, 0.38);
+  box-shadow: inset 0 1px 0 rgba(202, 168, 110, 0.05);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.wp-wz-deck-ghost-btn:hover {
+  color: #ede2ca;
+  background: #1d1914;
+  border-color: rgba(172, 138, 82, 0.58);
+}
+
+/* Matte recessed input & select controls */
+.wp-wz-deck-input {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #e8dec6;
+  background: #100e0b;
+  border: 1px solid rgba(142, 113, 65, 0.36);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.62);
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.wp-wz-deck-input::placeholder {
+  color: #7d705a;
+}
+
+.wp-wz-deck-input:focus {
+  border-color: rgba(182, 146, 86, 0.68);
+}
+
+/* Segmented matte patina filter pills */
+.wp-wz-deck-pill-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 7px;
+  background: #100e0b;
+  border: 1px solid rgba(142, 113, 65, 0.32);
+}
+
+.wp-wz-deck-pill {
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #a49476;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.wp-wz-deck-pill:hover {
+  color: #e2d4b5;
+}
+
+.wp-wz-deck-pill-active {
+  color: #f0e5cd;
+  background: linear-gradient(180deg, #5a4626 0%, #41321b 100%);
+  box-shadow: inset 0 1px 0 rgba(202, 168, 110, 0.18);
+}
+
+/* Individual matte cast-iron & patina-bronze task card */
+.wp-wz-deck-task-card {
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #1c1814 0%, #161310 100%);
+  border: 1px solid rgba(144, 115, 67, 0.34);
+  box-shadow: inset 0 1px 0 rgba(202, 168, 110, 0.08);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.wp-wz-deck-task-card:hover {
+  border-color: rgba(172, 138, 82, 0.56);
+}
+
+.wp-wz-deck-task-overdue {
+  border-left: 3px solid #9e5645;
+}
+
+.wp-wz-deck-task-complete {
+  opacity: 0.72;
+  border-color: rgba(94, 130, 112, 0.32);
+}
+
+.wp-wz-deck-origin-chip {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  color: #b7a481;
+  background: #13110e;
+  border: 1px solid rgba(142, 113, 65, 0.32);
+}
+
+.wp-wz-deck-origin-case {
+  color: #d2b682;
+  background: #211b12;
+  border-color: rgba(162, 130, 76, 0.46);
+}
+
+.wp-wz-deck-status-select {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  border: 1px solid transparent;
+  transition: border-color 140ms ease;
+}
+
+.wp-wz-status-idle {
+  background: #1b1814;
+  color: #bcb098;
+  border-color: rgba(142, 113, 65, 0.34);
+}
+
+.wp-wz-status-progress {
+  background: #162127;
+  color: #9ec0cf;
+  border-color: rgba(98, 138, 158, 0.44);
+}
+
+.wp-wz-status-paused {
+  background: #261f13;
+  color: #d2b67e;
+  border-color: rgba(162, 130, 76, 0.48);
+}
+
+.wp-wz-status-stuck {
+  background: #2b1814;
+  color: #d79685;
+  border-color: rgba(156, 86, 70, 0.52);
+}
+
+.wp-wz-status-complete {
+  background: #15231b;
+  color: #87b89e;
+  border-color: rgba(94, 138, 114, 0.46);
+}
+
+.wp-wz-deck-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #9e8f72;
+  background: #13110e;
+  border: 1px solid rgba(142, 113, 65, 0.3);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.wp-wz-deck-icon-btn:hover {
+  color: #e8d9ba;
+  background: #1d1914;
+  border-color: rgba(172, 138, 82, 0.54);
 }

@@ -49,31 +49,35 @@ export const DEFAULT_CATEGORIES = [
   "Workflows",
 ];
 
-// Soft pastel styling matching the approved prototypes
+// Soft matte pastel pills matching the photorealistic yellow sticky notes
 export const CATEGORY_STYLES: Record<string, { bg: string; text: string; border: string }> = {
-  Operations: { bg: "bg-teal-100/90 dark:bg-teal-950/70", text: "text-teal-800 dark:text-teal-200", border: "border-teal-300/60 dark:border-teal-700/50" },
-  Email: { bg: "bg-sky-100/90 dark:bg-sky-950/70", text: "text-sky-800 dark:text-sky-200", border: "border-sky-300/60 dark:border-sky-700/50" },
-  Website: { bg: "bg-fuchsia-100/90 dark:bg-fuchsia-950/70", text: "text-fuchsia-800 dark:text-fuchsia-200", border: "border-fuchsia-300/60 dark:border-fuchsia-700/50" },
-  Content: { bg: "bg-rose-100/90 dark:bg-rose-950/70", text: "text-rose-800 dark:text-rose-200", border: "border-rose-300/60 dark:border-rose-700/50" },
-  Business: { bg: "bg-emerald-100/90 dark:bg-emerald-950/70", text: "text-emerald-800 dark:text-emerald-200", border: "border-emerald-300/60 dark:border-emerald-700/50" },
-  Resources: { bg: "bg-amber-100/90 dark:bg-amber-950/70", text: "text-amber-800 dark:text-amber-200", border: "border-amber-300/60 dark:border-amber-700/50" },
-  CRM: { bg: "bg-indigo-100/90 dark:bg-indigo-950/70", text: "text-indigo-800 dark:text-indigo-200", border: "border-indigo-300/60 dark:border-indigo-700/50" },
-  Clients: { bg: "bg-blue-100/90 dark:bg-blue-950/70", text: "text-blue-800 dark:text-blue-200", border: "border-blue-300/60 dark:border-blue-700/50" },
-  Personal: { bg: "bg-pink-100/90 dark:bg-pink-950/70", text: "text-pink-800 dark:text-pink-200", border: "border-pink-300/60 dark:border-pink-700/50" },
-  Marketing: { bg: "bg-orange-100/90 dark:bg-orange-950/70", text: "text-orange-800 dark:text-orange-200", border: "border-orange-300/60 dark:border-orange-700/50" },
-  Legal: { bg: "bg-purple-100/90 dark:bg-purple-950/70", text: "text-purple-800 dark:text-purple-200", border: "border-purple-300/60 dark:border-purple-700/50" },
-  Training: { bg: "bg-cyan-100/90 dark:bg-cyan-950/70", text: "text-cyan-800 dark:text-cyan-200", border: "border-cyan-300/60 dark:border-cyan-700/50" },
-  Product: { bg: "bg-lime-100/90 dark:bg-lime-950/70", text: "text-lime-800 dark:text-lime-200", border: "border-lime-300/60 dark:border-lime-700/50" },
-  Design: { bg: "bg-emerald-100/90 dark:bg-emerald-950/70", text: "text-emerald-800 dark:text-emerald-200", border: "border-emerald-300/60 dark:border-emerald-700/50" },
-  General: { bg: "bg-slate-100/90 dark:bg-slate-800/80", text: "text-slate-800 dark:text-slate-200", border: "border-slate-300/60 dark:border-slate-600/50" },
+  Operations: { bg: "bg-[#cde3dc]", text: "text-[#24524a]", border: "border-[#b4d2c9]" },
+  Email: { bg: "bg-[#d2e5f2]", text: "text-[#265070]", border: "border-[#b8d3e6]" },
+  Website: { bg: "bg-[#f2d6e0]", text: "text-[#78304c]", border: "border-[#e3becb]" },
+  Content: { bg: "bg-[#f2dce0]", text: "text-[#763744]", border: "border-[#e3c4ca]" },
+  Business: { bg: "bg-[#cfe7d8]", text: "text-[#25593b]", border: "border-[#b6d6c2]" },
+  Resources: { bg: "bg-[#d1e7e1]", text: "text-[#25574d]", border: "border-[#b7d6ce]" },
+  Parents: { bg: "bg-[#ebe4be]", text: "text-[#615220]", border: "border-[#dad09e]" },
+  CRM: { bg: "bg-[#cfe6dc]", text: "text-[#245845]", border: "border-[#b5d4c6]" },
+  Clients: { bg: "bg-[#f3dbcd]", text: "text-[#7b4428]", border: "border-[#e3c4b2]" },
+  Personal: { bg: "bg-[#eed5e3]", text: "text-[#713158]", border: "border-[#dfbccc]" },
+  Marketing: { bg: "bg-[#d2e6df]", text: "text-[#245749]", border: "border-[#b8d5cb]" },
+  Legal: { bg: "bg-[#dedaf2]", text: "text-[#46367a]", border: "border-[#c8c2e6]" },
+  Training: { bg: "bg-[#d3e7ef]", text: "text-[#23546b]", border: "border-[#b8d4e0]" },
+  Product: { bg: "bg-[#d7e8cf]", text: "text-[#325b27]", border: "border-[#bfd6b4]" },
+  Design: { bg: "bg-[#cde6db]", text: "text-[#235743]", border: "border-[#b4d4c5]" },
+  Video: { bg: "bg-[#ebe5c6]", text: "text-[#5d5024]", border: "border-[#dad1a6]" },
+  "AI Tools": { bg: "bg-[#dce0f4]", text: "text-[#354078]", border: "border-[#c4cae6]" },
+  Workflows: { bg: "bg-[#d5e5e8]", text: "text-[#29535c]", border: "border-[#bcd2d6]" },
+  General: { bg: "bg-[#e7e2cc]", text: "text-[#4a4431]", border: "border-[#d4ceb3]" },
 };
 
 export function getCategoryStyle(category: string) {
   return (
     CATEGORY_STYLES[category] || {
-      bg: "bg-slate-100/90 dark:bg-slate-800/80",
-      text: "text-slate-800 dark:text-slate-200",
-      border: "border-slate-300/60 dark:border-slate-600/50",
+      bg: "bg-[#e7e2cc]",
+      text: "text-[#4a4431]",
+      border: "border-[#d4ceb3]",
     }
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { BrainItem } from "./types";
@@ -21,30 +21,38 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  PlusCircle,
   Send,
   UserCheck,
   Calendar,
   Archive,
   CheckCircle2,
-  Clock,
-  Users,
   Loader2,
-  Sparkles,
+  Zap,
 } from "lucide-react";
 import { getStoredEmployees } from "@/components/team/teamStore";
 
+export type TakeActionType = "my_tasks" | "recommend" | "assign" | "bring_up" | "archive" | "choose";
+
+export interface TakeActionRequest {
+  note: BrainItem;
+  action: TakeActionType;
+  nonce: number;
+}
+
 interface TakeActionMenuProps {
   selectedNote: BrainItem | null;
+  actionRequest?: TakeActionRequest | null;
   onActionComplete: () => void;
   canAssign?: boolean;
 }
 
 export default function TakeActionMenu({
   selectedNote,
+  actionRequest,
   onActionComplete,
   canAssign = true,
 }: TakeActionMenuProps) {
+  const [chooserOpen, setChooserOpen] = useState(false);
   const [recommendOpen, setRecommendOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [bringUpOpen, setBringUpOpen] = useState(false);
@@ -52,13 +60,13 @@ export default function TakeActionMenu({
   const [targetEmployeeId, setTargetEmployeeId] = useState("");
   const [assignPriority, setAssignPriority] = useState<"low" | "medium" | "high" | "urgent">("medium");
 
+  const activeNote = actionRequest?.note ?? selectedNote;
   const employees = getStoredEmployees().filter((e) => e.status === "active");
   const utils = trpc.useUtils();
 
-  // 1. Add to My Tasks
   const convertTaskMutation = trpc.brainDump.convertToTask.useMutation({
     onSuccess: () => {
-      toast.success("Added to My Tasks! 🎯");
+      toast.success("Added to My Tasks!");
       utils.brainDump.list.invalidate();
       utils.brainDump.summary.invalidate();
       utils.internalTasks.list.invalidate();
@@ -67,9 +75,28 @@ export default function TakeActionMenu({
     onError: (e) => toast.error(e.message),
   });
 
+  const recommendTaskMutation = trpc.brainDump.recommendTask.useMutation({
+    onSuccess: (data) => {
+      toast.success(data.message || "Task recommendation sent!");
+      setRecommendOpen(false);
+      onActionComplete();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const updateMutation = trpc.brainDump.update.useMutation({
+    onSuccess: () => {
+      utils.brainDump.list.invalidate();
+      utils.brainDump.summary.invalidate();
+      onActionComplete();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   const handleAddToMyTasks = async (note: BrainItem) => {
     if (note.taskConvertedId) {
-      toast.info("A task has already been created from this note.");
+      toast.info("A task has already been created from this idea.");
+      onActionComplete();
       return;
     }
     await convertTaskMutation.mutateAsync({
@@ -80,76 +107,79 @@ export default function TakeActionMenu({
     });
   };
 
-  // 2. Recommend Task
-  const recommendTaskMutation = trpc.brainDump.recommendTask.useMutation({
-    onSuccess: (data) => {
-      toast.success(data.message || "Task recommendation sent!");
-      setRecommendOpen(false);
-      onActionComplete();
-    },
-    onError: (e) => toast.error(e.message),
-  });
+  const handleArchive = (note: BrainItem) => {
+    updateMutation.mutate({
+      id: note.id,
+      status: "archived",
+    });
+    toast.success(`Archived "${note.title}"`);
+  };
+
+  // Trigger the exact requested action whenever actionRequest updates
+  useEffect(() => {
+    if (!actionRequest) return;
+    const { note, action } = actionRequest;
+    setAssignPriority(note.priority || "medium");
+    if (action === "my_tasks") {
+      handleAddToMyTasks(note);
+    } else if (action === "recommend") {
+      setRecommendOpen(true);
+    } else if (action === "assign") {
+      if (!canAssign) {
+        toast.info("Only managers or admins can directly assign tasks. Try Recommend Task instead.");
+        onActionComplete();
+      } else {
+        setAssignOpen(true);
+      }
+    } else if (action === "bring_up") {
+      setBringUpOpen(true);
+    } else if (action === "archive") {
+      handleArchive(note);
+    } else {
+      setChooserOpen(true);
+    }
+  }, [actionRequest?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSendRecommendation = async () => {
-    if (!selectedNote || !targetEmployeeId) {
+    if (!activeNote || !targetEmployeeId) {
       toast.error("Please select a team member.");
       return;
     }
     const emp = employees.find((e) => e.id === targetEmployeeId);
     await recommendTaskMutation.mutateAsync({
-      noteId: selectedNote.id,
-      noteTitle: selectedNote.title,
-      noteBody: selectedNote.body || undefined,
+      noteId: activeNote.id,
+      noteTitle: activeNote.title,
+      noteBody: activeNote.body || undefined,
       senderName: "Byron Honea",
       targetEmployeeId,
       targetEmployeeName: emp?.name || targetEmployeeId,
     });
   };
 
-  // 3. Directly Assign Task
   const handleAssignTask = async () => {
-    if (!selectedNote || !targetEmployeeId) {
+    if (!activeNote || !targetEmployeeId) {
       toast.error("Please select an assignee.");
       return;
     }
     await convertTaskMutation.mutateAsync({
-      noteId: selectedNote.id,
-      title: selectedNote.title,
-      description: selectedNote.body || undefined,
+      noteId: activeNote.id,
+      title: activeNote.title,
+      description: activeNote.body || undefined,
       priority: assignPriority,
     });
     setAssignOpen(false);
   };
 
-  // 4. Update Bring Up Date
-  const updateMutation = trpc.brainDump.update.useMutation({
-    onSuccess: () => {
-      utils.brainDump.list.invalidate();
-      utils.brainDump.summary.invalidate();
-      onActionComplete();
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
   const handleSetBringUp = (dateStr: string) => {
-    if (!selectedNote) return;
+    if (!activeNote) return;
     updateMutation.mutate({
-      id: selectedNote.id,
+      id: activeNote.id,
       bringUpDate: dateStr,
     });
     toast.success(`Bring Up set for ${dateStr}`);
     setBringUpOpen(false);
   };
 
-  const handleArchive = (note: BrainItem) => {
-    updateMutation.mutate({
-      id: note.id,
-      status: "archived",
-    });
-    toast.success("Note archived");
-  };
-
-  // Quick preset calculations for Bring Up
   const getPresetDate = (daysFromNow: number) => {
     const d = new Date();
     d.setDate(d.getDate() + daysFromNow);
@@ -158,9 +188,94 @@ export default function TakeActionMenu({
 
   return (
     <>
+      {/* ── Quick Action Chooser (triggered from List/Editor Take Action button) ── */}
+      <Dialog
+        open={chooserOpen}
+        onOpenChange={(v) => {
+          setChooserOpen(v);
+          if (!v) onActionComplete();
+        }}
+      >
+        <DialogContent className="max-w-sm bg-[#0f1726] border border-amber-500/30 text-slate-100">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-amber-400">
+              <Zap className="w-4 h-4 fill-amber-400" /> Take Action
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-400 line-clamp-2">
+              {activeNote?.title}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 gap-2 py-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setChooserOpen(false);
+                if (activeNote) handleAddToMyTasks(activeNote);
+              }}
+              className="justify-start gap-2 bg-[#0a101d] border-slate-700/80 text-slate-100 hover:border-amber-400/60"
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Add to My Tasks
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setChooserOpen(false);
+                setRecommendOpen(true);
+              }}
+              className="justify-start gap-2 bg-[#0a101d] border-slate-700/80 text-slate-100 hover:border-amber-400/60"
+            >
+              <Send className="w-4 h-4 text-sky-400" /> Recommend Task
+            </Button>
+            {canAssign && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setChooserOpen(false);
+                  setAssignOpen(true);
+                }}
+                className="justify-start gap-2 bg-[#0a101d] border-slate-700/80 text-slate-100 hover:border-amber-400/60"
+              >
+                <UserCheck className="w-4 h-4 text-amber-400" /> Assign Task
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setChooserOpen(false);
+                setBringUpOpen(true);
+              }}
+              className="justify-start gap-2 bg-[#0a101d] border-slate-700/80 text-slate-100 hover:border-amber-400/60"
+            >
+              <Calendar className="w-4 h-4 text-indigo-400" /> Bring Up Later
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setChooserOpen(false);
+                if (activeNote) handleArchive(activeNote);
+              }}
+              className="justify-start gap-2 bg-[#0a101d] border-slate-700/80 text-slate-300 hover:border-rose-400/60"
+            >
+              <Archive className="w-4 h-4 text-slate-400" /> Archive Idea
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* ── Recommend Task Modal ────────────────────────────────────────── */}
-      <Dialog open={recommendOpen} onOpenChange={setRecommendOpen}>
-        <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-slate-100">
+      <Dialog
+        open={recommendOpen}
+        onOpenChange={(v) => {
+          setRecommendOpen(v);
+          if (!v) onActionComplete();
+        }}
+      >
+        <DialogContent className="max-w-md bg-[#0f1726] border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-amber-400">
               <Send className="w-4 h-4" /> Recommend Task to Teammate
@@ -173,10 +288,10 @@ export default function TakeActionMenu({
           <div className="space-y-3.5 py-2">
             <div className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs">
               <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">
-                Note to Recommend
+                Idea to Recommend
               </span>
               <span className="text-sm font-semibold text-slate-200 block mt-0.5">
-                {selectedNote?.title}
+                {activeNote?.title}
               </span>
             </div>
 
@@ -220,8 +335,14 @@ export default function TakeActionMenu({
       </Dialog>
 
       {/* ── Assign Task Modal ────────────────────────────────────────── */}
-      <Dialog open={assignOpen} onOpenChange={setAssignOpen}>
-        <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-slate-100">
+      <Dialog
+        open={assignOpen}
+        onOpenChange={(v) => {
+          setAssignOpen(v);
+          if (!v) onActionComplete();
+        }}
+      >
+        <DialogContent className="max-w-md bg-[#0f1726] border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-amber-400">
               <UserCheck className="w-4 h-4" /> Directly Assign Task
@@ -237,7 +358,7 @@ export default function TakeActionMenu({
                 Task Title
               </span>
               <span className="text-sm font-semibold text-slate-200 block mt-0.5">
-                {selectedNote?.title}
+                {activeNote?.title}
               </span>
             </div>
 
@@ -296,14 +417,20 @@ export default function TakeActionMenu({
       </Dialog>
 
       {/* ── Bring Up Later Modal ────────────────────────────────────────── */}
-      <Dialog open={bringUpOpen} onOpenChange={setBringUpOpen}>
-        <DialogContent className="max-w-sm bg-slate-900 border-slate-800 text-slate-100">
+      <Dialog
+        open={bringUpOpen}
+        onOpenChange={(v) => {
+          setBringUpOpen(v);
+          if (!v) onActionComplete();
+        }}
+      >
+        <DialogContent className="max-w-sm bg-[#0f1726] border-slate-800 text-slate-100">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-amber-400">
               <Calendar className="w-4 h-4" /> Bring Up Later
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              Brings this note back to your attention without creating a task due date.
+              Brings this idea back to your attention without creating a task due date.
             </DialogDescription>
           </DialogHeader>
 
