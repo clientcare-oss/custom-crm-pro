@@ -8,16 +8,10 @@ import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
 import { broadcastPageId } from "@/lib/pageIdRegistry";
 import type { WorkspaceStageTab } from "@/components/leads/LeadStageStrip";
 import { LeadContextDrawers } from "@/components/leads/LeadContextDrawers";
-import { LeadInquiryUnit } from "@/components/leads/LeadInquiryUnit";
-import { LeadDiscoveryUnit } from "@/components/leads/LeadDiscoveryUnit";
-import { LeadDecisionUnit } from "@/components/leads/LeadDecisionUnit";
-import { LeadOnboardingUnit } from "@/components/leads/LeadOnboardingUnit";
+import { DiscoveryDeskConsole } from "@/components/leads/DiscoveryDeskConsole";
 import { NewServiceInquiryModal } from "@/components/leads/NewServiceInquiryModal";
 import { LeadPassDispenserConsole } from "@/components/leads/LeadPassDispenserConsole";
-import { LeadOpenedHeaderBar } from "@/components/leads/LeadOpenedHeaderBar";
 import type { DispenserFilterMode } from "@/components/leads/leadPassHelpers";
-import { DoNotServeChannelGuard } from "@/components/do-not-serve/DoNotServeChannelGuard";
-import { hasUnresolvedMatch } from "@/components/do-not-serve/doNotServeStyles";
 
 function parseLeadRoute(pathname: string, search: string): {
   leadId: number | null;
@@ -306,35 +300,17 @@ export default function Leads() {
     }
   };
 
-  const openedHydratedLead = useMemo(
-    () =>
-      effectiveLeadId
-        ? hydratedLeads.find((l: any) => l.id === effectiveLeadId) || null
-        : null,
-    [hydratedLeads, effectiveLeadId]
-  );
-
-  const studentSummary = useMemo(() => {
-    if (workspace?.students?.length) {
-      return workspace.students
-        .map((s: any) => `${s.firstName} ${s.lastName}`.trim())
-        .filter(Boolean)
-        .join(", ");
-    }
-    return workspace?.lead?.childName || openedHydratedLead?.childName || "";
-  }, [workspace, openedHydratedLead]);
-
   return (
     <ScopedErrorBoundary moduleName="Lead Center">
       <div
         className={
           !effectiveLeadId
             ? "min-h-screen bg-[#000610] pt-0 pb-6 px-0 sm:px-3 overflow-x-hidden"
-            : "min-h-screen bg-[#000820] px-3 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-x-hidden"
+            : "min-h-screen bg-[#000610] px-2 sm:px-5 lg:px-6 py-3 sm:py-4 overflow-x-hidden"
         }
       >
         {!effectiveLeadId ? (
-          /* ── WAYPOINT LEAD CENTER: ART-DECO FAMILY PASS DISPENSER CONSOLE ── */
+          /* ── WAYPOINT LEAD CENTER: 12-POCKET UPRIGHT BOARDING PASS RACK ── */
           <LeadPassDispenserConsole
             leads={hydratedLeads}
             isLoading={leadsQuery.isLoading}
@@ -350,38 +326,35 @@ export default function Leads() {
             isAddingTestLead={createTestLeadMutation.isPending}
           />
         ) : (
-          /* ── OPENED FAMILY PASS WORKSPACE (/leads/:leadId/:stage) ── */
+          /* ── WAYPOINT DISCOVERY DESK (/leads/:leadId/:stage) ── */
           <div
-            className="max-w-[1320px] mx-auto space-y-4"
+            className="max-w-[1260px] mx-auto space-y-4"
             data-testid="lead-stage-in-context-workspace"
           >
             {workspaceQuery.isLoading || !workspace ? (
-              <div className="rounded-2xl border border-[#C5A059]/30 bg-[#061229]/90 p-12 flex items-center justify-center gap-3">
+              <div className="rounded-xl border border-[#C5A059]/40 bg-[#051022]/95 p-12 flex items-center justify-center gap-3">
                 <Loader2 className="w-6 h-6 animate-spin text-[#DFBE77]" />
                 <span className="text-base font-serif text-[#FFF4D4]">
-                  Opening Family Pass workspace...
+                  Opening Discovery Desk...
                 </span>
               </div>
             ) : (
               <>
-                <LeadOpenedHeaderBar
-                  parentName={workspace.lead.parentName || "Family Inquiry"}
-                  studentSummary={studentSummary}
-                  statusSummary={workspace.journey.statusSummary}
-                  nextActionLabel={workspace.journey.nextActionLabel}
-                  isOverdue={Boolean(workspace.journey.isOverdue)}
-                  isClosed={Boolean(workspace.journey.isClosed)}
-                  persistedStage={persistedStage}
-                  viewedStage={activeStageTab}
-                  historyCount={
-                    (workspace.journey.sharedHistory?.length || 0) +
-                    (workspace.journey.callAttempts?.length || 0)
-                  }
+                <DiscoveryDeskConsole
+                  workspace={workspace}
+                  activeStageTab={activeStageTab}
+                  isSessionMode={isSessionMode}
                   openDrawer={openDrawer}
-                  onBackToDispenser={() => setLocation("/leads")}
-                  onSelectStage={(st) => handleNavigateStage(st, false)}
                   onToggleDrawer={(d) => setOpenDrawer(openDrawer === d ? null : d)}
-                  onAddLead={() => setNewInquiryOpen(true)}
+                  onBackToRack={() => {
+                    leadsQuery.refetch();
+                    setLocation("/leads");
+                  }}
+                  onNavigateStage={handleNavigateStage}
+                  onRefresh={() => {
+                    workspaceQuery.refetch();
+                    leadsQuery.refetch();
+                  }}
                 />
 
                 <LeadContextDrawers
@@ -393,67 +366,6 @@ export default function Leads() {
                     leadsQuery.refetch();
                   }}
                 />
-
-                {hasUnresolvedMatch((workspace as any)?.doNotServeEvaluation) && (
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#1E3158] bg-[#040D24] px-4 py-2.5">
-                    <span className="text-xs text-[#C7D4EC]">
-                      Restricted record alert detected for this inquiry. Review before advancing services.
-                    </span>
-                    <DoNotServeChannelGuard
-                      evaluation={(workspace as any).doNotServeEvaluation}
-                      channel="lead_workspace"
-                      targetEntityType="lead"
-                      targetEntityId={String(workspace.lead.id)}
-                      onResolved={() => {
-                        workspaceQuery.refetch();
-                        leadsQuery.refetch();
-                      }}
-                    />
-                  </div>
-                )}
-
-                {activeStageTab === "inquiry" ? (
-                  <LeadInquiryUnit
-                    workspace={workspace}
-                    onRefresh={() => {
-                      workspaceQuery.refetch();
-                      leadsQuery.refetch();
-                    }}
-                    onNavigateStage={handleNavigateStage}
-                    onBackToList={() => setLocation("/leads")}
-                  />
-                ) : activeStageTab === "discovery" ? (
-                  <LeadDiscoveryUnit
-                    workspace={workspace}
-                    isSessionMode={isSessionMode}
-                    onSetSessionMode={(s) => handleNavigateStage("discovery", s)}
-                    onRefresh={() => {
-                      workspaceQuery.refetch();
-                      leadsQuery.refetch();
-                    }}
-                    onNavigateStage={handleNavigateStage}
-                  />
-                ) : activeStageTab === "decision" ? (
-                  <LeadDecisionUnit
-                    workspace={workspace}
-                    onRefresh={() => {
-                      workspaceQuery.refetch();
-                      leadsQuery.refetch();
-                    }}
-                    onStageChange={(st) => handleNavigateStage(st, false)}
-                    onOpenHistoryDrawer={() =>
-                      setOpenDrawer(openDrawer === "history" ? null : "history")
-                    }
-                  />
-                ) : (
-                  <LeadOnboardingUnit
-                    workspace={workspace}
-                    onRefresh={() => {
-                      workspaceQuery.refetch();
-                      leadsQuery.refetch();
-                    }}
-                  />
-                )}
               </>
             )}
           </div>

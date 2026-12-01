@@ -124,7 +124,7 @@
     inset 0 2px 4px rgba(255, 244, 206, 0.14);
 }
 
-/* Sculpted 3D Monorail Sliding Nav Carriage (120fps GPU Web Animations API glide) */
+/* Sculpted Full-Bleed 3D Monorail Sliding Nav Carriage (120fps GPU Web Animations API glide) */
 .adm-nav-monorail {
   position: absolute;
   top: 0;
@@ -133,55 +133,49 @@
   z-index: 0;
   opacity: 0;
   pointer-events: none;
-  border-radius: 13px;
-  contain: layout style paint;
+  border-radius: 2px 0 0 2px;
+  contain: layout style;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   will-change: transform, opacity;
   transition: opacity 180ms ease;
 }
 
-/* Sculpted 3D Active Nav Pill (exact match to Home macro close-up: soft leather + warm icon aura + solid 3D brass frame) */
+/* Full-Bleed Machined Steel-Navy Active Selector Bar with Forged Brass Index Pointer Tab */
 .adm-nav-active {
-  overflow: hidden;
-  border: 1.75px solid transparent !important;
+  overflow: visible;
+  border-radius: 2px 0 0 2px;
+  border: 0 !important;
+  border-top: 1px solid rgba(115, 179, 217, 0.86) !important;
+  border-bottom: 1px solid #01050d !important;
   background:
-    /* Warm golden radial halo softly illuminating behind the active left icon */
-    radial-gradient(circle 46px at 28px 50%, rgba(250, 204, 108, 0.34) 0%, rgba(224, 174, 82, 0.1) 54%, transparent 100%) padding-box,
-    /* Overhead cool steel-navy leather dome sheen */
-    radial-gradient(ellipse 92% 96% at 44% -18%, rgba(68, 104, 150, 0.66) 0%, rgba(28, 54, 90, 0.3) 54%, transparent 100%) padding-box,
-    /* Deep sculpted navy leather base */
-    linear-gradient(180deg, #1d3656 0%, #112540 54%, #0b192d 100%) padding-box,
-    /* 3D beveled brushed-gold rim (bright top-center, gleaming warm gold bottom, antique bronze sides) */
+    /* Crisp top ice-blue metallic bevel falloff directly beneath the specular top edge */
     linear-gradient(180deg,
-      rgba(255, 246, 214, 0.96) 0%,
-      rgba(208, 172, 102, 0.72) 22%,
-      rgba(138, 108, 56, 0.58) 52%,
-      rgba(196, 158, 90, 0.74) 78%,
-      rgba(248, 222, 156, 0.96) 100%) border-box !important;
+      rgba(104, 168, 208, 0.34) 0%,
+      rgba(22, 68, 112, 0.24) 7%,
+      transparent 22%),
+    /* Rich satin brushed midnight-navy body (exact sampled #0d2a52 -> #051e3c -> #021832) */
+    linear-gradient(180deg,
+      #0d2a52 0%,
+      #08284e 14%,
+      #072343 38%,
+      #051e3c 66%,
+      #031a35 90%,
+      #061830 100%) !important;
   box-shadow:
-    0 12px 26px rgba(0, 0, 0, 0.88),
-    0 4px 10px rgba(0, 0, 0, 0.94),
-    inset 0 0 0 1.25px rgba(2, 7, 15, 0.8),
-    inset 0 2px 8px rgba(255, 246, 214, 0.16),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.56);
+    /* Crisp dark hairline right above top steel bevel */
+    0 -1px 0 rgba(2, 10, 18, 0.92),
+    /* Deep grounded shadow falling downward onto the leather sidebar */
+    0 2px 0 rgba(0, 2, 10, 0.94),
+    0 8px 18px rgba(0, 0, 0, 0.86),
+    0 3px 7px rgba(0, 0, 0, 0.94),
+    /* Subtle horizontal top specular glint + left machined edge highlight */
+    inset 0 1px 0 rgba(168, 218, 244, 0.56),
+    inset 1px 0 0 rgba(96, 152, 196, 0.34),
+    inset 0 -2px 4px rgba(1, 6, 16, 0.65);
 }
 
-/* Centered warm glow when monorail carriage is in collapsed icon-rail mode */
-.adm-nav-monorail-collapsed.adm-nav-active {
-  background:
-    radial-gradient(circle 22px at 50% 50%, rgba(250, 204, 108, 0.36) 0%, rgba(224, 174, 82, 0.1) 58%, transparent 100%) padding-box,
-    radial-gradient(ellipse 92% 96% at 50% -18%, rgba(68, 104, 150, 0.66) 0%, rgba(28, 54, 90, 0.3) 54%, transparent 100%) padding-box,
-    linear-gradient(180deg, #1d3656 0%, #112540 54%, #0b192d 100%) padding-box,
-    linear-gradient(180deg,
-      rgba(255, 246, 214, 0.96) 0%,
-      rgba(208, 172, 102, 0.72) 22%,
-      rgba(138, 108, 56, 0.58) 52%,
-      rgba(196, 158, 90, 0.74) 78%,
-      rgba(248, 222, 156, 0.96) 100%) border-box !important;
-}
-
-/* Soft fine calfskin leather grain directly over the active pill face */
+/* Fine horizontal brushed anodized-steel micro-grain over the selector bar */
 .adm-nav-active::before {
   content: "";
   position: absolute;
@@ -189,23 +183,51 @@
   border-radius: inherit;
   pointer-events: none;
   z-index: 1;
-  background-image: var(--adm-leather-tex);
-  background-size: 320px 320px;
+  background-image:
+    repeating-linear-gradient(180deg,
+      rgba(148, 196, 232, 0.04) 0px,
+      rgba(148, 196, 232, 0.04) 1px,
+      rgba(0, 6, 16, 0.04) 1px,
+      rgba(0, 6, 16, 0.04) 2px),
+    var(--adm-leather-tex);
+  background-size: 100% 2px, 320px 320px;
   mix-blend-mode: soft-light;
-  opacity: 0.42;
+  opacity: 0.38;
 }
 
-/* Gleaming top & bottom metallic specular catchlights on active pill */
+/* Gleaming 3D forged solid-brass index pointer tab fused flush into the right vertical gold rail */
 .adm-nav-active::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  right: 0;
+  top: 50%;
+  width: 18px;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 1.25px 0 0 1.25px;
   pointer-events: none;
-  z-index: 5;
-  background:
-    linear-gradient(90deg, transparent 8%, rgba(255, 250, 230, 0.9) 38%, rgba(255, 242, 200, 0.75) 68%, transparent 92%) top / 100% 1.5px no-repeat,
-    linear-gradient(90deg, transparent 8%, rgba(250, 224, 158, 0.88) 50%, transparent 92%) bottom / 100% 1.5px no-repeat;
+  z-index: 12;
+  background: linear-gradient(180deg,
+      #f8e8c6 0%,
+      #f7d682 22%,
+      #f9d684 62%,
+      #f6d47d 82%,
+      #b48e48 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.88),
+    inset 1px 0 0 rgba(255, 244, 206, 0.55),
+    0 2.5px 4px rgba(0, 0, 0, 0.94),
+    -2px 2px 4px rgba(0, 0, 0, 0.76);
+}
+
+/* Matching clean square keycap in collapsed icon-rail mode (no right pointer tab) */
+.adm-nav-monorail-collapsed.adm-nav-active {
+  border-radius: 6px;
+  border: 1px solid rgba(115, 179, 217, 0.65) !important;
+}
+
+.adm-nav-monorail-collapsed.adm-nav-active::after {
+  display: none;
 }
 
 .adm-nav-active>* {

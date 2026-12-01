@@ -1332,7 +1332,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
       pillEl.style.height = `${targetH}px`;
       pillEl.style.width = isCollapsed && targetW > 0 ? `${targetW}px` : "";
       pillEl.style.right = isCollapsed ? "auto" : "0";
-      pillEl.style.borderRadius = isCollapsed ? "11px" : "13px";
+      pillEl.style.borderRadius = isCollapsed ? "6px" : "2px 0 0 2px";
       pillEl.style.opacity = "1";
 
       const prefersReduced =
@@ -2186,8 +2186,8 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
               ref={navScrollRef}
               data-testid="sidebar-nav-scroll"
               className={cn(
-                "adm-sidebar-nav-scroll w-full flex-1 min-h-0",
-                isCollapsed ? "adm-sidebar-nav-scroll-collapsed px-0" : "px-3.5"
+                "adm-sidebar-nav-scroll w-full flex-1 min-h-0 px-0",
+                isCollapsed && "adm-sidebar-nav-scroll-collapsed"
               )}
             >
               <SidebarMenu
@@ -2234,12 +2234,12 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
                         className={cn(
                           "cursor-pointer transition-colors duration-250 flex items-center select-none border border-transparent",
                           isCollapsed
-                            ? "!w-[38px] !h-[38px] !p-0 mx-auto justify-center gap-0 rounded-[11px] [&>svg]:!size-[21px]"
-                            : "h-[46px] w-full px-3.5 rounded-[13px] text-[14.5px] gap-3.5 [&>svg]:!size-[22px]",
+                            ? "!w-[38px] !h-[38px] !p-0 mx-auto justify-center gap-0 rounded-[6px] [&>svg]:!size-[21px]"
+                            : "h-[46px] w-full pl-7 pr-8 rounded-none text-[14.5px] gap-4 [&>svg]:!size-[22px]",
                           isCustomBrassIcon && (isCollapsed ? "[&>svg]:!size-[22px]" : "[&>svg]:!size-[24px]"),
                           isActive
                             ? "!bg-transparent hover:!bg-transparent active:!bg-transparent text-[#FAF7EE] font-semibold"
-                            : "bg-transparent text-[#E1E9F6] hover:text-[#FFF8E6] hover:bg-white/[0.045] hover:border-[#d4bc88]/25 font-normal"
+                            : "bg-transparent text-[#E1E9F6] hover:text-[#FFF8E6] hover:bg-white/[0.04] font-normal"
                         )}
                       >
                         {IconComponent && (

@@ -1,0 +1,993 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT DISCOVERY DESK — ART-DECO OBSIDIAN-NAVY & ANTIQUE-BRASS CONSOLE
+   Matches the 12-pocket Lead Center chassis (PG-003):
+     • Step 1: NEW REQUEST     (Flashing Red factory mesh LED)
+     • Step 2: CALL SCHEDULED  (Steady Green factory mesh LED)
+     • Step 3: IN DISCOVERY    (Blinking Blue factory mesh LED + live timer)
+     • Step 4+: DECISION / ONBOARDING (Steady Green wrapped in unified cabinet)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.dd-shell {
+  width: 100%;
+  max-width: 1260px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* Outer beveled Art-Deco cabinet housing */
+.dd-cabinet {
+  position: relative;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 95% 45% at 50% 0%, rgba(28, 56, 94, 0.34) 0%, transparent 66%),
+    linear-gradient(180deg, #0b182c 0%, #071224 45%, #050d1b 100%);
+  border: 1px solid rgba(114, 146, 188, 0.28);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.92),
+    0 0 0 2px #02060e,
+    inset 0 1px 0 rgba(255, 244, 212, 0.14);
+  overflow: hidden;
+}
+
+/* Gleaming top & bottom horizontal champagne-brass crown bars */
+.dd-crown-bar {
+  height: 8px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #6b4e1e 0%,
+    #b68c44 10%,
+    #eed28b 28%,
+    #fff0c2 50%,
+    #e8c87a 72%,
+    #ad833c 90%,
+    #614518 100%
+  );
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 250, 232, 0.72),
+    inset 0 -2px 2px rgba(48, 30, 8, 0.78),
+    0 3px 10px rgba(0, 0, 0, 0.85);
+}
+
+.dd-crown-bar-bottom {
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 250, 232, 0.65),
+    inset 0 -2px 2px rgba(42, 26, 6, 0.82),
+    0 -3px 10px rgba(0, 0, 0, 0.8);
+}
+
+/* Inner framed console face with Art-Deco stepped outer perimeter */
+.dd-inner-frame {
+  margin: 10px 14px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(206, 168, 96, 0.56);
+  background:
+    radial-gradient(ellipse 85% 32% at 50% 0%, rgba(22, 46, 78, 0.42) 0%, transparent 72%),
+    linear-gradient(180deg, #071326 0%, #050f20 60%, #040b18 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(4, 10, 22, 0.92),
+    inset 0 12px 28px rgba(0, 0, 0, 0.58),
+    0 0 0 2px rgba(10, 20, 38, 0.88);
+  overflow: hidden;
+}
+
+/* ── TOP CROWN HEADER: ← Back to Rack | ═══ DISCOVERY DESK ═══ ── */
+.dd-header-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 20px;
+  border-bottom: 1.5px solid rgba(212, 174, 96, 0.54);
+  background: linear-gradient(180deg, #0c1b33 0%, #071225 100%);
+}
+
+.dd-back-btn {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(206, 168, 96, 0.58);
+  background: linear-gradient(180deg, #10213c 0%, #071225 100%);
+  color: #efe1be;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  cursor: pointer;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 244, 212, 0.16);
+  transition: all 0.15s ease;
+}
+
+.dd-back-btn:hover {
+  border-color: rgba(242, 206, 128, 0.88);
+  color: #fff6dc;
+  background: linear-gradient(180deg, #162b4d 0%, #0a1830 100%);
+}
+
+.dd-title-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.dd-title-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5px;
+  width: 56px;
+}
+
+.dd-title-lines span {
+  display: block;
+  height: 1.25px;
+  background: linear-gradient(90deg, transparent, #dfb96a 45%, #f4da98 100%);
+}
+
+.dd-title-lines-right span {
+  background: linear-gradient(90deg, #f4da98 0%, #dfb96a 55%, transparent 100%);
+}
+
+.dd-desk-title {
+  margin: 0;
+  font-family: "Playfair Display", "Libre Baskerville", Georgia, serif;
+  font-size: clamp(18px, 2.2vw, 25px);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #f3d9a2;
+  text-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.92),
+    0 0 14px rgba(235, 194, 106, 0.2);
+  white-space: nowrap;
+}
+
+.dd-header-right {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dd-utility-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(186, 154, 92, 0.34);
+  background: rgba(6, 16, 33, 0.82);
+  color: #c8d3e6;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.dd-utility-pill:hover,
+.dd-utility-pill.is-active {
+  border-color: rgba(232, 196, 118, 0.72);
+  color: #fff3d1;
+  background: rgba(18, 36, 66, 0.92);
+}
+
+/* ── SUB-HEADER BAND: CHAMFERED FAMILY CARTOUCHE + FACTORY MESH LED STATUS ── */
+.dd-status-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 24px;
+  border-bottom: 1.5px solid rgba(212, 174, 96, 0.48);
+  background: linear-gradient(180deg, #08152b 0%, #050f20 100%);
+}
+
+/* Sculpted double-gold chamfered Family Nameplate matching the Boarding Pass header */
+.dd-family-plaque {
+  position: relative;
+  min-width: 280px;
+  max-width: 390px;
+  padding: 11px 28px 10px;
+  text-align: center;
+  background: linear-gradient(180deg, #132c4c 0%, #08182f 54%, #040d1c 100%);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 246, 218, 0.22);
+  clip-path: polygon(
+    11px 0%,
+    calc(100% - 11px) 0%,
+    100% 11px,
+    100% calc(100% - 11px),
+    calc(100% - 11px) 100%,
+    11px 100%,
+    0% calc(100% - 11px),
+    0% 11px
+  );
+}
+
+.dd-family-plaque-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.dd-family-name {
+  position: relative;
+  z-index: 2;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: clamp(17px, 1.75vw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f8ebcc;
+  line-height: 1.12;
+  text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.92);
+}
+
+.dd-family-stage-row {
+  position: relative;
+  z-index: 2;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dd-family-stage-dash {
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e4be6c, transparent);
+}
+
+.dd-family-stage-label {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f4cd72;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.dd-band-divider {
+  width: 1px;
+  height: 46px;
+  background: linear-gradient(180deg, transparent, rgba(212, 174, 96, 0.56), transparent);
+}
+
+.dd-live-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.dd-live-status-text {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(17px, 1.65vw, 21px);
+  font-weight: 500;
+  color: #f1e6ce;
+  letter-spacing: 0.015em;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dd-timer-pipe {
+  display: inline-block;
+  width: 1px;
+  height: 20px;
+  background: rgba(212, 174, 96, 0.45);
+}
+
+.dd-live-timer {
+  font-family: "Outfit", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(18px, 1.7vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #f5ebd4;
+}
+
+/* ── TWO-COLUMN DESK BODY ── */
+.dd-body-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.56fr) minmax(358px, 1fr);
+  min-height: 396px;
+}
+
+.dd-left-pane {
+  padding: 28px 32px 26px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dd-right-rail {
+  padding: 26px 26px 24px;
+  border-left: 1px solid rgba(212, 174, 96, 0.36);
+  background: linear-gradient(180deg, rgba(6, 16, 34, 0.52) 0%, rgba(3, 10, 22, 0.72) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Typography inside Desk */
+.dd-section-heading {
+  margin: 0 0 14px;
+  font-family: "Playfair Display", "Libre Baskerville", Georgia, serif;
+  font-size: clamp(24px, 2.5vw, 31px);
+  font-weight: 500;
+  color: #f7ecd2;
+  letter-spacing: 0.01em;
+  line-height: 1.18;
+}
+
+.dd-section-heading-sm {
+  margin: 0 0 8px;
+  font-family: "Playfair Display", "Libre Baskerville", Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+  color: #f5e8ca;
+  line-height: 1.2;
+}
+
+.dd-intake-copy {
+  margin: 0;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.62;
+  color: #dde5f2;
+  max-width: 62ch;
+}
+
+.dd-gold-rule {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(216, 176, 94, 0.56) 0%, rgba(216, 176, 94, 0.22) 85%, transparent 100%);
+  margin: 24px 0;
+}
+
+.dd-gold-rule-tight {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(216, 176, 94, 0.52) 0%, rgba(216, 176, 94, 0.16) 100%);
+  margin: 14px 0;
+}
+
+.dd-prep-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.dd-prep-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 16.5px;
+  line-height: 1.48;
+  color: #e4ebf6;
+}
+
+.dd-prep-bullet {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-top: 9px;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 35%, #ffe9ad 0%, #d5a74e 70%, #8a6421 100%);
+  box-shadow: 0 0 6px rgba(236, 196, 112, 0.45);
+}
+
+/* Right Rail Metadata */
+.dd-meta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dd-meta-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dd-meta-label {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #d8ba7b;
+}
+
+.dd-meta-value {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 20px;
+  font-weight: 500;
+  color: #f6edd8;
+  line-height: 1.24;
+}
+
+.dd-meta-link {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 14.5px;
+  color: #88bcf0;
+  text-decoration: none;
+  line-height: 1.4;
+  transition: color 0.14s ease;
+}
+
+.dd-meta-link:hover {
+  color: #c2e0ff;
+  text-decoration: underline;
+}
+
+.dd-meta-sub {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 13px;
+  color: #9cb0ce;
+}
+
+/* Step 3 Auto-Saving Discovery Notes Well */
+.dd-notes-textarea {
+  width: 100%;
+  flex: 1;
+  min-height: 260px;
+  resize: vertical;
+  border-radius: 8px;
+  border: 1px solid rgba(206, 172, 108, 0.42);
+  background: linear-gradient(180deg, #040c1b 0%, #061226 100%);
+  box-shadow:
+    inset 0 4px 16px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 244, 212, 0.08);
+  padding: 18px 20px;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 16.5px;
+  line-height: 1.65;
+  color: #edf2fb;
+  caret-color: #6ce3ff;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.dd-notes-textarea::placeholder {
+  color: rgba(164, 184, 214, 0.42);
+}
+
+.dd-notes-textarea:focus {
+  outline: none;
+  border-color: rgba(236, 198, 120, 0.78);
+  box-shadow:
+    inset 0 4px 16px rgba(0, 0, 0, 0.78),
+    0 0 0 2px rgba(216, 176, 94, 0.18);
+}
+
+.dd-notes-footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-style: italic;
+  color: #9ab0cf;
+}
+
+.dd-quote-copy {
+  margin: 0;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.54;
+  color: #d6e0f0;
+}
+
+.dd-pricing-prompt-title {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #dfc07d;
+  margin-bottom: 4px;
+}
+
+.dd-pricing-prompt-quote {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.42;
+  color: #f4ead2;
+}
+
+/* ── TACTILE ACTION BUTTONS (SATIN-BRASS PRIMARY + BRASS-RIMMED NAVY SECONDARY) ── */
+.dd-actions-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+  margin-top: auto;
+}
+
+.dd-actions-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  margin-top: auto;
+}
+
+.dd-btn-brass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 15px;
+  border-radius: 7px;
+  border: 1px solid #f7e3ad;
+  background: linear-gradient(180deg, #f3d997 0%, #dfb764 52%, #c1923c 100%);
+  color: #130e06;
+  font-family: "Playfair Display", "Libre Baskerville", Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 248, 226, 0.55);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 252, 238, 0.78),
+    0 4px 0 #66491b,
+    0 8px 18px rgba(0, 0, 0, 0.74);
+  cursor: pointer;
+  transition: filter 0.14s ease, transform 0.08s ease;
+}
+
+.dd-btn-brass:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.dd-btn-brass:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 250, 232, 0.65),
+    0 2px 0 #66491b,
+    0 4px 10px rgba(0, 0, 0, 0.78);
+}
+
+.dd-btn-brass:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dd-btn-navy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(206, 168, 96, 0.62);
+  background: linear-gradient(180deg, #0f213d 0%, #071225 100%);
+  color: #f1e3c4;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 244, 212, 0.14);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.dd-btn-navy:hover:not(:disabled) {
+  border-color: rgba(242, 206, 128, 0.88);
+  color: #fff8e4;
+  background: linear-gradient(180deg, #162c4f 0%, #0a1932 100%);
+}
+
+.dd-btn-navy:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dd-finish-link {
+  border: 0;
+  background: transparent;
+  padding: 4px 10px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 15.5px;
+  font-weight: 500;
+  color: #e4d8bd;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.dd-finish-link:hover {
+  color: #fff6de;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Inline Admiralty Drawer Card (Book / Reschedule / Finish Discovery) */
+.dd-inline-panel {
+  border-radius: 8px;
+  border: 1px solid rgba(212, 174, 96, 0.45);
+  background: rgba(4, 12, 26, 0.94);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+.dd-field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ccb079;
+  margin-bottom: 4px;
+}
+
+.dd-field-input {
+  width: 100%;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid rgba(196, 160, 92, 0.36);
+  background: #07152b;
+  color: #f3ecda;
+  font-size: 13.5px;
+  padding: 0 10px;
+}
+
+.dd-field-input:focus {
+  outline: none;
+  border-color: #e6be6c;
+}
+
+.dd-outcome-btn {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(186, 154, 92, 0.28);
+  background: rgba(9, 22, 44, 0.85);
+  color: #e8eef8;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: all 0.14s ease;
+}
+
+.dd-outcome-btn:hover {
+  border-color: rgba(236, 198, 120, 0.72);
+  background: rgba(18, 38, 70, 0.92);
+}
+
+.dd-post-discovery-wrap {
+  padding: 20px 24px 26px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DECISION DESK — TERMS DISCUSSED + ARCHIVAL PARCHMENT AGREEMENT PREVIEW
+   ═══════════════════════════════════════════════════════════════════════════ */
+.dd-decision-grid {
+  display: grid;
+  grid-template-columns: minmax(275px, 0.92fr) minmax(0, 1.56fr);
+  min-height: 410px;
+}
+
+.dd-decision-left {
+  padding: 24px 26px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dd-decision-right {
+  padding: 24px 28px 22px 26px;
+  border-left: 1px solid rgba(212, 174, 96, 0.36);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dd-term-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dd-term-card {
+  border-radius: 8px;
+  border: 1px solid rgba(206, 172, 108, 0.44);
+  background: linear-gradient(180deg, #061227 0%, #040c1b 100%);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.56),
+    0 1px 0 rgba(255, 244, 212, 0.08);
+  padding: 11px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dd-term-label {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: #d8ba7b;
+  letter-spacing: 0.015em;
+}
+
+.dd-term-value {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+  color: #f6edd8;
+  line-height: 1.24;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-edit-terms-wrap {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.dd-edit-terms-btn {
+  min-width: 158px;
+  min-height: 40px;
+  padding: 8px 22px;
+}
+
+/* Recessed outer bezel cradling the archival cream parchment Advocacy Agreement */
+.dd-agreement-well {
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid rgba(196, 162, 98, 0.38);
+  background: linear-gradient(180deg, #030a18 0%, #061124 100%);
+  box-shadow:
+    inset 0 4px 18px rgba(0, 0, 0, 0.82),
+    0 1px 0 rgba(255, 244, 212, 0.08);
+  padding: 16px;
+}
+
+/* Chamfered 45° archival cream cardstock certificate matching the Boarding Pass paper */
+.dd-agreement-parchment {
+  position: relative;
+  padding: 28px 34px 26px;
+  background-color: #f2e4c4;
+  background-image:
+    radial-gradient(ellipse 90% 80% at 50% 42%, rgba(255, 252, 242, 0.62) 0%, rgba(232, 212, 168, 0.36) 72%, rgba(198, 170, 118, 0.45) 100%),
+    url("/images/lead-center/family-pass-cardstock.jpg");
+  background-size: cover;
+  background-position: center;
+  color: #101e34;
+  text-align: center;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 253, 246, 0.85);
+  clip-path: polygon(
+    14px 0%,
+    calc(100% - 14px) 0%,
+    100% 14px,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0% calc(100% - 14px),
+    0% 14px
+  );
+}
+
+.dd-agreement-border-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.dd-agreement-title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: clamp(20px, 2.2vw, 27px);
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: #0e1e38;
+  line-height: 1.15;
+}
+
+.dd-agreement-rule {
+  position: relative;
+  z-index: 2;
+  width: 68%;
+  height: 1.25px;
+  margin: 12px auto 16px;
+  background: linear-gradient(90deg, transparent, #c49844 20%, #d8ae5c 50%, #c49844 80%, transparent);
+}
+
+.dd-agreement-prepared {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(19px, 1.9vw, 23px);
+  font-style: italic;
+  font-weight: 500;
+  color: #162640;
+  line-height: 1.25;
+}
+
+.dd-agreement-planline {
+  position: relative;
+  z-index: 2;
+  margin: 10px 0 0;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: #1c2c44;
+  letter-spacing: 0.01em;
+}
+
+.dd-agreement-sig-row {
+  position: relative;
+  z-index: 2;
+  margin-top: 34px;
+  padding: 0 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  text-align: left;
+}
+
+.dd-agreement-sig-label {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 16.5px;
+  font-style: italic;
+  color: #1b2b44;
+  flex-shrink: 0;
+}
+
+.dd-agreement-sig-line {
+  flex: 1;
+  height: 1px;
+  background: #23334c;
+  opacity: 0.85;
+}
+
+.dd-send-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.dd-send-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 15.5px;
+  color: #b7c6de;
+  min-width: 0;
+}
+
+.dd-send-to-email {
+  color: #f2e8d2;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.dd-send-btn {
+  width: auto !important;
+  min-width: 215px;
+  padding: 10px 26px !important;
+  font-size: 16.5px !important;
+}
+
+.dd-call-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.dd-call-active-chip:hover {
+  background: rgba(94, 226, 255, 0.08);
+}
+
+@media (max-width: 900px) {
+  .dd-decision-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dd-decision-left {
+    padding: 20px 18px;
+  }
+
+  .dd-decision-right {
+    border-left: 0;
+    border-top: 1px solid rgba(212, 174, 96, 0.36);
+    padding: 20px 18px;
+  }
+
+  .dd-agreement-parchment {
+    padding: 22px 18px 20px;
+  }
+
+  .dd-send-btn {
+    width: 100% !important;
+  }
+
+  .dd-header-bar {
+    grid-template-columns: auto 1fr;
+    padding: 12px 14px;
+  }
+
+  .dd-title-lines {
+    display: none;
+  }
+
+  .dd-header-right {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .dd-body-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dd-left-pane {
+    padding: 20px 18px;
+  }
+
+  .dd-right-rail {
+    border-left: 0;
+    border-top: 1px solid rgba(212, 174, 96, 0.36);
+    padding: 20px 18px;
+  }
+
+  .dd-band-divider {
+    display: none;
+  }
+
+  .dd-family-plaque {
+    min-width: 0;
+    width: 100%;
+  }
+}
