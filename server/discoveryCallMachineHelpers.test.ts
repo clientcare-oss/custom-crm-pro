@@ -15,8 +15,9 @@ describe("discoveryCallMachineHelpers", () => {
         advocateName: "Byron Honea",
       });
 
-      expect(result.liveAnswer).toContain("Hi Elena, this is Byron Honea with Waypoint Advocates.");
-      expect(result.liveAnswer).toContain("Jordan Brooks");
+      expect(result.liveAnswer).toBe(
+        "Hello, this is Byron Honea from Waypoint Advocates. Is now still a good time for your discovery call?"
+      );
       expect(result.liveAnswer).not.toMatch(/\[.*?\]/);
 
       expect(result.voicemail).toContain("Hi Elena, this is Byron Honea with Waypoint Advocates");
@@ -31,8 +32,9 @@ describe("discoveryCallMachineHelpers", () => {
         advocateName: "[Advocate Name]",
       });
 
-      expect(result.liveAnswer).toContain("Hi, this is your advocate with Waypoint Advocates.");
-      expect(result.liveAnswer).toContain("your child");
+      expect(result.liveAnswer).toBe(
+        "Hello, this is your advocate from Waypoint Advocates. Is now still a good time for your discovery call?"
+      );
       expect(result.liveAnswer).not.toMatch(/\[.*?\]/);
       expect(result.voicemail).not.toMatch(/\[.*?\]/);
     });
@@ -54,7 +56,7 @@ describe("discoveryCallMachineHelpers", () => {
   });
 
   describe("deriveCallAttemptState", () => {
-    it("stays locked and Not Yet Attempted when no CRM call attempt exists", () => {
+    it("reports Not Yet Attempted accurately while keeping outcome buttons unblocked", () => {
       const state = deriveCallAttemptState({
         journey: { callAttempts: [] },
         sessionAttemptLogged: false,
@@ -64,10 +66,10 @@ describe("discoveryCallMachineHelpers", () => {
       expect(state.status).toBe("not_attempted");
       expect(state.telemetryLabel).toBe("Not Yet Attempted");
       expect(state.ticketBadgeLabel).toBe("NOT YET CONTACTED");
-      expect(state.canRecordOutcome).toBe(false);
+      expect(state.canRecordOutcome).toBe(true);
     });
 
-    it("keeps outcomes locked while an external dialer is merely open without a logged attempt", () => {
+    it("reports In Progress while dialing externally without blocking outcome buttons", () => {
       const state = deriveCallAttemptState({
         journey: { callAttempts: [] },
         sessionAttemptLogged: false,
@@ -77,10 +79,10 @@ describe("discoveryCallMachineHelpers", () => {
       expect(state.status).toBe("in_progress");
       expect(state.telemetryLabel).toBe("In Progress");
       expect(state.ticketBadgeLabel).toBe("DIALING...");
-      expect(state.canRecordOutcome).toBe(false);
+      expect(state.canRecordOutcome).toBe(true);
     });
 
-    it("unlocks outcomes once a call attempt is recorded in session or CRM timeline", () => {
+    it("tracks recorded call attempts from session and CRM timeline", () => {
       const sessionOnly = deriveCallAttemptState({
         journey: { callAttempts: [] },
         sessionAttemptLogged: true,
@@ -110,17 +112,17 @@ describe("discoveryCallMachineHelpers", () => {
   });
 
   describe("getInitialMachineStep", () => {
-    it("starts on Step 1 and never silently skips to Step 3 without an attempt", () => {
+    it("starts on Step 1 for fresh leads with no saved step", () => {
       expect(
         getInitialMachineStep({
-          savedStepId: 3,
+          savedStepId: null,
           hasAttempted: false,
           hasExistingNotes: false,
         })
       ).toBe(1);
     });
 
-    it("restores Step 2 when reopening with saved notes or Step 3 when attempted", () => {
+    it("restores saved Step 2 or Step 3 cleanly", () => {
       expect(
         getInitialMachineStep({
           savedStepId: 2,
@@ -132,8 +134,8 @@ describe("discoveryCallMachineHelpers", () => {
       expect(
         getInitialMachineStep({
           savedStepId: 3,
-          hasAttempted: true,
-          hasExistingNotes: true,
+          hasAttempted: false,
+          hasExistingNotes: false,
         })
       ).toBe(3);
     });

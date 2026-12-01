@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -62,6 +62,38 @@ export function DiscoveryMachineStep1Call({
   onBlurScript,
   onContinueToStep2,
 }: DiscoveryStep1Props) {
+  const scriptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Auto-fit script font size so Live Answer, Voicemail, and custom scripts NEVER require scrolling.
+  useLayoutEffect(() => {
+    const el = scriptTextareaRef.current;
+    if (!el) return;
+
+    const fitTextWithoutScroll = () => {
+      el.style.fontSize = "";
+      el.style.overflowY = "hidden";
+      const available = el.clientHeight;
+      if (available <= 0) return;
+
+      const computedPx = parseFloat(window.getComputedStyle(el).fontSize) || 26;
+      let size = Math.min(30, Math.max(18, computedPx));
+      el.style.fontSize = `${size}px`;
+
+      while (el.scrollHeight > el.clientHeight + 2 && size > 13) {
+        size -= 0.75;
+        el.style.fontSize = `${size}px`;
+      }
+      el.style.overflowY = el.scrollHeight > el.clientHeight + 2 ? "auto" : "hidden";
+    };
+
+    fitTextWithoutScroll();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fitTextWithoutScroll);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activeScriptText, scriptMode]);
+
   return (
     <div data-testid="dcm-panel-step-1">
       <div className="dcm-hw-call-script-lbl" aria-hidden="true">
@@ -97,105 +129,209 @@ export function DiscoveryMachineStep1Call({
         </span>
       </button>
 
-      {/* Recessed LIVE ANSWER / VOICEMAIL LED Radio Housing */}
-      <div className="dcm-hw-radio-bay" role="radiogroup" aria-label="Call script type">
+      {/* Machined Sapphire-LED Rotary Selector Module (LIVE ANSWER ↔ VOICEMAIL) */}
+      <div
+        className={`dcm-rotary-switch-unit ${scriptMode === "voicemail" ? "is-voicemail" : "is-live"
+          }`}
+        role="radiogroup"
+        aria-label="Call script type"
+      >
+        {/* Left Illuminated Wing: LIVE ANSWER */}
         <button
           type="button"
           role="radio"
           aria-checked={scriptMode === "live"}
           data-testid="dcm-script-radio-live"
           onClick={() => onSelectScriptMode("live")}
-          className={`dcm-hw-radio-row ${scriptMode === "live" ? "is-active" : ""}`}
+          className={`dcm-rotary-side-btn is-left ${scriptMode === "live" ? "is-active" : ""
+            }`}
+          title="Select Live Answer script"
         >
-          <span className="dcm-radio-led" aria-hidden="true" />
-          <span>LIVE ANSWER</span>
+          <span className="dcm-rotary-led-orb" aria-hidden="true" />
+          <span className="dcm-rotary-side-label">LIVE ANSWER</span>
         </button>
-        <div className="dcm-hw-radio-divider" aria-hidden="true" />
+
+        {/* Center Machined Brass Dial + Sapphire LED Arc + Blue-Slit Pointer Knob */}
+        <div className="dcm-rotary-dial-stage">
+          <svg
+            className="dcm-rotary-arc-svg"
+            viewBox="0 0 200 200"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <filter id="dcmBlueLedGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feDropShadow
+                  dx="0"
+                  dy="0"
+                  stdDeviation="4.5"
+                  floodColor="#3b82f6"
+                  floodOpacity="0.95"
+                />
+              </filter>
+            </defs>
+            {/* Base curved selector track */}
+            <path
+              d="M 52 38 A 78 78 0 0 1 148 38"
+              stroke="rgba(148, 178, 218, 0.35)"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+            {/* Illuminated electric sapphire active half-arc */}
+            <path
+              d={
+                scriptMode === "live"
+                  ? "M 100 22 A 78 78 0 0 0 52 38"
+                  : "M 100 22 A 78 78 0 0 1 148 38"
+              }
+              stroke="#60a5fa"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              filter="url(#dcmBlueLedGlow)"
+            />
+            {/* Left detent tick (-46deg) */}
+            <line
+              x1="47"
+              y1="49"
+              x2="33"
+              y2="35"
+              stroke={scriptMode === "live" ? "#bae6fd" : "rgba(132, 160, 198, 0.42)"}
+              strokeWidth={scriptMode === "live" ? "5.2" : "3.6"}
+              strokeLinecap="round"
+              filter={scriptMode === "live" ? "url(#dcmBlueLedGlow)" : undefined}
+            />
+            {/* Right detent tick (+46deg) */}
+            <line
+              x1="153"
+              y1="49"
+              x2="167"
+              y2="35"
+              stroke={scriptMode === "voicemail" ? "#bae6fd" : "rgba(132, 160, 198, 0.42)"}
+              strokeWidth={scriptMode === "voicemail" ? "5.2" : "3.6"}
+              strokeLinecap="round"
+              filter={scriptMode === "voicemail" ? "url(#dcmBlueLedGlow)" : undefined}
+            />
+          </svg>
+
+          <button
+            type="button"
+            onClick={() => onSelectScriptMode(scriptMode === "live" ? "voicemail" : "live")}
+            aria-label={
+              scriptMode === "live"
+                ? "Live Answer script selected — turn switch to Voicemail"
+                : "Voicemail script selected — turn switch to Live Answer"
+            }
+            title={
+              scriptMode === "live"
+                ? "Click to switch to Voicemail script"
+                : "Click to switch to Live Answer script"
+            }
+            className="dcm-rotary-dial-btn"
+          >
+            <span className="dcm-rotary-halo-ring" aria-hidden="true" />
+            <img
+              src="/images/lead-center/lead-center-rotary-bezel.png"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="dcm-rotary-bezel-img"
+            />
+            <img
+              src="/images/discovery-machine/dm-rotary-knob-blue.png"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="dcm-rotary-knob-img"
+            />
+          </button>
+        </div>
+
+        {/* Right Illuminated Wing: VOICEMAIL */}
         <button
           type="button"
           role="radio"
           aria-checked={scriptMode === "voicemail"}
           data-testid="dcm-script-radio-voicemail"
           onClick={() => onSelectScriptMode("voicemail")}
-          className={`dcm-hw-radio-row ${scriptMode === "voicemail" ? "is-active" : ""}`}
+          className={`dcm-rotary-side-btn is-right ${scriptMode === "voicemail" ? "is-active" : ""
+            }`}
+          title="Select Voicemail script"
         >
-          <span className="dcm-radio-led" aria-hidden="true" />
-          <span>VOICEMAIL</span>
+          <span className="dcm-rotary-side-label">VOICEMAIL</span>
+          <span className="dcm-rotary-led-orb" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Recessed Bevel-Framed Script Screen */}
-      <div className="dcm-hw-script-bay">
-        <div className="dcm-hw-script-bar">
+      {/* Right-Shoulder Script Actions & Status Strip (keeps recessed script screen 100% unobstructed) */}
+      <div className="dcm-hw-script-toolbar">
+        <div className="dcm-hw-script-toolbar-meta">
           <span className="dcm-hw-script-title">
-            <Phone className="w-[1.05cqw] h-[1.05cqw] text-[#93c5fd]" aria-hidden="true" />
-            <span>{scriptMode === "live" ? "LIVE ANSWER SCRIPT" : "VOICEMAIL SCRIPT"}</span>
-            <span className="text-[0.72cqw] font-mono text-[#8ea6c7] font-normal ml-1">
+            <Phone className="w-[0.92cqw] h-[0.92cqw] text-[#93c5fd] shrink-0" aria-hidden="true" />
+            <span>{scriptMode === "live" ? "LIVE SCRIPT" : "VOICEMAIL"}</span>
+            <span className="dcm-hw-script-save-tag">
               ·{" "}
               {saveState === "saving"
                 ? "Saving…"
                 : saveState === "dirty"
                   ? "Unsaved"
                   : saveState === "error"
-                    ? "Save error"
+                    ? "Error"
                     : "Saved"}
             </span>
           </span>
-
-          <div className="dcm-hw-script-actions">
-            <button
-              type="button"
-              disabled={isLoggingAttempt}
-              onClick={onRecordAttempt}
-              data-testid="dcm-record-attempt-btn"
-              className={`${
-                callState.canRecordOutcome ? "dcm-btn-steel" : "dcm-btn-gold"
-              } !py-[0.22cqw] !px-[0.62cqw] !text-[0.76cqw]`}
-              title={
-                isDialingExternal
-                  ? "Confirm external call attempt to unlock outcome controls"
-                  : "Record call attempt on CRM timeline"
-              }
-            >
-              {isLoggingAttempt ? (
-                <Loader2 className="w-[0.85cqw] h-[0.85cqw] animate-spin" />
-              ) : (
-                <CheckCircle2 className="w-[0.85cqw] h-[0.85cqw]" />
-              )}
-              <span>
-                {callState.canRecordOutcome ? "Log Attempt" : "Record Call Attempt"}
-              </span>
-            </button>
-
-            {callState.canRecordOutcome && (
-              <button
-                type="button"
-                onClick={onContinueToStep2}
-                data-testid="dcm-continue-step-2-btn"
-                className="dcm-btn-gold !py-[0.22cqw] !px-[0.62cqw] !text-[0.76cqw]"
-              >
-                <span>Next: Story</span>
-                <ArrowRight className="w-[0.85cqw] h-[0.85cqw]" />
-              </button>
+          <button
+            type="button"
+            onClick={onCopyScript}
+            data-testid="dcm-copy-script-btn"
+            className="dcm-btn-steel !py-[0.18cqw] !px-[0.52cqw] !text-[0.72cqw]"
+          >
+            {copiedScript ? (
+              <Check className="w-[0.8cqw] h-[0.8cqw] text-emerald-300" />
+            ) : (
+              <Copy className="w-[0.8cqw] h-[0.8cqw] text-[#d8ba7c]" />
             )}
-
-            <button
-              type="button"
-              onClick={onCopyScript}
-              data-testid="dcm-copy-script-btn"
-              className="dcm-btn-steel !py-[0.22cqw] !px-[0.58cqw] !text-[0.76cqw]"
-            >
-              {copiedScript ? (
-                <Check className="w-[0.85cqw] h-[0.85cqw] text-emerald-300" />
-              ) : (
-                <Copy className="w-[0.85cqw] h-[0.85cqw] text-[#d8ba7c]" />
-              )}
-              <span>{copiedScript ? "Copied" : "Copy"}</span>
-            </button>
-          </div>
+            <span>{copiedScript ? "Copied" : "Copy"}</span>
+          </button>
         </div>
 
+        <div className="dcm-hw-script-toolbar-btns">
+          <button
+            type="button"
+            disabled={isLoggingAttempt}
+            onClick={onRecordAttempt}
+            data-testid="dcm-record-attempt-btn"
+            className={`${callState.attemptCount > 0 ? "dcm-btn-steel" : "dcm-btn-gold"
+              } flex-1 !py-[0.26cqw] !px-[0.52cqw] !text-[0.74cqw] whitespace-nowrap`}
+            title={
+              isDialingExternal
+                ? "Log external call attempt on the family timeline"
+                : "Record call attempt on CRM timeline"
+            }
+          >
+            {isLoggingAttempt ? (
+              <Loader2 className="w-[0.82cqw] h-[0.82cqw] animate-spin" />
+            ) : (
+              <CheckCircle2 className="w-[0.82cqw] h-[0.82cqw]" />
+            )}
+            <span>{callState.attemptCount > 0 ? "Log Attempt" : "Log Call"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onContinueToStep2}
+            data-testid="dcm-continue-step-2-btn"
+            className="dcm-btn-steel flex-1 !py-[0.26cqw] !px-[0.52cqw] !text-[0.74cqw] whitespace-nowrap"
+          >
+            <span>Next: Story</span>
+            <ArrowRight className="w-[0.82cqw] h-[0.82cqw]" />
+          </button>
+        </div>
+      </div>
+
+      {/* Full-Height Unobstructed Recessed Bevel-Framed Script Screen (Zero Scroll) */}
+      <div className="dcm-hw-script-bay">
         <textarea
+          ref={scriptTextareaRef}
           value={activeScriptText}
           onChange={(e) => onChangeScript(e.target.value)}
           onBlur={onBlurScript}
@@ -334,11 +470,11 @@ const ANSWERED_DISPOSITIONS: ReadonlyArray<{
   title: string;
   desc: string;
 }> = [
-  { id: "completed", title: "Approve for Decision", desc: "Advance to Decision Stage" },
-  { id: "follow_up_later", title: "Follow Up Later", desc: "Keep open & schedule check-in" },
-  { id: "reschedule_needed", title: "Needs Rescheduling", desc: "Set new discovery time" },
-  { id: "declined", title: "Not Proceeding", desc: "Close inquiry with reason" },
-];
+    { id: "completed", title: "Approve for Decision", desc: "Advance to Decision Stage" },
+    { id: "follow_up_later", title: "Follow Up Later", desc: "Keep open & schedule check-in" },
+    { id: "reschedule_needed", title: "Needs Rescheduling", desc: "Set new discovery time" },
+    { id: "declined", title: "Not Proceeding", desc: "Close inquiry with reason" },
+  ];
 
 export function DiscoveryMachineStep3Outcome({
   canRecordOutcome,
@@ -377,9 +513,8 @@ export function DiscoveryMachineStep3Outcome({
             disabled={!canRecordOutcome}
             onClick={() => onSelectCallResult("answered")}
             data-testid="dcm-result-answered-btn"
-            className={`dcm-outcome-key !py-1 !px-3 !text-[10.5px] ${
-              callResult === "answered" ? "is-selected-answered" : ""
-            }`}
+            className={`dcm-outcome-key !py-1 !px-3 !text-[10.5px] ${callResult === "answered" ? "is-selected-answered" : ""
+              }`}
           >
             <PhoneCall className="w-3.5 h-3.5" />
             <span>Answered</span>
@@ -389,9 +524,8 @@ export function DiscoveryMachineStep3Outcome({
             disabled={!canRecordOutcome}
             onClick={() => onSelectCallResult("no_answer")}
             data-testid="dcm-result-no-answer-btn"
-            className={`dcm-outcome-key !py-1 !px-3 !text-[10.5px] ${
-              callResult === "no_answer" ? "is-selected-no-answer" : ""
-            }`}
+            className={`dcm-outcome-key !py-1 !px-3 !text-[10.5px] ${callResult === "no_answer" ? "is-selected-no-answer" : ""
+              }`}
           >
             <X className="w-3.5 h-3.5" />
             <span>No Answer</span>
@@ -418,11 +552,10 @@ export function DiscoveryMachineStep3Outcome({
                   key={opt.id}
                   type="button"
                   onClick={() => onSelectDisposition(opt.id)}
-                  className={`text-left rounded border p-2 transition cursor-pointer ${
-                    answeredDisposition === opt.id
-                      ? "border-[#e5cb90] bg-[#172949] text-[#fff6de]"
-                      : "border-[#23385b] bg-[#040c1f] text-[#b4c6df] hover:border-[#c5a059]/50"
-                  }`}
+                  className={`text-left rounded border p-2 transition cursor-pointer ${answeredDisposition === opt.id
+                    ? "border-[#e5cb90] bg-[#172949] text-[#fff6de]"
+                    : "border-[#23385b] bg-[#040c1f] text-[#b4c6df] hover:border-[#c5a059]/50"
+                    }`}
                 >
                   <div className="text-[11px] font-bold leading-tight">{opt.title}</div>
                   <div className="text-[9.5px] text-[#8ea5c4] mt-0.5 leading-tight">{opt.desc}</div>

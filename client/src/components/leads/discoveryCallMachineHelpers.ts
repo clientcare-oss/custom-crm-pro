@@ -17,7 +17,7 @@ export interface CallAttemptStateSummary {
 }
 
 const DEFAULT_LIVE_ANSWER_TEMPLATE =
-  "Hi [Parent First], this is [Advocate Name] with Waypoint Advocates. I'm calling to learn about [Student Name] and what support your family needs.";
+  "Hello, this is [Advocate Name] from Waypoint Advocates. Is now still a good time for your discovery call?";
 
 const DEFAULT_VOICEMAIL_TEMPLATE =
   "Hi [Parent First], this is [Advocate Name] with Waypoint Advocates calling about our discovery conversation for [Student Name]. Please give us a call back or reply when convenient so we can connect and talk through next steps.";
@@ -71,7 +71,10 @@ export function resolveDiscoveryCallScripts(params: {
     return out.replace(/\s{2,}/g, " ").trim();
   };
 
-  const liveBase = cleanValue(params.savedOpeningScript) || DEFAULT_LIVE_ANSWER_TEMPLATE;
+  const savedLive = cleanValue(params.savedOpeningScript);
+  const isLegacyDefaultLive =
+    /I'm calling to learn about .* and what support your family needs\.?$/i.test(savedLive);
+  const liveBase = savedLive && !isLegacyDefaultLive ? savedLive : DEFAULT_LIVE_ANSWER_TEMPLATE;
   const vmBase = cleanValue(params.savedVoicemailScript) || DEFAULT_VOICEMAIL_TEMPLATE;
 
   return {
@@ -119,7 +122,7 @@ export function deriveCallAttemptState(params: {
       ticketBadgeLabel: hasAttempted ? "CALL IN PROGRESS" : "DIALING...",
       attemptCount: effectiveCount,
       lastAttemptText,
-      canRecordOutcome: hasAttempted,
+      canRecordOutcome: true,
     };
   }
 
@@ -141,20 +144,20 @@ export function deriveCallAttemptState(params: {
     ticketBadgeLabel: "NOT YET CONTACTED",
     attemptCount: 0,
     lastAttemptText: null,
-    canRecordOutcome: false,
+    canRecordOutcome: true,
   };
 }
 
 /**
- * Restores the active 3-step machine stage without ever silently skipping Step 1.
+ * Restores the active 3-step machine stage without silently skipping ahead on fresh leads.
  */
 export function getInitialMachineStep(params: {
   savedStepId?: number | null;
   hasAttempted: boolean;
   hasExistingNotes: boolean;
 }): DiscoveryMachineStep {
-  if (params.savedStepId === 3 && params.hasAttempted) return 3;
-  if (params.savedStepId === 2 && (params.hasAttempted || params.hasExistingNotes)) return 2;
+  if (params.savedStepId === 3) return 3;
+  if (params.savedStepId === 2) return 2;
   if (params.hasAttempted && params.hasExistingNotes) return 2;
   return 1;
 }

@@ -108,9 +108,8 @@ export function DiscoveryCallMachineRail({
         {THREE_CALL_STAGES.map((s) => {
           const isActive = activeStep === s.step;
           const isDone =
-            (s.step === 1 && callState.canRecordOutcome && activeStep > 1) ||
+            (s.step === 1 && callState.attemptCount > 0 && activeStep > 1) ||
             (s.step === 2 && hasNotes && activeStep > 2);
-          const isLocked = s.step === 3 && !callState.canRecordOutcome;
 
           return (
             <button
@@ -119,11 +118,10 @@ export function DiscoveryCallMachineRail({
               onClick={() => onSelectStep(s.step)}
               aria-current={isActive ? "step" : undefined}
               aria-label={s.ariaLabel}
-              aria-disabled={isLocked}
               data-testid={`dcm-stage-${s.step}`}
               className={`dcm-hw-stage-slot is-step-${s.step} ${
                 isActive ? "is-active" : isDone ? "is-done" : ""
-              } ${isLocked ? "opacity-85" : ""}`}
+              }`}
             >
               <img
                 src={

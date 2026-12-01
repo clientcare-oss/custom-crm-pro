@@ -2356,7 +2356,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
         ) && "bg-[#000820]",
         (location === "/leads" || location.startsWith("/leads")) && "bg-[#000610]",
         (location === "/tasks" || location.startsWith("/tasks")) && "bg-[#000614]",
-        (location === "/tools/waypoint-places" || location.startsWith("/tools/waypoint-places/") || location === "/waypoint-places" || location.startsWith("/waypoint-places/") || location === "/workflows" || location.startsWith("/workflows") || location === "/my-workstation" || location.startsWith("/my-workstation/") || location === "/workstation" || location.startsWith("/workstation/")) && "h-svh max-h-svh min-h-0 overflow-hidden"
+        (location === "/tools/waypoint-places" || location.startsWith("/tools/waypoint-places/") || location === "/waypoint-places" || location.startsWith("/waypoint-places/") || location === "/workflows" || location.startsWith("/workflows") || location === "/my-workstation" || location.startsWith("/my-workstation/") || location === "/workstation" || location.startsWith("/workstation/") || (location.startsWith("/leads/") && location.includes("/discovery"))) && "h-svh max-h-svh min-h-0 overflow-hidden"
       )}>
         {isMobile && (
           <div className="flex border-b h-14 items-center justify-between bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40 shrink-0">
@@ -2383,7 +2383,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
             (location === "/" || location.startsWith("/crew-quarters")) && "p-0 bg-[#040d1d]",
             (location === "/my-workstation" || location.startsWith("/my-workstation/") || location === "/workstation" || location.startsWith("/workstation/")) && "!p-0 bg-[#040B16] flex flex-col w-full h-full min-h-0 overflow-hidden",
             (location === "/knowledge-base" || location.startsWith("/knowledge-base") || location === "/walkthroughs" || location.startsWith("/walkthroughs")) && "p-0 bg-[#07162B]",
-            (location === "/leads" || location.startsWith("/leads") || location === "/lead-forms" || location.startsWith("/lead-forms")) && "!p-0 bg-[#000610]",
+            (location === "/leads" || location.startsWith("/leads") || location === "/lead-forms" || location.startsWith("/lead-forms")) && "!p-0 bg-[#000610] overflow-x-hidden",
             (location === "/tasks" || location.startsWith("/tasks")) && "!p-0 bg-[#000614] flex flex-col",
             (location === "/advocacy-pipeline" || location.startsWith("/advocacy-pipeline") || location === "/pipeline" || location.startsWith("/pipeline")) && "p-0 bg-[#000820]",
             (location === "/templates" || location.startsWith("/templates")) && "p-0 bg-[#000820]",

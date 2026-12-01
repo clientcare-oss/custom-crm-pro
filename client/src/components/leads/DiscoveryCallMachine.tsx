@@ -1,16 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  CalendarClock,
   Check,
   CheckCircle2,
   Copy,
   ExternalLink,
-  FileText,
   History,
-  Lock,
   Phone,
   PhoneCall,
-  Play,
   Users,
   X,
 } from "lucide-react";
@@ -19,7 +17,7 @@ import { trpc } from "@/lib/trpc";
 import { DoNotServeChannelGuard } from "@/components/do-not-serve/DoNotServeChannelGuard";
 import { hasUnresolvedMatch } from "@/components/do-not-serve/doNotServeStyles";
 import { extractFamilyResponsesData } from "./DiscoveryDeskPassSheet";
-import { formatElapsedTimer, type FinishDiscoveryOutcome } from "./DiscoveryDeskStepPanels";
+import type { FinishDiscoveryOutcome } from "./DiscoveryDeskStepPanels";
 import {
   deriveCallAttemptState,
   getInitialMachineStep,
@@ -210,9 +208,8 @@ export function DiscoveryCallMachine({
       toast.success("Call handoff sent to your connected phone");
       logCallAttemptMutation.mutate({
         leadId: lead.id,
-        callNotes: `Discovery call initiated via Quo phone handoff (${
-          scriptMode === "live" ? "Live Answer" : "Voicemail"
-        } script ready).`,
+        callNotes: `Discovery call initiated via Quo phone handoff (${scriptMode === "live" ? "Live Answer" : "Voicemail"
+          } script ready).`,
       });
     },
     onError: (err) => {
@@ -276,10 +273,6 @@ export function DiscoveryCallMachine({
   };
 
   const handleStepSelect = (targetStep: DiscoveryMachineStep) => {
-    if (targetStep === 3 && !callState.canRecordOutcome) {
-      toast.error("Record a call attempt in Step 1 before recording the call outcome.");
-      return;
-    }
     flushPendingSave();
     setActiveStep(targetStep);
     saveDiscoveryMutation.mutate({
@@ -322,6 +315,14 @@ export function DiscoveryCallMachine({
   };
 
   const activeScriptText = scriptMode === "live" ? liveScript : voicemailScript;
+  const mobileScriptRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useLayoutEffect(() => {
+    const el = mobileScriptRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(el.scrollHeight, 108)}px`;
+  }, [activeScriptText, scriptMode, activeStep]);
 
   const handleCopyScript = async () => {
     try {
@@ -334,8 +335,16 @@ export function DiscoveryCallMachine({
     }
   };
 
-  const handleBottomOutcomeShortcut = (choice: "answered" | "no_answer") => {
-    if (!callState.canRecordOutcome) return;
+  const handleBottomOutcomeShortcut = (choice: "answered" | "no_answer" | "reschedule") => {
+    if (choice === "reschedule") {
+      setCallResult("answered");
+      setAnsweredDisposition("reschedule_needed");
+      handleStepSelect(3);
+      return;
+    }
+    if (choice === "answered" && answeredDisposition === "reschedule_needed") {
+      setAnsweredDisposition("completed");
+    }
     setCallResult(choice);
     if (choice === "no_answer") handleStepSelect(3);
     else if (activeStep === 1) handleStepSelect(2);
@@ -343,7 +352,7 @@ export function DiscoveryCallMachine({
   };
 
   const handleSubmitFinalOutcome = () => {
-    if (!callState.canRecordOutcome || !callResult) return;
+    if (!callResult) return;
     flushPendingSave();
     const finalOutcome: FinishDiscoveryOutcome =
       callResult === "no_answer" ? "no_answer" : answeredDisposition;
@@ -375,12 +384,6 @@ export function DiscoveryCallMachine({
     });
   };
 
-  const elapsedDisplay = formatElapsedTimer(journey?.discoveryStartedAt, nowMs);
-  const intakeExcerpt =
-    whyReachedOut ||
-    passData.concerns[0] ||
-    "No intake message recorded yet for this inquiry.";
-
   const step2Props = {
     parentName: lead.parentName,
     studentDisplay,
@@ -395,10 +398,6 @@ export function DiscoveryCallMachine({
     onSaveNow: () => persistDraft(),
     onBackToStep1: () => handleStepSelect(1),
     onContinueToStep3: () => {
-      if (!callState.canRecordOutcome) {
-        toast.error("Record a call attempt in Step 1 before recording the outcome.");
-        return;
-      }
       if (!callResult) setCallResult("answered");
       handleStepSelect(3);
     },
@@ -448,7 +447,7 @@ export function DiscoveryCallMachine({
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="dcm-hw-stage" aria-label="Discovery Call Process Machine">
         <img
-          src="/images/discovery-machine/dm-chassis-shell.jpg"
+          src="/images/discovery-machine/dm-chassis-shell.jpg?v=6"
           alt=""
           aria-hidden="true"
           draggable={false}
@@ -515,37 +514,10 @@ export function DiscoveryCallMachine({
           </button>
         </div>
 
-        {/* 2. Telemetry & Plaque Strip */}
+        {/* 2. Machine Plaque */}
         <div className="dcm-hw-plaque">
           <span className="dcm-hw-plaque-top">DISCOVERY CALL</span>
           <span className="dcm-hw-plaque-sub">PROCESS MACHINE</span>
-        </div>
-
-        <p className="dcm-hw-subtitle">
-          A guided workflow to conduct, document, and complete the discovery call.
-        </p>
-
-        <div
-          className="dcm-hw-led-socket"
-          data-testid="desk-led-status"
-          data-call-status={callState.status}
-          aria-hidden="true"
-        >
-          <span
-            className={`dcm-hw-led-core ${
-              callState.status === "in_progress"
-                ? "is-in-progress"
-                : callState.status === "attempted"
-                  ? "is-attempted"
-                  : "is-idle"
-            }`}
-          />
-        </div>
-        <div className="dcm-hw-status-text" title={callState.telemetryLabel}>
-          {callState.telemetryLabel}
-        </div>
-        <div className="dcm-hw-timer" data-testid="desk-live-timer">
-          {elapsedDisplay}
         </div>
 
         {/* 3 & 4. Built-In Ticket Bay + 3 Photorealistic Swappable Hardware Stage Bezels */}
@@ -599,59 +571,18 @@ export function DiscoveryCallMachine({
           </div>
         )}
 
-        {/* 6. Lower Right Persistent Submitted Answers (Reference) Bay */}
-        <aside className="dcm-hw-ref-bay" aria-label="Submitted Answers Reference">
-          <div className="dcm-hw-ref-header">
-            <FileText className="w-[1.3cqw] h-[1.3cqw] text-[#dfc284] shrink-0" aria-hidden="true" />
-            <h3 className="dcm-hw-ref-title">Submitted Answers (Reference)</h3>
-          </div>
-
-          <div className="dcm-hw-ref-body">
-            <span className="dcm-hw-ref-eyebrow">FAMILY ANSWER</span>
-            <p className="dcm-hw-ref-quote">&ldquo;{intakeExcerpt}&rdquo;</p>
-            <div className="dcm-hw-ref-meta">
-              <div className="min-w-0">
-                <span className="text-[0.68cqw] uppercase tracking-wider text-[#8ea6c7] block">
-                  Parent
-                </span>
-                <span className="font-semibold text-[#f1f6fe] truncate block">
-                  {lead.parentName || "Not provided"}
-                </span>
-              </div>
-              <div className="min-w-0">
-                <span className="text-[0.68cqw] uppercase tracking-wider text-[#8ea6c7] block">
-                  District / State
-                </span>
-                <span className="font-semibold text-[#f1f6fe] truncate block">
-                  {passData.district || passData.schoolState || "Not provided"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowFullAnswersModal(true)}
-            data-testid="dcm-review-full-answers-btn"
-            className="dcm-hw-review-btn"
-          >
-            <Play className="w-[0.95cqw] h-[0.95cqw] fill-[#93c5fd] text-[#93c5fd]" aria-hidden="true" />
-            <span>REVIEW FULL ANSWERS</span>
-          </button>
-        </aside>
-
         {/* 7. Bottom Integrated CALL OUTCOME Bar */}
         <div data-testid="dcm-bottom-outcome-strip">
           <div className="dcm-hw-outcome-label">CALL OUTCOME</div>
 
           <button
             type="button"
-            disabled={!callState.canRecordOutcome}
             onClick={() => handleBottomOutcomeShortcut("answered")}
             data-testid="dcm-bottom-answered-btn"
-            className={`dcm-hw-outcome-btn is-answered ${
-              callResult === "answered" ? "is-selected-answered" : ""
-            }`}
+            className={`dcm-hw-outcome-btn is-answered ${callResult === "answered" && answeredDisposition !== "reschedule_needed"
+              ? "is-selected-answered"
+              : ""
+              }`}
           >
             <Phone className="w-[1.05cqw] h-[1.05cqw]" aria-hidden="true" />
             <span>ANSWERED</span>
@@ -659,31 +590,39 @@ export function DiscoveryCallMachine({
 
           <button
             type="button"
-            disabled={!callState.canRecordOutcome}
             onClick={() => handleBottomOutcomeShortcut("no_answer")}
             data-testid="dcm-bottom-no-answer-btn"
-            className={`dcm-hw-outcome-btn is-no-answer ${
-              callResult === "no_answer" ? "is-selected-no-answer" : ""
-            }`}
+            className={`dcm-hw-outcome-btn is-no-answer ${callResult === "no_answer" ? "is-selected-no-answer" : ""
+              }`}
           >
             <X className="w-[1.1cqw] h-[1.1cqw]" aria-hidden="true" />
             <span>NO ANSWER</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => handleBottomOutcomeShortcut("reschedule")}
+            data-testid="dcm-bottom-reschedule-btn"
+            className={`dcm-hw-outcome-btn is-reschedule ${callResult === "answered" && answeredDisposition === "reschedule_needed"
+              ? "is-selected-reschedule"
+              : ""
+              }`}
+          >
+            <CalendarClock className="w-[1.05cqw] h-[1.05cqw]" aria-hidden="true" />
+            <span>RESCHEDULE</span>
+          </button>
+
           <div className="dcm-hw-outcome-status">
-            {!callState.canRecordOutcome ? (
-              <>
-                <Lock className="w-[1.25cqw] h-[1.25cqw] text-[#e7cc90] shrink-0" aria-hidden="true" />
-                <span>Outcome options will be enabled after the call is attempted.</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-[1.25cqw] h-[1.25cqw] text-emerald-400 shrink-0" aria-hidden="true" />
-                <span>
-                  Call attempt logged — select Answered or No Answer to record the outcome.
-                </span>
-              </>
-            )}
+            <CheckCircle2
+              className={`w-[1.2cqw] h-[1.2cqw] shrink-0 ${callState.attemptCount > 0 ? "text-emerald-400" : "text-[#d8ba7c]"
+                }`}
+              aria-hidden="true"
+            />
+            <span>
+              {callState.attemptCount > 0
+                ? "Call attempt logged — select outcome or reschedule."
+                : "Choose call outcome or reschedule."}
+            </span>
           </div>
         </div>
       </section>
@@ -708,9 +647,6 @@ export function DiscoveryCallMachine({
           <span className="font-serif text-base font-bold tracking-[0.16em] text-[#f0d79d]">
             DISCOVERY DESK
           </span>
-          <span className="text-xs font-mono text-[#e7cc90]">
-            {callState.telemetryLabel} · {elapsedDisplay}
-          </span>
         </div>
 
         {/* Mobile 3-Step Selector */}
@@ -720,11 +656,10 @@ export function DiscoveryCallMachine({
               key={s.step}
               type="button"
               onClick={() => handleStepSelect(s.step)}
-              className={`p-2 rounded border text-center text-[10px] font-serif font-bold uppercase tracking-wider ${
-                activeStep === s.step
-                  ? "border-[#60a5fa] bg-[#10254b] text-[#f7e1a4]"
-                  : "border-[#c5a059]/40 bg-[#051024] text-[#b4c6df]"
-              }`}
+              className={`p-2 rounded border text-center text-[10px] font-serif font-bold uppercase tracking-wider ${activeStep === s.step
+                ? "border-[#60a5fa] bg-[#10254b] text-[#f7e1a4]"
+                : "border-[#c5a059]/40 bg-[#051024] text-[#b4c6df]"
+                }`}
             >
               {s.step}. {s.labelLine1} {s.labelLine2}
             </button>
@@ -767,6 +702,7 @@ export function DiscoveryCallMachine({
                 </button>
               </div>
               <textarea
+                ref={mobileScriptRef}
                 rows={4}
                 value={activeScriptText}
                 onChange={(e) => {
@@ -780,7 +716,7 @@ export function DiscoveryCallMachine({
                   }
                 }}
                 onBlur={flushPendingSave}
-                className="w-full rounded border border-[#243b61] bg-[#02091b] p-3 font-serif italic text-sm text-[#edf4ff]"
+                className="w-full rounded border border-[#243b61] bg-[#02091b] p-3.5 font-sans font-semibold text-lg leading-relaxed text-white overflow-hidden resize-none"
               />
               <div className="flex justify-between gap-2">
                 <button type="button" onClick={handleCopyScript} className="dcm-btn-steel">
