@@ -342,13 +342,16 @@ export function DiscoveryCallMachine({
       handleStepSelect(3);
       return;
     }
-    if (choice === "answered" && answeredDisposition === "reschedule_needed") {
-      setAnsweredDisposition("completed");
+    if (choice === "answered") {
+      if (answeredDisposition === "reschedule_needed") {
+        setAnsweredDisposition("completed");
+      }
+      setCallResult("answered");
+      handleStepSelect(2);
+      return;
     }
-    setCallResult(choice);
-    if (choice === "no_answer") handleStepSelect(3);
-    else if (activeStep === 1) handleStepSelect(2);
-    else handleStepSelect(3);
+    setCallResult("no_answer");
+    handleStepSelect(3);
   };
 
   const handleSubmitFinalOutcome = () => {
@@ -584,8 +587,8 @@ export function DiscoveryCallMachine({
               : ""
               }`}
           >
-            <Phone className="w-[1.05cqw] h-[1.05cqw]" aria-hidden="true" />
-            <span>ANSWERED</span>
+            <Phone className="w-[1.0cqw] h-[1.0cqw] shrink-0" aria-hidden="true" />
+            <span>CONTINUE CALL</span>
           </button>
 
           <button
