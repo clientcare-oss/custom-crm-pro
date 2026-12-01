@@ -2,6 +2,7 @@ import type { WorkspaceStageTab } from "./LeadStageStrip";
 
 export type DispenserFilterMode =
   | "active"
+  | "on_hold"
   | "inquiry"
   | "discovery"
   | "decision"
@@ -194,6 +195,13 @@ export function buildFamilyPassPresentation(lead: any): FamilyPassPresentation {
     ledTitle = "Onboarding Stage";
     ledAriaLabel = "Steady green indicator: Onboarding Stage";
     vfdHoverDateLine = "ONBOARDING STAGE";
+  } else if (isFollowUpDecisionLead(lead)) {
+    subtitle = "On Hold • No purchase within 14 days";
+    bannerTag = "ON HOLD";
+    ledState = "flashing_red";
+    ledTitle = "On Hold — No purchase within 14 days, automation following up";
+    ledAriaLabel = "Flashing red indicator: On Hold — Follow-up automation active";
+    vfdHoverDateLine = "ON HOLD · 14D FOLLOW-UP";
   } else if (lead.stage === "decision") {
     subtitle = "Decision Stage";
     bannerTag = "DECISION STAGE";
@@ -238,6 +246,19 @@ export function buildFamilyPassPresentation(lead: any): FamilyPassPresentation {
     ledTitle = "New Request — Scheduling link sent, no booking yet";
     ledAriaLabel = "Flashing red indicator: New Request — No discovery call booked";
     vfdHoverDateLine = "CALL: LINK SENT";
+  } else if (
+    outcome === "no_answer" ||
+    outcome === "reschedule_needed" ||
+    outcome === "follow_up_later" ||
+    String(lead.callStatusLabel || "").toLowerCase() === "no answer" ||
+    String(lead.status || "").toLowerCase() === "on hold"
+  ) {
+    subtitle = "On Hold • Automation chasing reschedule";
+    bannerTag = "ON HOLD";
+    ledState = "flashing_red";
+    ledTitle = "On Hold — No answer, automation chasing reschedule";
+    ledAriaLabel = "Flashing red indicator: On Hold — Automation chasing reschedule";
+    vfdHoverDateLine = "ON HOLD · AUTO-CHASE";
   } else {
     subtitle =
       aptState === "needs_rescheduling"
@@ -273,6 +294,373 @@ export function buildFamilyPassPresentation(lead: any): FamilyPassPresentation {
     vfdHoverStudentLine,
     vfdHoverDateLine,
     targetStage,
+  };
+}
+
+/**
+ * Returns true when a Decision Stage lead has aged 14+ days without purchase
+ * or is explicitly marked into a timed follow-up cadence (e.g. "Needs time",
+ * "14 Day Follow-up", "30 Day Follow-up").
+ */
+export function isFollowUpDecisionLead(lead: any): boolean {
+  if (!lead || lead.isClosed || lead.stage === "active" || lead.stage === "onboarding") {
+    return false;
+  }
+  const rawStatus = String(lead.status || "").toLowerCase();
+  const decisionChoice = String(
+    lead.decisionChoice || lead.decision?.choice || lead.journey?.decision?.choice || ""
+  ).toLowerCase();
+
+  if (/\b(14|30|60|90)\s*day\s*follow/i.test(rawStatus)) {
+    return true;
+  }
+  if (lead.stage === "decision" && decisionChoice === "needs_time") {
+    return true;
+  }
+  if (lead.stage === "decision") {
+    const refTs =
+      lead.offerSentAt ||
+      lead.journey?.offerSentAt ||
+      lead.journey?.decision?.savedAt ||
+      lead.discoveryCompletedAt ||
+      null;
+    if (refTs) {
+      const elapsedDays = (Date.now() - new Date(refTs).getTime()) / (1000 * 60 * 60 * 24);
+      if (Number.isFinite(elapsedDays) && elapsedDays >= 14) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns true when a lead is in the "On Hold" auto-chase / follow-up bucket:
+ *  - Families who didn't answer / missed / canceled their discovery call (no replacement booking yet), OR
+ *  - Families in Decision Stage with no purchase within 14 days / timed follow-up cadence.
+ */
+export function isOnHoldLead(lead: any): boolean {
+  if (!lead || lead.isClosed || lead.stage === "active") return false;
+  if (lead.stage === "onboarding" || lead.discoveryState === "in_progress") {
+    return false;
+  }
+  if (isFollowUpDecisionLead(lead)) {
+    return true;
+  }
+  if (lead.stage === "decision") {
+    return false;
+  }
+  const aptState = String(lead.appointmentState || "").toLowerCase();
+  if (aptState === "scheduled") return false;
+
+  const outcome = String(lead.discoveryOutcome || "").toLowerCase();
+  const callLabel = String(lead.callStatusLabel || "").toLowerCase();
+  const rawStatus = String(lead.status || "").toLowerCase();
+
+  return (
+    aptState === "needs_rescheduling" ||
+    outcome === "no_answer" ||
+    outcome === "reschedule_needed" ||
+    outcome === "follow_up_later" ||
+    outcome === "cancelled" ||
+    callLabel === "no answer" ||
+    callLabel === "reschedule needed" ||
+    callLabel === "canceled" ||
+    rawStatus === "on hold" ||
+    rawStatus === "no answer"
+  );
+}
+
+export interface FollowUpStepItem {
+  id: string;
+  label: string;
+  status: "complete" | "up_next" | "pending";
+  statusLabel: "Complete" | "Up next" | "Pending";
+  actionDate: string;
+}
+
+export interface FollowUpDeskState {
+  scenario: "no_answer_discovery" | "no_purchase_14_days";
+  onHoldReason: string;
+  nextStepLabel: string;
+  steps: FollowUpStepItem[];
+  completedCount: number;
+  totalCount: number;
+  progressText: string;
+  nextAutomationAction: {
+    label: string;
+    timing: string;
+  };
+}
+
+function formatStepActionDate(raw: unknown): string {
+  if (!raw) return "—";
+  const dt = new Date(String(raw));
+  if (Number.isNaN(dt.getTime())) return "—";
+  const datePart = dt.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  const hasTime = dt.getHours() !== 0 || dt.getMinutes() !== 0;
+  if (!hasTime) return datePart;
+  const timePart = dt.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `${datePart} · ${timePart}`;
+}
+
+function addCadenceDays(baseDate: Date, daysOffset: number, hour = 10, minute = 0): Date {
+  const dt = new Date(baseDate.getTime() + daysOffset * 24 * 60 * 60 * 1000);
+  if (daysOffset > 0) {
+    dt.setHours(hour, minute, 0, 0);
+  }
+  return dt;
+}
+
+function formatAutomationTiming(raw: unknown): string {
+  if (!raw) return "Queued automatically";
+  const dt = new Date(String(raw));
+  if (Number.isNaN(dt.getTime())) return "Queued automatically";
+  const now = new Date();
+  const sameDay = dt.toDateString() === now.toDateString();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  const isTomorrow = dt.toDateString() === tomorrow.toDateString();
+  const timePart = dt.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  if (sameDay) return `Today · ${timePart}`;
+  if (isTomorrow) return `Tomorrow · ${timePart}`;
+  const datePart = dt.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  return `${datePart} · ${timePart}`;
+}
+
+/**
+ * Computes the Follow-Up Desk reason, 4-step automation progress checklist
+ * with per-row automation action dates, Boarding Pass next step, and next action.
+ */
+export function buildFollowUpDeskState(
+  workspace: any,
+  completedOverrideIds: string[] = []
+): FollowUpDeskState {
+  const lead = workspace?.lead || {};
+  const journey = workspace?.journey || {};
+  const jobs: any[] = Array.isArray(workspace?.automationJobs) ? workspace.automationJobs : [];
+  const history: any[] = Array.isArray(journey?.sharedHistory) ? journey.sharedHistory : [];
+  const callAttempts: any[] = Array.isArray(journey?.callAttempts) ? journey.callAttempts : [];
+  const overrideSet = new Set(completedOverrideIds);
+
+  const syntheticLead = {
+    ...lead,
+    stage: journey?.stage || lead?.stage,
+    appointmentState: journey?.appointmentState,
+    discoveryState: journey?.discoveryState,
+    discoveryOutcome: journey?.discoveryOutcome,
+    decisionChoice: journey?.decision?.choice,
+    offerSentAt: journey?.offerSentAt,
+    journey,
+  };
+
+  const isDecisionFollowUp = isFollowUpDecisionLead(syntheticLead);
+
+  const completedJobsText = jobs
+    .filter((j) => ["completed", "sent", "done", "succeeded"].includes(String(j.status || "").toLowerCase()))
+    .map((j) => `${j.stepTitle || ""} ${j.automationName || ""} ${j.channel || ""}`.toLowerCase())
+    .join(" ");
+
+  const historyText = history
+    .map((h) => `${h.title || ""} ${h.detail || ""}`.toLowerCase())
+    .join(" ");
+
+  const combinedSentLog = `${completedJobsText} ${historyText}`;
+
+  // Anchor timestamp for realistic automation schedule dates when explicit DB job rows don't exist yet
+  const rawAnchor =
+    callAttempts[0]?.createdAt ||
+    journey?.schedulingLinkSentAt ||
+    journey?.offerSentAt ||
+    journey?.decision?.savedAt ||
+    lead?.updatedAt ||
+    lead?.createdAt ||
+    null;
+  const parsedAnchor = rawAnchor ? new Date(String(rawAnchor)) : new Date();
+  const anchorDate = Number.isNaN(parsedAnchor.getTime()) ? new Date() : parsedAnchor;
+
+  const findMatchingJobDate = (pattern: RegExp): string | null => {
+    const match = jobs.find((j) =>
+      pattern.test(`${j.stepTitle || ""} ${j.automationName || ""} ${j.channel || ""}`)
+    );
+    const raw = match?.completedAt || match?.executedAt || match?.scheduledFor || match?.runAt || null;
+    return raw ? formatStepActionDate(raw) : null;
+  };
+
+  const rawSteps: Array<{ id: string; label: string; completed: boolean; actionDate: string }> =
+    isDecisionFollowUp
+      ? [
+          {
+            id: "confirm_14d",
+            label: "Confirm 14 days without purchase",
+            completed: true,
+            actionDate: formatStepActionDate(
+              journey?.offerSentAt
+                ? addCadenceDays(new Date(String(journey.offerSentAt)), 14, 9, 0)
+                : anchorDate
+            ),
+          },
+          {
+            id: "email_enrollment",
+            label: "Email the family about enrollment",
+            completed:
+              overrideSet.has("email_enrollment") ||
+              /enrollment.*email|email.*enrollment|follow.?up.*email/i.test(combinedSentLog),
+            actionDate:
+              findMatchingJobDate(/enrollment|email/i) ||
+              formatStepActionDate(
+                journey?.decision?.followUpDate || addCadenceDays(anchorDate, 1, 10, 0)
+              ),
+          },
+          {
+            id: "followup_text",
+            label: "Send a follow-up text",
+            completed:
+              overrideSet.has("followup_text") ||
+              /follow.?up.*text|sms.*follow|text.*sent/i.test(combinedSentLog),
+            actionDate:
+              findMatchingJobDate(/text|sms/i) ||
+              formatStepActionDate(addCadenceDays(anchorDate, 3, 10, 0)),
+          },
+          {
+            id: "flag_advocate",
+            label: "Flag for advocate review",
+            completed:
+              overrideSet.has("flag_advocate") ||
+              /flag.*advocate|advocate.*review/i.test(combinedSentLog),
+            actionDate:
+              findMatchingJobDate(/flag|review|advocate/i) ||
+              formatStepActionDate(addCadenceDays(anchorDate, 5, 9, 0)),
+          },
+        ]
+      : [
+          {
+            id: "record_unanswered",
+            label: "Record unanswered call",
+            completed: true,
+            actionDate: formatStepActionDate(callAttempts[0]?.createdAt || anchorDate),
+          },
+          {
+            id: "send_reschedule_link",
+            label: "Send rescheduling link",
+            completed:
+              overrideSet.has("send_reschedule_link") ||
+              Boolean(journey?.schedulingLinkSent) ||
+              /reschedul.*link|scheduling.*link/i.test(combinedSentLog),
+            actionDate:
+              findMatchingJobDate(/reschedul|link/i) ||
+              formatStepActionDate(
+                journey?.schedulingLinkSentAt ||
+                  new Date(anchorDate.getTime() + 5 * 60 * 1000)
+              ),
+          },
+          {
+            id: "send_reminder_text",
+            label: "Send reminder text",
+            completed:
+              overrideSet.has("send_reminder_text") ||
+              /reminder.*text|sms.*reminder/i.test(combinedSentLog),
+            actionDate:
+              findMatchingJobDate(/reminder|text|sms/i) ||
+              formatStepActionDate(addCadenceDays(anchorDate, 1, 10, 0)),
+          },
+          {
+            id: "send_followup_email",
+            label: "Send follow-up email",
+            completed:
+              overrideSet.has("send_followup_email") ||
+              /follow.?up.*email/i.test(combinedSentLog),
+            actionDate:
+              findMatchingJobDate(/follow.?up.*email|email/i) ||
+              formatStepActionDate(addCadenceDays(anchorDate, 3, 10, 0)),
+          },
+        ];
+
+  let foundUpNext = false;
+  const steps: FollowUpStepItem[] = rawSteps.map((s) => {
+    if (s.completed) {
+      return {
+        id: s.id,
+        label: s.label,
+        status: "complete",
+        statusLabel: "Complete",
+        actionDate: s.actionDate,
+      };
+    }
+    if (!foundUpNext) {
+      foundUpNext = true;
+      return {
+        id: s.id,
+        label: s.label,
+        status: "up_next",
+        statusLabel: "Up next",
+        actionDate: s.actionDate,
+      };
+    }
+    return {
+      id: s.id,
+      label: s.label,
+      status: "pending",
+      statusLabel: "Pending",
+      actionDate: s.actionDate,
+    };
+  });
+
+  const completedCount = steps.filter((s) => s.status === "complete").length;
+  const totalCount = steps.length;
+  const upNextStep = steps.find((s) => s.status === "up_next") || null;
+
+  // Prefer real queued automation job if one exists in the database; otherwise mirror the "Up next" step
+  const nextQueuedJob = jobs
+    .filter((j) => ["queued", "pending", "scheduled"].includes(String(j.status || "").toLowerCase()))
+    .sort((a, b) => {
+      const ta = new Date(a.scheduledFor || a.runAt || 0).getTime();
+      const tb = new Date(b.scheduledFor || b.runAt || 0).getTime();
+      return ta - tb;
+    })[0];
+
+  const nextAutomationAction = nextQueuedJob
+    ? {
+        label: String(nextQueuedJob.stepTitle || nextQueuedJob.automationName || upNextStep?.label || "Automated follow-up"),
+        timing: formatAutomationTiming(nextQueuedJob.scheduledFor || nextQueuedJob.runAt),
+      }
+    : upNextStep
+      ? {
+          label: upNextStep.label,
+          timing: journey?.decision?.followUpDate
+            ? formatAutomationTiming(journey.decision.followUpDate)
+            : "Auto-queued next",
+        }
+      : {
+          label: "All automation steps complete",
+          timing: "Ready for advocate review",
+        };
+
+  return {
+    scenario: isDecisionFollowUp ? "no_purchase_14_days" : "no_answer_discovery",
+    onHoldReason: isDecisionFollowUp
+      ? "No purchase within 14 days"
+      : "No answer at discovery call",
+    nextStepLabel: isDecisionFollowUp
+      ? "Check in on enrollment"
+      : "Schedule discovery call",
+    steps,
+    completedCount,
+    totalCount,
+    progressText: `${completedCount} of ${totalCount} complete`,
+    nextAutomationAction,
   };
 }
 

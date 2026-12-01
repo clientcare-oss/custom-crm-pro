@@ -429,8 +429,8 @@
 /* ── 12 FACTORY RECESSED GUNMETAL-MESH INDUSTRIAL INDICATOR LAMPS (6 LEFT, 6 RIGHT) ── */
 .lpd-photo-lamp {
   position: absolute;
-  width: 1.56%;
-  height: 2.78%;
+  width: 1.98%;
+  height: 3.52%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   z-index: 12;
@@ -516,13 +516,13 @@
 }
 
 .lpd-ind-size-mobile {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
 }
 
 .lpd-ind-size-legend {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 .lpd-ind-svg {
@@ -861,7 +861,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 45%;
+  height: 55%;
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   flex-shrink: 0;
@@ -986,50 +986,268 @@
   }
 }
 
-/* ── PHYSICAL BEVELED SATIN-BRASS ADD LEAD PUSHBUTTON HOTSPOT ── */
-.lpd-photo-add-btn {
+/* ── FRONT RIGHT HARDWARE CONTROL BAY: LEADS/ON HOLD ROTARY SWITCH + BACKLIT ADD LEAD BUTTON ── */
+.lpd-front-control-bay {
   position: absolute;
-  left: 69.99%;
-  top: 51.43%;
-  width: 10.97%;
-  height: 16.41%;
+  left: 58.30%;
+  top: 46.20%;
+  width: 34.40%;
+  height: 26.80%;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4cqw;
+  padding: 0 0.35cqw;
+}
+
+/* Left Half: Machined Brass-Ring Rotary Selector Switch (LEADS ↔ ON HOLD) */
+.lpd-rotary-switch-unit {
+  position: relative;
+  flex: 0 0 49.5%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 0.35cqw;
+}
+
+.lpd-rotary-labels-row {
+  position: absolute;
+  top: 5.5%;
+  left: -2%;
+  right: -2%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: auto;
+}
+
+.lpd-rotary-label-btn {
+  border: 0;
+  padding: 0.15cqw 0.32cqw;
+  border-radius: 0.28cqw;
+  background: transparent;
+  cursor: pointer;
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 1.18cqw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(232, 198, 128, 0.68);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  white-space: nowrap;
+  transition: color 0.18s ease, text-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.lpd-rotary-label-btn:hover {
+  color: #ffe8ad;
+}
+
+.lpd-rotary-label-btn.is-active {
+  color: #f8d992;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 0.65cqw rgba(246, 206, 118, 0.45);
+}
+
+.lpd-rotary-label-btn:focus-visible {
+  outline: 2px solid #59deff;
+  outline-offset: 2px;
+}
+
+/* Curved gold selector arc & diagonal ticks framing top of the circular brass bezel */
+.lpd-rotary-arc-svg {
+  position: absolute;
+  left: 50%;
+  top: 8.5%;
+  width: 96%;
+  height: 82%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Physical Circular Brass Bezel + Rotating Sculpted Pointer Lever */
+.lpd-rotary-dial-btn {
+  position: relative;
+  z-index: 3;
+  height: 75%;
+  aspect-ratio: 1 / 1;
+  margin-bottom: 1.5%;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.lpd-rotary-dial-btn:focus-visible {
+  outline: 2px solid #59deff;
+  outline-offset: 4px;
+}
+
+.lpd-rotary-bezel-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  transition: filter 0.18s ease;
+}
+
+.lpd-rotary-dial-btn:hover .lpd-rotary-bezel-img {
+  filter: brightness(1.08);
+}
+
+.lpd-rotary-knob-img {
+  position: relative;
+  z-index: 2;
+  width: 112%;
+  height: 112%;
+  max-width: none;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 50% 50%;
+  transform: rotate(-36deg);
+  will-change: transform, filter;
+  transition:
+    transform 0.34s cubic-bezier(0.30, 1.38, 0.56, 1),
+    filter 0.18s ease;
+}
+
+.lpd-rotary-switch-unit.is-on-hold .lpd-rotary-knob-img {
+  transform: rotate(36deg);
+}
+
+.lpd-rotary-dial-btn:hover .lpd-rotary-knob-img {
+  filter: brightness(1.08) contrast(1.03);
+}
+
+.lpd-rotary-dial-btn:active .lpd-rotary-knob-img {
+  transform: rotate(-32deg) scale(0.975);
+}
+
+.lpd-rotary-switch-unit.is-on-hold .lpd-rotary-dial-btn:active .lpd-rotary-knob-img {
+  transform: rotate(32deg) scale(0.975);
+}
+
+/* Right Half: Glowing Backlit Warm-Amber Square ADD LEAD Pushbutton */
+.lpd-photo-add-btn {
+  position: relative;
+  flex: 0 0 46.5%;
+  height: 94%;
   z-index: 6;
   border: 0;
-  border-radius: 0.65cqw;
+  border-radius: 1.0cqw;
   background: transparent;
-  padding: 0 0 0.55cqw 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: visible;
+  transition: transform 0.09s ease, filter 0.14s ease;
+}
+
+.lpd-photo-add-btn-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 0.4cqw 0.85cqw rgba(0, 0, 0, 0.88));
+}
+
+.lpd-photo-add-btn-text {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
-  font-size: 2.15cqw;
+  padding-bottom: 0.45cqw;
+  font-family: Georgia, "Libre Baskerville", "Playfair Display", serif;
+  font-size: 2.38cqw;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.08;
-  color: #15100a;
-  -webkit-text-stroke: 0.03cqw #15100a;
-  text-shadow: 0 1px 0 rgba(255, 246, 224, 0.60);
-  transition: transform 0.09s ease, background 0.14s ease, box-shadow 0.14s ease;
+  letter-spacing: 0.03em;
+  line-height: 1.06;
+  color: #14110b;
+  -webkit-text-stroke: 0.03cqw #14110b;
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.55);
+  pointer-events: none;
 }
 
 .lpd-photo-add-btn:hover {
-  background: rgba(255, 246, 220, 0.14);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 244, 210, 0.42),
-    0 0 1.4cqw rgba(226, 185, 112, 0.34);
+  filter: brightness(1.06) drop-shadow(0 0 1.25cqw rgba(255, 198, 86, 0.42));
 }
 
 .lpd-photo-add-btn:active {
-  transform: translateY(0.18cqw);
-  background: rgba(14, 9, 3, 0.14);
-  box-shadow: inset 0 0.26cqw 0.7cqw rgba(0, 0, 0, 0.48);
+  transform: translateY(0.16cqw) scale(0.982);
+  filter: brightness(0.95);
 }
 
 .lpd-photo-add-btn:focus-visible {
   outline: 2px solid #59deff;
   outline-offset: 2px;
+}
+
+/* Mobile LEADS / ON HOLD switch strip */
+.lpd-mobile-mode-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 12px 10px;
+  border-bottom: 1px solid rgba(196, 158, 86, 0.2);
+}
+
+.lpd-mobile-mode-pill {
+  border-radius: 6px;
+  border: 1px solid rgba(208, 170, 96, 0.34);
+  background: rgba(5, 14, 28, 0.85);
+  padding: 7px 10px;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b7c2d6;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.lpd-mobile-mode-pill.is-active {
+  background: linear-gradient(180deg, #f3d284 0%, #c69640 100%);
+  border-color: #ffe8a8;
+  color: #130f08;
+  box-shadow: 0 2px 10px rgba(214, 162, 64, 0.35);
+}
+
+.lpd-mobile-mode-pill.is-active.is-on-hold {
+  background: linear-gradient(180deg, #ff6b52 0%, #bf1f18 100%);
+  border-color: #ffb19f;
+  color: #fff8f2;
+  box-shadow: 0 2px 12px rgba(232, 34, 24, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lpd-rotary-knob-img {
+    transition: none;
+  }
 }
 
 /* ── MOBILE RESPONSIVE 6-SLOT CARD RACK (< 860px) ── */

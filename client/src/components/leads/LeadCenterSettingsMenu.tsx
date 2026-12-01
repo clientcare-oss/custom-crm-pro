@@ -15,6 +15,7 @@ import { LeadStatusLedIndicator } from "./LeadStatusLedIndicator";
 
 export interface LeadCenterCounts {
   active: number;
+  onHold: number;
   inquiry: number;
   discovery: number;
   decision: number;
@@ -247,7 +248,8 @@ export function LeadCenterSettingsPanel({
           >
             {(
               [
-                { id: "active", label: `All Active (${counts.active})` },
+                { id: "active", label: `Leads (${counts.active})` },
+                { id: "on_hold", label: `On Hold (${counts.onHold})` },
                 { id: "inquiry", label: `New Leads (${counts.inquiry})` },
                 { id: "discovery", label: `Discovery (${counts.discovery})` },
                 { id: "decision", label: `Decision (${counts.decision})` },

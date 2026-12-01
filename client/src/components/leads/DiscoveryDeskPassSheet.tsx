@@ -112,9 +112,9 @@ export function extractFamilyResponsesData(
   const studentName =
     students.length > 0
       ? students
-          .map((s) => [s.firstName, s.lastName].filter(Boolean).join(" ").trim())
-          .filter(Boolean)
-          .join(", ")
+        .map((s) => [s.firstName, s.lastName].filter(Boolean).join(" ").trim())
+        .filter(Boolean)
+        .join(", ")
       : String(lead.studentName || "").trim();
 
   const familyTitle = formatFamilyPassTitle(parentName).toUpperCase();
@@ -150,9 +150,9 @@ export function extractFamilyResponsesData(
   const district =
     String(
       primaryStudent.countyDistrict ||
-        primaryStudent.schoolName ||
-        parentContact.countyDistrict ||
-        ""
+      primaryStudent.schoolName ||
+      parentContact.countyDistrict ||
+      ""
     ).trim();
 
   const supportRequested = formatSupportRequested(
@@ -198,9 +198,8 @@ export function extractFamilyResponsesData(
 }
 
 /**
- * Photorealistic upright banknote-engraved Boarding Pass card positioned in the left
- * dark navy recess of the Discovery Desk tray using the real chroma-keyed banknote
- * cardstock artwork (`/images/lead-center/discovery-boarding-pass-blank.png`).
+ * Left upright Boarding Pass live typography overlay seated on the left panel of the
+ * continuous connected banknote sheet (`/images/lead-center/discovery-connected-pass-sheet.png`).
  */
 function DiscoveryDeskBoardingPass({
   data,
@@ -214,14 +213,6 @@ function DiscoveryDeskBoardingPass({
   return (
     <div className="ddp-boarding-pass-wrap" data-testid="discovery-desk-boarding-pass">
       <div className="ddp-boarding-pass">
-        <img
-          src="/images/lead-center/discovery-boarding-pass-blank.png"
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          className="ddp-bp-photo-img"
-        />
-
         {/* Top midnight-navy gold-ruled crest live typography */}
         <div className="ddp-bp-crest">
           <div className="ddp-bp-eyebrow">WAYPOINT ADVOCATES</div>
@@ -287,6 +278,7 @@ function DiscoveryDeskBoardingPass({
         <div className="ddp-bp-stub">
           <div className="ddp-bp-pass-eyebrow">PASS NO.</div>
           <div className="ddp-bp-pass-code">{data.passCode}</div>
+          <div className="ddp-bp-stub-bottom-rule" aria-hidden="true" />
         </div>
       </div>
     </div>
@@ -311,6 +303,8 @@ interface DiscoveryDeskPassSheetProps {
   onSendSchedulingLink: () => void;
   onCancelBooking?: () => void;
   onStartDiscoveryCall: () => void;
+  /** Only provided when viewing Full Pass from a Follow-Up / On-Hold lead */
+  onReturnToFollowUpDesk?: () => void;
 }
 
 export function DiscoveryDeskPassSheet({
@@ -331,6 +325,7 @@ export function DiscoveryDeskPassSheet({
   onSendSchedulingLink,
   onCancelBooking,
   onStartDiscoveryCall,
+  onReturnToFollowUpDesk,
 }: DiscoveryDeskPassSheetProps) {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [dateStr, setDateStr] = useState(defaultDate);
@@ -376,7 +371,7 @@ export function DiscoveryDeskPassSheet({
       <section className="ddp-stage" aria-label="Discovery Desk — Boarding Pass and Family Responses">
         <div className="ddp-bg-frame">
           <img
-            src="/images/lead-center/discovery-desk-clean-parchment-bg-v3.jpg"
+            src="/images/lead-center/discovery-desk-empty-tray-bg-v2.jpg"
             alt=""
             aria-hidden="true"
             draggable={false}
@@ -384,7 +379,7 @@ export function DiscoveryDeskPassSheet({
           />
         </div>
 
-        {/* Top-left "< Lead Rack" hotspot */}
+        {/* Top-left engraved "< Lead Rack" button seated right beside the machined brass screw */}
         <button
           type="button"
           onClick={onBackToRack}
@@ -392,165 +387,366 @@ export function DiscoveryDeskPassSheet({
           aria-label="Back to Lead Rack"
           title="Return to Lead Center Rack"
           className="ddp-back-hotspot"
-        />
-
-        {/* Top-right live status LED seated directly inside the backdrop's circular brass ring */}
-        <span
-          className="ddp-top-led-anchor"
-          data-testid="desk-led-status"
-          data-led-state={ledState}
-          aria-hidden="true"
         >
-          <span className={`ddp-top-led-core is-${ledState}`} />
-        </span>
-
-        {/* Top-right clickable italic status readout ("Call not scheduled" / scheduled time) */}
-        <button
-          type="button"
-          onClick={() => setScheduleOpen((prev) => !prev)}
-          data-testid="desk-status-schedule-trigger"
-          title={
-            isScheduled
-              ? "Click to reschedule or manage discovery call"
-              : "Click to book discovery call or send scheduling link"
-          }
-          className="ddp-status-trigger"
-        >
-          {statusReadout}
+          <svg
+            className="ddp-back-chevron"
+            viewBox="0 0 14 20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M10.5 3.2L3.5 10L10.5 16.8"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="ddp-back-label">Lead Rack</span>
         </button>
 
-        {/* Left upright vintage banknote Boarding Pass */}
-        <DiscoveryDeskBoardingPass data={data} onClickNextStep={handleNextStepClick} />
+        {/* Center razor-sharp vector engraved-into-leather "DISCOVERY DESK" brass inlay + flanking bars + lower diamond */}
+        <div className="ddp-header-engraved-marquee" aria-hidden="true">
+          <svg
+            className="ddp-header-engraved-svg"
+            viewBox="0 0 1200 112"
+            preserveAspectRatio="xMidYMid meet"
+          >
+            <defs>
+              {/* Multi-stop brushed antique-brass metallic face gradient */}
+              <linearGradient id="ddpBrassFace" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#fffbe8" />
+                <stop offset="22%" stopColor="#f6e0a6" />
+                <stop offset="50%" stopColor="#d4a253" />
+                <stop offset="72%" stopColor="#edd18e" />
+                <stop offset="88%" stopColor="#a97831" />
+                <stop offset="100%" stopColor="#dfc07a" />
+              </linearGradient>
 
-        {/* Right archival parchment: 100% razor-sharp native vector headings, labels, rules & live values */}
-        <div className="ddp-parchment-sheet" data-testid="discovery-desk-family-responses">
-          <div className="ddp-sheet-header">
-            <h2 className="ddp-sheet-title">Family responses</h2>
-            <div className="ddp-sheet-diamond-rule" aria-hidden="true">
-              <span className="ddp-rule-line" />
-              <span className="ddp-rule-diamond" />
-              <span className="ddp-rule-line" />
-            </div>
+              {/* Subtle champagne-ivory specular bevel along top edge of each chiseled serif */}
+              <linearGradient id="ddpBrassSpec" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#fffef4" stopOpacity="0.82" />
+                <stop offset="45%" stopColor="#f4d898" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#5e3d12" stopOpacity="0.55" />
+              </linearGradient>
+
+              {/* Horizontal brushed brass bar sheen */}
+              <linearGradient id="ddpRuleBrass" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#8c6730" stopOpacity="0.45" />
+                <stop offset="18%" stopColor="#d8b068" stopOpacity="0.92" />
+                <stop offset="50%" stopColor="#fff4d2" stopOpacity="1" />
+                <stop offset="82%" stopColor="#d8b068" stopOpacity="0.92" />
+                <stop offset="100%" stopColor="#8c6730" stopOpacity="0.45" />
+              </linearGradient>
+
+              {/* Lower header shoulder bar brass sheen */}
+              <linearGradient id="ddpShoulderBrass" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#9c7538" stopOpacity="0.15" />
+                <stop offset="35%" stopColor="#d8b26a" stopOpacity="0.92" />
+                <stop offset="88%" stopColor="#fff3cf" stopOpacity="1" />
+                <stop offset="100%" stopColor="#b88d46" stopOpacity="0.95" />
+              </linearGradient>
+              <linearGradient id="ddpShoulderBrassR" x1="100%" y1="0%" x2="0%" y2="0%">
+                <stop offset="0%" stopColor="#9c7538" stopOpacity="0.15" />
+                <stop offset="35%" stopColor="#d8b26a" stopOpacity="0.92" />
+                <stop offset="88%" stopColor="#fff3cf" stopOpacity="1" />
+                <stop offset="100%" stopColor="#b88d46" stopOpacity="0.95" />
+              </linearGradient>
+
+              {/* Soft shadow blur for deep debossed leather impression */}
+              <filter id="ddpDebossBlur" x="-10%" y="-25%" width="120%" height="160%">
+                <feGaussianBlur stdDeviation="1.45" />
+              </filter>
+            </defs>
+
+            {/* Symmetrical brushed-brass flanking bars (slightly shorter when Follow-Up toggle pills sit on top-right) */}
+            <rect x={onReturnToFollowUpDesk ? 172 : 106} y="55.4" width={onReturnToFollowUpDesk ? 110 : 170} height="3.2" rx="1.6" fill="#01050d" opacity="0.94" filter="url(#ddpDebossBlur)" />
+            <rect x={onReturnToFollowUpDesk ? 172 : 106} y="57.2" width={onReturnToFollowUpDesk ? 110 : 170} height="1.15" rx="0.55" fill="#7aa6e2" opacity="0.38" />
+            <rect x={onReturnToFollowUpDesk ? 172 : 106} y="53.2" width={onReturnToFollowUpDesk ? 110 : 170} height="2.6" rx="1.3" fill="url(#ddpRuleBrass)" />
+
+            {/* Right engraved flanking brass bar */}
+            <rect x={onReturnToFollowUpDesk ? 918 : 924} y="55.4" width={onReturnToFollowUpDesk ? 110 : 170} height="3.2" rx="1.6" fill="#01050d" opacity="0.94" filter="url(#ddpDebossBlur)" />
+            <rect x={onReturnToFollowUpDesk ? 918 : 924} y="57.2" width={onReturnToFollowUpDesk ? 110 : 170} height="1.15" rx="0.55" fill="#7aa6e2" opacity="0.38" />
+            <rect x={onReturnToFollowUpDesk ? 918 : 924} y="53.2" width={onReturnToFollowUpDesk ? 110 : 170} height="2.6" rx="1.3" fill="url(#ddpRuleBrass)" />
+
+            {/* Layer 1: Deep debossed stamped leather cavity beneath header title */}
+            <text
+              x="600"
+              y="70.8"
+              textAnchor="middle"
+              className="ddp-engraved-svg-text"
+              fill="#01040b"
+              stroke="#01040b"
+              strokeWidth="4.8"
+              strokeLinejoin="round"
+              opacity="0.96"
+              filter="url(#ddpDebossBlur)"
+            >
+              {onReturnToFollowUpDesk ? "FOLLOW-UP DESK" : "DISCOVERY DESK"}
+            </text>
+
+            {/* Layer 2: Crisp compressed-leather lower rim catch-light (gives authentic hot-stamped depth) */}
+            <text
+              x="600"
+              y="72.2"
+              textAnchor="middle"
+              className="ddp-engraved-svg-text"
+              fill="none"
+              stroke="#84b0ec"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+              opacity="0.42"
+            >
+              {onReturnToFollowUpDesk ? "FOLLOW-UP DESK" : "DISCOVERY DESK"}
+            </text>
+
+            {/* Layer 3: Sharp recessed dark leather pocket rim immediately hugging each serif */}
+            <text
+              x="600"
+              y="67.5"
+              textAnchor="middle"
+              className="ddp-engraved-svg-text"
+              fill="#02060f"
+              stroke="#02060f"
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+              opacity="0.98"
+            >
+              {onReturnToFollowUpDesk ? "FOLLOW-UP DESK" : "DISCOVERY DESK"}
+            </text>
+
+            {/* Layer 4: Razor-sharp brushed antique-brass inlaid letter face + subtle chiseled bevel */}
+            <text
+              x="600"
+              y="67.1"
+              textAnchor="middle"
+              className="ddp-engraved-svg-text"
+              fill="url(#ddpBrassFace)"
+              stroke="url(#ddpBrassSpec)"
+              strokeWidth="0.7"
+              strokeLinejoin="round"
+            >
+              {onReturnToFollowUpDesk ? "FOLLOW-UP DESK" : "DISCOVERY DESK"}
+            </text>
+
+            {/* Bottom header rail raised antique-brass center shoulders + faceted 4-point ivory-gold diamond (seated flush ON lower rail) */}
+            <rect x="336" y="100.6" width="246" height="4.4" rx="1.2" fill="#01050d" opacity="0.90" />
+            <rect x="336" y="99.8" width="246" height="3.0" rx="1.0" fill="url(#ddpShoulderBrass)" />
+            <rect x="618" y="100.6" width="246" height="4.4" rx="1.2" fill="#01050d" opacity="0.90" />
+            <rect x="618" y="99.8" width="246" height="3.0" rx="1.0" fill="url(#ddpShoulderBrassR)" />
+
+            {/* Recessed dark diamond socket */}
+            <polygon points="600,88.8 612.2,101.2 600,113.6 587.8,101.2" fill="#02060f" opacity="0.95" />
+            {/* Faceted 4-point champagne-ivory antique-brass diamond inlay */}
+            <polygon points="600,91.2 609.6,101.2 600,111.2 590.4,101.2" fill="url(#ddpBrassFace)" />
+            <polygon points="600,91.2 609.6,101.2 600,101.2" fill="#fffdf2" opacity="0.88" />
+            <polygon points="600,91.2 590.4,101.2 600,101.2" fill="#f7e2a8" opacity="0.85" />
+            <polygon points="600,111.2 590.4,101.2 600,101.2" fill="#b48336" opacity="0.72" />
+            <polygon points="600,111.2 609.6,101.2 600,101.2" fill="#e6c478" opacity="0.82" />
+          </svg>
+        </div>
+
+        {/* Top-right: Normal New Lead Pass shows live LED + status readout; Follow-Up Full Pass shows Full Pass | Follow-Up Desk switcher */}
+        {onReturnToFollowUpDesk ? (
+          <div
+            className="fup-header-toggle-group"
+            role="tablist"
+            aria-label="Lead view switch"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={true}
+              className="fup-hdr-pill is-active"
+            >
+              <span className="fup-hdr-pill-led" aria-hidden="true" />
+              <span>Full Pass</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={false}
+              data-testid="full-pass-return-follow-up-btn"
+              onClick={onReturnToFollowUpDesk}
+              className="fup-hdr-pill"
+            >
+              <span>Follow-Up Desk</span>
+            </button>
           </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setScheduleOpen((prev) => !prev)}
+            data-testid="desk-status-schedule-trigger"
+            title={
+              isScheduled
+                ? "Click to reschedule or manage discovery call"
+                : "Click to book discovery call or send scheduling link"
+            }
+            className="ddp-status-trigger"
+          >
+            <span
+              className="ddp-top-led-anchor"
+              data-testid="desk-led-status"
+              data-led-state={ledState}
+              aria-hidden="true"
+            >
+              <img
+                src="/images/lead-center/desk-header-led-bezel.png"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="ddp-top-led-bezel-img"
+              />
+              <span className={`ddp-top-led-core is-${ledState}`} />
+            </span>
+            <span className="ddp-status-text">{statusReadout}</span>
+          </button>
+        )}
 
-          {/* 4-column top summary band */}
-          <div className="ddp-sheet-summary-grid">
-            <div className="ddp-sheet-summary-cell">
-              <span className="ddp-sheet-label">PARENT</span>
-              <span className="ddp-sheet-summary-val" title={data.parentName}>
-                {renderValue(data.parentName)}
-              </span>
-            </div>
-            <div className="ddp-sheet-summary-cell">
-              <span className="ddp-sheet-label">STUDENT</span>
-              <span className="ddp-sheet-summary-val" title={data.studentName}>
-                {renderValue(data.studentName, "Not listed")}
-              </span>
-            </div>
-            <div className="ddp-sheet-summary-cell">
-              <span className="ddp-sheet-label">GRADE</span>
-              <span className="ddp-sheet-summary-val" title={data.grade}>
-                {renderValue(data.grade)}
-              </span>
-            </div>
-            <div className="ddp-sheet-summary-cell">
-              <span className="ddp-sheet-label">STATE</span>
-              <span className="ddp-sheet-summary-val" title={data.state}>
-                {renderValue(data.state)}
-              </span>
-            </div>
-          </div>
+        {/* Full-tray continuous connected banknote Ticket + Family Responses Pass */}
+        <div className="ddp-connected-sheet-wrap">
+          <img
+            src="/images/lead-center/discovery-connected-pass-sheet.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="ddp-connected-sheet-img"
+          />
 
-          {/* 2-column detail band: Parent & contact | Student & school */}
-          <div className="ddp-sheet-details-grid">
-            <div className="ddp-sheet-col">
-              <h3 className="ddp-sheet-subhead">Parent &amp; contact</h3>
-              <dl className="ddp-sheet-dl ddp-sheet-dl-left">
-                <dt className="ddp-sheet-label">EMAIL</dt>
-                <dd className="ddp-sheet-kv-val" title={data.email}>
-                  {data.email ? (
-                    <a href={`mailto:${data.email}`} className="ddp-parch-link">
-                      {data.email}
-                    </a>
-                  ) : (
-                    <span className="ddp-parch-empty">—</span>
-                  )}
-                </dd>
+          {/* Left upright vintage banknote Boarding Pass (physically attached along perforated seam) */}
+          <DiscoveryDeskBoardingPass data={data} onClickNextStep={handleNextStepClick} />
 
-                <dt className="ddp-sheet-label">PHONE</dt>
-                <dd className="ddp-sheet-kv-val" title={data.phone}>
-                  {data.phone ? (
-                    <a href={`tel:${data.phone}`} className="ddp-parch-link">
-                      {data.phone}
-                    </a>
-                  ) : (
-                    <span className="ddp-parch-empty">—</span>
-                  )}
-                </dd>
-
-                <dt className="ddp-sheet-label">BEST TIME TO CALL</dt>
-                <dd className="ddp-sheet-kv-val" title={data.bestTimeToCall}>
-                  {renderValue(data.bestTimeToCall)}
-                </dd>
-
-                <dt className="ddp-sheet-label">TIME ZONE</dt>
-                <dd className="ddp-sheet-kv-val" title={data.timeZone}>
-                  {renderValue(data.timeZone)}
-                </dd>
-
-                <dt className="ddp-sheet-label">HEARD ABOUT US</dt>
-                <dd className="ddp-sheet-kv-val" title={data.heardAboutUs}>
-                  {renderValue(data.heardAboutUs)}
-                </dd>
-
-                <dt className="ddp-sheet-label">REFERRED BY</dt>
-                <dd className="ddp-sheet-kv-val" title={data.referredBy}>
-                  {renderValue(data.referredBy)}
-                </dd>
-              </dl>
+          {/* Right archival parchment: 100% razor-sharp native vector headings, labels, rules & live values */}
+          <div className="ddp-parchment-sheet" data-testid="discovery-desk-family-responses">
+            <div className="ddp-sheet-header">
+              <h2 className="ddp-sheet-title">Family responses</h2>
+              <div className="ddp-sheet-diamond-rule" aria-hidden="true">
+                <span className="ddp-rule-line" />
+                <span className="ddp-rule-diamond" />
+                <span className="ddp-rule-line" />
+              </div>
             </div>
 
-            <div className="ddp-sheet-col ddp-sheet-col-right">
-              <h3 className="ddp-sheet-subhead">Student &amp; school</h3>
-              <dl className="ddp-sheet-dl ddp-sheet-dl-right">
-                <dt className="ddp-sheet-label">AGE</dt>
-                <dd className="ddp-sheet-kv-val" title={data.age}>
-                  {renderValue(data.age)}
-                </dd>
-
-                <dt className="ddp-sheet-label">MEDICAL DIAGNOSIS</dt>
-                <dd className="ddp-sheet-kv-val" title={data.medicalDiagnosis}>
-                  {renderValue(data.medicalDiagnosis)}
-                </dd>
-
-                <dt className="ddp-sheet-label">DISTRICT</dt>
-                <dd className="ddp-sheet-kv-val" title={data.district}>
-                  {renderValue(data.district)}
-                </dd>
-              </dl>
+            {/* 4-column top summary band */}
+            <div className="ddp-sheet-summary-grid">
+              <div className="ddp-sheet-summary-cell">
+                <span className="ddp-sheet-label">PARENT</span>
+                <span className="ddp-sheet-summary-val" title={data.parentName}>
+                  {renderValue(data.parentName)}
+                </span>
+              </div>
+              <div className="ddp-sheet-summary-cell">
+                <span className="ddp-sheet-label">STUDENT</span>
+                <span className="ddp-sheet-summary-val" title={data.studentName}>
+                  {renderValue(data.studentName, "Not listed")}
+                </span>
+              </div>
+              <div className="ddp-sheet-summary-cell">
+                <span className="ddp-sheet-label">GRADE</span>
+                <span className="ddp-sheet-summary-val" title={data.grade}>
+                  {renderValue(data.grade)}
+                </span>
+              </div>
+              <div className="ddp-sheet-summary-cell">
+                <span className="ddp-sheet-label">STATE</span>
+                <span className="ddp-sheet-summary-val" title={data.state}>
+                  {renderValue(data.state)}
+                </span>
+              </div>
             </div>
-          </div>
 
-          {/* Bottom numbered concerns section */}
-          <div className="ddp-sheet-concerns-section">
-            <h3 className="ddp-sheet-subhead ddp-sheet-concerns-title">
-              What are your three biggest concerns right now?
-            </h3>
-            <div className="ddp-sheet-concerns-scroll">
-              {data.concerns.length > 0 ? (
-                <ol className="ddp-concerns-list">
-                  {data.concerns.map((item, idx) => (
-                    <li key={idx} className="ddp-concerns-item">
-                      <span className="ddp-concerns-num">{idx + 1}.</span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="ddp-concerns-item ddp-parch-empty">
-                  No intake concerns recorded yet. Click Start Discovery Call to capture live notes.
-                </p>
-              )}
+            {/* 2-column detail band: Parent & contact | Student & school */}
+            <div className="ddp-sheet-details-grid">
+              <div className="ddp-sheet-col">
+                <h3 className="ddp-sheet-subhead">Parent &amp; contact</h3>
+                <dl className="ddp-sheet-dl ddp-sheet-dl-left">
+                  <dt className="ddp-sheet-label">EMAIL</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.email}>
+                    {data.email ? (
+                      <a href={`mailto:${data.email}`} className="ddp-parch-link">
+                        {data.email}
+                      </a>
+                    ) : (
+                      <span className="ddp-parch-empty">—</span>
+                    )}
+                  </dd>
+
+                  <dt className="ddp-sheet-label">PHONE</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.phone}>
+                    {data.phone ? (
+                      <a href={`tel:${data.phone}`} className="ddp-parch-link">
+                        {data.phone}
+                      </a>
+                    ) : (
+                      <span className="ddp-parch-empty">—</span>
+                    )}
+                  </dd>
+
+                  <dt className="ddp-sheet-label">BEST TIME TO CALL</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.bestTimeToCall}>
+                    {renderValue(data.bestTimeToCall)}
+                  </dd>
+
+                  <dt className="ddp-sheet-label">TIME ZONE</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.timeZone}>
+                    {renderValue(data.timeZone)}
+                  </dd>
+
+                  <dt className="ddp-sheet-label">HEARD ABOUT US</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.heardAboutUs}>
+                    {renderValue(data.heardAboutUs)}
+                  </dd>
+
+                  <dt className="ddp-sheet-label">REFERRED BY</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.referredBy}>
+                    {renderValue(data.referredBy)}
+                  </dd>
+                </dl>
+              </div>
+
+              <div className="ddp-sheet-col ddp-sheet-col-right">
+                <h3 className="ddp-sheet-subhead">Student &amp; school</h3>
+                <dl className="ddp-sheet-dl ddp-sheet-dl-right">
+                  <dt className="ddp-sheet-label">AGE</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.age}>
+                    {renderValue(data.age)}
+                  </dd>
+
+                  <dt className="ddp-sheet-label">MEDICAL DIAGNOSIS</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.medicalDiagnosis}>
+                    {renderValue(data.medicalDiagnosis)}
+                  </dd>
+
+                  <dt className="ddp-sheet-label">DISTRICT</dt>
+                  <dd className="ddp-sheet-kv-val" title={data.district}>
+                    {renderValue(data.district)}
+                  </dd>
+                </dl>
+              </div>
+            </div>
+
+            {/* Bottom numbered concerns section */}
+            <div className="ddp-sheet-concerns-section">
+              <h3 className="ddp-sheet-subhead ddp-sheet-concerns-title">
+                What are your three biggest concerns right now?
+              </h3>
+              <div className="ddp-sheet-concerns-scroll">
+                {data.concerns.length > 0 ? (
+                  <ol className="ddp-concerns-list">
+                    {data.concerns.map((item, idx) => (
+                      <li key={idx} className="ddp-concerns-item">
+                        <span className="ddp-concerns-num">{idx + 1}.</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="ddp-concerns-item ddp-parch-empty">
+                    No intake concerns recorded yet. Click Start Discovery Call to capture live notes.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -2202,6 +2202,15 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
       ? "Purchase link sent"
       : "Unpaid";
 
+  // Live queued & recent automation jobs for Follow-Up Desk "Next Automation Action"
+  let leadAutomationJobs: any[] = [];
+  if (parentContact?.id) {
+    try {
+      const jobs = await listAutomationJobs({ contactId: parentContact.id });
+      leadAutomationJobs = Array.isArray(jobs) ? jobs.slice(0, 12) : [];
+    } catch {}
+  }
+
   return {
     lead: {
       ...lead,
@@ -2209,6 +2218,7 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
       parentPhone,
       parentEmail,
     },
+    automationJobs: leadAutomationJobs,
     parentContact,
     students:
       students.length > 0

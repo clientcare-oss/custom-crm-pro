@@ -302,6 +302,8 @@ function Router() {
           <Route path="/students" component={Students} />
           <Route path="/leads/forms" component={LeadForms} />
           <Route path="/lead-forms" component={LeadForms} />
+          <Route path="/discovery-process">{() => <Redirect to="/leads/0/discovery-process" />}</Route>
+          <Route path="/leads/:leadId/discovery-process" component={DiscoveryCallPage} />
           <Route path="/leads/:leadId/discovery/session" component={Leads} />
           <Route path="/leads/:leadId/:stage" component={Leads} />
           <Route path="/leads/:leadId" component={Leads} />

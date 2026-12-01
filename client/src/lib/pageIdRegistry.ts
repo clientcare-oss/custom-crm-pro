@@ -197,6 +197,18 @@ export const DYNAMIC_ROUTES: DynamicRoutePattern[] = [
     category: "CRM",
   },
   {
+    matcher: (path) => /^\/leads\/[^/]+\/follow-up/.test(path),
+    id: "PG-003-FUP",
+    name: "Lead Center → Follow-Up Desk",
+    category: "CRM",
+  },
+  {
+    matcher: (path) => /^\/leads\/[^/]+\/discovery-process/.test(path) || /^\/discovery-process/.test(path),
+    id: "PG-003-DC",
+    name: "Lead Center → Discovery Call Process",
+    category: "CRM",
+  },
+  {
     matcher: (path) => /^\/leads\/[^/]+\/discovery\/session/.test(path),
     id: "PG-003-SES",
     name: "Lead Center → Discovery Session",
@@ -454,6 +466,7 @@ export const LEAD_CENTER_STAGE_IDS: Record<string, PageIdInfo> = {
   "discovery-session": { id: "PG-003-SES", name: "Lead Center → Discovery Session", category: "CRM", description: "Live discovery workspace with prompts, notes, and outcome completion" },
   "session":           { id: "PG-003-SES", name: "Lead Center → Discovery Session", category: "CRM", description: "Live discovery workspace with prompts, notes, and outcome completion" },
   "dc":                { id: "PG-003-DC", name: "Lead Center → Discovery Call Process", category: "CRM", description: "Discovery call workspace" },
+  "follow-up":         { id: "PG-003-FUP", name: "Lead Center → Follow-Up Desk", category: "CRM", description: "On-hold follow-up automation progress and next scheduled automation action" },
   "decision":          { id: "PG-003-DEC", name: "Lead Center → Decision", category: "CRM", description: "Manage family decision: Considering, Needs time, Ready to proceed, Declined" },
   "onboarding":        { id: "PG-003-ONB", name: "Lead Center → Onboarding", category: "CRM", description: "Connected agreement, payment, intake, and portal activation tracker" },
   "active":            { id: "PG-003-ONB", name: "Lead Center → Active Client Transition", category: "CRM", description: "Activated family client transition view" },

@@ -3,16 +3,22 @@ import { ArrowLeft, History, Users } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
+import { broadcastPageId } from "@/lib/pageIdRegistry";
 import { DoNotServeChannelGuard } from "@/components/do-not-serve/DoNotServeChannelGuard";
 import { hasUnresolvedMatch } from "@/components/do-not-serve/doNotServeStyles";
 import type { WorkspaceStageTab } from "./LeadStageStrip";
-import { buildFamilyPassPresentation, formatFamilyPassTitle } from "./leadPassHelpers";
+import {
+  buildFamilyPassPresentation,
+  formatFamilyPassTitle,
+  isOnHoldLead,
+} from "./leadPassHelpers";
 import { LeadStatusLedIndicator } from "./LeadStatusLedIndicator";
 import { LeadDecisionUnit } from "./LeadDecisionUnit";
 import { LeadOnboardingUnit } from "./LeadOnboardingUnit";
 import { LeadDiscoveryUnit } from "./LeadDiscoveryUnit";
 import { DecisionDeskPanel } from "./DecisionDeskPanel";
 import { DiscoveryDeskPassSheet } from "./DiscoveryDeskPassSheet";
+import { FollowUpDeskSheet } from "./FollowUpDeskSheet";
 import {
   buildCallPrepBullets,
   DiscoveryDeskInProgressPanel,
@@ -59,6 +65,7 @@ export function DiscoveryDeskConsole({
   const [showFullWorksheet, setShowFullWorksheet] = useState(false);
   const [showFullDecisionUnit, setShowFullDecisionUnit] = useState(false);
   const [showPassSheetOverride, setShowPassSheetOverride] = useState(false);
+  const [followUpViewMode, setFollowUpViewMode] = useState<"follow_up" | "full_pass">("follow_up");
   // Preserves live call timer seamlessly across "Approve for Decision" while the advocate is still on the phone
   const [liveCallStartedAt, setLiveCallStartedAt] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -75,7 +82,11 @@ export function DiscoveryDeskConsole({
       schedulingLinkSent: journey?.schedulingLinkSent,
       discoveryState: journey?.discoveryState,
       discoveryOutcome: journey?.discoveryOutcome,
+      callStatusLabel: journey?.callStatusLabel,
+      decisionChoice: journey?.decision?.choice,
+      offerSentAt: journey?.offerSentAt,
       hasStartedDiscovery: journey?.hasStartedDiscovery,
+      journey,
       studentNames: students.map((s: any) => `${s.firstName} ${s.lastName}`.trim()).filter(Boolean),
     }),
     [lead, students, journey]
@@ -85,6 +96,8 @@ export function DiscoveryDeskConsole({
     () => buildFamilyPassPresentation(hydratedLikeLead),
     [hydratedLikeLead]
   );
+
+  const isFollowUpLead = useMemo(() => isOnHoldLead(hydratedLikeLead), [hydratedLikeLead]);
 
   const isInDiscovery = pass.ledState === "blinking_blue";
   const isPostDiscovery =
@@ -114,8 +127,23 @@ export function DiscoveryDeskConsole({
     setShowFullWorksheet(false);
     setShowFullDecisionUnit(false);
     setShowPassSheetOverride(false);
+    setFollowUpViewMode("follow_up");
     setLiveCallStartedAt(null);
   }, [lead.id]);
+
+  const shouldShowFollowUpDesk =
+    isFollowUpLead &&
+    !isInDiscovery &&
+    !showFullWorksheet &&
+    !showFullDecisionUnit &&
+    followUpViewMode === "follow_up";
+
+  // Broadcast PG-003-FUP whenever viewing Follow-Up Desk or Full Pass on a Follow-Up lead
+  useEffect(() => {
+    if (isFollowUpLead && !isInDiscovery && !showFullWorksheet && !showFullDecisionUnit) {
+      broadcastPageId("PG-003-FUP");
+    }
+  }, [isFollowUpLead, isInDiscovery, showFullWorksheet, showFullDecisionUnit, followUpViewMode]);
 
   // Mutations (all wired to real tRPC backend with toast.error handling)
   const updateInquiryMutation = trpc.leads.updateInquiry.useMutation({
@@ -313,10 +341,60 @@ export function DiscoveryDeskConsole({
   const historyCount =
     (journey?.sharedHistory?.length || 0) + (journey?.callAttempts?.length || 0);
 
+  // Follow-Up / On-Hold leads open exclusively to the dedicated FOLLOW-UP DESK (PG-003-FUP)
+  // while normal New Leads & Call Scheduled leads keep their unchanged DISCOVERY DESK pass view.
+  if (shouldShowFollowUpDesk) {
+    return (
+      <ScopedErrorBoundary moduleName="Follow-Up Desk">
+        <div className="w-full" data-testid="discovery-desk-console">
+          {hasUnresolvedMatch((workspace as any)?.doNotServeEvaluation) && (
+            <div className="mx-auto max-w-[1320px] px-3 pt-2">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#3a2c18] bg-[#040c1d] px-4 py-2.5">
+                <span className="text-xs text-[#d6e0f0]">
+                  Restricted record alert detected for this inquiry. Review before advancing services.
+                </span>
+                <DoNotServeChannelGuard
+                  evaluation={(workspace as any).doNotServeEvaluation}
+                  channel="lead_workspace"
+                  targetEntityType="lead"
+                  targetEntityId={String(lead.id)}
+                  onResolved={onRefresh}
+                />
+              </div>
+            </div>
+          )}
+
+          <FollowUpDeskSheet
+            workspace={workspace}
+            defaultDate={defaultBookingDate}
+            defaultTime={defaultBookingTime}
+            timeZone={journey?.timeZone || "Eastern"}
+            assignedAdvocate={assignedAdvocate}
+            isBooking={scheduleDiscoveryMutation.isPending}
+            isSendingLink={updateInquiryMutation.isPending}
+            isStartingCall={startDiscoveryMutation.isPending}
+            onBackToRack={onBackToRack}
+            onSwitchToFullPass={() => setFollowUpViewMode("full_pass")}
+            onBookOrReschedule={handleBookOrReschedule}
+            onSendSchedulingLink={handleSendSchedulingLink}
+            onStartDiscoveryCall={() => startDiscoveryMutation.mutate({ leadId: lead.id })}
+            onOpenDecisionWorkspace={
+              journey?.stage === "decision"
+                ? () => setShowFullDecisionUnit(true)
+                : undefined
+            }
+          />
+        </div>
+      </ScopedErrorBoundary>
+    );
+  }
+
   // Show the photorealistic Boarding Pass & Family Responses sheet by default when clicking
-  // a New Request or Call Scheduled pass from Lead Center (or anytime toggled via Pass & Responses)
+  // a New Request or Call Scheduled pass from Lead Center (or when a Follow-Up lead switches to Full Pass)
   const shouldShowPassSheet =
-    showPassSheetOverride || (!isPostDiscovery && !isInDiscovery && !showFullWorksheet);
+    (isFollowUpLead && followUpViewMode === "full_pass") ||
+    showPassSheetOverride ||
+    (!isPostDiscovery && !isInDiscovery && !showFullWorksheet);
 
   const passStatusReadout = isInDiscovery
     ? `Discovery active · ${formatElapsedTimer(journey?.discoveryStartedAt, nowMs)}`
@@ -382,6 +460,9 @@ export function DiscoveryDeskConsole({
               }
               startDiscoveryMutation.mutate({ leadId: lead.id });
             }}
+            onReturnToFollowUpDesk={
+              isFollowUpLead ? () => setFollowUpViewMode("follow_up") : undefined
+            }
           />
         </div>
       </ScopedErrorBoundary>
