@@ -1,0 +1,704 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WHP · WAYPOINT HARDWARE PRECISION — PHOTOREALISTIC AUTOMATION WORKS (PG-013)
+   Base Canvas: #000820 | True Photorealistic Brushed Blue-Black Steel,
+   3D Machined Steel / Soft-Violet / Brushed-Gold Conveyor Blocks,
+   Real 3D Stainless Roller Decks, Riveted Overhead Gantry Plaques & Keycaps.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── ROOT FACTORY SHELL (DIRECT FULL-BLEED PHOTOREALISTIC FACTORY HALL) ── */
+.aw-shell {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background-color: #000820;
+  background-image:
+    radial-gradient(ellipse 84% 62% at 50% 38%, rgba(4, 14, 38, 0.10) 0%, rgba(0, 8, 32, 0.36) 72%, rgba(0, 8, 32, 0.62) 100%),
+    linear-gradient(180deg, rgba(0, 8, 32, 0.42) 0%, rgba(0, 8, 32, 0.08) 22%, rgba(0, 8, 32, 0.16) 74%, rgba(0, 8, 32, 0.58) 100%),
+    url("/images/automations/automation-works-bay-bg.jpg");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: #e6ecf5;
+}
+
+/* ── OVERHEAD PHOTOREALISTIC MACHINED GANTRY HEADER BAR ── */
+.aw-gantry-header {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid rgba(208, 174, 108, 0.36);
+  background-color: #061024;
+  background-image:
+    linear-gradient(180deg, rgba(16, 30, 56, 0.62) 0%, rgba(4, 11, 28, 0.86) 100%),
+    url("/images/automations/aw-cabinet-header.jpg");
+  background-size: 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(214, 232, 255, 0.22),
+    inset 0 -2px 4px rgba(0, 3, 12, 0.92),
+    0 16px 40px rgba(0, 3, 14, 0.86);
+}
+
+.aw-gantry-header::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 178, 108, 0.52) 18%,
+    rgba(244, 220, 166, 0.82) 50%,
+    rgba(212, 178, 108, 0.52) 82%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* ── PHOTOREALISTIC BRUSHED BLUE-BLACK STEEL CABINET PANEL ── */
+.aw-machine-panel {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid rgba(202, 168, 102, 0.32);
+  background-color: #040d21;
+  background-image:
+    linear-gradient(180deg, rgba(10, 21, 42, 0.52) 0%, rgba(2, 9, 24, 0.84) 100%),
+    url("/images/automations/aw-panel-metal.jpg");
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    inset 0 1px 0 rgba(196, 220, 252, 0.16),
+    inset 0 -2px 5px rgba(0, 3, 12, 0.92),
+    0 18px 42px rgba(0, 3, 14, 0.86);
+}
+
+.aw-machine-panel-sub {
+  border-radius: 10px;
+  border: 1px solid rgba(132, 164, 212, 0.26);
+  background: linear-gradient(180deg, rgba(5, 13, 30, 0.92) 0%, rgba(2, 8, 22, 0.96) 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 3, 12, 0.88),
+    0 1px 0 rgba(190, 216, 252, 0.08);
+}
+
+/* Brass machined corner fastener rivets */
+.aw-rivet-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #f7e3b2 0%, #a9833d 58%, #36270d 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ── RIGHT-HAND PHOTOREALISTIC STEP SETTINGS STEEL CABINET ── */
+.aw-inspector-chassis {
+  position: relative;
+  border-radius: 14px;
+  border: 1.5px solid rgba(212, 178, 108, 0.42);
+  background-color: #040d20;
+  background-image:
+    linear-gradient(180deg, rgba(14, 26, 48, 0.35) 0%, rgba(4, 11, 27, 0.84) 18%, rgba(2, 9, 24, 0.94) 100%),
+    url("/images/automations/aw-panel-metal.jpg");
+  background-size: cover;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 238, 255, 0.22),
+    inset 0 -2px 6px rgba(0, 3, 12, 0.95),
+    0 20px 48px rgba(0, 3, 14, 0.90);
+}
+
+.aw-inspector-header-cap {
+  background-image:
+    linear-gradient(180deg, rgba(20, 35, 62, 0.42) 0%, rgba(7, 15, 34, 0.72) 100%),
+    url("/images/automations/aw-cabinet-header.jpg");
+  background-size: 100% 100%;
+  border-bottom: 1px solid rgba(208, 174, 108, 0.34);
+}
+
+/* ── RECESSED INDUSTRIAL INPUTS & SELECTS ── */
+.aw-input,
+.aw-inspector-chassis input[type="text"],
+.aw-inspector-chassis input[type="number"],
+.aw-inspector-chassis select,
+.aw-inspector-chassis textarea {
+  background-color: #020a1c;
+  border: 1px solid rgba(124, 158, 208, 0.32);
+  color: #f3f7fd;
+  border-radius: 8px;
+  box-shadow: inset 0 2px 6px rgba(0, 3, 12, 0.88);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.aw-input:focus,
+.aw-inspector-chassis input[type="text"]:focus,
+.aw-inspector-chassis input[type="number"]:focus,
+.aw-inspector-chassis select:focus,
+.aw-inspector-chassis textarea:focus {
+  outline: none;
+  border-color: rgba(222, 188, 118, 0.78);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 3, 12, 0.88),
+    0 0 0 2px rgba(212, 178, 108, 0.18);
+}
+
+/* ── VERTICAL FACTORY LED LIGHTBARS ── */
+.aw-lightbar-blue {
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #bae6fd 0%, #3b82f6 52%, #1d4ed8 100%);
+  box-shadow: 0 0 11px rgba(59, 130, 246, 0.82);
+}
+
+.aw-lightbar-violet {
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ede9fe 0%, #a78bfa 52%, #7c3aed 100%);
+  box-shadow: 0 0 11px rgba(167, 139, 250, 0.78);
+}
+
+.aw-lightbar-gold {
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fbf0cf 0%, #d4af61 52%, #8e6c2c 100%);
+  box-shadow: 0 0 10px rgba(212, 178, 108, 0.70);
+}
+
+/* ── PHOTOREALISTIC HARDWARE CONSOLE KEYCAPS (EXTRACTED DIRECTLY FROM REFERENCE) ── */
+.aw-btn-gold {
+  border: 0;
+  background-color: #c8a258;
+  background-image: url("/images/automations/aw-btn-gold.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  color: #071327;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 248, 226, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(2, 6, 16, 0.92),
+    0 5px 15px rgba(0, 3, 14, 0.84);
+  transition: filter 0.14s ease, transform 0.08s ease, box-shadow 0.14s ease;
+}
+
+.aw-btn-gold:hover:not(:disabled) {
+  filter: brightness(1.07) contrast(1.02);
+  box-shadow:
+    0 0 0 1px rgba(2, 6, 16, 0.95),
+    0 6px 18px rgba(0, 3, 14, 0.88),
+    0 0 16px rgba(226, 190, 118, 0.32);
+}
+
+.aw-btn-gold:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+.aw-btn-steel {
+  border: 0;
+  background-color: #10203a;
+  background-image: url("/images/automations/aw-btn-steel.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  color: #edf3fc;
+  text-shadow: 0 1px 2px rgba(0, 4, 14, 0.88);
+  box-shadow:
+    0 0 0 1px rgba(2, 6, 16, 0.92),
+    0 4px 12px rgba(0, 3, 14, 0.82);
+  transition: filter 0.14s ease, transform 0.08s ease, box-shadow 0.14s ease;
+}
+
+.aw-btn-steel:hover:not(:disabled) {
+  filter: brightness(1.12);
+  color: #fff8e6;
+  box-shadow:
+    0 0 0 1px rgba(214, 180, 112, 0.55),
+    0 5px 14px rgba(0, 3, 14, 0.86);
+}
+
+.aw-btn-steel:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.aw-btn-steel-active {
+  border: 1px solid rgba(226, 192, 118, 0.72);
+  background-color: #11213d;
+  background-image: url("/images/automations/aw-btn-dark.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  color: #f8e5b6;
+  text-shadow: 0 1px 2px rgba(0, 4, 14, 0.9);
+  box-shadow:
+    0 0 12px rgba(212, 178, 108, 0.22),
+    0 4px 12px rgba(0, 3, 14, 0.84);
+  transition: filter 0.14s ease;
+}
+
+.aw-btn-steel-active:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+/* ── PHOTOREALISTIC FACTORY CONVEYOR ASSEMBLY FLOOR (OPEN-AIR HALL) ── */
+.aw-factory-canvas {
+  position: relative;
+  border-radius: 16px;
+  border: 1.5px solid rgba(208, 174, 108, 0.34);
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 35%, rgba(16, 36, 74, 0.14) 0%, rgba(2, 10, 28, 0.42) 100%);
+  backdrop-filter: blur(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(210, 228, 255, 0.16),
+    inset 0 0 36px rgba(0, 4, 16, 0.48),
+    0 20px 48px rgba(0, 3, 14, 0.75);
+  overflow: visible;
+}
+
+/* Open-floor transparent factory hall stage (lets trusses, purple/blue lamps & robotic arms shine through) */
+.aw-open-factory-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Hanging Chained Overhead "AUTOMATION FACTORY" Gantry Sign */
+.aw-gantry-sign-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 16px;
+}
+
+.aw-gantry-chains {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, 72%);
+  height: 18px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.aw-gantry-chain {
+  width: 4px;
+  height: 100%;
+  background: repeating-linear-gradient(
+    180deg,
+    #d4b068 0px,
+    #f3dfac 2px,
+    #523d18 4px,
+    #1c160b 6px
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* Horizontal Steel Overhead Mounting Rail holding numbered station plaques */
+.aw-overhead-rail {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #987b44 0%, #3a342c 35%, #121c30 65%, #7d6233 100%);
+  border-top: 1px solid rgba(236, 208, 144, 0.42);
+  border-bottom: 1px solid rgba(0, 4, 14, 0.9);
+  box-shadow: 0 4px 12px rgba(0, 2, 10, 0.85);
+}
+
+/* Under-deck sapphire industrial work lights beneath Main Conveyor Roller Bed */
+.aw-conveyor-underlights {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 3px 10% 0;
+  pointer-events: none;
+}
+
+.aw-underlight-lamp {
+  width: 34px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #60a5fa 25%, #e0f2fe 50%, #60a5fa 75%, transparent 100%);
+  box-shadow: 0 2px 14px 2px rgba(59, 130, 246, 0.72);
+}
+
+/* Stacked Lower Parallel Sequence Conveyor Row (matches reference NO ANSWER / 14-DAY rows) */
+.aw-subline-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(132, 164, 212, 0.22);
+  background: linear-gradient(90deg, rgba(4, 12, 28, 0.86) 0%, rgba(3, 10, 25, 0.68) 65%, rgba(2, 8, 22, 0.56) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(196, 220, 252, 0.10),
+    0 10px 24px rgba(0, 3, 12, 0.75);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+@media (max-width: 768px) {
+  .aw-subline-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.aw-subline-row:hover {
+  border-color: rgba(212, 178, 108, 0.52);
+  background: linear-gradient(90deg, rgba(8, 18, 40, 0.92) 0%, rgba(5, 14, 32, 0.78) 100%);
+}
+
+.aw-subline-row.is-active-line {
+  border-color: rgba(232, 198, 124, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 210, 0.22),
+    0 0 22px rgba(59, 130, 246, 0.22),
+    0 12px 28px rgba(0, 3, 12, 0.86);
+}
+
+/* Compact 3D metallic block on lower parallel conveyor lines */
+.aw-mini-block {
+  position: relative;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  min-width: 0;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.aw-mini-block:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+/* Bottom Machined Steel Factory Control Deck */
+.aw-bottom-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (max-width: 1024px) {
+  .aw-bottom-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Mini Branching Flow Diagram Pill inside Bottom Preview Deck */
+.aw-preview-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(140, 174, 222, 0.36);
+  background: linear-gradient(180deg, #10203e 0%, #071329 100%);
+  color: #e4eefc;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  box-shadow: 0 3px 8px rgba(0, 3, 12, 0.72);
+}
+
+.aw-preview-pill.is-violet {
+  border-color: rgba(196, 181, 253, 0.56);
+  background: linear-gradient(180deg, #4b3878 0%, #2b1d4c 100%);
+  color: #f4eeff;
+}
+
+.aw-preview-pill.is-gold {
+  border-color: rgba(232, 198, 124, 0.65);
+  background: linear-gradient(180deg, #463519 0%, #241b0c 100%);
+  color: #f9ebc6;
+}
+
+/* Overhead Factory Gantry Bar inside Canvas */
+.aw-canvas-gantry {
+  position: relative;
+  border-bottom: 1px solid rgba(208, 174, 108, 0.30);
+  background-image:
+    linear-gradient(180deg, rgba(12, 24, 46, 0.72) 0%, rgba(4, 11, 26, 0.92) 100%),
+    url("/images/automations/aw-cabinet-header.jpg");
+  background-size: 100% 100%;
+  box-shadow: 0 8px 20px rgba(0, 3, 14, 0.78);
+}
+
+/* Photorealistic Riveted Wide Gantry Title Plaque */
+.aw-gantry-plaque {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 26px;
+  border-radius: 8px;
+  background-image: url("/images/automations/aw-gantry-plaque.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: 0 8px 22px rgba(0, 3, 14, 0.88);
+  color: #f3e4c2;
+  text-shadow: 0 1px 3px rgba(0, 3, 12, 0.95);
+}
+
+/* Photorealistic Overhead Hanging Station Sign Plaque ("01 TRIGGER", "02 ACTION") */
+.aw-station-plaque {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 126px;
+  padding: 5px 14px;
+  border-radius: 6px;
+  background-image: url("/images/automations/aw-station-plaque.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: 0 5px 14px rgba(0, 3, 14, 0.86);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ecdcb8;
+  text-shadow: 0 1px 2px rgba(0, 3, 12, 0.95);
+}
+
+/* Vertical brass strut mounting station plaque down onto the block */
+.aw-station-strut {
+  width: 4px;
+  height: 12px;
+  background: linear-gradient(90deg, #5d451c 0%, #dfc07a 48%, #5d451c 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+/* ── REAL PHOTOREALISTIC 3D METALLIC ROLLER CONVEYOR DECKS ── */
+.aw-conveyor-rail-main {
+  position: relative;
+  width: 100%;
+  height: 30px;
+  border-radius: 5px;
+  background-image: url("/images/automations/aw-conveyor-main.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 10px 26px rgba(0, 3, 14, 0.92),
+    0 0 18px rgba(59, 130, 246, 0.16);
+}
+
+.aw-conveyor-rail-bed {
+  position: relative;
+  height: 18px;
+  border-radius: 4px;
+  background-image: url("/images/automations/aw-conveyor-slim.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: 0 6px 16px rgba(0, 3, 14, 0.88);
+}
+
+/* Photorealistic Bay Header Plaques with Sapphire Blue & Soft Violet Vertical Lightbars */
+.aw-bay-plaque-blue {
+  background-image: url("/images/automations/aw-bay-blue.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  padding: 12px 16px 12px 22%;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 3, 14, 0.86);
+}
+
+.aw-bay-plaque-violet {
+  background-image: url("/images/automations/aw-bay-violet.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  padding: 12px 16px 12px 22%;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 3, 14, 0.86);
+}
+
+/* Vertical brass-rimmed conduit spine */
+.aw-conduit-spine {
+  width: 6px;
+  border-left: 1px solid rgba(208, 174, 108, 0.42);
+  border-right: 1px solid rgba(208, 174, 108, 0.42);
+  background: repeating-linear-gradient(
+    180deg,
+    #081226 0px,
+    #253c64 4px,
+    #081226 8px
+  );
+  box-shadow: 0 0 14px rgba(0, 3, 14, 0.9);
+}
+
+/* ── PHOTOREALISTIC 3D CONVEYOR HARDWARE BLOCKS (STEEL / SOFT-VIOLET / ACTIVE GOLD) ── */
+.aw-module-block {
+  position: relative;
+  border-radius: 11px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.16s ease;
+}
+
+.aw-module-block:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+/* Photorealistic Brushed Titanium-Blue 3D Block (Deep Etched Navy Text like Reference!) */
+.aw-module-steel {
+  background-color: #6a829e;
+  background-image: url("/images/automations/aw-block-steel.png");
+  color: #071326;
+  box-shadow:
+    0 0 0 1px rgba(4, 12, 28, 0.88),
+    0 12px 24px rgba(0, 3, 14, 0.88);
+}
+
+/* Photorealistic Anodized Soft-Violet 3D Branch/Condition Block */
+.aw-module-violet {
+  background-color: #8f7ac0;
+  background-image: url("/images/automations/aw-block-violet.png");
+  color: #130b2c;
+  box-shadow:
+    0 0 0 1px rgba(24, 14, 52, 0.88),
+    0 12px 26px rgba(0, 3, 14, 0.88),
+    0 0 20px rgba(167, 139, 250, 0.26);
+}
+
+/* Photorealistic Illuminated Brushed Champagne-Gold 3D Active Block */
+.aw-module-gold {
+  background-color: #d4ad64;
+  background-image: url("/images/automations/aw-block-gold.png");
+  color: #160f04;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 240, 198, 0.72),
+    0 14px 30px rgba(0, 3, 14, 0.90),
+    0 0 28px rgba(226, 186, 102, 0.42);
+}
+
+/* Attention / Missing Trigger Block */
+.aw-module-alert {
+  border: 1.5px solid rgba(244, 114, 134, 0.65);
+  background: linear-gradient(180deg, #3b182c 0%, #220d1b 55%, #160812 100%);
+  color: #ffe4e8;
+  box-shadow:
+    inset 0 1px 0 rgba(253, 164, 175, 0.25),
+    0 12px 24px rgba(0, 3, 14, 0.86);
+}
+
+/* Etched Hardware Typography Helpers inside Bright 3D Metallic Blocks */
+.aw-block-title {
+  color: #071327;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.aw-block-sub {
+  color: #182a47;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.aw-block-eyebrow {
+  color: #13233e;
+  letter-spacing: 0.09em;
+}
+
+.aw-block-chip {
+  background: rgba(6, 16, 36, 0.84);
+  border: 1px solid rgba(212, 178, 108, 0.36);
+  color: #f2e5c6;
+}
+
+.aw-block-icon-well {
+  background: rgba(6, 16, 36, 0.86);
+  border: 1px solid rgba(212, 178, 108, 0.42);
+  color: #ecd194;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* Luminous Gold Flow Connector Arrow between Horizontal Conveyor Modules */
+.aw-flow-arrow {
+  color: #f5dfaa;
+  filter: drop-shadow(0 0 6px rgba(236, 198, 118, 0.72));
+}
+
+/* Clickable "+" insert step coupler along conveyor links */
+.aw-insert-coupler {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 180, 112, 0.55);
+  background: linear-gradient(180deg, #1b2f52 0%, #09142a 100%);
+  color: #f0d494;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 238, 255, 0.22),
+    0 4px 12px rgba(0, 3, 14, 0.88);
+  transition: transform 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  cursor: pointer;
+}
+
+.aw-insert-coupler:hover {
+  transform: scale(1.12);
+  border-color: #f6e0a8;
+  color: #fffaf0;
+  box-shadow:
+    0 0 14px rgba(226, 188, 112, 0.48),
+    0 6px 14px rgba(0, 3, 14, 0.90);
+}
+
+/* ── WORKFLOW RACK LIST ROW ── */
+.aw-workflow-row {
+  position: relative;
+  border-bottom: 1px solid rgba(114, 146, 196, 0.18);
+  transition: background 0.15s ease;
+}
+
+.aw-workflow-row:hover {
+  background: linear-gradient(90deg, rgba(24, 46, 84, 0.48) 0%, rgba(10, 22, 46, 0.30) 100%);
+}
+
+.aw-workflow-row.is-selected {
+  background: linear-gradient(90deg, rgba(30, 56, 100, 0.82) 0%, rgba(14, 30, 60, 0.66) 60%, rgba(7, 17, 38, 0.45) 100%);
+}
+
+/* ── FOOTER CONSOLE STATUS PLINTH ── */
+.aw-footer-rail {
+  border-radius: 12px;
+  border: 1px solid rgba(196, 162, 96, 0.24);
+  background-color: #040c1f;
+  background-image:
+    linear-gradient(180deg, rgba(10, 22, 44, 0.72) 0%, rgba(3, 10, 24, 0.94) 100%),
+    url("/images/automations/aw-cabinet-header.jpg");
+  background-size: 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(196, 220, 252, 0.12),
+    0 10px 26px rgba(0, 3, 14, 0.82);
+}
+
+/* ── INDUSTRIAL SCROLLBAR ── */
+.aw-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.aw-scroll::-webkit-scrollbar-track {
+  background: rgba(2, 8, 22, 0.72);
+}
+
+.aw-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 176, 218, 0.30);
+  border-radius: 999px;
+}
+
+.aw-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 178, 108, 0.56);
+}

@@ -48,7 +48,7 @@ export function getRunStatusBadge(status: string) {
     case "held_overdue":
       return {
         label: "Held (Overdue — Confirm)",
-        className: "bg-amber-950/80 border-amber-500/50 text-amber-300",
+        className: "bg-[#231b10] border-[#d4b068]/50 text-[#eed49b]",
       };
     case "simulated":
       return {
@@ -92,49 +92,49 @@ export function AutomationStatsBanner({
     <div className="space-y-4">
       {/* Top KPI Grid: Accurate Run & Queue Counts */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-left">
-        <div className="bg-[#05142B]/90 border border-[#3A2C18] rounded-xl p-3.5 shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#A69371] block">
+        <div className="aw-machine-panel p-3.5">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#9db1cc] block">
             Active Automations
           </span>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="font-serif text-xl font-bold text-[#FFF4D4]">
+            <span className="font-serif text-xl font-bold text-[#F6EBD4]">
               {stats?.activeAutomations ?? 0}
             </span>
-            <span className="text-[10px] font-mono text-[#8CA4C4]">
+            <span className="text-[10px] font-mono text-[#849cbe]">
               {stats?.draftAutomations ?? 0} Draft
             </span>
           </div>
         </div>
 
-        <div className="bg-[#05142B]/90 border border-[#3A2C18] rounded-xl p-3.5 shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-sky-300 block">
+        <div className="aw-machine-panel p-3.5">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#93c5fd] block">
             Queued Runs
           </span>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="font-serif text-xl font-bold text-sky-300">
+            <span className="font-serif text-xl font-bold text-[#93c5fd]">
               {stats?.queuedRuns ?? 0}
             </span>
-            <span className="text-[10px] font-mono text-[#8CA4C4]">
+            <span className="text-[10px] font-mono text-[#849cbe]">
               {stats?.queuedJobs ?? 0} steps due
             </span>
           </div>
         </div>
 
-        <div className="bg-[#05142B]/90 border border-[#3A2C18] rounded-xl p-3.5 shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-indigo-300 block">
+        <div className="aw-machine-panel p-3.5">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#c4b5fd] block">
             Running Now
           </span>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="font-serif text-xl font-bold text-indigo-300">
+            <span className="font-serif text-xl font-bold text-[#c4b5fd]">
               {stats?.runningRuns ?? 0}
             </span>
-            <span className="text-[10px] font-mono text-[#8CA4C4]">
+            <span className="text-[10px] font-mono text-[#849cbe]">
               {stats?.processingJobs ?? 0} active
             </span>
           </div>
         </div>
 
-        <div className="bg-[#05142B]/90 border border-[#3A2C18] rounded-xl p-3.5 shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
+        <div className="aw-machine-panel p-3.5">
           <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 block">
             Completed Runs
           </span>
@@ -142,13 +142,13 @@ export function AutomationStatsBanner({
             <span className="font-serif text-xl font-bold text-emerald-300">
               {stats?.completedRuns ?? 0}
             </span>
-            <span className="text-[10px] font-mono text-[#8CA4C4]">
+            <span className="text-[10px] font-mono text-[#849cbe]">
               {stats?.skippedRuns ?? 0} skipped
             </span>
           </div>
         </div>
 
-        <div className="bg-[#05142B]/90 border border-[#3A2C18] rounded-xl p-3.5 shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
+        <div className="aw-machine-panel p-3.5">
           <span className="text-[10px] font-mono uppercase tracking-wider text-rose-300 block">
             Failed Runs
           </span>
@@ -156,21 +156,21 @@ export function AutomationStatsBanner({
             <span className="font-serif text-xl font-bold text-rose-300">
               {stats?.failedRuns ?? 0}
             </span>
-            <span className="text-[10px] font-mono text-[#8CA4C4]">
+            <span className="text-[10px] font-mono text-[#849cbe]">
               {stats?.canceledRuns ?? 0} canceled
             </span>
           </div>
         </div>
 
-        <div className="bg-[#05142B]/90 border border-[#3A2C18] rounded-xl p-3.5 shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 block">
+        <div className="aw-machine-panel p-3.5">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#e5cb90] block">
             Held Overdue
           </span>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="font-serif text-xl font-bold text-amber-300">
+            <span className="font-serif text-xl font-bold text-[#e5cb90]">
               {stats?.heldOverdueJobs ?? 0}
             </span>
-            <span className="text-[10px] font-mono text-[#8CA4C4]">
+            <span className="text-[10px] font-mono text-[#849cbe]">
               {stats?.simulatedRuns ?? 0} dry-runs
             </span>
           </div>
@@ -178,29 +178,29 @@ export function AutomationStatsBanner({
       </div>
 
       {/* Outbound Email & Background Scheduler Status Bar */}
-      <div className="bg-[#020A17]/90 border border-[#3A2C18] rounded-xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-left">
+      <div className="aw-machine-panel-sub p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-left">
         <div className="flex flex-wrap items-center gap-3">
           {isEmailConfigured ? (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-500/40 text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-[#072420] border border-[#1d5e50] text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Outbound Email Ready ({emailProvider?.senderEmail || "Gmail SMTP"})
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-950/80 border border-amber-500/40 text-amber-300">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-[#231b10] border border-[#d4b068]/45 text-[#eed49b]">
               <AlertTriangle className="h-3.5 w-3.5" />
               Outbound Email Unconfigured ({(emailProvider?.missingConfig || ["GMAIL_USER", "GMAIL_APP_PASSWORD"]).join(", ")})
             </span>
           )}
 
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-lg bg-[#05142B] border border-[#3A2C18] text-[#FFE394]">
-            <Clock className="h-3.5 w-3.5 text-[#C5A059]" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-lg bg-[#081329] border border-[#23385b] text-[#e5cb90]">
+            <Clock className="h-3.5 w-3.5 text-[#c5a059]" />
             TZ: {stats?.businessTimeZone || "America/New_York"} (DST-Aware)
           </span>
 
           {!isEmailConfigured && (
-            <span className="text-[11px] text-[#C6B697]">
+            <span className="text-[11px] text-[#9eb3cf]">
               Email steps will report <strong className="text-rose-300">Failed (Provider Unconfigured)</strong> instead of faking &ldquo;Sent&rdquo; until credentials are set in{" "}
-              <Link href="/integrations" className="text-[#FFE394] underline hover:text-white">
+              <Link href="/integrations" className="text-[#ebd29a] underline hover:text-white">
                 PG-014 · Integrations
               </Link>
               .
@@ -213,12 +213,12 @@ export function AutomationStatsBanner({
             type="button"
             disabled={isProcessingJobs}
             onClick={onProcessDueJobs}
-            className="border border-[#3A2C18] bg-[#05142B] text-[#FFE394] hover:bg-[#07162B] font-serif text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="aw-btn-steel font-serif text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {isProcessingJobs ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C5A059]" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#d4b068]" />
             ) : (
-              <Play className="h-3.5 w-3.5 text-[#C5A059]" />
+              <Play className="h-3.5 w-3.5 text-[#d4b068]" />
             )}
             <span>Process Due Queue Now</span>
           </button>
@@ -256,38 +256,38 @@ export function AutomationExecutionLedger({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-left">
       {/* Left 6 Cols: Durable Scheduled Step Queue & Held Jobs */}
-      <div className="lg:col-span-6 bg-[#05142B]/90 border border-[#3A2C18] rounded-xl p-5 space-y-4 shadow-[0_8px_24px_rgba(0,0,0,0.85)]">
-        <div className="flex items-center justify-between border-b border-[#3A2C18]/70 pb-3">
+      <div className="lg:col-span-6 aw-machine-panel p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-[#1c3154] pb-3">
           <div>
-            <h3 className="font-serif font-bold text-base text-[#FFF4D4] flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#C5A059]" />
+            <h3 className="font-serif font-bold text-base text-[#F6EBD4] flex items-center gap-2">
+              <Layers className="h-4 w-4 text-[#d4b068]" />
               Durable Step Queue &amp; Held Actions ({pendingOrHeldJobs.length})
             </h3>
-            <p className="text-xs text-[#C6B697]">
+            <p className="text-xs text-[#93a9c7]">
               Scheduled background steps, appointment-linked jobs, and paused/resumed overdue emails awaiting confirmation.
             </p>
           </div>
           <button
             type="button"
             onClick={onRefresh}
-            className="border border-[#3A2C18] bg-[#020A17] text-[#D8C7A5] hover:text-[#FFF4D4] text-xs font-serif px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="aw-btn-steel text-xs font-serif px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <RefreshCw className="h-3 w-3 text-[#C5A059]" /> Refresh
+            <RefreshCw className="h-3 w-3 text-[#d4b068]" /> Refresh
           </button>
         </div>
 
         {!automationJobs || automationJobs.length === 0 ? (
-          <div className="text-xs text-[#A69371] py-8 text-center font-serif">
+          <div className="text-xs text-[#8ba2c2] py-8 text-center font-serif">
             No scheduled or held step jobs in the durable queue. Delayed steps and before/after session jobs appear here.
           </div>
         ) : (
-          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+          <div className="space-y-2.5 max-h-80 overflow-y-auto aw-scroll pr-1">
             {automationJobs.slice(0, 30).map((job: any) => {
               const badge = getRunStatusBadge(job.status);
               return (
                 <div
                   key={job.id}
-                  className="bg-[#020A17]/80 border border-[#3A2C18]/60 rounded-lg p-3 flex flex-col gap-2"
+                  className="aw-machine-panel-sub p-3 flex flex-col gap-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -366,38 +366,38 @@ export function AutomationExecutionLedger({
       </div>
 
       {/* Right 6 Cols: Execution Run Audit Ledger */}
-      <div className="lg:col-span-6 bg-[#05142B]/90 border border-[#3A2C18] rounded-xl p-5 space-y-4 shadow-[0_8px_24px_rgba(0,0,0,0.85)]">
-        <div className="flex items-center justify-between border-b border-[#3A2C18]/70 pb-3">
+      <div className="lg:col-span-6 aw-machine-panel p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-[#1c3154] pb-3">
           <div>
-            <h3 className="font-serif font-bold text-base text-[#FFF4D4] flex items-center gap-2">
-              <Clock className="h-4 w-4 text-[#C5A059]" />
+            <h3 className="font-serif font-bold text-base text-[#F6EBD4] flex items-center gap-2">
+              <Clock className="h-4 w-4 text-[#d4b068]" />
               Execution Run History ({automationRuns?.length ?? 0})
             </h3>
-            <p className="text-xs text-[#C6B697]">
+            <p className="text-xs text-[#93a9c7]">
               Full audit log of Completed, Queued, Running, Simulated, Skipped, Canceled, and Failed runs.
             </p>
           </div>
           <button
             type="button"
             onClick={onRefresh}
-            className="border border-[#3A2C18] bg-[#020A17] text-[#D8C7A5] hover:text-[#FFF4D4] text-xs font-serif px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="aw-btn-steel text-xs font-serif px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <RefreshCw className="h-3 w-3 text-[#C5A059]" /> Refresh
+            <RefreshCw className="h-3 w-3 text-[#d4b068]" /> Refresh
           </button>
         </div>
 
         {!automationRuns || automationRuns.length === 0 ? (
-          <div className="text-xs text-[#A69371] py-8 text-center font-serif">
+          <div className="text-xs text-[#8ba2c2] py-8 text-center font-serif">
             No automation runs recorded yet. Real CRM events and executed workflows will appear here automatically.
           </div>
         ) : (
-          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+          <div className="space-y-2.5 max-h-80 overflow-y-auto aw-scroll pr-1">
             {automationRuns.map((run: any) => {
               const badge = getRunStatusBadge(run.status);
               return (
                 <div
                   key={run.id}
-                  className="bg-[#020A17]/80 border border-[#3A2C18]/60 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="aw-machine-panel-sub p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">

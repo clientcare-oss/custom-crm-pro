@@ -339,6 +339,7 @@ export function DiscoveryDeskPassSheet({
   );
 
   const isScheduled = ledState === "steady_green";
+  const isCallNotScheduled = ledState === "flashing_red";
 
   const handleScheduleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -757,9 +758,15 @@ export function DiscoveryDeskPassSheet({
             type="button"
             onClick={() => setScheduleOpen((prev) => !prev)}
             data-testid="desk-schedule-discovery-btn"
+            data-needs-schedule={isCallNotScheduled ? "true" : "false"}
             aria-expanded={scheduleOpen}
-            className="ddp-btn-desk-brass ddp-btn-schedule"
+            className={`ddp-btn-desk-brass ddp-btn-schedule ${
+              isCallNotScheduled ? "is-needs-schedule" : ""
+            }`}
           >
+            {isCallNotScheduled && (
+              <span className="ddp-btn-schedule-led" aria-hidden="true" />
+            )}
             <Calendar className="ddp-btn-icon" aria-hidden="true" />
             <span>Schedule Discovery Call</span>
           </button>
@@ -944,8 +951,13 @@ export function DiscoveryDeskPassSheet({
           <button
             type="button"
             onClick={() => setScheduleOpen((prev) => !prev)}
-            className="dd-btn-brass w-full"
+            className={`dd-btn-brass w-full ${
+              isCallNotScheduled ? "ddp-mobile-schedule-blink" : ""
+            }`}
           >
+            {isCallNotScheduled && (
+              <span className="ddp-btn-schedule-led is-mobile" aria-hidden="true" />
+            )}
             <Calendar className="w-4 h-4" />
             <span>Schedule Discovery Call</span>
           </button>

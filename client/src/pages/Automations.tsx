@@ -35,6 +35,7 @@ import {
   AutomationsMasterDetailView,
   SIGNATURE_SHOWCASE_AUTOMATIONS,
 } from "@/components/automations/AutomationsMasterDetailView";
+import "@/styles/automationWorks.css";
 
 // ============ TYPES & SCHEMAS ============
 interface AutomationStep {
@@ -1081,37 +1082,50 @@ export default function Automations() {
   if (pageTab === "ai-vault") {
     return (
       <ScopedErrorBoundary moduleName="Waypoint AI Prompt Library">
-        <AiPromptVault
-          onUnlockChange={(unlocked) => setIsVaultUnlocked(unlocked)}
-          onSwitchToWorkflows={() => handleTabSwitch("workflows")}
-        />
+        <div className="aw-shell text-[#e6ecf5]">
+          <AiPromptVault
+            onUnlockChange={(unlocked) => setIsVaultUnlocked(unlocked)}
+            onSwitchToWorkflows={() => handleTabSwitch("workflows")}
+          />
+        </div>
       </ScopedErrorBoundary>
     );
   }
 
+  const activeWorkflowCount = automations.filter((a) => a.isActive).length;
+
   return (
     <ScopedErrorBoundary moduleName="Automations Engine">
-      <div
-        className="min-h-screen w-full relative text-[#F0DFC5] px-4 sm:px-7 lg:px-10 py-6 bg-[#040E1E] overflow-x-hidden flex flex-col justify-between"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 50% 0%, #0E2344 0%, #061326 55%, #030A16 100%)",
-        }}
-      >
-        <div className="max-w-7xl mx-auto w-full space-y-5">
+      <div className="aw-shell text-[#e6ecf5] px-3 sm:px-6 lg:px-8 py-5 flex flex-col justify-between">
+        <div className="max-w-[1460px] mx-auto w-full space-y-4 min-w-0">
 
-          {/* ─── Top Header Row: Title on Left, "✦ Build with AI" & "+ New automation" on Right ─── */}
-          <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
-            <div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#FFF4D4]">
-                Automations
-              </h1>
-              <p className="text-xs sm:text-sm text-[#9FB2CC] mt-1">
-                Thoughtful follow-up. Every step connected.
-              </p>
+          {/* ─── Top Overhead Factory Gantry Bar ─── */}
+          <div className="aw-gantry-header w-full px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
+            <span className="aw-rivet-dot top-2.5 left-2.5" aria-hidden="true" />
+            <span className="aw-rivet-dot top-2.5 right-2.5" aria-hidden="true" />
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="aw-lightbar-blue h-10 shrink-0 hidden sm:block" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <h1 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-[#F6EBD4]">
+                    Automations
+                  </h1>
+                  <span className="text-[10.5px] font-mono uppercase tracking-[0.22em] text-[#d8ba7c] hidden sm:inline">
+                    AUTOMATION WORKS™ · FACTORY FLOOR
+                  </span>
+                </div>
+                <p className="text-xs text-[#9AB0CE] mt-0.5">
+                  Thoughtful follow-up. Every step connected.
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-3 self-start sm:self-auto">
+            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto shrink-0">
+              <span className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#040d21]/90 border border-[#c5a059]/45 text-[11px] font-mono uppercase tracking-wider text-[#f3e3bf]">
+                <span className="w-2 h-2 rounded-full bg-[#34D399] shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                <span>{activeWorkflowCount} Active · {automations.length} Lines</span>
+              </span>
+
               <button
                 type="button"
                 onClick={() => {
@@ -1119,20 +1133,20 @@ export default function Automations() {
                   setHubSection("ai-builder");
                   setActiveView("list");
                 }}
-                className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-2 border ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
                   hubSection === "ai-builder"
-                    ? "bg-[#122849] text-[#FFE394] border-[#C5A059]/60 shadow"
-                    : "bg-transparent hover:bg-white/5 text-[#E5C98B] border-transparent"
+                    ? "aw-btn-steel-active"
+                    : "aw-btn-steel text-[#E4CFA0]"
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#E5C98B]" />
+                <Sparkles className="w-3.5 h-3.5 text-[#D8BA7C]" />
                 <span>Build with AI</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCreateNew}
-                className="bg-gradient-to-b from-[#E8CD92] via-[#D4AF63] to-[#B58E43] text-[#07162B] font-semibold text-xs px-4 py-2.5 rounded-lg border border-[#FFE8AD]/60 shadow-[0_2px_12px_rgba(212,175,99,0.3)] hover:brightness-105 active:scale-95 transition-all cursor-pointer inline-flex items-center gap-1.5"
+                className="aw-btn-gold font-semibold text-xs px-4 py-2.5 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4 stroke-[2.2]" />
                 <span>New automation</span>
@@ -1140,9 +1154,9 @@ export default function Automations() {
             </div>
           </div>
 
-          {/* ─── Underline Tab Bar: Workflows [9] | Activity | Templates (+ Gear Icon on Right) ─── */}
-          <div className="w-full flex items-center justify-between border-b border-[#192D4B]">
-            <div className="flex items-center gap-1 overflow-x-auto">
+          {/* ─── Machined Deck Tab Bar: Workflows [N] | Activity | Templates (+ Gear Icon on Right) ─── */}
+          <div className="w-full flex items-center justify-between border-b border-[#1c3154] bg-[#040d21]/75 rounded-t-xl px-2 pt-1.5">
+            <div className="flex items-center gap-1 overflow-x-auto aw-scroll">
               <button
                 type="button"
                 onClick={() => {
@@ -1150,14 +1164,14 @@ export default function Automations() {
                   setHubSection("automations");
                   setActiveView("list");
                 }}
-                className={`relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-2 rounded-t-lg ${
+                className={`relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-2 rounded-t-lg shrink-0 ${
                   hubSection === "automations"
-                    ? "bg-[#0C1E38]/90 text-white border-b-2 border-[#D8B572]"
-                    : "text-[#94A8C4] hover:text-white"
+                    ? "bg-[#0d1c38] text-[#FFF6DE] border-t border-x border-[#c5a059]/35 border-b-2 border-b-[#d4b068]"
+                    : "text-[#8ea6c7] hover:text-[#f2f6fc] border border-transparent"
                 }`}
               >
                 <span>Workflows</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#9E7D3B]/40 border border-[#D8B572]/50 text-[#FFE394]">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#142748] border border-[#c5a059]/45 text-[#eed49b]">
                   {automations.length}
                 </span>
               </button>
@@ -1169,10 +1183,10 @@ export default function Automations() {
                   setHubSection("history");
                   setActiveView("list");
                 }}
-                className={`relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-2 rounded-t-lg ${
+                className={`relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-2 rounded-t-lg shrink-0 ${
                   hubSection === "history"
-                    ? "bg-[#0C1E38]/90 text-white border-b-2 border-[#D8B572]"
-                    : "text-[#94A8C4] hover:text-white"
+                    ? "bg-[#0d1c38] text-[#FFF6DE] border-t border-x border-[#c5a059]/35 border-b-2 border-b-[#d4b068]"
+                    : "text-[#8ea6c7] hover:text-[#f2f6fc] border border-transparent"
                 }`}
               >
                 <span>Activity</span>
@@ -1185,10 +1199,10 @@ export default function Automations() {
                   setHubSection("templates");
                   setActiveView("list");
                 }}
-                className={`relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-2 rounded-t-lg ${
+                className={`relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-2 rounded-t-lg shrink-0 ${
                   hubSection === "templates"
-                    ? "bg-[#0C1E38]/90 text-white border-b-2 border-[#D8B572]"
-                    : "text-[#94A8C4] hover:text-white"
+                    ? "bg-[#0d1c38] text-[#FFF6DE] border-t border-x border-[#c5a059]/35 border-b-2 border-b-[#d4b068]"
+                    : "text-[#8ea6c7] hover:text-[#f2f6fc] border border-transparent"
                 }`}
               >
                 <span>Templates</span>
@@ -1202,9 +1216,9 @@ export default function Automations() {
                     setHubSection("suggest");
                     setActiveView("list");
                   }}
-                  className="relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 rounded-t-lg bg-[#0C1E38]/90 text-white border-b-2 border-[#D8B572]"
+                  className="relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 rounded-t-lg shrink-0 bg-[#0d1c38] text-[#FFF6DE] border-t border-x border-[#c5a059]/35 border-b-2 border-b-[#d4b068]"
                 >
-                  <Lightbulb className="w-3.5 h-3.5 text-[#D8B572]" />
+                  <Lightbulb className="w-3.5 h-3.5 text-[#d4b068]" />
                   <span>Suggest an automation</span>
                 </button>
               )}
@@ -1217,20 +1231,20 @@ export default function Automations() {
                     setHubSection("ai-builder");
                     setActiveView("list");
                   }}
-                  className="relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 rounded-t-lg bg-[#0C1E38]/90 text-white border-b-2 border-[#D8B572]"
+                  className="relative px-4 py-2.5 text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 rounded-t-lg shrink-0 bg-[#0d1c38] text-[#FFF6DE] border-t border-x border-[#c5a059]/35 border-b-2 border-b-[#d4b068]"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#D8B572]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#d4b068]" />
                   <span>Build with AI</span>
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2 pr-1">
+            <div className="flex items-center gap-2 pr-1 pb-1">
               <button
                 type="button"
                 onClick={() => handleTabSwitch("ai-vault")}
                 title="Waypoint AI Prompt Vault & Queue Settings (PG-013-AI)"
-                className="p-2 rounded-lg text-[#94A8C4] hover:text-[#FFE394] hover:bg-white/5 transition-colors cursor-pointer"
+                className="p-2 rounded-lg text-[#8ea6c7] hover:text-[#eed49b] hover:bg-[#102140] border border-transparent hover:border-[#c5a059]/35 transition-colors cursor-pointer"
               >
                 <Settings className="w-4 h-4" />
               </button>
@@ -1330,24 +1344,24 @@ export default function Automations() {
               />
             )}
 
-            {/* ── VIEW 2: CANVAS BUILDER & CONFIG DRAWER ── */}
+            {/* ── VIEW 2: AUTOMATION WORKS CANVAS BUILDER & CONFIG CHASSIS ── */}
             {activeView === "edit" && selectedAutomation && (
-              <div className="space-y-6">
-                {/* Builder Top Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#07162B]/80 border border-[#3A2C18] rounded-xl p-3 md:px-5">
-                  <div className="flex flex-wrap items-center gap-3">
+              <div className="space-y-5">
+                {/* Builder Top Gantry Control Bar */}
+                <div className="aw-machine-panel flex flex-wrap items-center justify-between gap-3 p-3.5 md:px-5">
+                  <div className="flex flex-wrap items-center gap-3 min-w-0">
                     <button
                       onClick={() => {
                         setActiveView("list");
                         setSelectedAutomation(null);
                         setActiveStepId(null);
                       }}
-                      className="text-slate-400 hover:text-white"
+                      className="aw-btn-steel h-8 w-8 rounded-lg flex items-center justify-center text-[#b7c8e0] hover:text-[#FFF4D4] cursor-pointer shrink-0"
                       title="Back to Dashboard"
                     >
-                      <ChevronRight className="h-5 w-5 transform rotate-180" />
+                      <ChevronRight className="h-4 w-4 transform rotate-180" />
                     </button>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                       <input
                         type="text"
                         value={selectedAutomation.name}
@@ -1360,13 +1374,13 @@ export default function Automations() {
                             )
                           );
                         }}
-                        className="bg-transparent border-0 font-bold text-sm md:text-base text-white focus:ring-0 focus:outline-none p-0 w-48 md:w-72"
+                        className="bg-transparent border-0 font-serif font-bold text-sm md:text-base text-[#F7EEDB] focus:ring-0 focus:outline-none p-0 w-48 md:w-72"
                       />
-                      <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[9px] uppercase tracking-wider font-mono">
+                      <Badge className="bg-[#122444] text-[#e6cb90] border border-[#c5a059]/35 text-[9px] uppercase tracking-wider font-mono">
                         {getTriggerLabel(selectedAutomation.triggerEvent) || "Trigger Pending"}
                       </Badge>
                       {hasUnsavedChanges && (
-                        <Badge className="bg-rose-950/80 text-rose-300 border border-rose-500/40 text-[9px] uppercase tracking-wider font-mono">
+                        <Badge className="bg-rose-950/75 text-rose-200 border border-rose-400/40 text-[9px] uppercase tracking-wider font-mono">
                           Unsaved Changes
                         </Badge>
                       )}
@@ -1381,19 +1395,19 @@ export default function Automations() {
                           toast.success(`Copied Automation ID #${selectedAutomation.id} — paste into Monorail to link.`);
                         }}
                         title="Click to copy Automation ID for linking in Workflow Designer Monorail"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#160F34] hover:bg-[#261858] border border-[#8B5CF6]/55 text-[11px] font-mono text-[#E9D5FF] cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1a1438] hover:bg-[#271d52] border border-[#a78bfa]/45 text-[11px] font-mono text-[#e2d8fe] cursor-pointer shrink-0 transition-colors"
                       >
-                        <Copy className="w-3 h-3 text-[#C4B5FD]" />
+                        <Copy className="w-3 h-3 text-[#c4b5fd]" />
                         <span>ID #{selectedAutomation.id}</span>
                       </button>
                     ) : (
-                      <span className="text-[10px] font-mono text-slate-400 px-2 py-0.5 rounded bg-slate-900/70 border border-white/10 shrink-0">
+                      <span className="text-[10px] font-mono text-[#90a7c7] px-2 py-0.5 rounded bg-[#030b1d] border border-[#24395c] shrink-0">
                         Save to assign ID
                       </span>
                     )}
 
                     {/* Active switch */}
-                    <div className="h-4 w-px bg-white/10 mx-1" />
+                    <div className="h-4 w-px bg-[#203456] mx-1" />
                     <label className="relative inline-flex items-center cursor-pointer scale-90">
                       <input
                         type="checkbox"
@@ -1412,8 +1426,8 @@ export default function Automations() {
                         }}
                         className="sr-only peer"
                       />
-                      <div className="w-9 h-5 bg-slate-950/80 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-amber-400 after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500/20 peer-checked:border peer-checked:border-amber-500/35"></div>
-                      <span className="text-[10px] text-slate-300 ml-2 font-bold uppercase tracking-wider">
+                      <div className="w-9 h-5 bg-[#030a1a] border border-[#2a4066] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#7b93b5] peer-checked:after:bg-[#e5c681] after:border-[#1c2f4f] after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#2c2414] peer-checked:border-[#c5a059]/60"></div>
+                      <span className="text-[10px] text-[#cad6e8] ml-2 font-bold uppercase tracking-wider">
                         {selectedAutomation.isActive ? "Active" : "Draft / Paused"}
                       </span>
                     </label>
@@ -1428,16 +1442,16 @@ export default function Automations() {
                           setRunNowPreviewSteps([]);
                           setRunNowPreviewLogs([]);
                         }}
-                        className="border-amber-500/40 bg-amber-950/40 text-[#FFE394] hover:bg-amber-900/50 text-xs h-9 px-3.5 font-bold"
+                        className="aw-btn-steel-active text-xs h-9 px-3.5 font-bold cursor-pointer"
                       >
-                        <Play className="h-3.5 w-3.5 mr-1.5 fill-[#FFE394]" /> Run Now
+                        <Play className="h-3.5 w-3.5 mr-1.5 fill-[#e5c681] text-[#e5c681]" /> Run Now
                       </Button>
                     )}
                     <Button
                       variant="outline"
                       onClick={() => handleDuplicate(selectedAutomation.id)}
                       disabled={selectedAutomation.id.startsWith("auto-")}
-                      className="border-white/10 text-slate-300 hover:bg-white/5 text-xs h-9 px-3"
+                      className="aw-btn-steel text-xs h-9 px-3 cursor-pointer"
                       title="Duplicate as inactive draft"
                     >
                       <Copy className="h-3.5 w-3.5 mr-1.5" /> Duplicate
@@ -1450,15 +1464,15 @@ export default function Automations() {
                         setIsSimulating(false);
                         setActiveView("simulate");
                       }}
-                      className="border-white/10 text-slate-200 hover:bg-white/5 text-xs h-9 px-3.5"
+                      className="aw-btn-steel text-xs h-9 px-3.5 cursor-pointer"
                       disabled={!selectedAutomation.steps.length}
                       title="Safe dry-run on this automation (works on Draft & Paused without activating)"
                     >
-                      <Play className="h-3.5 w-3.5 mr-1.5 fill-slate-300" /> Test Run
+                      <Play className="h-3.5 w-3.5 mr-1.5 fill-[#93c5fd] text-[#93c5fd]" /> Test Run
                     </Button>
                     <Button
                       onClick={handleSaveAutomation}
-                      className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs h-9 px-4 font-bold"
+                      className="aw-btn-steel-active text-xs h-9 px-4 font-bold cursor-pointer"
                     >
                       Save
                     </Button>
@@ -1494,7 +1508,7 @@ export default function Automations() {
                         );
                         refreshAll();
                       }}
-                      className="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs h-9 px-4 font-bold"
+                      className="aw-btn-gold text-xs h-9 px-4 font-bold cursor-pointer"
                     >
                       Save &amp; Activate
                     </Button>
@@ -1502,271 +1516,379 @@ export default function Automations() {
                 </div>
 
                 {/* Pre-Activation Past-Scheduled-Time Behavior Notice */}
-                <div className="bg-[#020A17]/90 border border-[#3A2C18] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#C6B697]">
+                <div className="aw-machine-panel-sub px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#b8c6db]">
                   <div className="flex items-center gap-2">
-                    <Info className="h-4 w-4 text-[#C5A059] shrink-0" />
+                    <Info className="h-4 w-4 text-[#d4b068] shrink-0" />
                     <span>
-                      <strong className="text-[#FFF4D4]">When a scheduled time is already past:</strong>{" "}
+                      <strong className="text-[#F6EBD4]">When a scheduled time is already past:</strong>{" "}
                       {selectedAutomation.triggerConfig?.pastScheduledPolicy === "run_immediately"
                         ? "Past-due relative steps will execute immediately upon booking (configured in Trigger Settings)."
                         : "Past-due relative steps (e.g., 7 days before a session booked 2 days out) are safely skipped while remaining future steps still run."}
                     </span>
                   </div>
-                  <span className="font-mono text-[10px] text-[#FFE394]">
+                  <span className="font-mono text-[10px] text-[#e5cb90]">
                     Historical events are never replayed on rollout.
                   </span>
                 </div>
 
-                {/* Split layout: Canvas editor vs Config Drawer */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                  {/* Canvas Board Area (Left 8 Cols) */}
-                  <div className="lg:col-span-8 bg-[#030e1e] bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:18px_18px] border border-white/5 rounded-2xl p-6 min-h-[580px] relative flex flex-col justify-between overflow-hidden">
-                    <div className="flex-1 flex flex-col items-center justify-start py-8 space-y-6 relative">
-                      <div className="absolute left-1/2 top-14 bottom-14 w-0.5 border-l-2 border-dashed border-white/10 -translate-x-1/2 z-0" />
-
-                      {/* Trigger Node Card */}
-                      <div
-                        onClick={() => {
-                          setConfiguringTrigger(true);
-                          setActiveStepId(null);
-                        }}
-                        className={`relative z-10 w-full max-w-md bg-[#07162B]/95 border rounded-2xl p-4 flex items-center justify-between gap-4 cursor-pointer transition-all hover:shadow-xl ${
-                          configuringTrigger
-                            ? "border-amber-500 shadow-md shadow-amber-500/5 bg-[#08182e]"
-                            : selectedAutomation.triggerEvent
-                              ? "border-white/10"
-                              : "border-rose-500/40 animate-pulse bg-rose-500/5"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3.5 text-left">
-                          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
-                            <Zap className="h-5 w-5" />
-                          </div>
-                          <div>
-                            {selectedAutomation.triggerEvent ? (
-                              <>
-                                <h4 className="font-serif font-black text-sm text-white">
-                                  {getTriggerLabel(selectedAutomation.triggerEvent)}
-                                </h4>
-                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5 block">
-                                  Trigger Event
-                                  {MEETING_TRIGGERS.includes(selectedAutomation.triggerEvent) &&
-                                    selectedAutomation.triggerConfig?.meetingType &&
-                                    ` · ${selectedAutomation.triggerConfig.meetingType}`}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <h4 className="font-sans font-bold text-sm text-rose-300">
-                                  Set a trigger in the sidebar
-                                </h4>
-                                <span className="text-[9px] font-bold text-rose-400 uppercase tracking-widest mt-0.5 block">
-                                  Trigger Required
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        <div>
-                          {!selectedAutomation.triggerEvent ? (
-                            <AlertTriangle className="h-4 w-4 text-rose-500" />
-                          ) : (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Add action button node link */}
-                      <div className="relative z-10 flex justify-center">
-                        <button
-                          onClick={() => handleAddStep(0)}
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-950 border border-white/10 hover:border-amber-500/40 text-slate-400 hover:text-white transition-all transform hover:scale-110 shadow-lg"
-                          title="Insert action step"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      </div>
-
-                      {/* Steps nodes list */}
-                      {selectedAutomation.steps.length === 0 ? (
-                        <div className="w-full max-w-sm text-center py-8 bg-slate-950/20 border border-dashed border-white/5 rounded-2xl relative z-10 text-slate-500 text-xs">
-                          No actions in this automation flow. Click the &ldquo;+&rdquo; button to add an email, portal Smart File, or internal task.
-                        </div>
-                      ) : (
-                        selectedAutomation.steps.map((step, idx) => {
-                          const isSelected = activeStepId === step.id;
-                          const hasCondition = step.config?.hasCondition;
-                          return (
-                            <React.Fragment key={step.id}>
-                              <div
-                                onClick={() => {
-                                  setActiveStepId(step.id);
-                                  setConfiguringTrigger(false);
-                                }}
-                                className={`relative z-10 w-full max-w-md bg-[#07162B]/95 border rounded-2xl p-4 flex items-center justify-between gap-4 cursor-pointer transition-all hover:shadow-xl ${
-                                  isSelected
-                                    ? "border-indigo-500 shadow-md shadow-indigo-500/5 bg-[#08182e]"
-                                    : "border-white/10"
-                                }`}
-                              >
-                                <div className="flex items-center gap-3.5 text-left min-w-0 flex-1">
-                                  <div
-                                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-inner ${
-                                      step.type === "email"
-                                        ? "bg-indigo-500/10 border-indigo-500/25 text-indigo-400"
-                                        : step.type === "file"
-                                          ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
-                                          : "bg-amber-500/10 border-amber-500/25 text-amber-400"
-                                    }`}
-                                  >
-                                    {step.type === "email" && <Mail className="h-4 w-4" />}
-                                    {step.type === "file" && <FileText className="h-4 w-4" />}
-                                    {step.type === "task" && <CheckSquare className="h-4 w-4" />}
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">
-                                        {step.type === "email" && "Send Email"}
-                                        {step.type === "file" && "Assign Smart File"}
-                                        {step.type === "task" && "Create Task"}
-                                      </span>
-                                      <span className="text-[9px] font-semibold bg-slate-950/60 px-1.5 py-0.5 rounded text-slate-400 flex items-center gap-0.5">
-                                        <Clock className="h-3 w-3 text-slate-400" />
-                                        {step.delayValue === 0
-                                          ? "Immediately"
-                                          : `${step.delayValue} ${step.delayUnit} (${step.delayAnchor.replace("_", " ")})`}
-                                      </span>
-                                      {hasCondition && (
-                                        <span className="text-[8px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/20 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                                          <Split className="h-2.5 w-2.5" />
-                                          Step Filter
-                                        </span>
-                                      )}
-                                    </div>
-                                    <h4 className="font-serif font-black text-sm text-white mt-1 truncate">
-                                      {step.title}
-                                    </h4>
-                                    <p className="text-[10px] text-slate-400 truncate mt-0.5">
-                                      {step.type === "email" &&
-                                        `Subject: ${step.config.emailSubject || step.config.templateName || "Email Template"}`}
-                                      {step.type === "file" &&
-                                        `Template #${step.config.fileId || "?"}: ${step.config.fileName || "Select Smart File"}${
-                                          step.config.notifyParentByEmail ? " (+ Parent Email)" : " (Portal Only)"
-                                        }`}
-                                      {step.type === "task" &&
-                                        `Task: ${step.config.taskTitle || step.title} (${
-                                          step.config.createImmediateTaskWithDueDate !== false
-                                            ? "Created immediately w/ due date"
-                                            : "Created after delay"
-                                        })`}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center gap-1 shrink-0">
-                                  {step.type === "email" && (
-                                    <Button
-                                      type="button"
-                                      size="icon"
-                                      variant="ghost"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        const tpl = EMAIL_TEMPLATES[step.config.templateId || "welcome-email"];
-                                        setPreviewEmailStep({
-                                          subject:
-                                            step.config.emailSubject ||
-                                            tpl?.subject ||
-                                            "Waypoint Advocates Update",
-                                          body:
-                                            step.config.emailBody ||
-                                            tpl?.body ||
-                                            "",
-                                          templateName: step.config.templateName,
-                                          isCustomOverride: Boolean(
-                                            step.config.emailSubject || step.config.emailBody
-                                          ),
-                                        });
-                                      }}
-                                      className="h-8 w-8 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg"
-                                      title="Preview resolved email"
-                                    >
-                                      <Eye className="h-4 w-4" />
-                                    </Button>
-                                  )}
-                                  <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="ghost"
-                                    onClick={(e) => handleDeleteStep(step.id, e)}
-                                    className="h-8 w-8 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              </div>
-
-                              <div className="relative z-10 flex justify-center">
-                                <button
-                                  onClick={() => handleAddStep(idx + 1)}
-                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-950 border border-white/10 hover:border-amber-500/40 text-slate-400 hover:text-white transition-all transform hover:scale-110 shadow-lg"
-                                >
-                                  <Plus className="h-4 w-4" />
-                                </button>
-                              </div>
-                            </React.Fragment>
-                          );
-                        })
-                      )}
-
-                      {/* End Node */}
-                      <div className="relative z-10 flex flex-col items-center text-center pt-2">
-                        <div className="w-5 h-5 rounded-full bg-slate-950 border-2 border-white/10 shrink-0" />
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1.5">
-                          End automation
+                {/* Split layout: Automation Works Conveyor Floor vs Step Settings Chassis */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Canvas Board Area — Photorealistic Automation Works Conveyor Floor (Left 8 Cols) */}
+                  <div className="lg:col-span-8 aw-factory-canvas min-h-[600px] relative flex flex-col justify-between">
+                    {/* Overhead Factory Gantry Banner Bar */}
+                    <div className="aw-canvas-gantry px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="aw-gantry-plaque py-1.5 px-5">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            selectedAutomation.isActive
+                              ? "bg-[#34D399] shadow-[0_0_8px_rgba(52,211,153,0.85)]"
+                              : "bg-[#93c5fd] shadow-[0_0_8px_rgba(147,197,253,0.75)]"
+                          }`}
+                        />
+                        <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3e3bf] font-semibold truncate">
+                          {selectedAutomation.isActive ? "Automation Works · Active Line" : "Automation Works · Draft Line"}
                         </span>
                       </div>
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[#b2c5df]">
+                        {selectedAutomation.steps.length + 1} Stations · Click any block to configure
+                      </span>
+                    </div>
+
+                    <div
+                      className="flex-1 flex flex-col justify-start px-4 sm:px-6 pt-6 pb-16 space-y-6 relative transition-transform duration-150"
+                      style={{
+                        transform: zoomLevel !== 100 ? `scale(${zoomLevel / 100})` : undefined,
+                        transformOrigin: "top center",
+                      }}
+                    >
+                      {(() => {
+                        type ConveyorItem =
+                          | { kind: "trigger" }
+                          | { kind: "step"; step: AutomationStep; idx: number }
+                          | { kind: "end" };
+
+                        const items: ConveyorItem[] = [
+                          { kind: "trigger" },
+                          ...selectedAutomation.steps.map((step, idx) => ({
+                            kind: "step" as const,
+                            step,
+                            idx,
+                          })),
+                          { kind: "end" },
+                        ];
+
+                        // Group into responsive horizontal conveyor decks (up to 3 modules per roller track, zero horizontal scroll)
+                        const decks: ConveyorItem[][] = [];
+                        for (let i = 0; i < items.length; i += 3) {
+                          decks.push(items.slice(i, i + 3));
+                        }
+
+                        return (
+                          <>
+                            {decks.map((deck, deckIdx) => (
+                              <div key={deckIdx} className="w-full flex flex-col">
+                                {/* Horizontal Row of Photorealistic 3D Hardware Stations on this Conveyor Deck */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end px-1 sm:px-2">
+                                  {deck.map((item) => {
+                                    if (item.kind === "trigger") {
+                                      const hasTrig = Boolean(selectedAutomation.triggerEvent);
+                                      return (
+                                        <div key="trigger-station" className="flex flex-col items-center min-w-0">
+                                          <div className="aw-station-plaque">
+                                            <span className="text-[#93c5fd]">01</span>
+                                            <span>Trigger</span>
+                                          </div>
+                                          <div className="aw-station-strut" aria-hidden="true" />
+                                          <div className="w-full flex items-center gap-1.5">
+                                            <div
+                                              onClick={() => {
+                                                setConfiguringTrigger(true);
+                                                setActiveStepId(null);
+                                              }}
+                                              className={`aw-module-block flex-1 min-w-0 p-3.5 cursor-pointer flex flex-col justify-between min-h-[118px] ${
+                                                configuringTrigger
+                                                  ? "aw-module-gold"
+                                                  : hasTrig
+                                                    ? "aw-module-steel"
+                                                    : "aw-module-alert"
+                                              }`}
+                                            >
+                                              <div className="flex items-start justify-between gap-2">
+                                                <div className="aw-block-icon-well w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+                                                  <Zap className="h-4 w-4" />
+                                                </div>
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                  {!hasTrig ? (
+                                                    <AlertTriangle className="h-4 w-4 text-rose-300" />
+                                                  ) : (
+                                                    <CheckCircle2 className="h-4 w-4 text-emerald-900 drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]" />
+                                                  )}
+                                                </div>
+                                              </div>
+                                              <div className="mt-2 min-w-0 text-left">
+                                                {hasTrig ? (
+                                                  <>
+                                                    <span className="aw-block-eyebrow text-[9px] font-extrabold uppercase block truncate">
+                                                      Trigger Event
+                                                      {MEETING_TRIGGERS.includes(selectedAutomation.triggerEvent) &&
+                                                        selectedAutomation.triggerConfig?.meetingType &&
+                                                        ` · ${selectedAutomation.triggerConfig.meetingType}`}
+                                                    </span>
+                                                    <h4 className="aw-block-title font-serif font-bold text-xs sm:text-[13px] leading-snug mt-0.5 line-clamp-2">
+                                                      {getTriggerLabel(selectedAutomation.triggerEvent)}
+                                                    </h4>
+                                                  </>
+                                                ) : (
+                                                  <>
+                                                    <span className="text-[9px] font-bold text-rose-300 uppercase tracking-widest block">
+                                                      Trigger Required
+                                                    </span>
+                                                    <h4 className="font-sans font-bold text-xs text-rose-100 mt-0.5">
+                                                      Set a trigger in the sidebar
+                                                    </h4>
+                                                  </>
+                                                )}
+                                              </div>
+                                            </div>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleAddStep(0)}
+                                              className="aw-insert-coupler shrink-0"
+                                              title="Insert action step after trigger"
+                                            >
+                                              <Plus className="h-3.5 w-3.5" />
+                                            </button>
+                                          </div>
+                                        </div>
+                                      );
+                                    }
+
+                                    if (item.kind === "end") {
+                                      return (
+                                        <div key="end-station" className="flex flex-col items-center justify-end min-w-0 pb-1">
+                                          <div className="aw-station-plaque">
+                                            <span className="text-[#e7cc90]">
+                                              {String(selectedAutomation.steps.length + 2).padStart(2, "0")}
+                                            </span>
+                                            <span>Status</span>
+                                          </div>
+                                          <div className="aw-station-strut" aria-hidden="true" />
+                                          <div className="aw-bay-plaque-blue w-full min-h-[118px] flex flex-col justify-center text-left">
+                                            <span className="text-[9px] font-mono uppercase tracking-widest text-[#93c5fd] block">
+                                              Line Terminus
+                                            </span>
+                                            <span className="font-serif font-bold text-sm text-[#F6EBD4] mt-1 block">
+                                              End automation
+                                            </span>
+                                            <span className="text-[11px] text-[#9eb3cf] mt-0.5 block">
+                                              {selectedAutomation.steps.length === 0
+                                                ? "Click + to add an email, Smart File, or task."
+                                                : `${selectedAutomation.steps.length} configured ${selectedAutomation.steps.length === 1 ? "action" : "actions"} complete.`}
+                                            </span>
+                                          </div>
+                                        </div>
+                                      );
+                                    }
+
+                                    const { step, idx } = item;
+                                    const isSelected = activeStepId === step.id;
+                                    const hasCondition = Boolean(step.config?.hasCondition);
+                                    const stationNum = String(idx + 2).padStart(2, "0");
+                                    const stationKind =
+                                      step.type === "email"
+                                        ? "Send Email"
+                                        : step.type === "file"
+                                          ? "Smart File"
+                                          : "Create Task";
+                                    const moduleToneClass = isSelected
+                                      ? "aw-module-gold"
+                                      : hasCondition
+                                        ? "aw-module-violet"
+                                        : "aw-module-steel";
+
+                                    return (
+                                      <div key={step.id} className="flex flex-col items-center min-w-0">
+                                        <div className="aw-station-plaque">
+                                          <span className={hasCondition ? "text-[#d8b4fe]" : "text-[#93c5fd]"}>
+                                            {stationNum}
+                                          </span>
+                                          <span>{stationKind}</span>
+                                        </div>
+                                        <div className="aw-station-strut" aria-hidden="true" />
+                                        <div className="w-full flex items-center gap-1.5">
+                                          <div
+                                            onClick={() => {
+                                              setActiveStepId(step.id);
+                                              setConfiguringTrigger(false);
+                                            }}
+                                            className={`aw-module-block flex-1 min-w-0 p-3.5 cursor-pointer flex flex-col justify-between min-h-[118px] ${moduleToneClass}`}
+                                          >
+                                            <div className="flex items-start justify-between gap-1.5">
+                                              <div className="flex items-center gap-1.5 min-w-0">
+                                                <div className="aw-block-icon-well w-7 h-7 rounded-md flex items-center justify-center shrink-0">
+                                                  {step.type === "email" && <Mail className="h-3.5 w-3.5" />}
+                                                  {step.type === "file" && <FileText className="h-3.5 w-3.5" />}
+                                                  {step.type === "task" && <CheckSquare className="h-3.5 w-3.5" />}
+                                                </div>
+                                                <span className="aw-block-chip text-[9px] font-semibold px-1.5 py-0.5 rounded flex items-center gap-1 truncate">
+                                                  <Clock className="h-2.5 w-2.5 text-[#e5cb90] shrink-0" />
+                                                  <span className="truncate">
+                                                    {step.delayValue === 0
+                                                      ? "Immediately"
+                                                      : `${step.delayValue} ${step.delayUnit}`}
+                                                  </span>
+                                                </span>
+                                              </div>
+
+                                              <div className="flex items-center gap-0.5 shrink-0">
+                                                {step.type === "email" && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                      e.stopPropagation();
+                                                      const tpl = EMAIL_TEMPLATES[step.config.templateId || "welcome-email"];
+                                                      setPreviewEmailStep({
+                                                        subject:
+                                                          step.config.emailSubject ||
+                                                          tpl?.subject ||
+                                                          "Waypoint Advocates Update",
+                                                        body:
+                                                          step.config.emailBody ||
+                                                          tpl?.body ||
+                                                          "",
+                                                        templateName: step.config.templateName,
+                                                        isCustomOverride: Boolean(
+                                                          step.config.emailSubject || step.config.emailBody
+                                                        ),
+                                                      });
+                                                    }}
+                                                    className="h-6 w-6 rounded flex items-center justify-center bg-[#061024]/75 text-[#e6ecf5] hover:text-[#f6e0a8] cursor-pointer"
+                                                    title="Preview resolved email"
+                                                  >
+                                                    <Eye className="h-3 w-3" />
+                                                  </button>
+                                                )}
+                                                <button
+                                                  type="button"
+                                                  onClick={(e) => handleDeleteStep(step.id, e)}
+                                                  className="h-6 w-6 rounded flex items-center justify-center bg-[#061024]/75 text-[#d4dce8] hover:text-rose-300 cursor-pointer"
+                                                  title="Remove step"
+                                                >
+                                                  <Trash2 className="h-3 w-3" />
+                                                </button>
+                                              </div>
+                                            </div>
+
+                                            <div className="mt-2 min-w-0 text-left">
+                                              <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="aw-block-eyebrow text-[9px] font-extrabold uppercase">
+                                                  {step.type === "email" && "Send Email"}
+                                                  {step.type === "file" && "Assign Smart File"}
+                                                  {step.type === "task" && "Create Task"}
+                                                </span>
+                                                {hasCondition && (
+                                                  <span className="text-[8px] font-bold uppercase tracking-wider bg-[#1a1136] text-[#e7dcff] border border-[#c4b5fd]/50 px-1.5 py-0.5 rounded inline-flex items-center gap-0.5">
+                                                    <Split className="h-2.5 w-2.5" />
+                                                    Step Filter
+                                                  </span>
+                                                )}
+                                              </div>
+                                              <h4 className="aw-block-title font-serif font-bold text-xs sm:text-[13px] leading-snug mt-0.5 truncate">
+                                                {step.title}
+                                              </h4>
+                                              <p className="aw-block-sub text-[10px] font-medium truncate mt-0.5">
+                                                {step.type === "email" &&
+                                                  `Subject: ${step.config.emailSubject || step.config.templateName || "Email Template"}`}
+                                                {step.type === "file" &&
+                                                  `Template #${step.config.fileId || "?"}: ${step.config.fileName || "Select Smart File"}${
+                                                    step.config.notifyParentByEmail ? " (+ Parent Email)" : " (Portal Only)"
+                                                  }`}
+                                                {step.type === "task" &&
+                                                  `Task: ${step.config.taskTitle || step.title} (${
+                                                    step.config.createImmediateTaskWithDueDate !== false
+                                                      ? "Created immediately w/ due date"
+                                                      : "Created after delay"
+                                                  })`}
+                                              </p>
+                                            </div>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleAddStep(idx + 1)}
+                                            className="aw-insert-coupler shrink-0"
+                                            title="Insert action step"
+                                          >
+                                            <Plus className="h-3.5 w-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+
+                                {/* Real Photorealistic 3D Stainless Roller Conveyor Deck + Sapphire Underlights */}
+                                <div className="aw-conveyor-rail-main mt-1.5" aria-hidden="true" />
+                                <div className="aw-conveyor-underlights" aria-hidden="true">
+                                  <span className="aw-underlight-lamp" />
+                                  <span className="aw-underlight-lamp" />
+                                  <span className="aw-underlight-lamp" />
+                                </div>
+                              </div>
+                            ))}
+
+                            {selectedAutomation.steps.length === 0 && (
+                              <div className="w-full text-center py-4 px-5 aw-machine-panel-sub text-[#b0c3de] text-xs">
+                                No actions in this automation flow. Click the &ldquo;+&rdquo; button next to the Trigger to add an email, portal Smart File, or internal task.
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* Zoom controls */}
-                    <div className="absolute bottom-4 left-4 bg-slate-950/80 border border-white/10 rounded-lg p-1 flex items-center gap-1.5 shadow-lg select-none">
+                    <div className="absolute bottom-3.5 left-4 aw-machine-panel-sub p-1 flex items-center gap-1.5 select-none z-20">
                       <button
+                        type="button"
                         onClick={() => setZoomLevel(100)}
-                        className="h-6 px-1.5 rounded text-[10px] font-bold text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-0.5"
+                        className="h-6 px-2 rounded text-[10px] font-bold text-[#b8cae2] hover:text-[#FFF4D4] hover:bg-[#132544] flex items-center gap-1 cursor-pointer"
                       >
                         <Maximize className="h-3 w-3" />
                         <span>{zoomLevel}%</span>
                       </button>
-                      <div className="w-px h-3.5 bg-white/15" />
+                      <div className="w-px h-3.5 bg-[#243a5e]" />
                       <button
+                        type="button"
                         onClick={() => setZoomLevel((z) => Math.max(50, z - 10))}
-                        className="h-6 w-6 rounded text-slate-400 hover:text-white hover:bg-white/5 flex items-center justify-center"
+                        className="h-6 w-6 rounded text-[#b8cae2] hover:text-[#FFF4D4] hover:bg-[#132544] flex items-center justify-center cursor-pointer"
                       >
                         <ZoomOut className="h-3.5 w-3.5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => setZoomLevel((z) => Math.min(150, z + 10))}
-                        className="h-6 w-6 rounded text-slate-400 hover:text-white hover:bg-white/5 flex items-center justify-center"
+                        className="h-6 w-6 rounded text-[#b8cae2] hover:text-[#FFF4D4] hover:bg-[#132544] flex items-center justify-center cursor-pointer"
                       >
                         <ZoomIn className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Sidebar Config Panel Drawer (Right 4 Cols) */}
-                  <div className="lg:col-span-4 bg-[#07162B]/60 border border-[#3A2C18] rounded-2xl p-6 text-left space-y-6 self-start max-h-[680px] overflow-y-auto">
+                  {/* Sidebar Config Panel Drawer — Machined Blue-Black Metal Chassis (Right 4 Cols) */}
+                  <div className="lg:col-span-4 aw-inspector-chassis p-5 text-left space-y-5 self-start max-h-[680px] overflow-y-auto aw-scroll">
                     {/* ── SUB-VIEW A: SELECT A TRIGGER ── */}
                     {configuringTrigger ? (
                       <div className="space-y-5">
-                        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                        <div className="flex items-center justify-between border-b border-[#1c3154] pb-3">
                           <div className="flex items-center gap-2">
-                            <Zap className="h-4 w-4 text-amber-400" />
-                            <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                            <Zap className="h-4 w-4 text-[#d8ba7c]" />
+                            <h3 className="text-sm font-bold text-[#F6EBD4] uppercase tracking-wider">
                               Configure Trigger
                             </h3>
                           </div>
                           <button
                             onClick={() => setConfiguringTrigger(false)}
-                            className="text-slate-400 hover:text-white rounded"
+                            className="text-[#94aac8] hover:text-[#FFF4D4] rounded cursor-pointer"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -1774,9 +1896,9 @@ export default function Automations() {
 
                         {/* Meeting-Type Filter exposed for ALL Meeting Triggers */}
                         {MEETING_TRIGGERS.includes(selectedAutomation.triggerEvent) && (
-                          <div className="bg-[#0b1e36]/80 border border-amber-500/30 rounded-xl p-4 space-y-3">
-                            <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                              <Sliders className="h-3.5 w-3.5 text-amber-400" />
+                          <div className="aw-machine-panel-sub p-4 space-y-3 border-[#c5a059]/35">
+                            <h4 className="text-xs font-bold text-[#e5cb90] uppercase tracking-wider flex items-center gap-1.5">
+                              <Sliders className="h-3.5 w-3.5 text-[#d8ba7c]" />
                               Meeting Trigger Filter
                             </h4>
                             <div className="space-y-1.5">
@@ -1846,8 +1968,8 @@ export default function Automations() {
 
                         {/* Project Date Source Configuration */}
                         {selectedAutomation.triggerEvent === "project_date" && (
-                          <div className="bg-[#0b1e36]/80 border border-amber-500/30 rounded-xl p-4 space-y-2.5">
-                            <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                          <div className="aw-machine-panel-sub p-4 space-y-2.5 border-[#c5a059]/35">
+                            <h4 className="text-xs font-bold text-[#e5cb90] uppercase tracking-wider">
                               Project Date Source Field
                             </h4>
                             <p className="text-[11px] text-slate-300">
@@ -1973,16 +2095,16 @@ export default function Automations() {
                                         );
                                         toast.success(`Trigger set to: "${trig.label}"`);
                                       }}
-                                      className={`w-full text-left p-2.5 rounded-lg border text-xs transition-all flex flex-col gap-0.5 group ${
+                                      className={`w-full text-left p-2.5 rounded-lg border text-xs transition-all flex flex-col gap-0.5 group cursor-pointer ${
                                         selectedAutomation.triggerEvent === trig.id
-                                          ? "bg-amber-500/15 border-amber-500 text-white font-semibold"
-                                          : "bg-slate-900 border-white/5 text-slate-400 hover:border-white/15"
+                                          ? "bg-[#231d12] border-[#d4b068]/70 text-[#FFF4D4] font-semibold shadow-[inset_0_1px_0_rgba(255,244,210,0.16)]"
+                                          : "bg-[#040d21] border-[#1c3154] text-[#9eb3cf] hover:border-[#c5a059]/40"
                                       }`}
                                     >
-                                      <span className="text-white group-hover:text-amber-400 transition-colors">
+                                      <span className="text-[#f4f7fc] group-hover:text-[#e8cc90] transition-colors">
                                         {trig.label}
                                       </span>
-                                      <span className="text-[10px] text-slate-400 leading-normal">
+                                      <span className="text-[10px] text-[#8da4c3] leading-normal">
                                         {trig.desc}
                                       </span>
                                     </button>
@@ -1994,16 +2116,16 @@ export default function Automations() {
                         </div>
 
                         {/* Request New Trigger button */}
-                        <div className="border-t border-white/10 pt-4 mt-4 space-y-2">
+                        <div className="border-t border-[#1c3154] pt-4 mt-4 space-y-2">
                           <Button
                             type="button"
                             onClick={() => {
                               setNewTriggerText("");
                               setRequestTriggerOpen(true);
                             }}
-                            className="w-full bg-[#0b1e36] hover:bg-[#122846] border border-white/10 text-slate-200 text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5"
+                            className="w-full aw-btn-steel text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <HelpCircle className="h-4 w-4 text-indigo-400" />
+                            <HelpCircle className="h-4 w-4 text-[#a78bfa]" />
                             <span>Request New Trigger ({triggerRequests?.length || 0} saved)</span>
                           </Button>
                         </div>
@@ -2390,10 +2512,10 @@ export default function Automations() {
                                               taskPriority: p,
                                             })
                                           }
-                                          className={`py-1.5 rounded text-[10px] font-bold uppercase transition-all ${
+                                          className={`py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all cursor-pointer ${
                                             step.config.taskPriority === p
-                                              ? "bg-amber-500 text-slate-950 border border-amber-500/20"
-                                              : "bg-slate-900 text-slate-400 hover:bg-slate-900/60 border border-white/5"
+                                              ? "aw-btn-gold"
+                                              : "aw-btn-steel text-[#9bb1cf]"
                                           }`}
                                         >
                                           {p}
@@ -2406,7 +2528,7 @@ export default function Automations() {
                             </div>
 
                             {/* STEP FILTER / CONDITIONAL LOGIC */}
-                            <div className="border-t border-white/10 pt-4 space-y-3">
+                            <div className="border-t border-[#1c3154] pt-4 space-y-3">
                               <label className="flex items-center gap-3 cursor-pointer">
                                 <input
                                   type="checkbox"
@@ -2416,18 +2538,18 @@ export default function Automations() {
                                       hasCondition: e.target.checked,
                                     })
                                   }
-                                  className="rounded border-white/10 bg-slate-900 h-4 w-4"
+                                  className="rounded border-[#a78bfa]/50 bg-[#020a1c] h-4 w-4 accent-[#8b5cf6]"
                                 />
-                                <span className="text-xs font-bold text-slate-200">
+                                <span className="text-xs font-bold text-[#e6ecf5]">
                                   Apply Step Filter Condition
                                 </span>
                               </label>
-                              <p className="text-[10px] text-[#C6B697]">
-                                <strong>Step Filter Behavior:</strong> If this condition evaluates to false when the step runs, <strong>only this step is skipped</strong> and any subsequent steps in the sequence still continue.
+                              <p className="text-[10px] text-[#9eb3cf]">
+                                <strong className="text-[#e2d6ff]">Step Filter Behavior:</strong> If this condition evaluates to false when the step runs, <strong>only this step is skipped</strong> and any subsequent steps in the sequence still continue.
                               </p>
 
                               {step.config.hasCondition && (
-                                <div className="space-y-3 bg-slate-950/60 p-3 rounded-lg border border-white/10">
+                                <div className="space-y-3 bg-[#150f2d]/85 p-3.5 rounded-lg border border-[#a78bfa]/40">
                                   <div className="space-y-1">
                                     <label className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">
                                       CRM Field to Evaluate
@@ -2501,10 +2623,10 @@ export default function Automations() {
                               )}
                             </div>
 
-                            <div className="border-t border-white/10 pt-4">
+                            <div className="border-t border-[#1c3154] pt-4">
                               <Button
                                 onClick={handleSaveAutomation}
-                                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                                className="w-full aw-btn-gold text-xs font-bold cursor-pointer"
                               >
                                 Save Step &amp; Workflow Config
                               </Button>
@@ -2514,12 +2636,12 @@ export default function Automations() {
                       })()
                     ) : (
                       /* ── SUB-VIEW C: IDLE INSTRUCTIONS ── */
-                      <div className="py-12 text-center text-slate-400 space-y-3">
-                        <Settings className="h-8 w-8 text-slate-400/50 mx-auto" />
-                        <p className="text-xs max-w-[220px] mx-auto leading-relaxed">
-                          Click the <strong>Trigger Node</strong> or any <strong>Action Card</strong> on the canvas to configure its settings.
+                      <div className="py-12 text-center text-[#94aac8] space-y-3">
+                        <Settings className="h-8 w-8 text-[#c5a059]/60 mx-auto" />
+                        <p className="text-xs max-w-[230px] mx-auto leading-relaxed">
+                          Click the <strong className="text-[#F6EBD4]">Trigger Node</strong> or any <strong className="text-[#F6EBD4]">Action Card</strong> on the canvas to configure its settings.
                         </p>
-                        <div className="pt-4 border-t border-white/10 mt-4">
+                        <div className="pt-4 border-t border-[#1c3154] mt-4">
                           <Button
                             type="button"
                             variant="outline"
@@ -2527,13 +2649,115 @@ export default function Automations() {
                               setConfiguringTrigger(true);
                               setActiveStepId(null);
                             }}
-                            className="w-full border-white/10 text-slate-200 text-xs"
+                            className="w-full aw-btn-steel text-xs cursor-pointer"
                           >
                             Configure Trigger &amp; Policies
                           </Button>
                         </div>
                       </div>
                     )}
+                  </div>
+                </div>
+
+                {/* Bottom Machined Steel Factory Control Deck (Trigger + Add Step / Test Flow / Save + Live Flow Preview) */}
+                <div className="aw-bottom-deck">
+                  <div className="aw-machine-panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-3 min-w-0 flex-1">
+                      <div className="min-w-[180px] flex-1 max-w-xs space-y-1">
+                        <label
+                          htmlFor="aw-builder-trigger-quick"
+                          className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#d8ba7c] flex items-center gap-1.5"
+                        >
+                          <Zap className="w-3 h-3" />
+                          <span>Trigger Condition</span>
+                        </label>
+                        <select
+                          id="aw-builder-trigger-quick"
+                          value={selectedAutomation.triggerEvent || ""}
+                          onChange={(e) => {
+                            const updated = {
+                              ...selectedAutomation,
+                              triggerEvent: e.target.value,
+                            };
+                            setSelectedAutomation(updated);
+                            setAutomations(
+                              automations.map((a) =>
+                                a.id === selectedAutomation.id ? updated : a
+                              )
+                            );
+                          }}
+                          className="aw-input w-full px-2.5 py-1.5 text-xs"
+                        >
+                          <option value="">Select trigger condition...</option>
+                          {TRIGGER_OPTIONS.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-3 sm:pt-4">
+                        <button
+                          type="button"
+                          onClick={() => handleAddStep(selectedAutomation.steps.length)}
+                          className="aw-btn-steel px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5 text-[#d8ba7c]" />
+                          <span>Add Step</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!selectedAutomation.steps.length}
+                          onClick={() => {
+                            setSimLogs([]);
+                            setSimStepPreviews([]);
+                            setIsSimulating(false);
+                            setActiveView("simulate");
+                          }}
+                          className="aw-btn-steel px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Play className="w-3.5 h-3.5 text-[#93c5fd]" />
+                          <span>Test Flow</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSaveAutomation}
+                          className="aw-btn-gold px-4 py-2 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Save Automation</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="aw-machine-panel px-5 py-3.5 flex flex-col justify-between gap-2">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9cb3d1]">
+                      Preview — Branching Logic
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="aw-preview-pill">
+                        {getTriggerLabel(selectedAutomation.triggerEvent) || "Trigger Pending"}
+                      </span>
+                      {selectedAutomation.steps.map((s) => (
+                        <React.Fragment key={s.id}>
+                          <ChevronRight className="aw-flow-arrow w-3.5 h-3.5 shrink-0" />
+                          <span
+                            className={`aw-preview-pill ${
+                              activeStepId === s.id
+                                ? "is-gold"
+                                : s.config?.hasCondition
+                                  ? "is-violet"
+                                  : ""
+                            }`}
+                          >
+                            {s.title}
+                            {s.delayValue > 0 ? ` (${s.delayValue}${s.delayUnit[0]})` : ""}
+                          </span>
+                        </React.Fragment>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2577,22 +2801,22 @@ export default function Automations() {
 
           {/* ── EMAIL TEMPLATE & OVERRIDE PREVIEW MODAL ── */}
           {previewEmailStep && (
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm text-left">
-              <div className="w-full max-w-2xl bg-[#081628] border border-[#3A2C18] rounded-2xl shadow-2xl p-6 relative flex flex-col max-h-[90vh]">
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-[#000514]/85 backdrop-blur-sm text-left">
+              <div className="w-full max-w-2xl aw-inspector-chassis p-6 relative flex flex-col max-h-[90vh]">
                 <button
                   onClick={() => setPreviewEmailStep(null)}
-                  className="absolute top-4 right-4 h-8 w-8 flex items-center justify-center rounded-lg bg-slate-900 border border-white/10 text-slate-400 hover:text-white"
+                  className="absolute top-4 right-4 h-8 w-8 flex items-center justify-center rounded-lg aw-btn-steel text-[#9fb4d1] hover:text-[#FFF4D4] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
 
-                <div className="flex items-center gap-2 border-b border-white/10 pb-4 mb-4">
-                  <Mail className="h-5 w-5 text-indigo-400" />
+                <div className="flex items-center gap-2.5 border-b border-[#1c3154] pb-4 mb-4">
+                  <Mail className="h-5 w-5 text-[#93c5fd]" />
                   <div>
-                    <h3 className="font-bold text-sm text-white">
+                    <h3 className="font-serif font-bold text-sm text-[#F6EBD4]">
                       Email Step Merge Preview
                     </h3>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[10px] text-[#93a9c7]">
                       {previewEmailStep.isCustomOverride
                         ? "Showing step-specific custom subject/body override"
                         : `Template: ${previewEmailStep.templateName || "Default"}`}
@@ -2600,14 +2824,14 @@ export default function Automations() {
                   </div>
                 </div>
 
-                <div className="bg-slate-900 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-4 mb-4">
-                  <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">
+                <div className="aw-machine-panel-sub p-3 flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <span className="text-[10px] font-bold text-[#c9d7eb] uppercase tracking-wider">
                     Preview Student Merge Tokens:
                   </span>
                   <select
                     value={previewTargetName}
                     onChange={(e) => setPreviewTargetName(e.target.value)}
-                    className="bg-slate-950 border border-white/10 text-white rounded p-1.5 text-xs"
+                    className="aw-input p-1.5 text-xs"
                   >
                     {(contactsList || []).slice(0, 10).map((c: any) => (
                       <option
@@ -2621,18 +2845,18 @@ export default function Automations() {
                   </select>
                 </div>
 
-                <div className="flex-1 bg-slate-950 border border-white/10 rounded-xl p-5 overflow-y-auto space-y-4 text-xs font-sans text-slate-300">
-                  <div className="space-y-1.5 border-b border-white/10 pb-3">
+                <div className="flex-1 bg-[#020a1c] border border-[#1d3254] rounded-xl p-5 overflow-y-auto aw-scroll space-y-4 text-xs font-sans text-[#cfdbed]">
+                  <div className="space-y-1.5 border-b border-[#192d4f] pb-3">
                     <div>
-                      <span className="text-slate-500 font-semibold">Subject:</span>{" "}
-                      <span className="text-white font-bold">
+                      <span className="text-[#879fc0] font-semibold">Subject:</span>{" "}
+                      <span className="text-[#F8F3E6] font-bold">
                         {previewEmailStep.subject
                           .replace(/\{\{studentName\}\}/g, previewTargetName)
                           .replace(/\{\{parentName\}\}/g, "Parent / Guardian")}
                       </span>
                     </div>
                   </div>
-                  <pre className="whitespace-pre-wrap leading-relaxed font-sans text-slate-200">
+                  <pre className="whitespace-pre-wrap leading-relaxed font-sans text-[#dce5f2]">
                     {previewEmailStep.body
                       .replace(/\{\{studentName\}\}/g, previewTargetName)
                       .replace(/\{\{parentName\}\}/g, "Parent / Guardian")
@@ -2644,10 +2868,10 @@ export default function Automations() {
                   </pre>
                 </div>
 
-                <div className="border-t border-white/10 pt-4 mt-4 flex justify-end">
+                <div className="border-t border-[#1c3154] pt-4 mt-4 flex justify-end">
                   <Button
                     onClick={() => setPreviewEmailStep(null)}
-                    className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-5"
+                    className="aw-btn-gold text-xs font-bold px-5 cursor-pointer"
                   >
                     Done
                   </Button>
@@ -2658,22 +2882,22 @@ export default function Automations() {
 
           {/* ── REQUEST NEW TRIGGER DIALOG MODAL (PERSISTED TO D1) ── */}
           {requestTriggerOpen && (
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm text-left">
-              <div className="w-full max-w-lg bg-[#081628] border border-[#3A2C18] rounded-2xl shadow-2xl p-6 relative flex flex-col max-h-[90vh] overflow-y-auto">
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-[#000514]/85 backdrop-blur-sm text-left">
+              <div className="w-full max-w-lg aw-inspector-chassis p-6 relative flex flex-col max-h-[90vh] overflow-y-auto aw-scroll">
                 <button
                   onClick={() => setRequestTriggerOpen(false)}
-                  className="absolute top-4 right-4 h-8 w-8 flex items-center justify-center rounded-lg bg-slate-900 border border-white/10 text-slate-400 hover:text-white"
+                  className="absolute top-4 right-4 h-8 w-8 flex items-center justify-center rounded-lg aw-btn-steel text-[#9fb4d1] hover:text-[#FFF4D4] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
 
-                <div className="flex items-center gap-2.5 border-b border-white/10 pb-4 mb-4">
-                  <Sparkles className="h-5 w-5 text-indigo-400" />
+                <div className="flex items-center gap-2.5 border-b border-[#1c3154] pb-4 mb-4">
+                  <Sparkles className="h-5 w-5 text-[#a78bfa]" />
                   <div>
-                    <h3 className="font-bold text-sm text-white">
+                    <h3 className="font-serif font-bold text-sm text-[#F6EBD4]">
                       Request New Trigger Event
                     </h3>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[10px] text-[#93a9c7]">
                       Persisted to the Waypoint D1 trigger request queue
                     </p>
                   </div>
@@ -2681,18 +2905,18 @@ export default function Automations() {
 
                 <form onSubmit={handleSubmitTriggerRequest} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-200">
+                    <label className="text-xs font-bold text-[#dce5f2]">
                       Category
                     </label>
                     <input
                       type="text"
                       value={newTriggerCategory}
                       onChange={(e) => setNewTriggerCategory(e.target.value)}
-                      className="w-full bg-slate-950 border border-white/10 rounded-lg p-2 text-xs text-white"
+                      className="w-full aw-input p-2 text-xs"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-200">
+                    <label className="text-xs font-bold text-[#dce5f2]">
                       Describe the trigger event &amp; source record condition
                     </label>
                     <textarea
@@ -2701,23 +2925,23 @@ export default function Automations() {
                       value={newTriggerText}
                       onChange={(e) => setNewTriggerText(e.target.value)}
                       placeholder="e.g., Trigger when school district PWN deadline passes without response"
-                      className="w-full bg-slate-950 border border-white/10 rounded-lg p-2.5 text-xs text-white"
+                      className="w-full aw-input p-2.5 text-xs"
                     />
                   </div>
 
                   {triggerRequests && triggerRequests.length > 0 && (
-                    <div className="space-y-1.5 border-t border-white/10 pt-3">
-                      <span className="text-[10px] font-mono uppercase text-[#FFE394] block">
+                    <div className="space-y-1.5 border-t border-[#1c3154] pt-3">
+                      <span className="text-[10px] font-mono uppercase text-[#e6cb90] block">
                         Saved Trigger Requests ({triggerRequests.length})
                       </span>
-                      <div className="max-h-32 overflow-y-auto space-y-1.5">
+                      <div className="max-h-32 overflow-y-auto aw-scroll space-y-1.5">
                         {triggerRequests.slice(0, 6).map((req: any) => (
                           <div
                             key={req.id}
-                            className="bg-slate-950 border border-white/10 rounded p-2 text-[11px] text-slate-300 flex items-center justify-between gap-2"
+                            className="bg-[#020a1c] border border-[#1d3254] rounded-lg p-2 text-[11px] text-[#cfdbed] flex items-center justify-between gap-2"
                           >
                             <span className="truncate">{req.requestedTriggerText}</span>
-                            <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 shrink-0">
+                            <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#1d173a] border border-[#a78bfa]/40 text-[#ddd6fe] shrink-0">
                               {req.status}
                             </span>
                           </div>
@@ -2726,19 +2950,19 @@ export default function Automations() {
                     </div>
                   )}
 
-                  <div className="flex justify-end gap-2 border-t border-white/10 pt-4 mt-2">
+                  <div className="flex justify-end gap-2 border-t border-[#1c3154] pt-4 mt-2">
                     <Button
                       type="button"
                       variant="ghost"
                       onClick={() => setRequestTriggerOpen(false)}
-                      className="hover:bg-white/5 text-slate-400 text-xs"
+                      className="aw-btn-steel text-xs cursor-pointer"
                     >
                       Cancel
                     </Button>
                     <Button
                       type="submit"
                       disabled={requestTriggerMutation.isPending}
-                      className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-5"
+                      className="aw-btn-gold text-xs font-bold px-5 cursor-pointer"
                     >
                       {requestTriggerMutation.isPending ? (
                         <>
@@ -2757,22 +2981,22 @@ export default function Automations() {
         </div>
 
         {/* ─── Bottom Workspace Status Bar: "🕒 Eastern time | ⚙️ Queue settings" ─── */}
-        <div className="max-w-7xl mx-auto w-full pt-5 mt-6 border-t border-[#152640] flex flex-wrap items-center justify-between gap-4 text-xs text-[#8DA2C0]">
+        <div className="max-w-7xl mx-auto w-full mt-6 aw-footer-rail px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs text-[#8da4c4]">
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#6E85A6]" />
+              <Clock className="w-3.5 h-3.5 text-[#7c96ba]" />
               <span>Eastern time</span>
             </span>
-            <span className="text-[#273E5F]">|</span>
+            <span className="text-[#23385b]">|</span>
             <button
               type="button"
               onClick={() => {
                 setHubSection("history");
                 setActiveView("list");
               }}
-              className="inline-flex items-center gap-1.5 hover:text-[#FFE394] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 hover:text-[#ebd29a] transition-colors cursor-pointer"
             >
-              <Settings className="w-3.5 h-3.5 text-[#6E85A6]" />
+              <Settings className="w-3.5 h-3.5 text-[#7c96ba]" />
               <span>Queue settings</span>
             </button>
           </div>
@@ -2781,17 +3005,17 @@ export default function Automations() {
             <button
               type="button"
               onClick={handleSeedStarters}
-              className="text-[11px] text-[#7E95B4] hover:text-[#FFE394] transition-colors cursor-pointer"
+              className="text-[11px] text-[#8da4c4] hover:text-[#ebd29a] transition-colors cursor-pointer"
             >
               Seed starter drafts
             </button>
-            <span className="text-[#273E5F]">|</span>
+            <span className="text-[#23385b]">|</span>
             <button
               type="button"
               onClick={() => handleTabSwitch("ai-vault")}
-              className="text-[11px] text-[#7E95B4] hover:text-[#FFE394] transition-colors cursor-pointer inline-flex items-center gap-1"
+              className="text-[11px] text-[#8da4c4] hover:text-[#ebd29a] transition-colors cursor-pointer inline-flex items-center gap-1"
             >
-              <Sparkles className="w-3 h-3 text-[#D8B572]" />
+              <Sparkles className="w-3 h-3 text-[#d4b068]" />
               <span>Waypoint AI Vault (PG-013-AI)</span>
             </button>
           </div>

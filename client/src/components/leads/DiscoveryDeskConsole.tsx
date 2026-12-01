@@ -18,6 +18,7 @@ import { LeadOnboardingUnit } from "./LeadOnboardingUnit";
 import { LeadDiscoveryUnit } from "./LeadDiscoveryUnit";
 import { DecisionDeskPanel } from "./DecisionDeskPanel";
 import { DiscoveryDeskPassSheet } from "./DiscoveryDeskPassSheet";
+import { DiscoveryCallMachine } from "./DiscoveryCallMachine";
 import { FollowUpDeskSheet } from "./FollowUpDeskSheet";
 import {
   buildCallPrepBullets,
@@ -99,7 +100,7 @@ export function DiscoveryDeskConsole({
 
   const isFollowUpLead = useMemo(() => isOnHoldLead(hydratedLikeLead), [hydratedLikeLead]);
 
-  const isInDiscovery = pass.ledState === "blinking_blue";
+  const isInDiscovery = pass.ledState === "blinking_blue" || isSessionMode;
   const isPostDiscovery =
     activeStageTab === "decision" ||
     activeStageTab === "onboarding" ||
@@ -393,7 +394,7 @@ export function DiscoveryDeskConsole({
   // Show the photorealistic Boarding Pass & Family Responses sheet by default when clicking
   // a New Request or Call Scheduled pass from Lead Center (or when a Follow-Up lead switches to Full Pass)
   const shouldShowPassSheet =
-    (isFollowUpLead && followUpViewMode === "full_pass") ||
+    (isFollowUpLead && followUpViewMode === "full_pass" && !isInDiscovery) ||
     showPassSheetOverride ||
     (!isPostDiscovery && !isInDiscovery && !showFullWorksheet);
 
@@ -464,6 +465,46 @@ export function DiscoveryDeskConsole({
             onReturnToFollowUpDesk={
               isFollowUpLead ? () => setFollowUpViewMode("follow_up") : undefined
             }
+          />
+        </div>
+      </ScopedErrorBoundary>
+    );
+  }
+
+  // Active Discovery Call -> Continuous Photorealistic 3-Step Discovery Call Process Machine
+  if (isInDiscovery && !isPostDiscovery && !showFullWorksheet) {
+    return (
+      <ScopedErrorBoundary moduleName="Discovery Call Process Machine">
+        <div className="w-full" data-testid="discovery-desk-console">
+          <DiscoveryCallMachine
+            workspace={workspace}
+            nowMs={nowMs}
+            openDrawer={openDrawer}
+            historyCount={historyCount}
+            assignedAdvocate={assignedAdvocate}
+            whyReachedOut={whyReachedOut}
+            isSavingNotes={saveNotesMutation.isPending}
+            isCompleting={completeDiscoveryMutation.isPending}
+            onBackToRack={onBackToRack}
+            onOpenFullPass={() => setShowPassSheetOverride(true)}
+            onOpenFullWorksheet={() => setShowFullWorksheet(true)}
+            onToggleDrawer={onToggleDrawer}
+            onRefresh={onRefresh}
+            onCompleteOutcome={(payload) => {
+              if (payload.outcome === "completed") {
+                setLiveCallStartedAt(journey?.discoveryStartedAt || new Date().toISOString());
+              }
+              completeDiscoveryMutation.mutate({
+                leadId: lead.id,
+                outcome: payload.outcome,
+                theirStoryNotes: payload.theirStoryNotes,
+                note: payload.note,
+                nextActionLabel: payload.nextActionLabel,
+                nextActionDate: payload.nextActionDate ?? undefined,
+                rescheduleStartTime: payload.rescheduleStartTime ?? undefined,
+                declineReason: payload.declineReason,
+              });
+            }}
           />
         </div>
       </ScopedErrorBoundary>

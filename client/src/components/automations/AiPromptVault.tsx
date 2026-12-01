@@ -362,15 +362,7 @@ export default function AiPromptVault({ onUnlockChange, onSwitchToWorkflows }: A
   // =========================================================================
   if (!isUnlocked) {
     return (
-      <div
-        className="w-full min-h-screen flex items-center justify-center p-4 relative"
-        style={{
-          backgroundImage: "url('/images/steampunk-admiralty-bg.jpg')",
-          backgroundSize: "cover",
-          backgroundPosition: "center top",
-          backgroundAttachment: "fixed"
-        }}
-      >
+      <div className="w-full min-h-screen flex items-center justify-center p-4 relative">
         <div className="max-w-md w-full bg-[#05142B]/95 border-2 border-[#5A4322] rounded-2xl p-7 shadow-[0_20px_50px_rgba(0,0,0,0.95),inset_0_1px_2px_rgba(255,255,255,0.08)] relative overflow-hidden backdrop-blur-xl">
           <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-[#E5C175] to-transparent shadow-[0_0_12px_rgba(229,193,117,0.7)]" />
 
@@ -481,16 +473,7 @@ export default function AiPromptVault({ onUnlockChange, onSwitchToWorkflows }: A
   // RENDER 2: FULL EDGE-TO-EDGE STEAMPUNK ADMIRALTY CONSOLE (UNLOCKED)
   // =========================================================================
   return (
-    <div
-      className="w-full min-h-screen relative text-[#2C2114] p-3 sm:p-5 lg:p-6 space-y-5"
-      style={{
-        backgroundImage: "url('/images/steampunk-admiralty-bg.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center top",
-        backgroundAttachment: "fixed",
-        backgroundRepeat: "no-repeat"
-      }}
-    >
+    <div className="w-full min-h-screen relative text-[#e6ecf5] p-3 sm:p-5 lg:p-6 space-y-5">
       {/* ─── 1. TOP ADMIRALTY HEADER DECK ─── */}
       <div className="w-full flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 relative z-10">
         {/* Main Header Plaque (Framed in Riveted Aged Brass) */}
