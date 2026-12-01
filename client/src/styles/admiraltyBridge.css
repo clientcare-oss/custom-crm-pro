@@ -230,6 +230,72 @@
   display: none;
 }
 
+/* Tactile click confirmation glow: briefly illuminates the selector bar & brass tab, then fades smoothly back to normal */
+@keyframes admNavClickIlluminate {
+  0% {
+    filter: brightness(1);
+    box-shadow:
+      0 -1px 0 rgba(2, 10, 18, 0.92),
+      0 2px 0 rgba(0, 2, 10, 0.94),
+      0 8px 18px rgba(0, 0, 0, 0.86),
+      0 3px 7px rgba(0, 0, 0, 0.94),
+      inset 0 1px 0 rgba(168, 218, 244, 0.56),
+      inset 1px 0 0 rgba(96, 152, 196, 0.34),
+      inset 0 -2px 4px rgba(1, 6, 16, 0.65);
+  }
+  18% {
+    filter: brightness(1.32) saturate(1.1);
+    box-shadow:
+      0 -1px 0 rgba(128, 204, 244, 0.68),
+      0 2px 0 rgba(0, 2, 10, 0.94),
+      0 8px 20px rgba(0, 0, 0, 0.88),
+      0 0 14px rgba(108, 186, 236, 0.28),
+      inset 0 1px 0 rgba(214, 242, 255, 0.94),
+      inset 0 0 14px rgba(110, 188, 238, 0.24),
+      inset 1px 0 0 rgba(146, 206, 242, 0.68),
+      inset 0 -2px 4px rgba(1, 6, 16, 0.55);
+  }
+  100% {
+    filter: brightness(1);
+    box-shadow:
+      0 -1px 0 rgba(2, 10, 18, 0.92),
+      0 2px 0 rgba(0, 2, 10, 0.94),
+      0 8px 18px rgba(0, 0, 0, 0.86),
+      0 3px 7px rgba(0, 0, 0, 0.94),
+      inset 0 1px 0 rgba(168, 218, 244, 0.56),
+      inset 1px 0 0 rgba(96, 152, 196, 0.34),
+      inset 0 -2px 4px rgba(1, 6, 16, 0.65);
+  }
+}
+
+@keyframes admNavTabIlluminate {
+  0%,
+  100% {
+    filter: brightness(1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 238, 0.88),
+      inset 1px 0 0 rgba(255, 244, 206, 0.55),
+      0 2.5px 4px rgba(0, 0, 0, 0.94),
+      -2px 2px 4px rgba(0, 0, 0, 0.76);
+  }
+  18% {
+    filter: brightness(1.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 245, 1),
+      0 0 10px rgba(250, 214, 128, 0.68),
+      0 2.5px 4px rgba(0, 0, 0, 0.94),
+      -2px 2px 4px rgba(0, 0, 0, 0.76);
+  }
+}
+
+.adm-nav-click-pulse {
+  animation: admNavClickIlluminate 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.adm-nav-click-pulse::after {
+  animation: admNavTabIlluminate 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .adm-nav-active>* {
   position: relative;
   z-index: 3;

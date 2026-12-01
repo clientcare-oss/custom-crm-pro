@@ -1309,12 +1309,40 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
   }, [location]);
 
   const activeNavId = optimisticNavId ?? routeNavId;
+  const [hoveredNavId, setHoveredNavId] = useState<string | null>(null);
+  const monorailPulseTimerRef = useRef<number | null>(null);
+  const monorailTargetId = hoveredNavId ?? activeNavId;
+
+  const triggerMonorailClickPulse = () => {
+    const pillEl = monorailRef.current;
+    if (!pillEl) return;
+    if (monorailPulseTimerRef.current !== null) {
+      window.clearTimeout(monorailPulseTimerRef.current);
+      monorailPulseTimerRef.current = null;
+    }
+    pillEl.classList.remove("adm-nav-click-pulse");
+    // Force reflow so rapid consecutive clicks restart the illumination cleanly
+    void pillEl.offsetWidth;
+    pillEl.classList.add("adm-nav-click-pulse");
+    monorailPulseTimerRef.current = window.setTimeout(() => {
+      pillEl.classList.remove("adm-nav-click-pulse");
+      monorailPulseTimerRef.current = null;
+    }, 560);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (monorailPulseTimerRef.current !== null) {
+        window.clearTimeout(monorailPulseTimerRef.current);
+      }
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const syncMonorail = (instant = false) => {
       const menuEl = navMenuRef.current;
       const pillEl = monorailRef.current;
-      const itemEl = activeNavId ? navItemRefs.current[activeNavId] : null;
+      const itemEl = monorailTargetId ? navItemRefs.current[monorailTargetId] : null;
       if (!menuEl || !pillEl) return;
 
       if (!itemEl || menuEl.offsetWidth === 0) {
@@ -1371,8 +1399,10 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
       pillEl.style.transform = targetTransform;
 
       if (shouldAnimate) {
-        // Silky weighted monorail velocity: gentle smooth launch, liquid cruise, soft magnetic settle
-        const duration = Math.round(Math.min(620, Math.max(440, 400 + deltaY * 0.54)));
+        // Snappy, silky pointer-tracking glide when hovering; weighted settle when returning to active
+        const duration = hoveredNavId
+          ? Math.round(Math.min(250, Math.max(145, 130 + deltaY * 0.24)))
+          : Math.round(Math.min(340, Math.max(200, 180 + deltaY * 0.30)));
         const anim = pillEl.animate(
           [
             { transform: `translate3d(${fromX}px, ${fromY}px, 0)` },
@@ -1380,7 +1410,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
           ],
           {
             duration,
-            easing: "cubic-bezier(0.36, 0.04, 0.2, 1)",
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
             fill: "none",
           }
         );
@@ -1409,7 +1439,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
     });
     ro.observe(menuEl);
     return () => ro.disconnect();
-  }, [activeNavId, isCollapsed, navItems.length, navViewportHeight]);
+  }, [monorailTargetId, hoveredNavId, isCollapsed, navItems.length, navViewportHeight]);
 
   // Lock sidebar scroll viewport to an exact integer number of full items while filling cleanly down to the footer rail
   const navItemsKey = navItems.map((item) => item.id).join("|");
@@ -1636,12 +1666,15 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
     const targetRouteKey = normalizeRouteKey(path);
     const sameRoute = targetRouteKey === routeTransitionKey;
 
-    // 1. Immediately start 120fps GPU compositor monorail glide on Frame 0
+    // 1. Tactile confirmation light-up pulse on the sliding monorail selector
+    triggerMonorailClickPulse();
+
+    // 2. Immediately commit active monorail target on Frame 0
     if (itemId !== activeNavId) {
       setOptimisticNavId(itemId);
     }
 
-    // 2. Instant zero-flash route swap (no fade-to-blank delay between pages)
+    // 3. Instant zero-flash route swap (no fade-to-blank delay between pages)
     if (!sameRoute || location !== path) {
       setLocation(path);
     }
@@ -2192,6 +2225,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
             >
               <SidebarMenu
                 ref={navMenuRef}
+                onMouseLeave={() => setHoveredNavId(null)}
                 className="relative"
                 style={{
                   gap: "var(--adm-nav-gap, 6px)",
@@ -2212,6 +2246,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
 
                 {navItems.map((item) => {
                   const isActive = activeNavId === item.id;
+                  const isHighlighted = monorailTargetId === item.id;
                   const IconComponent = item.icon;
                   const isCustomBrassIcon = item.id === "my-workstation" || item.id === "payment-station";
                   return (
@@ -2220,6 +2255,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
                       ref={(el) => {
                         navItemRefs.current[item.id] = el;
                       }}
+                      onMouseEnter={() => setHoveredNavId(item.id)}
                       style={isCollapsed ? { height: "var(--adm-nav-item-h, 38px)" } : undefined}
                       className={cn(
                         "adm-sidebar-nav-item relative z-10",
@@ -2229,17 +2265,19 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
                       <SidebarMenuButton
                         isActive={isActive}
                         onClick={() => handleNavItemSelect(item.id, item.path)}
+                        onFocus={() => setHoveredNavId(item.id)}
+                        onBlur={() => setHoveredNavId((prev) => (prev === item.id ? null : prev))}
                         tooltip={item.label}
                         style={{ height: isCollapsed ? "38px" : "var(--adm-nav-item-h, 46px)" }}
                         className={cn(
-                          "cursor-pointer transition-colors duration-250 flex items-center select-none border border-transparent",
+                          "cursor-pointer transition-colors duration-150 flex items-center select-none border border-transparent !bg-transparent hover:!bg-transparent active:!bg-transparent",
                           isCollapsed
                             ? "!w-[38px] !h-[38px] !p-0 mx-auto justify-center gap-0 rounded-[6px] [&>svg]:!size-[21px]"
                             : "h-[46px] w-full pl-7 pr-8 rounded-none text-[14.5px] gap-4 [&>svg]:!size-[22px]",
                           isCustomBrassIcon && (isCollapsed ? "[&>svg]:!size-[22px]" : "[&>svg]:!size-[24px]"),
-                          isActive
-                            ? "!bg-transparent hover:!bg-transparent active:!bg-transparent text-[#FAF7EE] font-semibold"
-                            : "bg-transparent text-[#E1E9F6] hover:text-[#FFF8E6] hover:bg-white/[0.04] font-normal"
+                          isHighlighted
+                            ? "text-[#FAF7EE] font-semibold"
+                            : "text-[#D7E1F2] font-normal"
                         )}
                       >
                         {IconComponent && (
@@ -2247,7 +2285,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
                             className={cn(
                               "shrink-0",
                               isCustomBrassIcon && "adm-brass-icon-home",
-                              isActive ? "adm-brass-icon-active" : "adm-brass-icon"
+                              isHighlighted ? "adm-brass-icon-active" : "adm-brass-icon"
                             )}
                           />
                         )}
