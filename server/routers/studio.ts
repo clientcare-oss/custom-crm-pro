@@ -111,7 +111,7 @@ let nextFallbackSubtaskId = 19001;
 const DEFAULT_TEAM_ROSTER = [
   { id: 1, name: "Byron Honea", role: "admin", initials: "BH" },
   { id: 2, name: "Sarah Jenkins", role: "advocate", initials: "SJ" },
-  { id: 3, name: "Marcus Vance", role: "advocate", initials: "MV" },
+  { id: 3, name: "Marcus Robin", role: "advocate", initials: "MV" },
   { id: 4, name: "Elena Rostova", role: "advocate", initials: "ER" },
   { id: 5, name: "David Chen", role: "advocate", initials: "DC" },
 ];

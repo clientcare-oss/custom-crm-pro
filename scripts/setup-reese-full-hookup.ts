@@ -1,16 +1,16 @@
 import { queryCloudflareD1, getLocalDbClient } from '../server/_core/d1Client';
 
 async function main() {
-  console.log("=== Setting up Reese Vance (Student) & Full Case Connections ===");
+  console.log("=== Setting up Reese Robin (Student) & Full Case Connections ===");
 
   const parentId = 120039;
   const studentId = 120040;
   const caseId = "WP-2026-0042";
-  const parentName = "Rachel Vance";
-  const studentName = "Reese Vance";
+  const parentName = "Rachel Robin";
+  const studentName = "Reese Robin";
   const parentPhone = "(404) 555-0192";
-  const parentEmail = "rachel.vance@example.com";
-  const studentEmail = "reese.vance.student@example.com";
+  const parentEmail = "rachel.robin@example.com";
+  const studentEmail = "reese.robin.student@example.com";
 
   const local = getLocalDbClient();
 
@@ -19,10 +19,10 @@ async function main() {
     id: parentId,
     ownerId: 1,
     firstName: "Rachel",
-    lastName: "Vance",
+    lastName: "Robin",
     email: parentEmail,
     phone: parentPhone,
-    company: "Vance Family",
+    company: "Robin Family",
     jobTitle: "Parent",
     address: "350 Ferst Dr NW",
     city: "Atlanta",
@@ -39,7 +39,7 @@ async function main() {
     operationalState: "Normal",
     serviceStatus: "Active",
     portalLifecycleStatus: "Active",
-    notes: "Parent of Reese Vance. Primary educational decision-maker. Very proactive regarding dysgraphia assistive tech and sensory accommodations."
+    notes: "Parent of Reese Robin. Primary educational decision-maker. Very proactive regarding dysgraphia assistive tech and sensory accommodations."
   };
 
   // 2. Student Contact
@@ -47,10 +47,10 @@ async function main() {
     id: studentId,
     ownerId: 1,
     firstName: "Reese",
-    lastName: "Vance",
+    lastName: "Robin",
     email: studentEmail,
     phone: parentPhone,
-    company: "Vance Family",
+    company: "Robin Family",
     jobTitle: "Student",
     caseId: caseId,
     parentContactId: parentId,
@@ -153,41 +153,41 @@ async function main() {
   const baseFiles = [
     {
       id: 501,
-      fileName: "Reese_Vance_2026_Annual_IEP.pdf",
-      fileUrl: "/documents/Reese_Vance_2026_Annual_IEP.pdf",
-      fileKey: "vault/reese-vance/2026-annual-iep.pdf",
+      fileName: "Reese_Robin_2026_Annual_IEP.pdf",
+      fileUrl: "/documents/Reese_Robin_2026_Annual_IEP.pdf",
+      fileKey: "vault/reese-robin/2026-annual-iep.pdf",
       fileSize: 1845200,
       mimeType: "application/pdf",
     },
     {
       id: 502,
-      fileName: "Reese_Vance_Comprehensive_Neuropsych_Eval_2025.pdf",
-      fileUrl: "/documents/Reese_Vance_Comprehensive_Neuropsych_Eval_2025.pdf",
-      fileKey: "vault/reese-vance/neuropsych-eval-2025.pdf",
+      fileName: "Reese_Robin_Comprehensive_Neuropsych_Eval_2025.pdf",
+      fileUrl: "/documents/Reese_Robin_Comprehensive_Neuropsych_Eval_2025.pdf",
+      fileKey: "vault/reese-robin/neuropsych-eval-2025.pdf",
       fileSize: 3241000,
       mimeType: "application/pdf",
     },
     {
       id: 503,
-      fileName: "Reese_Vance_Sensory_Profile_OT_Assessment.pdf",
-      fileUrl: "/documents/Reese_Vance_Sensory_Profile_OT_Assessment.pdf",
-      fileKey: "vault/reese-vance/sensory-profile-ot-assessment.pdf",
+      fileName: "Reese_Robin_Sensory_Profile_OT_Assessment.pdf",
+      fileUrl: "/documents/Reese_Robin_Sensory_Profile_OT_Assessment.pdf",
+      fileKey: "vault/reese-robin/sensory-profile-ot-assessment.pdf",
       fileSize: 1120000,
       mimeType: "application/pdf",
     },
     {
       id: 504,
-      fileName: "Reese_Vance_Speech_Language_Pathology_Report.pdf",
-      fileUrl: "/documents/Reese_Vance_Speech_Language_Pathology_Report.pdf",
-      fileKey: "vault/reese-vance/slp-pathology-report.pdf",
+      fileName: "Reese_Robin_Speech_Language_Pathology_Report.pdf",
+      fileUrl: "/documents/Reese_Robin_Speech_Language_Pathology_Report.pdf",
+      fileKey: "vault/reese-robin/slp-pathology-report.pdf",
       fileSize: 980400,
       mimeType: "application/pdf",
     },
     {
       id: 505,
-      fileName: "Reese_Vance_Advocate_Ready.txt",
-      fileUrl: "/Reese_Vance_Advocate_Ready.txt",
-      fileKey: "vault/reese-vance/advocate-ready.txt",
+      fileName: "Reese_Robin_Advocate_Ready.txt",
+      fileUrl: "/Reese_Robin_Advocate_Ready.txt",
+      fileKey: "vault/reese-robin/advocate-ready.txt",
       fileSize: 45200,
       mimeType: "text/plain",
     }
@@ -276,7 +276,7 @@ async function main() {
       "2026-10-28T10:00:00.000Z",
       "2026-10-28T11:30:00.000Z",
       "Riverwood Middle School Room 204 & Microsoft Teams",
-      "https://teams.microsoft.com/l/meetup-join/waypoint-reese-vance-iep",
+      "https://teams.microsoft.com/l/meetup-join/waypoint-reese-robin-iep",
       parentName,
       studentName,
       parentPhone,
@@ -296,7 +296,7 @@ async function main() {
     console.log(`✓ Existing appointment #${apptId} linked`);
   }
 
-  // 5. Meeting Workspace for Reese Vance
+  // 5. Meeting Workspace for Reese Robin
   console.log("--- 4. Meeting Workspace (PG-043) with Full Strategic Data ---");
   const createWsTableSql = `
     CREATE TABLE IF NOT EXISTS meeting_workspaces (
@@ -416,7 +416,7 @@ async function main() {
     }
   ];
 
-  const parentConcernStatement = "As the parents of Reese Vance, our primary priority during this middle school transition year is ensuring that Reese's learning environment actively supports sensory regulation and removes the physical barriers imposed by dysgraphia. When forced to handwrite extensive paragraphs, Reese experiences physical pain and fatigue, resulting in incomplete work that misrepresents true intellectual understanding. We request guaranteed access to Chromebook speech-to-text tools without grade deduction, a discrete 5-minute sensory decompression pass, and clear accountability for all 60 minutes/week of speech therapy with documented make-up schedules.";
+  const parentConcernStatement = "As the parents of Reese Robin, our primary priority during this middle school transition year is ensuring that Reese's learning environment actively supports sensory regulation and removes the physical barriers imposed by dysgraphia. When forced to handwrite extensive paragraphs, Reese experiences physical pain and fatigue, resulting in incomplete work that misrepresents true intellectual understanding. We request guaranteed access to Chromebook speech-to-text tools without grade deduction, a discrete 5-minute sensory decompression pass, and clear accountability for all 60 minutes/week of speech therapy with documented make-up schedules.";
 
   const meetingTargets = [
     {
@@ -670,7 +670,7 @@ async function main() {
     console.warn("Timeline insert note:", e.message);
   }
 
-  console.log("\n=== Final Verification of Reese Vance ===");
+  console.log("\n=== Final Verification of Reese Robin ===");
   const studentCheck = await queryCloudflareD1("SELECT id, firstName, lastName, caseId, accountStatus, planType, planTier, schoolName, gradeLevel FROM contacts WHERE id = ?", [studentId]);
   const parentCheck = await queryCloudflareD1("SELECT id, firstName, lastName, email, phone, caseId FROM contacts WHERE id = ?", [parentId]);
   const wsCheck = await queryCloudflareD1("SELECT id, student_contact_id, title, status, active_tab, meeting_date FROM meeting_workspaces WHERE student_contact_id = ?", [studentId]);
@@ -681,7 +681,7 @@ async function main() {
   console.log("Meeting Workspace:", wsCheck);
   console.log("Client Files Count:", filesCheck?.length, filesCheck?.map((f: any) => f.fileName));
 
-  console.log("\n Reese Vance is completely hooked up with persistent D1 memory, files, appointment, and Meeting Workspace!");
+  console.log("\n Reese Robin is completely hooked up with persistent D1 memory, files, appointment, and Meeting Workspace!");
 }
 
 main().catch(console.error);

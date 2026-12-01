@@ -317,24 +317,24 @@ describe("WAP 1A.3: Employee Onboarding, Invitation Lifecycle & Account Activati
 
   it("4. Immediately revokes CRM and Crew Quarters access when an onboarded employee is deactivated", async () => {
     const onboarded = await kyleCaller.team.onboardEmployee({
-      name: "Taylor Vance",
-      email: "taylor.vance@waypointadvocates.com",
+      name: "Taylor Robin",
+      email: "taylor.robin@waypointadvocates.com",
       jobTitle: "Special Education Advocate",
       primaryRole: "advocate",
     });
 
     const accepted = await publicCaller.team.acceptEmployeeInvitation({
       token: onboarded.invitation.token,
-      acceptingOpenId: "user_clerk_taylor_vance",
-      acceptingEmail: "taylor.vance@waypointadvocates.com",
+      acceptingOpenId: "user_clerk_taylor_robin",
+      acceptingEmail: "taylor.robin@waypointadvocates.com",
     });
 
     const taylorCaller = appRouter.createCaller(
       makeStaffCtx({
         id: accepted.profile.userId,
-        openId: "user_clerk_taylor_vance",
-        name: "Taylor Vance",
-        email: "taylor.vance@waypointadvocates.com",
+        openId: "user_clerk_taylor_robin",
+        name: "Taylor Robin",
+        email: "taylor.robin@waypointadvocates.com",
       })
     );
 
@@ -357,7 +357,7 @@ describe("WAP 1A.3: Employee Onboarding, Invitation Lifecycle & Account Activati
 
     // Deactivated Taylor no longer appears in active Crew Quarters employee list
     const activeCrew = await byronCaller.crewMessages.listEmployees();
-    expect(activeCrew.some((e) => e.email === "taylor.vance@waypointadvocates.com")).toBe(false);
+    expect(activeCrew.some((e) => e.email === "taylor.robin@waypointadvocates.com")).toBe(false);
   });
 });
 

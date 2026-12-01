@@ -75,13 +75,13 @@ async function run() {
     const testEmailA = `verify.parent.a.${testTimestamp}@example.com`;
     const testPhoneA = `404-555-${Math.floor(1000 + Math.random() * 9000)}`;
     const testStudentAFirst = "Leo";
-    const testStudentALast = `Vance${testTimestamp}`;
+    const testStudentALast = `Robin${testTimestamp}`;
     const testStudentAFull = `${testStudentAFirst} ${testStudentALast}`;
 
     // Insert Parent Contact Anchor
     const parentAInsert = await client.execute({
       sql: `INSERT INTO contacts (ownerId, firstName, lastName, email, phone, jobTitle, portalAccess, createdAt, updatedAt)
-            VALUES (1, 'Eleanor', 'Vance', ?, ?, 'Parent', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+            VALUES (1, 'Eleanor', 'Robin', ?, ?, 'Parent', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
       args: [testEmailA, testPhoneA],
     });
     const parentAId = Number(parentAInsert.lastInsertRowid);
@@ -105,7 +105,7 @@ async function run() {
     // Insert Lead anchored to Parent via contactId and parentName/studentName
     const leadAInsert = await client.execute({
       sql: `INSERT INTO leads (ownerId, contactId, parentName, parentPhone, studentName, studentGrade, status, source, createdAt, updatedAt)
-            VALUES (1, ?, 'Eleanor Vance', ?, ?, '4th Grade', 'New', 'Website Inquiry', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+            VALUES (1, ?, 'Eleanor Robin', ?, ?, '4th Grade', 'New', 'Website Inquiry', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
       args: [parentAId, testPhoneA, testStudentAFull],
     });
     const leadAId = Number(leadAInsert.lastInsertRowid);
@@ -124,7 +124,7 @@ async function run() {
     // In familyIdentityService, inquiry with testEmailA matches parentAId
     const leadBInsert = await client.execute({
       sql: `INSERT INTO leads (ownerId, contactId, parentName, parentPhone, studentName, studentGrade, status, source, notes, createdAt, updatedAt)
-            VALUES (1, ?, 'Eleanor Vance', ?, ?, '4th Grade', 'New', 'Follow-up Website Form', 'Follow-up inquiry 3 weeks later', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+            VALUES (1, ?, 'Eleanor Robin', ?, ?, '4th Grade', 'New', 'Follow-up Website Form', 'Follow-up inquiry 3 weeks later', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
       args: [parentAId, testPhoneA, testStudentAFull],
     });
     const leadBId = Number(leadBInsert.lastInsertRowid);
@@ -147,7 +147,7 @@ async function run() {
     // SCENARIO C: Parent Adds a Second Student (Sibling)
     // -------------------------------------------------------------
     const testStudentCFirst = "Maya";
-    const testStudentCLast = `Vance${testTimestamp}`;
+    const testStudentCLast = `Robin${testTimestamp}`;
     const testStudentCFull = `${testStudentCFirst} ${testStudentCLast}`;
     const studentCInsert = await client.execute({
       sql: `INSERT INTO contacts (ownerId, firstName, lastName, jobTitle, parentContactId, schoolName, gradeLevel, createdAt, updatedAt)
@@ -207,11 +207,11 @@ async function run() {
     // -------------------------------------------------------------
     // SCENARIO E: Call Center Identifies a Scheduled Discovery Caller
     // -------------------------------------------------------------
-    // Create an appointment for Eleanor Vance (parentAId, leadAId)
+    // Create an appointment for Eleanor Robin (parentAId, leadAId)
     const apptDate = "2026-11-05 14:00:00.000";
     const apptInsert = await client.execute({
       sql: `INSERT INTO appointments (ownerId, clientId, parentContactId, leadId, parentName, parentPhone, studentName, title, meetingType, startTime, endTime, status, createdAt, updatedAt)
-            VALUES (1, ?, ?, ?, 'Eleanor Vance', ?, ?, 'Discovery Call - IEP Advocacy Consultation', 'discovery', ?, ?, 'scheduled', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+            VALUES (1, ?, ?, ?, 'Eleanor Robin', ?, ?, 'Discovery Call - IEP Advocacy Consultation', 'discovery', ?, ?, 'scheduled', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
       args: [parentAId, parentAId, leadAId, testPhoneA, testStudentAFull, apptDate, apptDate],
     });
     const apptId = Number(apptInsert.lastInsertRowid);
@@ -395,13 +395,13 @@ async function run() {
     // SCENARIO K: Ambiguous Identity Matches Require Review
     // -------------------------------------------------------------
     // Suppose a new inquiry arrives with testPhoneA (same phone number) but DIFFERENT last name
-    // e.g. "Samantha Robinson" instead of "Eleanor Vance" (e.g. shared family phone, foster parent, or recycled number)
+    // e.g. "Samantha Robinson" instead of "Eleanor Robin" (e.g. shared family phone, foster parent, or recycled number)
     const phoneMatches = await client.execute({
       sql: `SELECT id, (firstName || ' ' || lastName) as name, email FROM contacts WHERE phone = ? AND jobTitle = 'Parent'`,
       args: [testPhoneA],
     });
 
-    const existingName = phoneMatches.rows[0].name; // "Eleanor Vance"
+    const existingName = phoneMatches.rows[0].name; // "Eleanor Robin"
     const newName = "Samantha Robinson";
     const lastNameExisting = existingName.split(" ").pop().toLowerCase();
     const lastNameNew = newName.split(" ").pop().toLowerCase();

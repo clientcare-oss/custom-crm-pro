@@ -444,9 +444,9 @@ describe("Lead Center Complete Journey (Inquiry → Discovery → Decision → O
     const coldInquiry = await createServiceInquiry({
       ownerId,
       parentFirstName: "Marcus",
-      parentLastName: `Vance-${coldSuffix}`,
+      parentLastName: `Robin-${coldSuffix}`,
       parentPhone: `404777${uniqueSuffix.slice(-4)}`,
-      students: [{ firstName: "Eli", lastName: `Vance-${coldSuffix}` }],
+      students: [{ firstName: "Eli", lastName: `Robin-${coldSuffix}` }],
       concerns: "",
       desiredOutcome: "",
       actorName: "Byron Honea",

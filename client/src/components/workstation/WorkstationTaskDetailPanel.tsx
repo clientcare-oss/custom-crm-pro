@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { fireTaskCompletionAnimation } from "@/lib/taskCompletionCelebration";
 import type { TaskEditPayload } from "@/components/EditTaskModal";
 import type { TaskToDeleteInfo } from "@/components/tasks/TaskDeleteRequestModal";
 import { TaskAssignmentBadge } from "@/components/tasks/TaskAssignmentBadge";
@@ -93,12 +94,22 @@ export function WorkstationTaskDetailPanel({
   };
 
   const updateInternal = trpc.internalTasks.update.useMutation({
-    onSuccess: invalidateAll,
+    onSuccess: (_data, vars) => {
+      invalidateAll();
+      if (vars.status === "complete" && !item.isComplete) {
+        fireTaskCompletionAnimation();
+      }
+    },
     onError: (err) => toast.error(err.message || "Could not update task"),
   });
 
   const updateProject = trpc.tasks.update.useMutation({
-    onSuccess: invalidateAll,
+    onSuccess: (_data, vars) => {
+      invalidateAll();
+      if (vars.status === "Done" && !item.isComplete) {
+        fireTaskCompletionAnimation();
+      }
+    },
     onError: (err) => toast.error(err.message || "Could not update case task"),
   });
 
@@ -151,7 +162,17 @@ export function WorkstationTaskDetailPanel({
   });
 
   const toggleSubtask = trpc.internalTasks.toggleSubtask.useMutation({
-    onSuccess: invalidateAll,
+    onSuccess: (_d, vars) => {
+      utils.internalTasks.list.invalidate().then(() => {
+        const subs = item.rawInternal?.subtasks ?? [];
+        const updated = subs.map((s) =>
+          s.id === vars.subtaskId ? { ...s, isComplete: vars.isComplete } : s
+        );
+        if (updated.length > 0 && updated.every((s) => s.isComplete) && !item.isComplete) {
+          updateInternal.mutate({ id: item.id, status: "complete" });
+        }
+      });
+    },
     onError: (err) => toast.error(err.message || "Could not update step"),
   });
 

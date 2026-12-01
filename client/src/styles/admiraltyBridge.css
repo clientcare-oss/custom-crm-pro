@@ -13,7 +13,7 @@
   --adm-topo-tex: url("/assets/admiralty/topo-contours.svg");
 }
 
-/* ── 1. SIDEBAR: LIT FULL-GRAIN CALFSKIN LEATHER SHELL & 3D BRUSHED-BRASS RAIL ── */
+/* ── 1. SIDEBAR: LIT FULL-GRAIN CALFSKIN LEATHER SHELL & SCULPTED RECESSED BORDER ── */
 .adm-sidebar-surface {
   position: relative;
   background:
@@ -23,12 +23,14 @@
     radial-gradient(ellipse 105% 42% at 44% 46%, rgba(28, 52, 84, 0.34) 0%, transparent 74%),
     /* Deep velvety navy leather base */
     linear-gradient(180deg, #13253d 0%, #0d1c31 38%, #091526 74%, #060f1d 100%) !important;
-  border-right: 1px solid #040911 !important;
+  border-right: 1px solid #02050b !important;
   box-shadow:
-    inset -2px 0 6px rgba(0, 0, 0, 0.65),
-    inset 0 2px 14px rgba(176, 208, 246, 0.16),
-    12px 0 38px rgba(0, 0, 0, 0.88),
-    3px 0 10px rgba(0, 0, 0, 0.92);
+    inset 1px 0 0 rgba(58, 86, 124, 0.28),
+    inset 8px 0 14px -6px rgba(1, 4, 10, 0.68),
+    inset -12px 0 18px -6px rgba(1, 4, 10, 0.84),
+    inset 0 2px 14px rgba(176, 208, 246, 0.14),
+    12px 0 36px rgba(0, 0, 0, 0.90),
+    3px 0 10px rgba(0, 0, 0, 0.94);
 }
 
 /* Seamless ultra-fine full-grain calfskin leather across entire sidebar */
@@ -45,53 +47,64 @@
   opacity: 0.48;
 }
 
-/* 3D machined brushed-brass right border rail with specular variation */
+/* Sculpted right vertical border rail matching the rich warm gold rail & dark seam of the footer deck */
 .adm-sidebar-surface::after {
   content: "";
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 2px;
+  width: 4px;
   pointer-events: none;
   z-index: 48;
-  background: linear-gradient(180deg,
-      rgba(255, 246, 214, 0.95) 0%,
-      rgba(218, 186, 122, 0.78) 14%,
-      rgba(128, 102, 58, 0.56) 36%,
-      rgba(212, 178, 114, 0.76) 54%,
-      rgba(116, 92, 52, 0.52) 78%,
-      rgba(182, 148, 88, 0.68) 94%,
-      rgba(102, 80, 44, 0.58) 100%);
+  background: linear-gradient(90deg,
+      rgba(162, 126, 70, 0.92) 0%,
+      rgba(232, 198, 132, 0.98) 38%,
+      rgba(250, 230, 178, 0.96) 56%,
+      rgba(182, 144, 82, 0.95) 84%,
+      rgba(118, 88, 46, 0.96) 100%);
   box-shadow:
-    -1px 0 0 rgba(4, 9, 17, 0.88),
-    1px 0 8px rgba(0, 0, 0, 0.9);
+    -1px 0 0 rgba(2, 6, 13, 0.96),
+    -2px 0 0 rgba(48, 74, 110, 0.36),
+    -4px 0 8px rgba(1, 4, 10, 0.72),
+    1px 0 8px rgba(0, 0, 0, 0.92);
 }
 
-/* Make sidebar children sit cleanly above the ::before leather texture */
+/* Make sidebar children sit cleanly above the ::before leather texture with explicit section layering */
 .adm-sidebar-surface>* {
   position: relative;
   z-index: 2;
 }
 
-/* Top gleaming champagne-brass bezel rail on sidebar with blazing center glare */
+.adm-sidebar-surface>[data-slot="sidebar-header"] {
+  z-index: 30;
+}
+
+.adm-sidebar-surface>[data-slot="sidebar-content"] {
+  z-index: 10;
+  isolation: isolate;
+}
+
+.adm-sidebar-surface>[data-slot="sidebar-footer"] {
+  z-index: 25;
+}
+
+/* Top machined dark-navy & satin-brass bezel rail with crisp recessed shadow (behind header icons) */
 .adm-sidebar-top-bezel {
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
-  height: 2px;
+  right: 4px;
+  height: 3px;
   pointer-events: none;
-  z-index: 49;
-  background: linear-gradient(90deg,
-      rgba(124, 98, 56, 0.62) 0%,
-      rgba(208, 178, 120, 0.86) 24%,
-      rgba(255, 250, 232, 1) 49%,
-      rgba(208, 178, 120, 0.86) 74%,
-      rgba(138, 110, 64, 0.7) 100%);
+  z-index: 1;
+  background: linear-gradient(180deg,
+      rgba(196, 166, 108, 0.88) 0%,
+      rgba(136, 112, 66, 0.78) 66%,
+      rgba(3, 8, 16, 0.95) 100%);
   box-shadow:
-    0 1px 10px rgba(255, 236, 186, 0.36),
-    0 2px 2px rgba(0, 0, 0, 0.65);
+    0 2px 8px rgba(1, 4, 10, 0.82),
+    0 1px 0 rgba(48, 70, 102, 0.36);
 }
 
 /* Sculpted 3D Moon Medallion (top-left of sidebar — never override Tailwind absolute) */
@@ -227,33 +240,80 @@
     inset 0 1px 0 rgba(255, 248, 224, 0.26);
 }
 
-/* Pressed horizontal leather crease centered evenly between Search/Messages icons and Home nav */
+/* Sculpted horizontal machined navy divider ledge below SidebarHeader
+   (recessed shadow lives in .adm-sidebar-nav-bay::before BEHIND scrolling nav items) */
 .adm-sidebar-leather-crease {
   position: absolute;
-  bottom: 0;
+  bottom: -10px;
   left: 0;
-  right: 0;
-  height: 2px;
+  right: 4px;
+  height: 11px;
   pointer-events: none;
   z-index: 25;
   background: linear-gradient(180deg,
-      rgba(2, 6, 14, 0.92) 0%,
-      rgba(2, 6, 14, 0.92) 50%,
-      rgba(162, 194, 232, 0.18) 50%,
-      rgba(162, 194, 232, 0.14) 100%);
+      rgb(3, 9, 18) 0px,
+      rgb(3, 9, 18) 1px,
+      rgb(43, 63, 90) 1px,
+      rgb(38, 58, 84) 2.5px,
+      rgb(22, 38, 62) 3px,
+      rgb(17, 34, 58) 8.5px,
+      rgb(14, 29, 51) 10px,
+      rgb(3, 6, 10) 10px,
+      rgb(3, 6, 10) 11px);
   box-shadow:
-    0 -1px 2px rgba(0, 0, 0, 0.42),
-    0 1px 2px rgba(132, 170, 218, 0.08);
+    0 -1px 3px rgba(2, 6, 14, 0.45),
+    inset 0 1px 0 rgba(128, 162, 206, 0.12);
 }
 
-/* Row-locked sidebar scroll viewport: always shows complete items, never clips half an item at top or bottom */
+/* Recessed top & bottom divider shadows sit strictly at z-index: 0 BEHIND scrolling nav icons & text */
+.adm-sidebar-nav-bay {
+  position: relative;
+  isolation: isolate;
+}
+
+.adm-sidebar-nav-bay::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 4px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse 94% 100% at 50% 0%,
+      rgba(2, 5, 10, 0.94) 0%,
+      rgba(3, 8, 16, 0.70) 30%,
+      rgba(5, 11, 22, 0.30) 62%,
+      rgba(7, 15, 29, 0.06) 88%,
+      transparent 100%);
+}
+
+.adm-sidebar-nav-bay::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 4px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse 94% 100% at 50% 100%,
+      rgba(2, 5, 10, 0.88) 0%,
+      rgba(3, 8, 16, 0.50) 44%,
+      rgba(5, 11, 22, 0.14) 78%,
+      transparent 100%);
+}
+
+/* Full-bay scroll viewport: spans edge-to-edge from top ledge to bottom gold rail IN FRONT of both shadows */
 .adm-sidebar-nav-scroll {
+  position: relative;
+  z-index: 5;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
-  scroll-padding-top: var(--adm-nav-pad, 3px);
-  scroll-padding-bottom: var(--adm-nav-pad, 3px);
+  scroll-padding-top: var(--adm-nav-pad-top, 3px);
+  scroll-padding-bottom: var(--adm-nav-pad-bottom, 3px);
 }
 
 /* Firefox-only fallback so Chromium honors ::-webkit-scrollbar instead of drawing a wide system gray scrollbar */
@@ -266,6 +326,12 @@
 
 .adm-sidebar-nav-scroll::-webkit-scrollbar {
   width: 4px;
+}
+
+.adm-sidebar-nav-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .adm-sidebar-nav-scroll::-webkit-scrollbar-track {
@@ -316,6 +382,216 @@
   box-shadow:
     0 1px 10px rgba(255, 236, 186, 0.36),
     0 2px 2px rgba(0, 0, 0, 0.65);
+}
+
+/* ── PHOTOREALISTIC MACHINED SIDEBAR FOOTER DECK (731×379 DARK-NAVY MATCHED STUDIO CHASSIS) ── */
+.adm-footer-deck {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 731 / 379;
+  container-type: inline-size;
+  background-color: #060f1d;
+  background-image: url("/assets/admiralty/sidebar-footer-deck.jpg?v=2");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+/* Top raised 3D sculpted profile button overlay (measured x=27..700, y=44..127 on 731×379 crop) */
+.adm-footer-deck-profile {
+  position: absolute;
+  left: 3.69%;
+  top: 11.61%;
+  width: 92.07%;
+  height: 21.90%;
+  border: 0;
+  padding: 0;
+  border-radius: 2.8cqw;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 150ms ease, box-shadow 150ms ease, transform 90ms ease;
+}
+
+.adm-footer-deck-profile:hover {
+  background: radial-gradient(ellipse 88% 85% at 50% 40%,
+      rgba(246, 212, 134, 0.12) 0%,
+      rgba(246, 212, 134, 0.03) 72%,
+      transparent 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 210, 0.22);
+}
+
+.adm-footer-deck-profile:active {
+  transform: translateY(1px);
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72);
+}
+
+.adm-footer-deck-profile:focus-visible {
+  outline: 1.5px solid #f0cb78;
+  outline-offset: -1px;
+}
+
+/* Clean left brass icon compartment inside the unified raised profile button */
+.adm-footer-deck-avatar-cell {
+  width: 15.8%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 1.2cqw;
+  flex-shrink: 0;
+}
+
+.adm-footer-deck-avatar-icon {
+  width: 8.1cqw;
+  height: 8.1cqw;
+  min-width: 17px;
+  min-height: 17px;
+  max-width: 26px;
+  max-height: 26px;
+}
+
+.adm-footer-deck-name-cell {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4.8cqw 0 2.2cqw;
+  gap: 2.5cqw;
+}
+
+.adm-footer-deck-name {
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: clamp(11.5px, 5.45cqw, 17px);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: #f4e4c2;
+  text-shadow:
+    0 1.5px 2px rgba(0, 0, 0, 0.92),
+    0 0 8px rgba(244, 214, 148, 0.16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 140ms ease;
+}
+
+.adm-footer-deck-profile:hover .adm-footer-deck-name {
+  color: #fff8e2;
+}
+
+.adm-footer-deck-chevron {
+  width: 5.0cqw;
+  height: 5.0cqw;
+  min-width: 12px;
+  min-height: 12px;
+  max-width: 17px;
+  max-height: 17px;
+  color: #e4c583;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.9));
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.adm-footer-deck-profile:hover .adm-footer-deck-chevron {
+  color: #fff2c4;
+  transform: translateY(1px);
+}
+
+/* Bottom recessed 4-key tactile switch bank (measured x=30..696, y=180..318 on 731×379 crop) */
+.adm-footer-deck-keys {
+  position: absolute;
+  left: 4.10%;
+  top: 47.49%;
+  width: 91.11%;
+  height: 36.41%;
+  display: grid;
+  grid-template-columns: 24.2% 25.8% 25.8% 24.2%;
+  align-items: stretch;
+}
+
+.adm-footer-deck-key {
+  position: relative;
+  border: 0;
+  padding: 2.2cqw 1cqw 1.8cqw;
+  background: transparent;
+  border-radius: 1.6cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.3cqw;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 140ms ease, transform 90ms ease, box-shadow 140ms ease;
+}
+
+.adm-footer-deck-key:hover {
+  background: radial-gradient(ellipse 86% 78% at 50% 42%,
+      rgba(238, 198, 114, 0.14) 0%,
+      rgba(238, 198, 114, 0.04) 68%,
+      transparent 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.18);
+}
+
+.adm-footer-deck-key:active {
+  transform: translateY(1px);
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.85);
+}
+
+.adm-footer-deck-key:focus-visible {
+  outline: 1.5px solid #e7c275;
+  outline-offset: -1.5px;
+}
+
+.adm-footer-deck-key-active {
+  background: radial-gradient(ellipse 86% 78% at 50% 44%,
+      rgba(245, 206, 120, 0.22) 0%,
+      rgba(232, 186, 94, 0.06) 72%,
+      transparent 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 204, 0.34),
+    inset 0 0 10px rgba(242, 200, 110, 0.14);
+}
+
+.adm-footer-deck-key-icon {
+  width: 8.4cqw;
+  height: 8.4cqw;
+  min-width: 17px;
+  min-height: 17px;
+  max-width: 28px;
+  max-height: 28px;
+  flex-shrink: 0;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.adm-footer-deck-key:hover .adm-footer-deck-key-icon {
+  transform: scale(1.07);
+}
+
+.adm-footer-deck-key-label {
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: clamp(8.5px, 3.55cqw, 11.5px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #d6ba82;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.adm-footer-deck-key:hover .adm-footer-deck-key-label,
+.adm-footer-deck-key-active .adm-footer-deck-key-label {
+  color: #fff2cc;
 }
 
 /* ── 2. HOME BRIDGE CANVAS & 3D BRUSHED-BRASS WINDOW MANTELPIECE SILL ── */
@@ -964,10 +1240,13 @@
 
 /* Smooth fade-in / fade-out under-card light shine (strictly underneath selected stage card, zero top glow) */
 @keyframes admStageUnderShinePulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.34;
     transform: scaleX(0.92);
   }
+
   50% {
     opacity: 1;
     transform: scaleX(1.03);
@@ -1019,7 +1298,7 @@
   opacity: 0.48;
 }
 
-.adm-student-bar > :not([class*="absolute"]) {
+.adm-student-bar> :not([class*="absolute"]) {
   position: relative;
   z-index: 1;
 }
@@ -1082,7 +1361,7 @@
   opacity: 0.42;
 }
 
-.adm-cal-toolbar > :not([class*="absolute"]):not(.adm-rim-glint-top):not(.adm-rim-glint-bottom) {
+.adm-cal-toolbar> :not([class*="absolute"]):not(.adm-rim-glint-top):not(.adm-rim-glint-bottom) {
   position: relative;
   z-index: 2;
 }
@@ -1246,7 +1525,7 @@
   opacity: 0.42;
 }
 
-.adm-cal-tile > * {
+.adm-cal-tile>* {
   position: relative;
   z-index: 2;
 }
@@ -1294,4 +1573,3 @@
     inset 0 2px 6px rgba(0, 0, 0, 0.84),
     0 0 14px rgba(218, 184, 118, 0.22);
 }
-

@@ -1,15 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  ChevronDown,
-  ChevronUp,
-  FileBox,
-  FileText,
-  Loader2,
-  Search,
-  Sparkles,
-  UserPlus,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { hasUnresolvedMatch } from "@/components/do-not-serve/doNotServeStyles";
 import type { WorkspaceStageTab } from "./LeadStageStrip";
 import {
@@ -17,6 +7,12 @@ import {
   isActiveDispenserLead,
   type DispenserFilterMode,
 } from "./leadPassHelpers";
+import { LeadBoardingPassCard } from "./LeadBoardingPassCard";
+import { LeadStatusLedIndicator } from "./LeadStatusLedIndicator";
+import {
+  LeadCenterSettingsKeySwitch,
+  LeadCenterSettingsPanel,
+} from "./LeadCenterSettingsMenu";
 import "@/styles/leadPassDispenser.css";
 
 interface LeadPassDispenserConsoleProps {
@@ -34,7 +30,20 @@ interface LeadPassDispenserConsoleProps {
   isAddingTestLead: boolean;
 }
 
-const DESKTOP_SLOT_INDICES = [0, 1, 2, 3] as const;
+const DESKTOP_SLOT_COUNT = 12;
+const DESKTOP_SLOT_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
+
+const STAGE_SHORT_LABELS: Record<WorkspaceStageTab, string> = {
+  inquiry: "NEW REQUEST",
+  discovery: "IN DISCOVERY",
+  decision: "DECISION STAGE",
+  onboarding: "ONBOARDING",
+};
+
+function formatPassNumber(leadId: number): string {
+  const num = Number.isFinite(leadId) && leadId > 0 ? 10000 + leadId : 10001;
+  return `WP-${num}`;
+}
 
 export function LeadPassDispenserConsole({
   leads,
@@ -50,8 +59,15 @@ export function LeadPassDispenserConsole({
   onAddTestLead,
   isAddingTestLead,
 }: LeadPassDispenserConsoleProps) {
-  const [hoveredVfdLine, setHoveredVfdLine] = useState<string | null>(null);
+  const [hoveredVfd, setHoveredVfd] = useState<{
+    familyLine: string;
+    studentLine: string;
+    dateLine: string;
+  } | null>(null);
   const [slotOffset, setSlotOffset] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const hasActiveFilter = filterMode !== "active" || searchQuery.trim().length > 0;
 
   const counts = useMemo(() => {
     let active = 0;
@@ -102,12 +118,12 @@ export function LeadPassDispenserConsole({
       .sort((a: any, b: any) => (b.id || 0) - (a.id || 0));
   }, [leads, filterMode, searchQuery]);
 
-  // Reset dispenser window when filters/search change; clamp when list shrinks
+  // Reset rack scroll window when filters/search change; clamp when list shrinks
   useEffect(() => {
     setSlotOffset(0);
   }, [filterMode, searchQuery]);
 
-  const maxOffset = Math.max(0, visibleLeads.length - 4);
+  const maxOffset = Math.max(0, visibleLeads.length - DESKTOP_SLOT_COUNT);
   const clampedOffset = Math.min(slotOffset, maxOffset);
 
   const stepSlots = (delta: number) => {
@@ -115,7 +131,7 @@ export function LeadPassDispenserConsole({
   };
 
   const handleBayWheel = (e: React.WheelEvent) => {
-    if (visibleLeads.length <= 4) return;
+    if (visibleLeads.length <= DESKTOP_SLOT_COUNT) return;
     if (e.deltaY > 0 && clampedOffset < maxOffset) {
       e.preventDefault();
       stepSlots(1);
@@ -126,7 +142,7 @@ export function LeadPassDispenserConsole({
   };
 
   const handleBayKeyDown = (e: React.KeyboardEvent) => {
-    if (visibleLeads.length <= 4) return;
+    if (visibleLeads.length <= DESKTOP_SLOT_COUNT) return;
     if (e.key === "ArrowDown" && clampedOffset < maxOffset) {
       e.preventDefault();
       stepSlots(1);
@@ -155,150 +171,137 @@ export function LeadPassDispenserConsole({
     return `${counts.closed} ARCHIVED`;
   }, [filterMode, counts]);
 
-  const vfdSecondaryText = hoveredVfdLine
-    ? hoveredVfdLine
-    : searchQuery.trim()
-    ? `${visibleLeads.length} MATCHING PASS${visibleLeads.length === 1 ? "" : "ES"}`
-    : visibleLeads.length === 0
-    ? "PRESS ADD LEAD TO BEGIN"
-    : "SELECT A FAMILY PASS";
-
-  const renderPassInner = (lead: any) => {
-    const pass = buildFamilyPassPresentation(lead);
-    const restricted = hasUnresolvedMatch(lead.doNotServeEvaluation);
-    const studentLabel =
-      Array.isArray(lead.studentNames) && lead.studentNames.length > 0
-        ? lead.studentNames.join(", ")
-        : lead.studentName || "";
-
-    return {
-      pass,
-      button: (
-        <button
-          type="button"
-          onClick={() => onSelectLead(lead.id, pass.targetStage)}
-          onMouseEnter={() => setHoveredVfdLine(pass.vfdHoverLine)}
-          onMouseLeave={() => setHoveredVfdLine(null)}
-          onFocus={() => setHoveredVfdLine(pass.vfdHoverLine)}
-          onBlur={() => setHoveredVfdLine(null)}
-          className="lpd-photo-pass-btn"
-          title={[
-            lead.parentName,
-            studentLabel ? `Student: ${studentLabel}` : "",
-            pass.subtitle,
-          ]
-            .filter(Boolean)
-            .join(" — ")}
-          aria-label={`Open ${pass.familyTitle} (${pass.subtitle})`}
-        >
-          <div className="lpd-pass-eyebrow">
-            <span>FAMILY PASS</span>
-            {restricted && (
-              <FileBox
-                className="w-[1.05cqw] h-[1.05cqw] min-w-[11px] min-h-[11px] text-[#7a4b12] shrink-0"
-                aria-label="Restricted record alert"
-              />
-            )}
-          </div>
-          <div className="lpd-pass-family">{pass.familyTitle}</div>
-          <div
-            className="lpd-pass-status"
-            data-testid={`lead-status-pill-${lead.id}`}
-          >
-            {pass.subtitle}
-          </div>
-        </button>
-      ),
-    };
-  };
+  const vfdSecondaryText = searchQuery.trim()
+      ? `${visibleLeads.length} MATCHING PASS${visibleLeads.length === 1 ? "" : "ES"}`
+      : visibleLeads.length === 0
+        ? "PRESS ADD LEAD TO BEGIN"
+        : "SELECT A FAMILY PASS";
 
   return (
     <div className="lpd-cabinet-outer" data-testid="lead-tuner-console">
       {/* ═══════════════════════════════════════════════════════════════════
-          DESKTOP: PHOTOREALISTIC 1024×576 FAMILY PASS DISPENSER PHOTO STAGE
+          DESKTOP: PHOTOREALISTIC 12-POCKET UPRIGHT BOARDING PASS STAGE (16:9)
           ═══════════════════════════════════════════════════════════════════ */}
       <section
         className="lpd-photo-stage"
-        aria-label="Waypoint Lead Center Family Pass Dispenser"
+        aria-label="Waypoint Lead Center 12-Pocket Upright Boarding Pass Rack"
       >
         <img
-          src="/images/lead-center/dispenser-cabinet-blank.jpg"
+          src="/images/lead-center/dispenser-cabinet-12pocket.jpg"
           alt=""
           aria-hidden="true"
           className="lpd-photo-chassis"
           draggable={false}
         />
 
-        {/* Wheel & arrow-key scroll capture zone over the 4 physical pockets */}
+        {/* Wheel & arrow-key scroll capture zone over all 12 dual-column pockets */}
         <div
           className="lpd-photo-bay-hit"
           data-testid="stage-working-area-inquiry"
           onWheel={handleBayWheel}
           onKeyDown={handleBayKeyDown}
           role="list"
-          aria-label="Family Passes"
+          aria-label="Family Cards"
         />
 
-        {/* 4 Physical Dispenser Ticket Slots + 4 Physical Brass-Bezel Jewel Lamps */}
+        {/* 12 Physical Angled Card Pockets (2×6) + 12 Recessed Factory Mesh Lamps */}
         {isLoading ? (
-          <div className="lpd-photo-slot lpd-photo-slot-1 flex items-center justify-center gap-2 text-[#d8c49a]">
-            <Loader2 className="h-5 w-5 animate-spin text-[#e4be73]" />
-            <span className="font-serif text-sm italic">Loading Family Passes...</span>
+          <div className="lpd-rack-pocket lpd-rack-pocket-1 flex items-center justify-center gap-2 text-[#d8c49a]">
+            <Loader2 className="h-4 w-4 animate-spin text-[#e4be73]" />
+            <span className="font-serif text-xs italic">Loading Family Cards...</span>
           </div>
         ) : visibleLeads.length === 0 ? (
-          <div className="lpd-photo-slot lpd-photo-slot-0" role="listitem">
-            <button
-              type="button"
+          <div className="lpd-rack-pocket lpd-rack-pocket-0" role="listitem">
+            <LeadBoardingPassCard
+              variant="desktop"
+              idKey="empty"
+              familyTitle={searchQuery.trim() ? "CLEAR SEARCH" : "PRESS ADD LEAD"}
+              bannerRightTag={searchQuery.trim() ? "NO MATCH" : "READY"}
+              passCode="WP-00000"
+              ariaLabel={searchQuery.trim() ? "Clear lead search" : "Add first lead"}
               onClick={searchQuery.trim() ? () => onSearchQueryChange("") : onAddLead}
-              className="lpd-photo-pass-btn"
-            >
-              <div className="lpd-pass-eyebrow">
-                <span>FAMILY PASS</span>
-              </div>
-              <div className="lpd-pass-family">
-                {searchQuery.trim() ? "No Matching Passes" : "Dispenser Empty"}
-              </div>
-              <div className="lpd-pass-status">
-                {searchQuery.trim()
-                  ? "Click to clear search filter"
-                  : "Press ADD LEAD to issue a pass"}
-              </div>
-            </button>
+            />
           </div>
         ) : (
           DESKTOP_SLOT_INDICES.map((slotIdx) => {
             const lead = visibleLeads[clampedOffset + slotIdx];
-            if (!lead) return null;
-            const { pass, button } = renderPassInner(lead);
+            if (!lead) {
+              return (
+                <div
+                  key={`empty-lamp-${slotIdx}`}
+                  className={`lpd-photo-lamp lpd-photo-lamp-${slotIdx}`}
+                  aria-hidden="true"
+                >
+                  <LeadStatusLedIndicator
+                    state="off"
+                    idKey={`desk-empty-${slotIdx}`}
+                    size="slot"
+                  />
+                </div>
+              );
+            }
+
+            const pass = buildFamilyPassPresentation(lead);
+            const restricted = hasUnresolvedMatch(lead.doNotServeEvaluation);
+            const studentLabel =
+              Array.isArray(lead.studentNames) && lead.studentNames.length > 0
+                ? lead.studentNames.join(", ")
+                : lead.studentName || "";
+            const bannerRightTag =
+              pass.bannerTag || STAGE_SHORT_LABELS[pass.targetStage] || "NEW REQUEST";
+            const passCode = formatPassNumber(Number(lead.id));
 
             return (
               <React.Fragment key={lead.id}>
                 <div
                   role="listitem"
                   data-testid={`lead-row-${lead.id}`}
-                  className={`lpd-photo-slot lpd-photo-slot-${slotIdx}`}
+                  className={`lpd-rack-pocket lpd-rack-pocket-${slotIdx}`}
                   onWheel={handleBayWheel}
                 >
-                  {button}
+                  <LeadBoardingPassCard
+                    variant="desktop"
+                    idKey={`s${slotIdx}-${lead.id}`}
+                    leadId={lead.id}
+                    familyTitle={pass.familyTitle}
+                    bannerRightTag={bannerRightTag}
+                    passCode={passCode}
+                    studentName={studentLabel}
+                    restricted={restricted}
+                    titleAttr={[
+                      lead.parentName,
+                      studentLabel ? `Student: ${studentLabel}` : "",
+                      pass.subtitle,
+                    ]
+                      .filter(Boolean)
+                      .join(" — ")}
+                    ariaLabel={`Open ${pass.familyTitle} Boarding Pass ${passCode} (${pass.subtitle})`}
+                    onClick={() => onSelectLead(lead.id, pass.targetStage)}
+                    onHoverChange={(hovering) =>
+                      setHoveredVfd(
+                        hovering
+                          ? {
+                              familyLine: pass.vfdHoverPrimary,
+                              studentLine: pass.vfdHoverStudentLine,
+                              dateLine: pass.vfdHoverDateLine,
+                            }
+                          : null
+                      )
+                    }
+                  />
                 </div>
 
                 <div
                   className={`lpd-photo-lamp lpd-photo-lamp-${slotIdx}`}
-                  title={
-                    pass.isGreenLight
-                      ? "Discovery scheduled or in progress"
-                      : "Discovery not scheduled"
-                  }
-                  aria-label={
-                    pass.isGreenLight
-                      ? "Green indicator: Discovery scheduled"
-                      : "Red indicator: Discovery not scheduled"
-                  }
+                  data-testid={`lead-led-${lead.id}`}
+                  data-led-state={pass.ledState}
                 >
-                  <span
-                    className={`lpd-jewel-lens ${
-                      pass.isGreenLight ? "lpd-jewel-green" : "lpd-jewel-red"
-                    }`}
+                  <LeadStatusLedIndicator
+                    state={pass.ledState}
+                    idKey={`desk-${slotIdx}-${lead.id}`}
+                    size="slot"
+                    title={pass.ledTitle}
+                    ariaLabel={pass.ledAriaLabel}
                   />
                 </div>
               </React.Fragment>
@@ -306,15 +309,63 @@ export function LeadPassDispenserConsole({
           })
         )}
 
+        {/* Top-Right Bolted Metal Settings Key Switch */}
+        <LeadCenterSettingsKeySwitch
+          variant="desktop"
+          isOpen={settingsOpen}
+          hasActiveFilter={hasActiveFilter}
+          onToggle={() => setSettingsOpen((prev) => !prev)}
+        />
+
         {/* Right Recessed Cyan Dot-Matrix VFD Readout */}
         <div
-          className="lpd-photo-vfd"
+          className={`lpd-photo-vfd ${hoveredVfd ? "is-hover-card" : ""}`}
           role="status"
           aria-live="polite"
           data-testid="radio-channel-display"
         >
-          <div className="lpd-vfd-primary">{vfdPrimaryText}</div>
-          <div className="lpd-vfd-secondary">{vfdSecondaryText}</div>
+          {hoveredVfd ? (
+            <>
+              <div className="lpd-vfd-primary">{hoveredVfd.familyLine}</div>
+              <div className="lpd-vfd-secondary">{hoveredVfd.studentLine}</div>
+              <div className="lpd-vfd-tertiary">{hoveredVfd.dateLine}</div>
+            </>
+          ) : (
+            <>
+              <div className="lpd-vfd-primary">{vfdPrimaryText}</div>
+              {visibleLeads.length > DESKTOP_SLOT_COUNT ? (
+                <div className="lpd-vfd-pager-row">
+                  <button
+                    type="button"
+                    disabled={clampedOffset === 0}
+                    onClick={() => stepSlots(-1)}
+                    className="lpd-vfd-pager-btn"
+                    aria-label="Previous Family Card"
+                    title="Previous card"
+                  >
+                    <ChevronLeft className="w-[1.45cqw] h-[1.45cqw] min-w-[14px] min-h-[14px]" />
+                  </button>
+                  <span className="lpd-vfd-secondary">
+                    SLOTS {clampedOffset + 1}–
+                    {Math.min(clampedOffset + DESKTOP_SLOT_COUNT, visibleLeads.length)} OF{" "}
+                    {visibleLeads.length}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={clampedOffset >= maxOffset}
+                    onClick={() => stepSlots(1)}
+                    className="lpd-vfd-pager-btn"
+                    aria-label="Next Family Card"
+                    title="Next card"
+                  >
+                    <ChevronRight className="w-[1.45cqw] h-[1.45cqw] min-w-[14px] min-h-[14px]" />
+                  </button>
+                </div>
+              ) : (
+                <div className="lpd-vfd-secondary">{vfdSecondaryText}</div>
+              )}
+            </>
+          )}
         </div>
 
         {/* Physical Beveled Satin-Brass ADD LEAD Pushbutton */}
@@ -331,15 +382,23 @@ export function LeadPassDispenserConsole({
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          MOBILE (< 860px): STACKED PHOTOREALISTIC CARDSTOCK DISPENSER
+          MOBILE (< 860px): STACKED PHOTOREALISTIC FAMILY CARD RACK
           ═══════════════════════════════════════════════════════════════════ */}
       <section
         className="lpd-mobile-cabinet"
-        aria-label="Waypoint Lead Center Family Pass Dispenser Mobile"
+        aria-label="Waypoint Lead Center Family Card Rack Mobile"
       >
         <div className="lpd-mobile-crown">
-          <div className="lpd-mobile-waypoint">WAYPOINT</div>
-          <h1 className="lpd-mobile-title">LEAD CENTER</h1>
+          <div className="lpd-mobile-crown-titles">
+            <div className="lpd-mobile-waypoint">WAYPOINT</div>
+            <h1 className="lpd-mobile-title">LEAD CENTER</h1>
+          </div>
+          <LeadCenterSettingsKeySwitch
+            variant="mobile"
+            isOpen={settingsOpen}
+            hasActiveFilter={hasActiveFilter}
+            onToggle={() => setSettingsOpen((prev) => !prev)}
+          />
         </div>
 
         <div className="lpd-mobile-vfd-row">
@@ -360,53 +419,56 @@ export function LeadPassDispenserConsole({
         </div>
 
         <div className="lpd-mobile-hood" aria-hidden="true" />
-        <div className="lpd-mobile-list" role="list" aria-label="Family Passes">
+        <div className="lpd-mobile-list" role="list" aria-label="Family Cards">
           {isLoading ? (
             <div className="py-10 flex items-center justify-center gap-2 text-[#d8c49a]">
               <Loader2 className="h-5 w-5 animate-spin text-[#e4be73]" />
-              <span className="font-serif text-sm italic">Loading Family Passes...</span>
+              <span className="font-serif text-sm italic">Loading Family Cards...</span>
             </div>
           ) : visibleLeads.length === 0 ? (
             <div className="lpd-mobile-slot-row">
-              <div className="lpd-mobile-pass-wrap">
-                <button
-                  type="button"
-                  onClick={searchQuery.trim() ? () => onSearchQueryChange("") : onAddLead}
-                  className="lpd-photo-pass-btn"
-                >
-                  <div className="lpd-pass-eyebrow">
-                    <span>FAMILY PASS</span>
-                  </div>
-                  <div className="lpd-pass-family">
-                    {searchQuery.trim() ? "No Matching Passes" : "Dispenser Empty"}
-                  </div>
-                  <div className="lpd-pass-status">
-                    {searchQuery.trim()
-                      ? "Tap to clear search"
-                      : "Tap ADD LEAD to issue a pass"}
-                  </div>
-                </button>
-              </div>
-              <div className="lpd-mobile-lamp-bezel" aria-hidden="true" />
+              <LeadBoardingPassCard
+                variant="mobile"
+                idKey="mobile-empty"
+                familyTitle={searchQuery.trim() ? "NO MATCHING FAMILIES" : "CARD RACK EMPTY"}
+                bannerRightTag={searchQuery.trim() ? "CLEAR" : "READY"}
+                subtitle={searchQuery.trim() ? "Tap to clear search" : "Tap ADD LEAD to file a card"}
+                passCode="WP-00000"
+                ariaLabel={searchQuery.trim() ? "Clear search" : "Add Lead"}
+                onClick={searchQuery.trim() ? () => onSearchQueryChange("") : onAddLead}
+              />
+              <LeadStatusLedIndicator
+                state="off"
+                idKey="mob-empty"
+                size="mobile"
+              />
             </div>
           ) : (
             visibleLeads.map((lead: any) => {
-              const { pass, button } = renderPassInner(lead);
+              const pass = buildFamilyPassPresentation(lead);
+              const mobileTag =
+                pass.bannerTag || STAGE_SHORT_LABELS[pass.targetStage] || "NEW REQUEST";
+              const passCode = formatPassNumber(Number(lead.id));
               return (
                 <div key={lead.id} role="listitem" className="lpd-mobile-slot-row">
-                  <div className="lpd-mobile-pass-wrap">{button}</div>
-                  <div
-                    className="lpd-mobile-lamp-bezel"
-                    title={
-                      pass.isGreenLight
-                        ? "Discovery scheduled or in progress"
-                        : "Discovery not scheduled"
-                    }
-                  >
-                    <span
-                      className={`lpd-jewel-lens ${
-                        pass.isGreenLight ? "lpd-jewel-green" : "lpd-jewel-red"
-                      }`}
+                  <LeadBoardingPassCard
+                    variant="mobile"
+                    idKey={`m-${lead.id}`}
+                    leadId={lead.id}
+                    familyTitle={pass.familyTitle}
+                    bannerRightTag={mobileTag}
+                    subtitle={pass.subtitle}
+                    passCode={passCode}
+                    ariaLabel={`Open ${pass.familyTitle} Boarding Pass ${passCode}`}
+                    onClick={() => onSelectLead(lead.id, pass.targetStage)}
+                  />
+                  <div className="shrink-0" data-led-state={pass.ledState}>
+                    <LeadStatusLedIndicator
+                      state={pass.ledState}
+                      idKey={`mob-${lead.id}`}
+                      size="mobile"
+                      title={pass.ledTitle}
+                      ariaLabel={pass.ledAriaLabel}
                     />
                   </div>
                 </div>
@@ -416,125 +478,25 @@ export function LeadPassDispenserConsole({
         </div>
       </section>
 
-      {/* ── DISCREET UTILITY STRIP BENEATH DISPENSER (Filters, Pager, Search & Tools) ── */}
-      <div className="lpd-utility-bar">
-        <div
-          className="flex items-center gap-1.5 flex-wrap"
-          role="tablist"
-          aria-label="Filter leads by stage"
-        >
-          {(
-            [
-              { id: "active", label: `All Active (${counts.active})` },
-              { id: "inquiry", label: `New Leads (${counts.inquiry})` },
-              { id: "discovery", label: `Discovery (${counts.discovery})` },
-              { id: "decision", label: `Decision (${counts.decision})` },
-              { id: "onboarding", label: `Onboarding (${counts.onboarding})` },
-              { id: "closed", label: `Closed / Active Clients (${counts.closed})` },
-            ] as Array<{ id: DispenserFilterMode; label: string }>
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={filterMode === tab.id}
-              onClick={() => onFilterModeChange(tab.id)}
-              className={`lpd-filter-pill ${
-                filterMode === tab.id ? "lpd-filter-pill-active" : ""
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {visibleLeads.length > 4 && (
-            <div
-              className="lpd-pager-group hidden md:inline-flex"
-              aria-label="Dispenser slot pagination"
-            >
-              <button
-                type="button"
-                disabled={clampedOffset === 0}
-                onClick={() => stepSlots(-1)}
-                className="p-1 text-[#7ce5ff] hover:text-white disabled:opacity-30 cursor-pointer"
-                aria-label="Previous Family Pass"
-                title="Previous pass"
-              >
-                <ChevronUp className="w-3.5 h-3.5" />
-              </button>
-              <span className="lpd-pager-label">
-                {clampedOffset + 1}–{Math.min(clampedOffset + 4, visibleLeads.length)} OF{" "}
-                {visibleLeads.length}
-              </span>
-              <button
-                type="button"
-                disabled={clampedOffset >= maxOffset}
-                onClick={() => stepSlots(1)}
-                className="p-1 text-[#7ce5ff] hover:text-white disabled:opacity-30 cursor-pointer"
-                aria-label="Next Family Pass"
-                title="Next pass"
-              >
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#8a98b6] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchQueryChange(e.target.value)}
-              placeholder="Search families..."
-              aria-label="Search family passes"
-              className="h-8 w-44 sm:w-52 rounded-lg bg-[#02091a] border border-[#b69252]/35 pl-8 pr-7 text-xs text-[#f3ecda] placeholder:text-[#7c8aa8] focus:outline-none focus:border-[#dfbe77]"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => onSearchQueryChange("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8a98b6] hover:text-white cursor-pointer"
-                aria-label="Clear lead search"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={onManageForms}
-            data-testid="middle-lead-forms-btn"
-            className="lpd-filter-pill inline-flex items-center gap-1.5"
-          >
-            <FileText className="w-3.5 h-3.5 text-[#d8b467]" />
-            <span>Lead Forms</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAutomations}
-            data-testid="middle-followup-automations-btn"
-            className="lpd-filter-pill inline-flex items-center gap-1.5"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#d8b467]" />
-            <span>Automations</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isAddingTestLead}
-            onClick={onAddTestLead}
-            data-testid="middle-add-test-lead-btn"
-            className="lpd-filter-pill inline-flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <UserPlus className="w-3.5 h-3.5 text-[#d8b467]" />
-            <span>{isAddingTestLead ? "Adding..." : "Add Test Lead"}</span>
-          </button>
-        </div>
-      </div>
+      {/* ── LEAD CENTER SETTINGS PANEL (UNLOCKED BY TOP-RIGHT METAL KEY SWITCH) ── */}
+      <LeadCenterSettingsPanel
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        counts={counts}
+        filterMode={filterMode}
+        onFilterModeChange={onFilterModeChange}
+        searchQuery={searchQuery}
+        onSearchQueryChange={onSearchQueryChange}
+        visibleCount={visibleLeads.length}
+        slotOffset={clampedOffset}
+        maxOffset={maxOffset}
+        slotCount={DESKTOP_SLOT_COUNT}
+        onStepSlots={stepSlots}
+        onManageForms={onManageForms}
+        onOpenAutomations={onOpenAutomations}
+        onAddTestLead={onAddTestLead}
+        isAddingTestLead={isAddingTestLead}
+      />
     </div>
   );
 }

@@ -2438,14 +2438,14 @@ describe("Phase 2A — Family Enrollment Approval & Persistent Offer Engine", ()
       const parentContact = {
         id: 301,
         firstName: "Eleanor",
-        lastName: "Vance",
-        email: "eleanor.vance@example.com",
+        lastName: "Robin",
+        email: "eleanor.robin@example.com",
       };
 
       const studentContact = {
         id: 401,
         firstName: "Theodora",
-        lastName: "Vance",
+        lastName: "Robin",
         grade: "5th Grade",
         schoolName: "Hilldale Elementary",
       };
@@ -2492,8 +2492,8 @@ describe("Phase 2A — Family Enrollment Approval & Persistent Offer Engine", ()
       expect(content).toContain("THIS IS A LEGAL DOCUMENT");
       expect(content).toContain("Clientcare@waypointadvocates.com");
       expect(content).toContain("Educational Advocacy Services Agreement");
-      expect(content).toContain("Eleanor Vance");
-      expect(content).toContain("Theodora Vance");
+      expect(content).toContain("Eleanor Robin");
+      expect(content).toContain("Theodora Robin");
       expect(content).toContain("Anchor");
 
       // 2. All 15 Sections by title

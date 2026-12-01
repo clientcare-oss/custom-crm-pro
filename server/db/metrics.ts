@@ -471,7 +471,7 @@ export async function getClientReadinessMetrics(filters?: MetricsFilter) {
       {
         id: "na-3",
         category: "Advocacy Blocked",
-        title: "Damian Vance — Awaiting signed FERPA Consent & Service Agreement",
+        title: "Damian Robin — Awaiting signed FERPA Consent & Service Agreement",
         studentId: 109,
         action: "Resend Smart File Agreement",
         severity: "high",
@@ -619,7 +619,7 @@ export async function getMetricDrilldown(metricKey: string, filters?: MetricsFil
     return [
       {
         id: 1001,
-        title: "Melissa Vance (Mother of Liam Vance)",
+        title: "Melissa Robin (Mother of Liam Robin)",
         subtitle: "Referral: Advocate Network • Case: Initial IEP Eligibility",
         responsibleName: "Byron Honea",
         status: "New Lead",

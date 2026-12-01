@@ -1,11 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   WAYPOINT LEAD CENTER — PHOTOREALISTIC FAMILY PASS DISPENSER CONSOLE (PG-003)
-   Desktop (>= 860px): Exact 1024×576 studio-lit photo chassis overlay with
-     4 physical ticket pockets, 4 physical brass-bezel jewel lamps, live
-     DotGothic16 cyan VFD readout, and live engraved satin-brass ADD LEAD key.
-   Mobile (< 860px): Compact tactile Art-Deco cabinet using the same real
-     photorealistic cardstock paper texture, stepped ticket silhouette, and
-     3D jewel lamps with zero horizontal scrolling.
+   WAYPOINT LEAD CENTER — PHOTOREALISTIC 12-POCKET UPRIGHT BOARDING PASS RACK (PG-003)
+   Desktop (>= 860px): Exact 16:9 studio-lit 12-pocket (2×6) card-rack chassis
+     with upright vertical banknote-engraved Boarding Pass tickets that glide
+     smoothly upward on hover (0px pocket-lip gap), 12 recessed factory
+     gunmetal-mesh indicator lamps (6 left, 6 right), live DotGothic16 cyan VFD
+     readout, top-right bolted Settings key switch, and satin-brass ADD LEAD key.
+   Mobile (< 860px): Responsive Art-Deco stacked card rack using the same real
+     archival cream cardstock texture and factory mesh LEDs with zero horizontal
+     scrolling.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .lpd-page-shell {
@@ -16,6 +18,7 @@
 }
 
 .lpd-cabinet-outer {
+  position: relative;
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
@@ -24,11 +27,11 @@
   align-items: center;
 }
 
-/* ── DESKTOP PHOTOREALISTIC CABINET STAGE (1024 × 576 EXACT RATIO) ── */
+/* ── DESKTOP PHOTOREALISTIC 12-POCKET RACK STAGE (16:9 EXACT RATIO, ZERO SEAM) ── */
 .lpd-photo-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1024 / 576;
+  aspect-ratio: 16 / 9;
   container-type: size;
   border-radius: 0;
   border: none;
@@ -49,303 +52,522 @@
   user-select: none;
 }
 
-/* Interactive wheel/keyboard zone over the 4-pocket dispenser bay */
+/* Wheel & arrow-key hit zone covering all 12 rack pockets across both columns */
 .lpd-photo-bay-hit {
   position: absolute;
-  left: 10%;
-  top: 28%;
-  width: 45%;
-  height: 63%;
+  left: 8%;
+  top: 30%;
+  width: 49%;
+  height: 61%;
   pointer-events: auto;
   z-index: 2;
 }
 
-/* ── 4 EXACT PHYSICAL TICKET POCKET POSITIONS (MEASURED ON 1024×576) ── */
-.lpd-photo-slot {
+/* ── 12 EXACT DUAL-COLUMN POCKET WINDOWS (MEASURED ON 1024×576 BLANK 12-POCKET CABINET) ── */
+/* Each pocket's bottom edge locks flush onto the horizontal steel pocket lip in
+   dispenser-cabinet-blank.jpg. overflow: hidden clips the tucked lower section
+   behind the pocket lip so an upright card slides smoothly upward on hover to
+   reveal its engraved BOARDING PASS body while leaving 0px gap at the seam. */
+.lpd-rack-pocket {
   position: absolute;
-  left: 14.06%;
-  width: 34.67%;
+  width: 16.00%;
+  height: 24.50%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  --lpd-rest-y: 63.8%;
+}
+
+.lpd-rack-pocket:hover,
+.lpd-rack-pocket:focus-within {
+  z-index: 30;
+}
+
+/* Left Column (Slots 0–5, center 21.45%) */
+.lpd-rack-pocket-0,
+.lpd-rack-pocket-1,
+.lpd-rack-pocket-2,
+.lpd-rack-pocket-3,
+.lpd-rack-pocket-4,
+.lpd-rack-pocket-5 {
+  left: 13.45%;
+}
+
+/* Right Column (Slots 6–11, center 42.87%) */
+.lpd-rack-pocket-6,
+.lpd-rack-pocket-7,
+.lpd-rack-pocket-8,
+.lpd-rack-pocket-9,
+.lpd-rack-pocket-10,
+.lpd-rack-pocket-11 {
+  left: 34.87%;
+}
+
+/* Exact vertical pocket floors (top = floorY - 24.50%) + tiered z-index so lower
+   rows sit physically in front of upper rows, just like steel shingle pockets */
+.lpd-rack-pocket-0,
+.lpd-rack-pocket-6 {
+  top: 17.86%;
   z-index: 4;
-  filter: drop-shadow(0 0.22cqw 0.34cqw rgba(0, 0, 0, 0.72));
-  transition: transform 0.14s ease, filter 0.14s ease;
+  --lpd-rest-y: 63.8%;
 }
 
-.lpd-photo-slot-0 {
-  top: 30.65%;
-  height: 14.00%;
+.lpd-rack-pocket-1,
+.lpd-rack-pocket-7 {
+  top: 27.41%;
+  z-index: 5;
+  --lpd-rest-y: 63.8%;
 }
 
-.lpd-photo-slot-1 {
-  top: 46.52%;
-  height: 12.86%;
+.lpd-rack-pocket-2,
+.lpd-rack-pocket-8 {
+  top: 37.22%;
+  z-index: 6;
+  --lpd-rest-y: 63.8%;
 }
 
-.lpd-photo-slot-2 {
+.lpd-rack-pocket-3,
+.lpd-rack-pocket-9 {
+  top: 44.77%;
+  z-index: 7;
+  --lpd-rest-y: 67.2%;
+}
+
+.lpd-rack-pocket-4,
+.lpd-rack-pocket-10 {
+  top: 53.02%;
+  z-index: 8;
+  --lpd-rest-y: 64.4%;
+}
+
+.lpd-rack-pocket-5,
+.lpd-rack-pocket-11 {
   top: 61.26%;
-  height: 12.74%;
+  z-index: 9;
+  --lpd-rest-y: 64.4%;
 }
 
-.lpd-photo-slot-3 {
-  top: 76.02%;
-  height: 12.92%;
-}
-
-.lpd-photo-slot:hover,
-.lpd-photo-slot:focus-within {
-  transform: translateY(0.16cqw);
-  filter: drop-shadow(0 0.32cqw 0.5cqw rgba(0, 0, 0, 0.85));
-}
-
-/* Notched cardstock Family Pass button with authentic stepped upper shoulders */
-.lpd-photo-pass-btn {
+/* ── UPRIGHT WAYPOINT ADVOCATES BANKNOTE-ENGRAVED BOARDING PASS ── */
+.lpd-rack-card-btn {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: 88.125%;
+  height: 89.0%;
   border: 0;
-  padding: 0.85cqw 2.0cqw 0.45cqw;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
   text-align: center;
   cursor: pointer;
+  pointer-events: auto;
   overflow: hidden;
-  background-color: #e6cca0;
+  background-color: #ead7b3;
   background-image: url("/images/lead-center/family-pass-cardstock.jpg");
-  background-size: 106% 120%;
+  background-size: 135% 118%;
   background-position: center;
-  color: #17120c;
-  transition: filter 0.14s ease;
+  color: #16110b;
+  transform-origin: 50% 100%;
+  transform: translateY(var(--lpd-rest-y, 63.8%)) scale(1);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.18s ease,
+    box-shadow 0.22s ease;
 
-  /* Exact anti-aliased stepped ticket cutout matching 356×74 measured silhouette */
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 356 74' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M11,0 L345,0 C345,10 349,17 356,20 L356,68 Q356,74 350,74 L6,74 Q0,74 0,68 L0,20 C7,17 11,10 11,0 Z'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 356 74' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M11,0 L345,0 C345,10 349,17 356,20 L356,68 Q356,74 350,74 L6,74 Q0,74 0,68 L0,20 C7,17 11,10 11,0 Z'/%3E%3C/svg%3E");
+  /* Authentic upright 45° chamfered top corners */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 206' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M13,0 L187,0 L200,13 L200,206 L0,206 L0,13 Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 206' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M13,0 L187,0 L200,13 L200,206 L0,206 L0,13 Z'/%3E%3C/svg%3E");
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
 
-/* Slot 0 emerges deeper from beneath the brushed brass hood */
-.lpd-photo-slot-0 .lpd-photo-pass-btn {
-  padding-top: 1.72cqw;
-  background-position: 42% 35%;
+.lpd-bp-svg-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.lpd-photo-slot-1 .lpd-photo-pass-btn {
-  background-position: 58% 60%;
+/* Subtle paper grain variation across all 12 slots so no two passes look identical */
+.lpd-rack-pocket-0 .lpd-rack-card-btn,
+.lpd-rack-pocket-6 .lpd-rack-card-btn {
+  background-position: 35% 28%;
 }
 
-.lpd-photo-slot-2 .lpd-photo-pass-btn {
-  background-position: 35% 75%;
+.lpd-rack-pocket-1 .lpd-rack-card-btn,
+.lpd-rack-pocket-7 .lpd-rack-card-btn {
+  background-position: 64% 54%;
 }
 
-.lpd-photo-slot-3 .lpd-photo-pass-btn {
-  background-position: 64% 40%;
+.lpd-rack-pocket-2 .lpd-rack-card-btn,
+.lpd-rack-pocket-8 .lpd-rack-card-btn {
+  background-position: 42% 74%;
 }
 
-/* Cast slot shadow from the brass chute / upper navy shelf lip + warm cardstock bevel */
-.lpd-photo-pass-btn::before {
+.lpd-rack-pocket-3 .lpd-rack-card-btn,
+.lpd-rack-pocket-9 .lpd-rack-card-btn {
+  background-position: 70% 36%;
+}
+
+.lpd-rack-pocket-4 .lpd-rack-card-btn,
+.lpd-rack-pocket-10 .lpd-rack-card-btn {
+  background-position: 46% 62%;
+}
+
+.lpd-rack-pocket-5 .lpd-rack-card-btn,
+.lpd-rack-pocket-11 .lpd-rack-card-btn {
+  background-position: 56% 42%;
+}
+
+/* Studio cardstock sheen + realistic pocket-tuck shadow along the steel lip */
+.lpd-rack-card-btn::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  z-index: 4;
   background:
-    linear-gradient(
-      180deg,
-      rgba(6, 4, 3, 0.80) 0%,
-      rgba(12, 8, 5, 0.42) 8%,
-      rgba(26, 18, 10, 0.13) 17%,
-      rgba(255, 248, 232, 0.03) 26%,
-      rgba(255, 255, 255, 0) 56%,
-      rgba(122, 90, 50, 0.14) 91%,
-      rgba(74, 52, 26, 0.26) 97%,
-      rgba(248, 236, 212, 0.52) 100%
-    ),
-    linear-gradient(
-      90deg,
-      rgba(86, 62, 34, 0.24) 0%,
-      rgba(255, 248, 230, 0.08) 4%,
-      transparent 12%,
-      transparent 88%,
-      rgba(255, 248, 230, 0.08) 96%,
-      rgba(86, 62, 34, 0.24) 100%
-    );
+    linear-gradient(180deg,
+      rgba(255, 250, 236, 0.24) 0%,
+      rgba(255, 248, 230, 0.03) 10%,
+      transparent 72%,
+      rgba(12, 10, 6, 0.22) 91%,
+      rgba(3, 5, 10, 0.62) 100%),
+    linear-gradient(90deg,
+      rgba(68, 48, 24, 0.22) 0%,
+      transparent 5%,
+      transparent 95%,
+      rgba(68, 48, 24, 0.22) 100%);
 }
 
-.lpd-photo-slot-0 .lpd-photo-pass-btn::before {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(4, 3, 2, 0.94) 0%,
-      rgba(8, 6, 4, 0.72) 10%,
-      rgba(20, 14, 8, 0.26) 21%,
-      rgba(255, 248, 232, 0.03) 31%,
-      rgba(255, 255, 255, 0) 60%,
-      rgba(122, 90, 50, 0.14) 92%,
-      rgba(74, 52, 26, 0.25) 97%,
-      rgba(248, 236, 212, 0.52) 100%
-    ),
-    linear-gradient(
-      90deg,
-      rgba(86, 62, 34, 0.24) 0%,
-      rgba(255, 248, 230, 0.08) 4%,
-      transparent 12%,
-      transparent 88%,
-      rgba(255, 248, 230, 0.08) 96%,
-      rgba(86, 62, 34, 0.24) 100%
-    );
+/* Smooth pull-up on hover/focus: unveils engraved BOARDING PASS lower half while
+   bottom 4.5% stays clipped cleanly behind the pocket lip (0px gap, zero flicker) */
+.lpd-rack-pocket:hover .lpd-rack-card-btn,
+.lpd-rack-card-btn:hover,
+.lpd-rack-card-btn:focus-visible {
+  transform: translateY(4.5%) scale(1.035);
+  filter: brightness(1.06) contrast(1.03) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+  outline: none;
 }
 
-.lpd-photo-pass-btn:hover {
-  filter: brightness(1.045) contrast(1.02);
-}
-
-.lpd-photo-pass-btn:focus-visible {
-  outline: 2px solid #59deff;
-  outline-offset: -2px;
-}
-
-/* Ticket letterpress typography (scales cleanly with container width cqw) */
-.lpd-pass-eyebrow {
+/* ── UPPER MIDNIGHT-NAVY CARTOUCHE CONTENT (aligned inside SVG y=8.7..65 inner gold frame) ── */
+.lpd-up-navy-top {
   position: relative;
   z-index: 2;
-  width: 82%;
+  flex: 0 0 33.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.64cqw 0.82cqw 0.44cqw;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lpd-up-brand-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.7cqw;
-  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
-  font-size: 0.98cqw;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #241b12;
-  line-height: 1;
-  margin-bottom: 0.24cqw;
+  gap: 0.28cqw;
+  width: 92%;
+  min-width: 0;
 }
 
-.lpd-pass-eyebrow::before,
-.lpd-pass-eyebrow::after {
-  content: "";
-  flex: 1;
+.lpd-up-rule {
+  flex: 1 1 0%;
+  min-width: 0.22cqw;
   height: 1px;
-  background: rgba(68, 48, 26, 0.56);
+  background: linear-gradient(90deg, rgba(216, 176, 94, 0.35), #e8c26f, rgba(216, 176, 94, 0.35));
 }
 
-.lpd-pass-family {
+.lpd-up-brand {
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 0.43cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e8d7b2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.lpd-up-family-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  gap: 0.03cqw;
+}
+
+.lpd-up-family-line1 {
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 0.94cqw;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: #f7e8c6;
+  line-height: 0.96;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1.2px 0 rgba(3, 8, 16, 0.94),
+    0 0 6px rgba(244, 220, 168, 0.16);
+}
+
+.lpd-up-family-line2 {
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 0.70cqw;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e9d5ab;
+  line-height: 0.94;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(3, 8, 16, 0.9);
+}
+
+.lpd-up-stage-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24cqw;
+  width: 94%;
+  min-width: 0;
+}
+
+.lpd-up-stage-dash {
+  flex: 0 1 0.42cqw;
+  height: 1px;
+  background: rgba(244, 206, 114, 0.72);
+}
+
+.lpd-up-stage-tag {
+  font-family: "Outfit", "Libre Baskerville", system-ui, sans-serif;
+  font-size: 0.66cqw;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: #ffd875;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 94%;
+  text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.95);
+}
+
+/* ── LOWER ENGRAVED CREAM PARCHMENT BODY (aligned inside SVG y=73.5..200 = bottom 66.5%) ── */
+.lpd-up-cream-body {
   position: relative;
   z-index: 2;
-  max-width: 92%;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 1.40cqw 0.95cqw 1.05cqw;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lpd-up-bp-heading {
   font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
-  font-size: 1.94cqw;
+  font-size: 0.94cqw;
   font-weight: 700;
-  letter-spacing: -0.015em;
-  color: #14100a;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: #0f213b;
+  line-height: 1.05;
+  white-space: nowrap;
+  margin-bottom: 1.98cqw;
+  text-shadow: 0 0.5px 0 rgba(255, 252, 240, 0.65);
+}
+
+.lpd-up-bp-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.30cqw;
+  width: 100%;
+  min-width: 0;
+}
+
+.lpd-up-bp-student {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.62cqw;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: #1c2e48;
+  max-width: 94%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.1;
+}
+
+.lpd-up-bp-passno {
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: 0.54cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #7c5c26;
   line-height: 1.1;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-shadow: 0 1px 0 rgba(255, 248, 232, 0.32);
 }
 
-.lpd-pass-status {
-  position: relative;
-  z-index: 2;
-  max-width: 94%;
-  margin-top: 0.18cqw;
-  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
-  font-size: 1.06cqw;
-  font-style: italic;
-  font-weight: 600;
-  color: #21180f;
-  line-height: 1.12;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ── 4 EXACT PHYSICAL BRASS-BEZEL JEWEL INDICATOR LAMPS ── */
+/* ── 12 FACTORY RECESSED GUNMETAL-MESH INDUSTRIAL INDICATOR LAMPS (6 LEFT, 6 RIGHT) ── */
 .lpd-photo-lamp {
   position: absolute;
-  left: 51.51%;
-  width: 2.48%;
-  height: 4.40%;
+  width: 1.56%;
+  height: 2.78%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  z-index: 5;
+  z-index: 12;
   pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.lpd-photo-lamp-0 { top: 39.32%; }
-.lpd-photo-lamp-1 { top: 53.91%; }
-.lpd-photo-lamp-2 { top: 68.58%; }
-.lpd-photo-lamp-3 { top: 83.25%; }
+/* Left Flank Lamps (Slots 0–5) */
+.lpd-photo-lamp-0 {
+  left: 9.84%;
+  top: 39.05%;
+}
 
-.lpd-jewel-lens {
-  position: relative;
-  display: block;
+.lpd-photo-lamp-1 {
+  left: 9.84%;
+  top: 48.11%;
+}
+
+.lpd-photo-lamp-2 {
+  left: 9.82%;
+  top: 57.30%;
+}
+
+.lpd-photo-lamp-3 {
+  left: 9.79%;
+  top: 66.09%;
+}
+
+.lpd-photo-lamp-4 {
+  left: 9.84%;
+  top: 74.87%;
+}
+
+.lpd-photo-lamp-5 {
+  left: 9.83%;
+  top: 83.98%;
+}
+
+/* Right Flank Lamps (Slots 6–11) */
+.lpd-photo-lamp-6 {
+  left: 54.74%;
+  top: 39.10%;
+}
+
+.lpd-photo-lamp-7 {
+  left: 54.72%;
+  top: 48.19%;
+}
+
+.lpd-photo-lamp-8 {
+  left: 54.70%;
+  top: 57.44%;
+}
+
+.lpd-photo-lamp-9 {
+  left: 54.75%;
+  top: 66.02%;
+}
+
+.lpd-photo-lamp-10 {
+  left: 54.69%;
+  top: 75.09%;
+}
+
+.lpd-photo-lamp-11 {
+  left: 54.72%;
+  top: 84.01%;
+}
+
+.lpd-ind-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.lpd-ind-size-slot {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
 }
 
-/* Curved top glass highlight reflection on lit jewel dome */
-.lpd-jewel-lens::after {
-  content: "";
-  position: absolute;
-  top: 13%;
-  left: 22%;
-  width: 56%;
-  height: 30%;
-  border-radius: 50%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(255, 255, 255, 0.18) 70%,
-    transparent 100%
-  );
-  pointer-events: none;
+.lpd-ind-size-mobile {
+  width: 24px;
+  height: 24px;
 }
 
-.lpd-jewel-red {
-  background: radial-gradient(
-    circle at 48% 46%,
-    #fff1de 0%,
-    #ff7a42 18%,
-    #e21e0e 49%,
-    #860803 80%,
-    #310201 100%
-  );
-  box-shadow:
-    0 0 0.5cqw rgba(255, 62, 30, 0.82),
-    0 0 1.25cqw rgba(226, 28, 12, 0.45),
-    inset 0 -0.22cqw 0.35cqw rgba(46, 0, 0, 0.72);
+.lpd-ind-size-legend {
+  width: 16px;
+  height: 16px;
 }
 
-.lpd-jewel-green {
-  background: radial-gradient(
-    circle at 48% 46%,
-    #f0ffea 0%,
-    #82ff59 19%,
-    #25d218 48%,
-    #0a740b 80%,
-    #032b05 100%
-  );
-  box-shadow:
-    0 0 0.5cqw rgba(66, 245, 52, 0.82),
-    0 0 1.25cqw rgba(32, 212, 22, 0.45),
-    inset 0 -0.22cqw 0.35cqw rgba(0, 38, 0, 0.72);
+.lpd-ind-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Slow, even factory indicator blink — ONLY the inner emitter behind the mesh blinks;
+   the gunmetal mesh, machined rim, and ticket stay 100% steady. */
+@keyframes lpdIndSlowBlink {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.14;
+  }
+}
+
+.lpd-ind-emitter-steady {
+  opacity: 1;
+}
+
+.lpd-ind-emitter-blink {
+  animation: lpdIndSlowBlink 2.0s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lpd-ind-emitter-blink {
+    animation: none !important;
+    opacity: 1 !important;
+  }
 }
 
 /* ── RIGHT RECESSED CYAN DOT-MATRIX VFD SCREEN OVERLAY ── */
 .lpd-photo-vfd {
   position: absolute;
-  left: 58.30%;
+  left: 58.60%;
   top: 24.30%;
-  width: 33.40%;
-  height: 19.60%;
+  width: 33.60%;
+  height: 19.80%;
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -392,13 +614,290 @@
   text-overflow: ellipsis;
 }
 
+.lpd-vfd-tertiary {
+  font-family: "DotGothic16", "Share Tech Mono", "JetBrains Mono", Consolas, monospace;
+  font-size: 1.24cqw;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: #79ecff;
+  text-shadow:
+    0 0 0.35cqw rgba(102, 232, 255, 0.9),
+    0 0 0.9cqw rgba(42, 182, 255, 0.48);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lpd-photo-vfd.is-hover-card {
+  gap: 0.44cqw;
+  padding: 0.45cqw 0.95cqw;
+}
+
+.lpd-photo-vfd.is-hover-card .lpd-vfd-primary {
+  font-size: 2.38cqw;
+}
+
+.lpd-photo-vfd.is-hover-card .lpd-vfd-secondary {
+  font-size: 1.42cqw;
+}
+
+.lpd-vfd-pager-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55cqw;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.lpd-vfd-pager-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.18cqw 0.34cqw;
+  border-radius: 0.3cqw;
+  border: 1px solid rgba(94, 226, 255, 0.32);
+  background: rgba(8, 34, 62, 0.65);
+  color: #70e8ff;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.lpd-vfd-pager-btn:hover:not(:disabled) {
+  background: rgba(24, 96, 152, 0.72);
+  border-color: rgba(138, 238, 255, 0.85);
+  color: #ffffff;
+  box-shadow: 0 0 0.6cqw rgba(94, 226, 255, 0.55);
+}
+
+.lpd-vfd-pager-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* ── TOP-RIGHT BOLTED GUNMETAL & ANTIQUE-BRASS SETTINGS KEY SWITCH ── */
+.lpd-key-switch-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 0.42cqw;
+  border: 1px solid rgba(206, 168, 96, 0.68);
+  background:
+    repeating-linear-gradient(180deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 3px),
+    linear-gradient(180deg,
+      #27354c 0%,
+      #162236 16%,
+      #0e1727 52%,
+      #09101c 88%,
+      #1a2538 100%);
+  box-shadow:
+    0 0.28cqw 0.75cqw rgba(0, 0, 0, 0.88),
+    0 0.06cqw 0.14cqw rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 240, 204, 0.46),
+    inset 0 -1px 0 rgba(6, 8, 12, 0.92),
+    inset 0 0 0 2px rgba(8, 14, 24, 0.85),
+    inset 0 0 0 2.7px rgba(196, 156, 82, 0.34);
+  cursor: pointer;
+  user-select: none;
+  transition: filter 0.16s ease, box-shadow 0.18s ease, border-color 0.16s ease, transform 0.1s ease;
+}
+
+.lpd-key-switch-desktop {
+  position: absolute;
+  right: 6.75%;
+  top: 8.65%;
+  width: 14.6%;
+  height: 7.45%;
+  padding: 0 0.55cqw 0 0.92cqw;
+  z-index: 9;
+}
+
+.lpd-key-switch-mobile {
+  position: relative;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  gap: 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.lpd-key-switch-btn:hover {
+  border-color: rgba(240, 206, 134, 0.92);
+  filter: brightness(1.09);
+  box-shadow:
+    0 0.32cqw 0.85cqw rgba(0, 0, 0, 0.92),
+    0 0 1.1cqw rgba(224, 182, 102, 0.24),
+    inset 0 1px 0 rgba(255, 246, 218, 0.62),
+    inset 0 0 0 2px rgba(8, 14, 24, 0.85),
+    inset 0 0 0 2.7px rgba(226, 188, 112, 0.54);
+}
+
+.lpd-key-switch-btn:active {
+  transform: translateY(1px);
+}
+
+.lpd-key-switch-btn.is-open {
+  border-color: #f4d898;
+  box-shadow:
+    0 0.25cqw 0.75cqw rgba(0, 0, 0, 0.92),
+    0 0 1.25cqw rgba(235, 192, 104, 0.42),
+    inset 0 1px 0 rgba(255, 248, 224, 0.72),
+    inset 0 0 0 2px rgba(8, 14, 24, 0.85),
+    inset 0 0 0 2.8px rgba(242, 206, 128, 0.74);
+}
+
+.lpd-key-switch-btn:focus-visible {
+  outline: 2px solid #5ee2ff;
+  outline-offset: 2px;
+}
+
+/* Miniature slotted antique-brass machine screws bolted on left edge */
+.lpd-key-screw {
+  position: absolute;
+  left: 0.34cqw;
+  width: 0.44cqw;
+  height: 0.44cqw;
+  min-width: 5px;
+  min-height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f5dfa2 0%, #bd9348 55%, #5b4118 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.85), inset 0 0.5px 0.5px rgba(255, 248, 226, 0.75);
+}
+
+.lpd-key-screw::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: rgba(24, 15, 4, 0.86);
+  transform: translateY(-50%) rotate(-32deg);
+}
+
+.lpd-key-screw-tl {
+  top: 0.38cqw;
+}
+
+.lpd-key-screw-bl {
+  bottom: 0.38cqw;
+}
+
+.lpd-key-switch-mobile .lpd-key-screw {
+  left: 4px;
+  width: 5px;
+  height: 5px;
+}
+
+.lpd-key-switch-mobile .lpd-key-screw-tl {
+  top: 4px;
+}
+
+.lpd-key-switch-mobile .lpd-key-screw-bl {
+  bottom: 4px;
+}
+
+.lpd-key-plate-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16cqw;
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.32cqw;
+}
+
+.lpd-key-plate-rule {
+  width: 82%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(226, 188, 112, 0.62), transparent);
+}
+
+.lpd-key-plate-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35cqw;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 0.92cqw;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #f2d798;
+  text-shadow:
+    0 1.5px 1px rgba(0, 0, 0, 0.95),
+    0 0 8px rgba(235, 192, 104, 0.24);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.lpd-key-switch-mobile .lpd-key-plate-text {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  gap: 4px;
+}
+
+.lpd-key-active-dot {
+  width: 0.42cqw;
+  height: 0.42cqw;
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 50%;
+  background: #5ee2ff;
+  box-shadow: 0 0 6px #5ee2ff, 0 0 12px rgba(72, 210, 255, 0.85);
+}
+
+.lpd-key-cylinder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.85cqw;
+  height: 2.85cqw;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
+}
+
+.lpd-key-switch-mobile .lpd-key-cylinder {
+  width: 26px;
+  height: 26px;
+}
+
+.lpd-key-cylinder-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lpd-key-bow-group {
+  transform-origin: 24px 24px;
+  transform: rotate(0deg);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lpd-key-switch-btn:hover .lpd-key-bow-group {
+  transform: rotate(14deg);
+}
+
+.lpd-key-switch-btn.is-open .lpd-key-bow-group {
+  transform: rotate(90deg);
+}
+
 /* ── PHYSICAL BEVELED SATIN-BRASS ADD LEAD PUSHBUTTON HOTSPOT ── */
 .lpd-photo-add-btn {
   position: absolute;
-  left: 69.92%;
-  top: 51.22%;
-  width: 11.04%;
-  height: 16.49%;
+  left: 69.99%;
+  top: 51.43%;
+  width: 10.97%;
+  height: 16.41%;
   z-index: 6;
   border: 0;
   border-radius: 0.65cqw;
@@ -438,12 +937,13 @@
   outline-offset: 2px;
 }
 
-/* ── MOBILE RESPONSIVE CABINET (< 860px) ── */
+/* ── MOBILE RESPONSIVE 6-SLOT CARD RACK (< 860px) ── */
 .lpd-mobile-cabinet {
   display: none;
   width: 100%;
-  border-radius: 12px;
+  border-radius: 0 0 12px 12px;
   border: 1px solid rgba(198, 162, 92, 0.38);
+  border-top: 0;
   background: linear-gradient(180deg, #16233c 0%, #0d1629 14%, #091223 100%);
   box-shadow:
     0 18px 42px rgba(0, 0, 0, 0.8),
@@ -452,10 +952,18 @@
 }
 
 .lpd-mobile-crown {
-  padding: 12px 14px 10px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
   border-bottom: 2px solid #b88d46;
   background: linear-gradient(180deg, #132038 0%, #0b1426 100%);
+}
+
+.lpd-mobile-crown-titles {
+  min-width: 0;
 }
 
 .lpd-mobile-waypoint {
@@ -531,60 +1039,182 @@
 
 .lpd-mobile-hood {
   margin: 12px 12px 0;
-  height: 22px;
+  height: 20px;
   border-radius: 6px 6px 3px 3px;
   background: linear-gradient(180deg, #987339 0%, #e0ba74 34%, #b38945 72%, #3a270e 100%);
   box-shadow: inset 0 -5px 8px rgba(0, 0, 0, 0.85), 0 4px 10px rgba(0, 0, 0, 0.65);
 }
 
 .lpd-mobile-list {
-  padding: 0 12px 14px;
+  padding: 4px 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .lpd-mobile-slot-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px 8px;
+  padding: 5px 8px 0;
   border-bottom: 2px solid #2b3854;
-  border-radius: 0 0 10px 10px;
-  background: linear-gradient(180deg, #050b18 0%, #0a1428 100%);
-  box-shadow: inset 0 5px 10px rgba(0, 0, 0, 0.78);
+  background: linear-gradient(180deg, #050b18 0%, #0b162c 100%);
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.78);
 }
 
-.lpd-mobile-pass-wrap {
+.lpd-mobile-card-btn {
+  position: relative;
   flex: 1;
   min-width: 0;
-  height: 76px;
-  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
+  min-height: 66px;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  background-color: #ead7b3;
+  background-image: url("/images/lead-center/family-pass-cardstock.jpg");
+  background-size: cover;
+  color: #15100a;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 66' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M10,0 L260.5,0 A7,7 0 0 0 274.5,0 L350,0 L360,10 L360,66 L0,66 L0,10 Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 66' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M10,0 L260.5,0 A7,7 0 0 0 274.5,0 L350,0 L360,10 L360,66 L0,66 L0,10 Z'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
-.lpd-mobile-pass-wrap .lpd-photo-pass-btn {
-  padding: 10px 14px 6px;
+.lpd-mobile-bp-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 73.5% 26.5%;
+  align-items: stretch;
+  min-height: 66px;
 }
 
-.lpd-mobile-pass-wrap .lpd-pass-eyebrow {
+.lpd-mobile-bp-banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 14px 10px 14px;
+  min-width: 0;
+}
+
+.lpd-mobile-bp-micro {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-transform: uppercase;
+  min-width: 0;
+}
+
+.lpd-mobile-bp-brand {
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #e8d7b2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lpd-mobile-bp-rule {
+  flex: 1 1 0%;
+  min-width: 6px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 176, 94, 0.45), #e8c26f, rgba(216, 176, 94, 0.45));
+}
+
+.lpd-mobile-bp-tag {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f8d274;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.92);
+}
+
+.lpd-mobile-bp-family {
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f6e5c0;
+  text-align: center;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.lpd-mobile-bp-sub {
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-style: italic;
   font-size: 9px;
-  margin-bottom: 2px;
+  color: #cdd9ea;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
 }
 
-.lpd-mobile-pass-wrap .lpd-pass-family {
-  font-size: 16px;
+.lpd-mobile-bp-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 10px 14px 12px;
+  text-align: center;
+  min-width: 0;
 }
 
-.lpd-mobile-pass-wrap .lpd-pass-status {
-  font-size: 11px;
+.lpd-mobile-bp-stub-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 92%;
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #14243b;
+  line-height: 1;
+}
+
+.lpd-mobile-bp-stub-eyebrow::before,
+.lpd-mobile-bp-stub-eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  border-top: 0.75px solid #b88c3e;
+  border-bottom: 0.75px solid #b88c3e;
+}
+
+.lpd-mobile-bp-stub-code {
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: #0b192e;
+  line-height: 1.15;
+  margin-top: 3px;
+  white-space: nowrap;
 }
 
 .lpd-mobile-lamp-bezel {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
   border-radius: 50%;
-  padding: 4px;
+  padding: 3px;
   background: linear-gradient(145deg, #d7b16a 0%, #6f5120 60%, #e1bc78 100%);
   box-shadow: inset 0 1px 2px rgba(255, 244, 210, 0.5), 0 2px 6px rgba(0, 0, 0, 0.8);
 }
@@ -600,30 +1230,165 @@
 
   .lpd-mobile-cabinet {
     display: block;
-    border-radius: 0 0 12px 12px;
-    border-top: 0;
   }
 }
 
-/* ── DISCREET UTILITY TRAY BENEATH DISPENSER CABINET ── */
-.lpd-utility-bar {
-  width: 100%;
-  margin-top: 14px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(7, 15, 31, 0.84);
-  border: 1px solid rgba(194, 156, 86, 0.24);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+/* ── ADMIRALTY METAL SETTINGS PANEL (UNLOCKED BY KEY SWITCH) ── */
+@keyframes lpdSettingsReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lpd-settings-panel {
+  position: absolute;
+  top: 17.8%;
+  right: 6.75%;
+  z-index: 45;
+  width: min(415px, calc(100vw - 24px));
+  border-radius: 12px;
+  border: 1px solid rgba(206, 168, 96, 0.62);
+  background: linear-gradient(180deg, #0b182e 0%, #051126 38%, #030b1a 100%);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(6, 10, 18, 0.9),
+    inset 0 1px 0 rgba(255, 240, 200, 0.22);
+  overflow: hidden;
+  animation: lpdSettingsReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lpd-settings-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(197, 160, 89, 0.32);
+  background: linear-gradient(180deg, rgba(25, 42, 72, 0.85) 0%, rgba(10, 22, 43, 0.92) 100%);
+}
+
+.lpd-settings-key-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #243656 0%, #0c182d 100%);
+  border: 1px solid rgba(212, 174, 96, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.25);
+  flex-shrink: 0;
+}
+
+.lpd-settings-title {
+  margin: 0;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #f5dfb0;
+  line-height: 1.2;
+}
+
+.lpd-settings-sub {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #9bb0d1;
+  line-height: 1.2;
+}
+
+.lpd-settings-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #7ee6ff;
+  background: rgba(8, 34, 62, 0.72);
+  border: 1px solid rgba(94, 226, 255, 0.35);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.lpd-settings-reset-btn:hover {
+  background: rgba(18, 66, 112, 0.85);
+  color: #ffffff;
+}
+
+.lpd-settings-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #b7c6e0;
+  background: rgba(4, 12, 26, 0.75);
+  border: 1px solid rgba(154, 174, 214, 0.22);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.lpd-settings-close-btn:hover {
+  color: #fff4d4;
+  border-color: rgba(212, 174, 96, 0.55);
+  background: rgba(18, 32, 58, 0.9);
+}
+
+.lpd-settings-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.lpd-settings-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.lpd-settings-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c6b084;
+  margin-bottom: 6px;
+}
+
+.lpd-settings-legend {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(2, 10, 23, 0.85);
+  border: 1px solid rgba(197, 160, 89, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+@media (max-width: 859px) {
+  .lpd-settings-panel {
+    position: fixed;
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 84px);
+    overflow-y: auto;
+  }
 }
 
 .lpd-filter-pill {
   border-radius: 7px;
-  padding: 5px 10px;
+  padding: 6px 10px;
   font-size: 11.5px;
   font-weight: 600;
   color: #b7c3db;

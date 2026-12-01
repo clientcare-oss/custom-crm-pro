@@ -73,7 +73,7 @@ const DEFAULT_STAFF = [
   { id: "wyatt-smith", name: "Wyatt Smith", status: "Available" },
   { id: "sarah-jenkins", name: "Sarah Jenkins", status: "Out Today" },
   { id: "abby-miller", name: "Abby Miller", status: "Limited" },
-  { id: "marcus-vance", name: "Marcus Vance", status: "Available" },
+  { id: "marcus-robin", name: "Marcus Robin", status: "Available" },
 ];
 
 function matchAdvocate(nameA?: string | null, nameB?: string | null): boolean {

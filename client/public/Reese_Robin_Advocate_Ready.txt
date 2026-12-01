@@ -3,7 +3,7 @@
 ## I. INDIVIDUALIZED EDUCATION PROGRAM (IEP)
 
 LABEL: Eligibility Verification
-ASK: Please verify and record Reese Vance's dual eligibility under Autism Spectrum Disorder (ASD) and Speech-Language Impairment on the IEP cover page.
+ASK: Please verify and record Reese Robin's dual eligibility under Autism Spectrum Disorder (ASD) and Speech-Language Impairment on the IEP cover page.
 EXPAND: TARGET-001
 
 ## II. PRESENT LEVELS OF ACADEMIC ACHIEVEMENT AND FUNCTIONAL PERFORMANCE

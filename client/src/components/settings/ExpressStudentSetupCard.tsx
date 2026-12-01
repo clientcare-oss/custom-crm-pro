@@ -296,7 +296,7 @@ export function ExpressStudentSetupCard() {
               <Input
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
-                placeholder="e.g. Sarah Jenkins or Marcus Vance"
+                placeholder="e.g. Sarah Jenkins or Marcus Robin"
                 className="bg-[#020A17] border-[#3A2C18] text-[#FFF4D4] placeholder:text-[#A69371]/50 focus:border-[#FFE394] h-11 text-sm font-medium"
                 required
               />
@@ -320,7 +320,7 @@ export function ExpressStudentSetupCard() {
               <Input
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
-                placeholder="e.g. Liam Jenkins or Chloe Vance"
+                placeholder="e.g. Liam Jenkins or Chloe Robin"
                 className="bg-[#020A17] border-[#3A2C18] text-[#FFF4D4] placeholder:text-[#A69371]/50 focus:border-[#FFE394] h-11 text-sm font-medium"
                 required
               />

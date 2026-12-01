@@ -74,10 +74,10 @@ const SAMPLE_RENEWALS: RenewalRecord[] = [
   },
   {
     id: "ren-002",
-    parentName: "Marcus & Elena Vance",
-    parentEmail: "elena.vance@example.com",
+    parentName: "Marcus & Elena Robin",
+    parentEmail: "elena.robin@example.com",
     parentPhone: "(770) 555-8312",
-    studentName: "Noah Vance",
+    studentName: "Noah Robin",
     studentGrade: "8th → 9th Grade",
     district: "Gwinnett County Public Schools",
     currentTier: "Full IEP Representation (2025–2026)",

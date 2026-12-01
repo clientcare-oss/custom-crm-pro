@@ -8,11 +8,20 @@ export type DispenserFilterMode =
   | "onboarding"
   | "closed";
 
+export type PassLedState = "flashing_red" | "steady_green" | "blinking_blue" | "off";
+
 export interface FamilyPassPresentation {
   familyTitle: string;
   subtitle: string;
+  bannerTag: string;
+  ledState: PassLedState;
+  ledTitle: string;
+  ledAriaLabel: string;
+  /** @deprecated Legacy convenience boolean derived from ledState */
   isGreenLight: boolean;
-  vfdHoverLine: string;
+  vfdHoverPrimary: string;
+  vfdHoverStudentLine: string;
+  vfdHoverDateLine: string;
   targetStage: WorkspaceStageTab;
 }
 
@@ -47,8 +56,41 @@ function formatPassDateTime(raw: string | Date | null | undefined): string | nul
 }
 
 /**
- * Computes each Family Pass ticket's display copy, red/green jewel lamp state,
- * VFD hover readout, and target workspace stage using live hydrated lead data.
+ * Extracts a short uppercase month + day label (e.g. "DEC 2") from the booked
+ * appointment's timezone-formatted summary or ISO start timestamp.
+ */
+function formatShortAppointmentDate(
+  formattedShort: string | null | undefined,
+  rawStart: string | Date | null | undefined
+): string | null {
+  if (formattedShort) {
+    const match = String(formattedShort)
+      .trim()
+      .match(/^([A-Za-z]{3,4}\s+\d{1,2})\b/);
+    if (match?.[1]) {
+      return match[1].replace(/\s+/g, " ").toUpperCase();
+    }
+  }
+  if (!rawStart) return null;
+  const dt = new Date(rawStart);
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt
+    .toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    .toUpperCase();
+}
+
+/**
+ * Computes each Family Pass ticket's display copy, synchronized factory LED state,
+ * 3-line VFD hover readout (Family Name, Student Name, Discovery Call Date),
+ * and target workspace stage using live hydrated lead data.
+ *
+ * Discovery status & LED synchronization contract:
+ *  - FLASHING RED  — NEW REQUEST: No discovery call booked (including canceled/missed
+ *                    calls with no replacement booking).
+ *  - STEADY GREEN  — CALL SCHEDULED · <MMM D>: Discovery call booked and waiting to happen.
+ *                    Reaching the scheduled time alone NEVER turns the LED blue.
+ *  - BLINKING BLUE — IN DISCOVERY: Staff explicitly started the discovery call and it is
+ *                    actively in progress. Ending the call transitions to completion workflow.
  */
 export function buildFamilyPassPresentation(lead: any): FamilyPassPresentation {
   const familyTitle = formatFamilyPassTitle(lead.parentName);
@@ -57,69 +99,179 @@ export function buildFamilyPassPresentation(lead: any): FamilyPassPresentation {
       ? "onboarding"
       : (lead.stage as WorkspaceStageTab) || "inquiry";
 
-  const scheduledRaw =
-    lead.scheduledAppointment?.startTime ||
-    lead.scheduledAppointment?.scheduledAt ||
-    lead.discoveryCallDate ||
-    null;
-  const formattedDiscovery = formatPassDateTime(scheduledRaw);
-
-  const aptState =
+  const aptState: string =
     lead.appointmentState ||
     (lead.scheduledAppointment
       ? "scheduled"
       : lead.schedulingLinkSent
-      ? "awaiting_booking"
-      : "needs_scheduling");
+        ? "awaiting_booking"
+        : "needs_scheduling");
 
-  const hasScheduledDiscovery =
-    aptState === "scheduled" ||
-    Boolean(formattedDiscovery) ||
-    Boolean(lead.hasStartedDiscovery);
+  const outcome = String(lead.discoveryOutcome || "").toLowerCase();
+  const isCanceledOrMissed =
+    aptState === "needs_rescheduling" ||
+    outcome === "cancelled" ||
+    outcome === "no_answer" ||
+    outcome === "reschedule_needed" ||
+    outcome === "follow_up_later";
 
-  let subtitle = "Discovery not scheduled";
-  let isGreenLight = false;
+  // Only treat a discovery booking as active when appointmentState is "scheduled"
+  // (never fall back to a stale discoveryCallDate after a cancellation!).
+  const hasActiveScheduledBooking =
+    aptState === "scheduled" &&
+    Boolean(
+      lead.scheduledAppointment?.startTime ||
+      lead.scheduledAppointment?.scheduledAt ||
+      lead.scheduledAppointment?.formattedShort ||
+      lead.discoveryCallDate
+    );
+
+  const activeScheduledRaw = hasActiveScheduledBooking
+    ? lead.scheduledAppointment?.startTime ||
+    lead.scheduledAppointment?.scheduledAt ||
+    lead.discoveryCallDate ||
+    null
+    : null;
+
+  const formattedDiscoveryFull = hasActiveScheduledBooking
+    ? lead.scheduledAppointment?.formattedShort || formatPassDateTime(activeScheduledRaw)
+    : null;
+
+  const shortBookedDate = hasActiveScheduledBooking
+    ? formatShortAppointmentDate(lead.scheduledAppointment?.formattedShort, activeScheduledRaw)
+    : null;
+
+  // Actively started discovery ONLY when staff explicitly started the call and it is
+  // currently in progress (not canceled, missed, or completed). Never time-triggered.
+  const isActivelyInDiscovery =
+    !lead.isClosed &&
+    lead.stage !== "active" &&
+    lead.stage !== "decision" &&
+    lead.stage !== "onboarding" &&
+    (lead.discoveryState === "in_progress" ||
+      (!lead.discoveryState &&
+        lead.stage === "discovery" &&
+        Boolean(lead.hasStartedDiscovery) &&
+        !isCanceledOrMissed));
+
+  const studentList =
+    Array.isArray(lead.studentNames) && lead.studentNames.length > 0
+      ? lead.studentNames.filter(Boolean).join(", ")
+      : lead.studentName || "";
+
+  let subtitle = "No discovery call booked";
+  let bannerTag = "NEW REQUEST";
+  let ledState: PassLedState = "flashing_red";
+  let ledTitle = "New Request — No discovery call booked";
+  let ledAriaLabel = "Flashing red indicator: New Request — No discovery call booked";
+  let vfdHoverDateLine = "CALL: NOT SCHEDULED";
 
   if (lead.stage === "active") {
     subtitle = "Active Client • Onboarding Complete";
-    isGreenLight = true;
+    bannerTag = "ACTIVE CLIENT";
+    ledState = "steady_green";
+    ledTitle = "Active Client — Onboarding Complete";
+    ledAriaLabel = "Steady green indicator: Active Client";
+    vfdHoverDateLine = formattedDiscoveryFull
+      ? `CALL: ${formattedDiscoveryFull.toUpperCase()}`
+      : "ACTIVE CLIENT";
   } else if (lead.isClosed) {
     subtitle = lead.statusSummary || "Closed • Not proceeding";
-    isGreenLight = false;
+    bannerTag = "CLOSED";
+    ledState = "off";
+    ledTitle = "Closed / Archived";
+    ledAriaLabel = "Unlit indicator: Closed";
+    vfdHoverDateLine = "CLOSED";
   } else if (lead.stage === "onboarding") {
-    subtitle = `Onboarding • ${lead.statusSummary || "Setup in progress"}`;
-    isGreenLight = true;
+    const cleanOnboardingStatus = String(lead.statusSummary || "")
+      .replace(/^Onboarding\s*[•·\-]\s*/i, "")
+      .trim();
+    subtitle = cleanOnboardingStatus
+      ? `Onboarding • ${cleanOnboardingStatus}`
+      : "Onboarding Stage";
+    bannerTag = "ONBOARDING";
+    ledState = "steady_green";
+    ledTitle = "Onboarding Stage";
+    ledAriaLabel = "Steady green indicator: Onboarding Stage";
+    vfdHoverDateLine = "ONBOARDING STAGE";
   } else if (lead.stage === "decision") {
-    subtitle = `Decision • ${lead.decisionStatusLabel || lead.statusSummary || "Reviewing plan"}`;
-    isGreenLight = true;
-  } else if (hasScheduledDiscovery) {
-    subtitle = formattedDiscovery
-      ? `Discovery • ${formattedDiscovery}`
-      : `Discovery • ${lead.statusSummary || "Scheduled"}`;
-    isGreenLight = true;
+    subtitle = "Decision Stage";
+    bannerTag = "DECISION STAGE";
+    ledState = "steady_green";
+    ledTitle = "Decision Stage — Discovery Completed";
+    ledAriaLabel = "Steady green indicator: Decision Stage";
+    vfdHoverDateLine = formattedDiscoveryFull
+      ? `CALL: ${formattedDiscoveryFull.toUpperCase()}`
+      : "DECISION STAGE";
+  } else if (isActivelyInDiscovery) {
+    subtitle = formattedDiscoveryFull
+      ? `In Discovery • ${formattedDiscoveryFull}`
+      : "Discovery call in progress";
+    bannerTag = "IN DISCOVERY";
+    ledState = "blinking_blue";
+    ledTitle = "In Discovery — Call actively in progress";
+    ledAriaLabel = "Blinking blue indicator: In Discovery";
+    vfdHoverDateLine = formattedDiscoveryFull
+      ? `CALL: ${formattedDiscoveryFull.toUpperCase()}`
+      : "DISCOVERY IN PROGRESS";
+  } else if (hasActiveScheduledBooking) {
+    subtitle = formattedDiscoveryFull
+      ? `Call Scheduled • ${formattedDiscoveryFull}`
+      : "Discovery Call Scheduled";
+    bannerTag = shortBookedDate
+      ? `CALL SCHEDULED · ${shortBookedDate}`
+      : "CALL SCHEDULED";
+    ledState = "steady_green";
+    ledTitle = formattedDiscoveryFull
+      ? `Call Scheduled — ${formattedDiscoveryFull}`
+      : "Discovery Call Scheduled";
+    ledAriaLabel = shortBookedDate
+      ? `Steady green indicator: Call Scheduled ${shortBookedDate}`
+      : "Steady green indicator: Call Scheduled";
+    vfdHoverDateLine = formattedDiscoveryFull
+      ? `CALL: ${formattedDiscoveryFull.toUpperCase()}`
+      : "CALL SCHEDULED";
   } else if (aptState === "awaiting_booking") {
-    subtitle = "Discovery not scheduled • Link sent";
-    isGreenLight = false;
+    subtitle = "No discovery call booked • Link sent";
+    bannerTag = "NEW REQUEST";
+    ledState = "flashing_red";
+    ledTitle = "New Request — Scheduling link sent, no booking yet";
+    ledAriaLabel = "Flashing red indicator: New Request — No discovery call booked";
+    vfdHoverDateLine = "CALL: LINK SENT";
   } else {
-    subtitle = "Discovery not scheduled";
-    isGreenLight = false;
+    subtitle =
+      aptState === "needs_rescheduling"
+        ? "Call canceled — No replacement booking"
+        : "No discovery call booked";
+    bannerTag = "NEW REQUEST";
+    ledState = "flashing_red";
+    ledTitle =
+      aptState === "needs_rescheduling"
+        ? "New Request — Call canceled with no replacement booking"
+        : "New Request — No discovery call booked";
+    ledAriaLabel = "Flashing red indicator: New Request — No discovery call booked";
+    vfdHoverDateLine =
+      aptState === "needs_rescheduling"
+        ? "CALL: NEEDS RESCHEDULING"
+        : "CALL: NOT SCHEDULED";
   }
 
-  const studentText =
-    Array.isArray(lead.studentNames) && lead.studentNames.length > 0
-      ? lead.studentNames[0]
-      : lead.studentName || "";
-  const vfdHoverLine = studentText
-    ? `${String(lead.parentName || familyTitle).toUpperCase()} • ${studentText.toUpperCase()}`
-    : `${String(lead.parentName || familyTitle).toUpperCase()} • ${String(
-        lead.stageLabel || targetStage
-      ).toUpperCase()}`;
+  const vfdHoverPrimary = familyTitle.toUpperCase();
+  const vfdHoverStudentLine = studentList
+    ? `STUDENT: ${studentList.toUpperCase()}`
+    : "STUDENT: NOT LISTED";
 
   return {
     familyTitle,
     subtitle,
-    isGreenLight,
-    vfdHoverLine,
+    bannerTag,
+    ledState,
+    ledTitle,
+    ledAriaLabel,
+    isGreenLight: ledState === "steady_green",
+    vfdHoverPrimary,
+    vfdHoverStudentLine,
+    vfdHoverDateLine,
     targetStage,
   };
 }

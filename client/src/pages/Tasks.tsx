@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import confetti from "canvas-confetti";
+import { fireTaskCompletionAnimation } from "@/lib/taskCompletionCelebration";
 import {
   ListChecks,
   Loader2,
@@ -35,6 +35,7 @@ import {
   ORIGIN_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
   type ExtendedInternalTask,
+  type NormalizedTaskStatus,
   type UnifiedStatusFilter,
   type WorkstationTaskItem,
 } from "@/components/workstation/workstationTaskHelpers";
@@ -43,16 +44,6 @@ import { WorkstationTaskDetailPanel } from "@/components/workstation/Workstation
 import { WorkstationTaskCreateInset } from "@/components/workstation/WorkstationTaskCreateInset";
 import "@/styles/workstationTasks.css";
 
-function fireCompletionConfetti() {
-  const end = Date.now() + 900;
-  const colors = ["#d8b56f", "#4ec263", "#48a7f0", "#f5eedb"];
-  (function frame() {
-    confetti({ particleCount: 5, angle: 60, spread: 52, origin: { x: 0 }, colors });
-    confetti({ particleCount: 5, angle: 120, spread: 52, origin: { x: 1 }, colors });
-    if (Date.now() < end) requestAnimationFrame(frame);
-  })();
-}
-
 export default function Tasks() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
@@ -60,9 +51,9 @@ export default function Tasks() {
 
   const isOwnerOrAdmin = Boolean(
     !user ||
-      user.role === "admin" ||
-      Number((user as { id?: number | string }).id) === 1 ||
-      user.role !== "client"
+    user.role === "admin" ||
+    Number((user as { id?: number | string }).id) === 1 ||
+    user.role !== "client"
   );
 
   // Register PG-009 Page ID
@@ -159,7 +150,7 @@ export default function Tasks() {
     onSuccess: (_data, vars) => {
       utils.internalTasks.list.invalidate();
       utils.tasks.getAll.invalidate();
-      if (vars.status === "complete") fireCompletionConfetti();
+      if (vars.status === "complete") fireTaskCompletionAnimation();
     },
     onError: (err) => toast.error(err.message || "Could not update task"),
   });
@@ -168,7 +159,7 @@ export default function Tasks() {
     onSuccess: (_data, vars) => {
       utils.tasks.getAll.invalidate();
       utils.internalTasks.list.invalidate();
-      if (vars.status === "Done") fireCompletionConfetti();
+      if (vars.status === "Done") fireTaskCompletionAnimation();
     },
     onError: (err) => toast.error(err.message || "Could not update case task"),
   });
@@ -328,6 +319,24 @@ export default function Tasks() {
     [quickUpdateInternal, quickUpdateProject]
   );
 
+  const handleChangeStatus = useCallback(
+    (item: WorkstationTaskItem, nextStatus: NormalizedTaskStatus) => {
+      if (item.normalizedStatus === nextStatus) return;
+      if (item.kind === "general") {
+        quickUpdateInternal.mutate({ id: item.id, status: nextStatus });
+      } else {
+        const mapped: "Todo" | "In Progress" | "Done" =
+          nextStatus === "complete"
+            ? "Done"
+            : nextStatus === "in_progress"
+              ? "In Progress"
+              : "Todo";
+        quickUpdateProject.mutate({ id: item.id, status: mapped });
+      }
+    },
+    [quickUpdateInternal, quickUpdateProject]
+  );
+
   // Multi-select handlers
   const toggleMultiSelect = useCallback((item: WorkstationTaskItem) => {
     if (item.kind === "general") {
@@ -448,9 +457,8 @@ export default function Tasks() {
 
         {/* Desktop 6-Column (or 4-Column Compact Split) Table Header */}
         <div
-          className={`hidden md:grid wp-ht-thead ${
-            showCompactTable ? "wp-ht-grid-compact" : "wp-ht-grid-full"
-          }`}
+          className={`hidden md:grid wp-ht-thead ${showCompactTable ? "wp-ht-grid-compact" : "wp-ht-grid-full"
+            }`}
         >
           <div>Task</div>
           <div>Priority</div>
@@ -493,6 +501,7 @@ export default function Tasks() {
                   isDeletionPending={isPendingDel}
                   onSelect={handleSelectTask}
                   onToggleComplete={handleToggleComplete}
+                  onChangeStatus={handleChangeStatus}
                   onToggleMultiSelect={toggleMultiSelect}
                 />
               );
@@ -543,7 +552,10 @@ export default function Tasks() {
 
   return (
     <ScopedErrorBoundary moduleName="Tasks & Case To-Dos">
-      <section className="wp-ht-section min-h-screen" aria-label="Tasks & Case To-Dos Work Surface">
+      <section
+        className="wp-ht-section wp-ht-section-full"
+        aria-label="Tasks & Case To-Dos Work Surface"
+      >
         <div className="wp-ht-photo-shell">
           {/* 3-Band Photorealistic Aged-Brass & Mottled Deep Navy (#000820) Chassis (Flush Top, No Hinges) */}
           <div className="wp-ht-photo-backdrop" aria-hidden="true">
@@ -631,9 +643,8 @@ export default function Tasks() {
                       setIsSelectMode(true);
                     }
                   }}
-                  className={`wp-ht-ghost-btn !h-[40px] !px-3.5 ${
-                    isSelectMode ? "!border-[#e6c786] !bg-[#11224a] !text-[#fff7e2]" : ""
-                  }`}
+                  className={`wp-ht-ghost-btn !h-[40px] !px-3.5 ${isSelectMode ? "!border-[#e6c786] !bg-[#11224a] !text-[#fff7e2]" : ""
+                    }`}
                 >
                   <ListChecks className="h-4 w-4 text-[#d8b467]" />
                   <span>{isSelectMode ? "Exit Select" : "Select Multiple"}</span>
@@ -664,9 +675,8 @@ export default function Tasks() {
                     title="Scan and remove automated system test general tasks"
                   >
                     <Sparkles
-                      className={`h-4 w-4 ${
-                        testTasksCount > 0 ? "text-rose-400" : "text-[#a99c83]"
-                      }`}
+                      className={`h-4 w-4 ${testTasksCount > 0 ? "text-rose-400" : "text-[#a99c83]"
+                        }`}
                     />
                     <span>Clean Tests ({testTasksCount})</span>
                   </button>
@@ -810,7 +820,7 @@ export default function Tasks() {
             )}
 
             {/* Understated Brass Footer Summary */}
-            <div className="mt-6 pt-3 border-t border-[#9a7b46]/28 flex items-center justify-between gap-2 flex-wrap text-[12.5px] text-[#b4a78c]">
+            <div className="mt-auto pt-4 border-t border-[#9a7b46]/28 flex items-center justify-between gap-2 flex-wrap text-[12.5px] text-[#b4a78c]">
               <span className="font-serif italic">
                 {totalCompleteVisible} of {filteredItems.length} complete across all visible sections
               </span>

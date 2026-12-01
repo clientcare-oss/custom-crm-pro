@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowUp, ExternalLink, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { fireTaskCompletionAnimation } from "@/lib/taskCompletionCelebration";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
 import { EditTaskModal, type TaskEditPayload } from "@/components/EditTaskModal";
@@ -17,6 +18,7 @@ import {
   ORIGIN_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
   type ExtendedInternalTask,
+  type NormalizedTaskStatus,
   type UnifiedStatusFilter,
   type WorkstationTaskItem,
 } from "./workstationTaskHelpers";
@@ -100,17 +102,19 @@ export function WorkstationTasksDeck({
   );
 
   const quickUpdateInternal = trpc.internalTasks.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       utils.internalTasks.list.invalidate();
       utils.tasks.getAll.invalidate();
+      if (vars.status === "complete") fireTaskCompletionAnimation();
     },
     onError: (err) => toast.error(err.message || "Could not update task"),
   });
 
   const quickUpdateProject = trpc.tasks.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       utils.tasks.getAll.invalidate();
       utils.internalTasks.list.invalidate();
+      if (vars.status === "Done") fireTaskCompletionAnimation();
     },
     onError: (err) => toast.error(err.message || "Could not update case task"),
   });
@@ -236,6 +240,24 @@ export function WorkstationTasksDeck({
     [quickUpdateInternal, quickUpdateProject]
   );
 
+  const handleChangeStatus = useCallback(
+    (item: WorkstationTaskItem, nextStatus: NormalizedTaskStatus) => {
+      if (item.normalizedStatus === nextStatus) return;
+      if (item.kind === "general") {
+        quickUpdateInternal.mutate({ id: item.id, status: nextStatus });
+      } else {
+        const mapped: "Todo" | "In Progress" | "Done" =
+          nextStatus === "complete"
+            ? "Done"
+            : nextStatus === "in_progress"
+              ? "In Progress"
+              : "Todo";
+        quickUpdateProject.mutate({ id: item.id, status: mapped });
+      }
+    },
+    [quickUpdateInternal, quickUpdateProject]
+  );
+
   // Close open inset / mobile drawer on Escape
   useEffect(() => {
     if (!insetOpen) return;
@@ -274,9 +296,8 @@ export function WorkstationTasksDeck({
 
         {/* Desktop Table Header */}
         <div
-          className={`hidden md:grid wp-ht-thead ${
-            showCompactTable ? "wp-ht-grid-compact" : "wp-ht-grid-full"
-          }`}
+          className={`hidden md:grid wp-ht-thead ${showCompactTable ? "wp-ht-grid-compact" : "wp-ht-grid-full"
+            }`}
         >
           <div>Task</div>
           <div>Priority</div>
@@ -312,6 +333,7 @@ export function WorkstationTasksDeck({
                 isTogglingComplete={isToggling}
                 onSelect={handleSelectTask}
                 onToggleComplete={handleToggleComplete}
+                onChangeStatus={handleChangeStatus}
               />
             ))}
           </div>

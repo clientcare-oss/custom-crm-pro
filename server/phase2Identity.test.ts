@@ -50,9 +50,9 @@ describe("Phase 2: Correct Student Portal Identity Verification", () => {
   const studentA1Id = 8811; // Lucas Harrison (5th Grade)
   const studentA2Id = 8812; // Maya Harrison (3rd Grade, Sibling)
 
-  // Family B: Marcus Vance with one child (Chloe Vance)
+  // Family B: Marcus Robin with one child (Chloe Robin)
   const parentBId = 8820;
-  const studentBId = 8821;  // Chloe Vance (8th Grade)
+  const studentBId = 8821;  // Chloe Robin (8th Grade)
 
   let invoiceAId: number;
   let invoiceBId: number;
@@ -106,8 +106,8 @@ describe("Phase 2: Correct Student Portal Identity Verification", () => {
       ownerId: 1,
       type: "parent",
       firstName: "Marcus",
-      lastName: "Vance",
-      email: "marcus.vance@example.com",
+      lastName: "Robin",
+      email: "marcus.robin@example.com",
       phone: "404-555-0102",
       status: "Active",
       createdAt: new Date(),
@@ -120,9 +120,9 @@ describe("Phase 2: Correct Student Portal Identity Verification", () => {
       type: "student",
       parentContactId: parentBId,
       firstName: "Chloe",
-      lastName: "Vance",
+      lastName: "Robin",
       gradeLevel: "8th Grade",
-      caseId: "CASE-VANCE-CHLOE",
+      caseId: "CASE-ROBIN-CHLOE",
       status: "Active",
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -141,7 +141,7 @@ describe("Phase 2: Correct Student Portal Identity Verification", () => {
 
     const invB = await adminCaller.invoices.create({
       clientId: parentBId,
-      title: "Vance Family 504 Plan Audit",
+      title: "Robin Family 504 Plan Audit",
       lineItems: [{ description: "504 Audit", quantity: 1, unitPrice: 200, total: 200 }],
       status: "Sent",
       dueDate: new Date(Date.now() + 86400000 * 5),
@@ -162,13 +162,13 @@ describe("Phase 2: Correct Student Portal Identity Verification", () => {
   });
 
   // ─── 2. STAFF PREVIEW: STUDENT B DOSSIER OPENS STUDENT B PORTAL ────────────
-  it("Verification 2: Staff preview for Student B resolves Chloe Vance", async () => {
+  it("Verification 2: Staff preview for Student B resolves Chloe Robin", async () => {
     const adminCaller = appRouter.createCaller(createAdminContext());
     const student = await adminCaller.contacts.detail({ id: studentBId });
 
     expect(student?.contact?.id).toBe(studentBId);
     expect(student?.contact?.firstName).toBe("Chloe");
-    expect(student?.contact?.lastName).toBe("Vance");
+    expect(student?.contact?.lastName).toBe("Robin");
     expect(student?.contact?.parentContactId).toBe(parentBId);
     expect(student?.contact?.firstName).not.toBe("Liam");
     expect(student?.contact?.firstName).not.toBe("Lucas");
@@ -186,7 +186,7 @@ describe("Phase 2: Correct Student Portal Identity Verification", () => {
   });
 
   // ─── 4. UNRELATED FAMILY STUDENTS NEVER APPEAR ─────────────────────────────
-  it("Verification 4: Family B student (Chloe Vance) never appears in Family A's portal", async () => {
+  it("Verification 4: Family B student (Chloe Robin) never appears in Family A's portal", async () => {
     const adminCaller = appRouter.createCaller(createAdminContext());
     const familyAStudents = await adminCaller.portal.getStudentsForParent({ parentContactId: parentAId });
 
@@ -256,7 +256,7 @@ describe("Phase 2: Correct Student Portal Identity Verification", () => {
 
     expect(studentsB.length).toBe(1);
     expect(studentsB[0].firstName).toBe("Chloe");
-    expect(studentsB[0].lastName).toBe("Vance");
+    expect(studentsB[0].lastName).toBe("Robin");
     expect(studentsB[0].firstName).not.toBe("Liam");
   });
 });

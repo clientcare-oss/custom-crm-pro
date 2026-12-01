@@ -360,10 +360,10 @@ export const contactsRouter = router({
           {
             parent: {
               firstName: "David",
-              lastName: "Vance",
-              email: "david.vance@sample.waypointadvocates.com",
+              lastName: "Robin",
+              email: "david.robin@sample.waypointadvocates.com",
               phone: "(404) 555-0194",
-              company: "Vance Family",
+              company: "Robin Family",
               jobTitle: "Parent / Guardian",
               city: "Decatur",
               state: "GA",
@@ -373,11 +373,11 @@ export const contactsRouter = router({
             },
             student: {
               firstName: "Maya",
-              lastName: "Vance",
+              lastName: "Robin",
               schoolName: "Decatur High School",
               gradeLevel: "8th Grade",
               planType: "504",
-              company: "Vance Family",
+              company: "Robin Family",
               phone: "(404) 555-0194",
               city: "Decatur",
               state: "GA",

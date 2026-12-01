@@ -158,7 +158,7 @@ describe("Waypoint Start Screen & Privacy Lock (PG-000)", () => {
       userId: 303,
       openId: "clerk_marcus_303",
       employeeId: "emp-3",
-      name: "Marcus Vance",
+      name: "Marcus Robin",
       email: "marcus.restricted@waypointadvocates.com",
       primaryRole: "advocate",
       additionalRoles: [],

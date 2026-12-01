@@ -94,9 +94,9 @@ const DEFAULT_STAFF: StaffMember[] = [
     blockedTimes: [],
   },
   {
-    id: "marcus-vance",
-    name: "Marcus Vance",
-    email: "marcus.v@waypointadvocates.com",
+    id: "marcus-robin",
+    name: "Marcus Robin",
+    email: "marcus.r@waypointadvocates.com",
     role: "Advocate & Intake Specialist",
     status: "Available",
     statusNote: "Available for intakes & reviews",

@@ -54,7 +54,7 @@ describe("Intel Unit Phase 2A — Vault PDF Indexing, Table Search, Citation Ver
   const CURRENT_IEP_FILE_ID = 507; // 'current IEP.pdf' (24 pages)
   const PREVIOUS_IEP_FILE_ID = 508; // 'Previous IEP.pdf' (22 pages)
   const NON_PDF_IMAGE_FILE_ID = 510; // 'brooklyns_statement.png'
-  const UNAVAILABLE_BINARY_FILE_ID = 501; // Reese's '/documents/Reese_Vance_2026_Annual_IEP.pdf' (no binary on disk)
+  const UNAVAILABLE_BINARY_FILE_ID = 501; // Reese's '/documents/Reese_Robin_2026_Annual_IEP.pdf' (no binary on disk)
 
   beforeAll(async () => {
     try {
@@ -104,11 +104,11 @@ describe("Intel Unit Phase 2A — Vault PDF Indexing, Table Search, Citation Ver
       );
 
       await queryCloudflareD1(
-        "INSERT OR IGNORE INTO contacts (id, ownerId, firstName, lastName, parentContactId) VALUES (120040, 1, 'Reese', 'Vance', 120039), (120043, 1, 'Chris', 'Smith', NULL), (120044, 1, 'Brooklyn', 'Smith', 120043)",
+        "INSERT OR IGNORE INTO contacts (id, ownerId, firstName, lastName, parentContactId) VALUES (120040, 1, 'Reese', 'Robin', 120039), (120043, 1, 'Chris', 'Smith', NULL), (120044, 1, 'Brooklyn', 'Smith', 120043)",
         []
       );
       await queryCloudflareD1(
-        "INSERT OR IGNORE INTO clientFiles (id, clientId, studentContactId, fileName, fileKey, fileUrl, mimeType, uploadedAt, documentType, documentDate, isCurrentPlan) VALUES (501, 120040, 120040, 'Reese_Vance_2026_Annual_IEP.pdf', 'vault/reese-vance/2026-annual-iep.pdf', '/documents/Reese_Vance_2026_Annual_IEP.pdf', 'application/pdf', '2026-10-01 10:00:00', 'Current IEP', '2026-09-15', 1), (507, 120043, 120044, 'current IEP.pdf', 'iep-documents/current_IEP.pdf', '/storage/iep-documents/current_IEP.pdf', 'application/pdf', '2026-10-16 11:06:15', 'Current IEP', '2026-10-16', 1), (508, 120043, 120044, 'Previous IEP.pdf', 'iep-documents/Previous_IEP.pdf', '/storage/iep-documents/Previous_IEP.pdf', 'application/pdf', '2026-10-10 12:36:38', 'Previous IEP', '2026-10-10', 0), (510, 120043, 120044, 'brooklyns statement.png', 'iep-documents/brooklyns_statement.png', '/storage/iep-documents/brooklyns_statement.png', 'image/png', '2026-10-16 12:00:00', 'Other', '2026-10-16', 0)",
+        "INSERT OR IGNORE INTO clientFiles (id, clientId, studentContactId, fileName, fileKey, fileUrl, mimeType, uploadedAt, documentType, documentDate, isCurrentPlan) VALUES (501, 120040, 120040, 'Reese_Robin_2026_Annual_IEP.pdf', 'vault/reese-robin/2026-annual-iep.pdf', '/documents/Reese_Robin_2026_Annual_IEP.pdf', 'application/pdf', '2026-10-01 10:00:00', 'Current IEP', '2026-09-15', 1), (507, 120043, 120044, 'current IEP.pdf', 'iep-documents/current_IEP.pdf', '/storage/iep-documents/current_IEP.pdf', 'application/pdf', '2026-10-16 11:06:15', 'Current IEP', '2026-10-16', 1), (508, 120043, 120044, 'Previous IEP.pdf', 'iep-documents/Previous_IEP.pdf', '/storage/iep-documents/Previous_IEP.pdf', 'application/pdf', '2026-10-10 12:36:38', 'Previous IEP', '2026-10-10', 0), (510, 120043, 120044, 'brooklyns statement.png', 'iep-documents/brooklyns_statement.png', '/storage/iep-documents/brooklyns_statement.png', 'image/png', '2026-10-16 12:00:00', 'Other', '2026-10-16', 0)",
         []
       );
       await queryCloudflareD1(
@@ -490,7 +490,7 @@ describe("Intel Unit Phase 2A — Vault PDF Indexing, Table Search, Citation Ver
       })
     ).rejects.toThrow(/restricted|permission/i);
 
-    // 2. Cross-student request: trying to load Brooklyn Smith's IEP (507) under Reese Vance (120040)
+    // 2. Cross-student request: trying to load Brooklyn Smith's IEP (507) under Reese Robin (120040)
     const adminCaller = appRouter.createCaller(createAdminContext());
     await expect(
       adminCaller.meetingWorkspace.getVaultDocument({

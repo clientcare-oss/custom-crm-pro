@@ -1052,7 +1052,7 @@ describe("First Mate Build 2 - AI Reasoning & Intelligence Layer", { timeout: 30
       mode: "SIMULATOR",
       status: "COMPLETED",
       title: "Simulator Test: Evaluation Refusal Practice",
-      studentName: "Lucas Vance",
+      studentName: "Lucas Robin",
       language: "en",
       durationSeconds: 320,
       turnCount: 4,
@@ -1097,7 +1097,7 @@ describe("First Mate Build 2 - AI Reasoning & Intelligence Layer", { timeout: 30
     expect(listResult.sessions.length).toBeGreaterThan(0);
     const found = listResult.sessions.find((s) => s.sessionId === testRunSessionId);
     expect(found).toBeDefined();
-    expect(found?.studentName).toBe("Lucas Vance");
+    expect(found?.studentName).toBe("Lucas Robin");
     expect(found?.advocateRating).toBe(5);
     expect(found?.advocateFeedback).toContain("Child Find");
 

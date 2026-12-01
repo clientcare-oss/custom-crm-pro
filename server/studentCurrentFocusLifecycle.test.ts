@@ -3,8 +3,8 @@ import { resolveFamilyLifecycleStage } from "../client/src/components/students/S
 
 describe("Student Profile Dynamic Current Focus — Family Lifecycle Stage Resolver", () => {
   it("should classify an unpaid new discovery inquiry as DISCOVERY", () => {
-    const parent = { id: 101, firstName: "Eleanor", lastName: "Vance", jobTitle: "Parent" };
-    const student = { id: 201, firstName: "Leo", lastName: "Vance", parentContactId: 101 };
+    const parent = { id: 101, firstName: "Eleanor", lastName: "Robin", jobTitle: "Parent" };
+    const student = { id: 201, firstName: "Leo", lastName: "Robin", parentContactId: 101 };
     const leads = [{ id: 901, contactId: 101, status: "New" }];
     const discoveryCalls = [{ id: 301, contactId: 101, studentContactId: 201, status: "Preparing" }];
 
@@ -24,8 +24,8 @@ describe("Student Profile Dynamic Current Focus — Family Lifecycle Stage Resol
   });
 
   it("should classify a completed discovery call without enrollment as DISCOVERY", () => {
-    const parent = { id: 101, firstName: "Eleanor", lastName: "Vance", jobTitle: "Parent", portalAccess: "active" };
-    const student = { id: 201, firstName: "Leo", lastName: "Vance", parentContactId: 101 };
+    const parent = { id: 101, firstName: "Eleanor", lastName: "Robin", jobTitle: "Parent", portalAccess: "active" };
+    const student = { id: 201, firstName: "Leo", lastName: "Robin", parentContactId: 101 };
     const leads = [{ id: 901, contactId: 101, status: "Discovery Completed" }];
     const discoveryCalls = [{ id: 301, contactId: 101, studentContactId: 201, status: "completed" }];
 
@@ -48,12 +48,12 @@ describe("Student Profile Dynamic Current Focus — Family Lifecycle Stage Resol
     const parent = {
       id: 101,
       firstName: "Eleanor",
-      lastName: "Vance",
+      lastName: "Robin",
       jobTitle: "Parent",
       lifecycleStage: "Onboarding",
       planTier: "$105 / Month Comprehensive IEP Support",
     };
-    const student = { id: 201, firstName: "Leo", lastName: "Vance", parentContactId: 101 };
+    const student = { id: 201, firstName: "Leo", lastName: "Robin", parentContactId: 101 };
     const leads = [{ id: 901, contactId: 101, status: "Approved for Enrollment" }];
     const discoveryCalls = [{ id: 301, contactId: 101, studentContactId: 201, status: "completed" }];
 

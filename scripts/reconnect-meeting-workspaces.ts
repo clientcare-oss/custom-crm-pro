@@ -91,19 +91,19 @@ async function reconnectWorkspaces() {
   } catch {}
   console.log('✓ Cleaned up stub 24 and verified Elijah Santiago (120038) Workspace 7');
 
-  // 5. Ensure Reese Vance (120040) Workspace 20 has proper title
+  // 5. Ensure Reese Robin (120040) Workspace 20 has proper title
   await queryCloudflareD1(`
     UPDATE meeting_workspaces 
-    SET title = 'Reese Vance — Annual IEP Meeting'
+    SET title = 'Reese Robin — Annual IEP Meeting'
     WHERE id = 20 AND student_contact_id = 120040
   `);
   try {
     await local.execute({
-      sql: "UPDATE meeting_workspaces SET title = 'Reese Vance — Annual IEP Meeting' WHERE id = 20 AND student_contact_id = 120040",
+      sql: "UPDATE meeting_workspaces SET title = 'Reese Robin — Annual IEP Meeting' WHERE id = 20 AND student_contact_id = 120040",
       args: []
     });
   } catch {}
-  console.log('✓ Verified Reese Vance (120040) Workspace 20');
+  console.log('✓ Verified Reese Robin (120040) Workspace 20');
 
   // 6. Delete other empty stub workspaces on parent IDs
   await queryCloudflareD1('DELETE FROM meeting_workspaces WHERE student_contact_id = 90003 AND length(meeting_targets) <= 2');

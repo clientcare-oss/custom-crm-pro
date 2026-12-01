@@ -130,7 +130,7 @@ export function AwardScholarshipModal({
               required
               value={awardForm.studentName}
               onChange={(e) => setAwardForm({ ...awardForm, studentName: e.target.value })}
-              placeholder="e.g. Lucas Vance"
+              placeholder="e.g. Lucas Robin"
               className="bg-black/30 border-white/15 text-xs text-white placeholder:text-white/40 focus-visible:ring-amber-400"
             />
           </div>
@@ -142,7 +142,7 @@ export function AwardScholarshipModal({
                 required
                 value={awardForm.familyContactName}
                 onChange={(e) => setAwardForm({ ...awardForm, familyContactName: e.target.value })}
-                placeholder="e.g. Amanda Vance"
+                placeholder="e.g. Amanda Robin"
                 className="bg-black/30 border-white/15 text-xs text-white placeholder:text-white/40 focus-visible:ring-amber-400"
               />
             </div>

@@ -107,7 +107,7 @@ export function LeadDiscoveryUnit({
     }
   );
 
-  const parentFullName = lead.parentName || "Eleanor Vance";
+  const parentFullName = lead.parentName || "Eleanor Robin";
   const parentFirstName = parentFullName.trim().split(/\s+/)[0] || "Parent";
   const studentDisplayName =
     students

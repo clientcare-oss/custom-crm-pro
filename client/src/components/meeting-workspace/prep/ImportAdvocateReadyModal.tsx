@@ -418,12 +418,12 @@ export function ImportAdvocateReadyModal({
                   type="button"
                   onClick={async () => {
                     try {
-                      const res = await fetch("/Reese_Vance_Advocate_Ready.txt");
+                      const res = await fetch("/Reese_Robin_Advocate_Ready.txt");
                       if (res.ok) {
                         const txt = await res.text();
                         setPastedText(txt);
                         setActiveInputTab("paste");
-                        toast.success("Loaded Reese Vance Advocate Ready document");
+                        toast.success("Loaded Reese Robin Advocate Ready document");
                         return;
                       }
                     } catch {}

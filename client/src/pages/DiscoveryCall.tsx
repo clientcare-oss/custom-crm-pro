@@ -365,7 +365,7 @@ My name is [Your Name] with Waypoint Advocates. I'm calling because you requeste
     triggerSave();
   };
 
-  const parentName = lead?.parentName || lead?.name || "Eleanor Vance";
+  const parentName = lead?.parentName || lead?.name || "Eleanor Robin";
   const studentName = lead?.studentName || "Leo";
   const studentGrade = lead?.studentGrade || "Grade 4";
   const parentPhone = lead?.parentPhone || "(404) 555-0192";

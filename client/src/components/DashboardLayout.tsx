@@ -61,6 +61,7 @@ import { Loader2 } from "lucide-react";
 import { LighthouseCottageIcon } from "@/components/ui/LighthouseCottageIcon";
 import { WorkstationLighthouseIcon } from "@/components/ui/WorkstationLighthouseIcon";
 import { CashRegisterIcon } from "@/components/ui/CashRegisterIcon";
+import { SidebarFooterDeck } from "@/components/sidebar/SidebarFooterDeck";
 import { MarineRadarIcon } from "@/components/ui/MarineRadarIcon";
 import { getTestUnreadState } from "@/lib/testUnreadHelper";
 import { broadcastPageId } from "@/lib/pageIdRegistry";
@@ -1444,9 +1445,9 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
         visibleRows = totalRows;
         pitch = nominalPitch;
       } else {
-        // Round to nearest integer row count so we never leave an empty ~40-51px hidden-row void above the footer bar
+        // Round to nearest integer row count so rows fill the bay cleanly right up to both divider shadows
         visibleRows = Math.max(1, Math.min(totalRows, Math.round(availH / nominalPitch)));
-        const maxPitch = isCollapsed ? 46 : 54;
+        const maxPitch = isCollapsed ? 48 : 58;
         const minPitch = isCollapsed ? 42 : 44;
         pitch = Math.max(minPitch, Math.min(maxPitch, Math.floor(availH / visibleRows)));
         // Safety check: guarantee visibleRows * pitch never exceeds availH
@@ -1460,14 +1461,19 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
       const itemH = pitch - gap;
       const pad = gap / 2;
       const snappedHeight = visibleRows * pitch;
+      const slack = !allFit ? Math.max(0, availH - snappedHeight) : 0;
+      const padTopTotal = pad + Math.floor(slack / 2);
+      const padBottomTotal = pad + (slack - Math.floor(slack / 2));
 
-      navMetricsRef.current = { pitch, visibleRows, totalRows, pad };
+      navMetricsRef.current = { pitch, visibleRows, totalRows, pad: padTopTotal };
       scrollEl.style.setProperty("--adm-nav-item-h", `${itemH}px`);
       scrollEl.style.setProperty("--adm-nav-gap", `${gap}px`);
       scrollEl.style.setProperty("--adm-nav-pad", `${pad}px`);
-      scrollEl.style.height = `${snappedHeight}px`;
+      scrollEl.style.setProperty("--adm-nav-pad-top", `${padTopTotal}px`);
+      scrollEl.style.setProperty("--adm-nav-pad-bottom", `${padBottomTotal}px`);
+      scrollEl.style.removeProperty("height");
       setNavIsScrollable(!allFit);
-      setNavViewportHeight((prev) => (prev === snappedHeight ? prev : snappedHeight));
+      setNavViewportHeight((prev) => (prev === availH ? prev : availH));
 
       const maxRow = Math.max(0, totalRows - visibleRows);
       const snappedRow = Math.min(maxRow, Math.max(0, Math.round(scrollEl.scrollTop / pitch)));
@@ -2171,30 +2177,26 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
             <div aria-hidden="true" className="adm-sidebar-leather-crease" />
           </SidebarHeader>
 
-          {/* ── Nav items: Row-Locked Scroll Viewport + Smooth Monorail Sliding Leather-and-Brass Switch ── */}
+          {/* ── Nav items: Full-Height Scroll Viewport (in front of top/bottom shadows) + Monorail Switch ── */}
           <SidebarContent
             ref={navSlotRef}
-            className={cn(
-              "bg-transparent px-0 py-[5px] overflow-hidden flex flex-col",
-              navIsScrollable ? "justify-center" : "justify-start pt-[9px]"
-            )}
+            className="adm-sidebar-nav-bay relative bg-transparent px-0 pt-[10px] pb-0 overflow-hidden flex flex-col justify-start"
           >
             <div
               ref={navScrollRef}
               data-testid="sidebar-nav-scroll"
               className={cn(
-                "adm-sidebar-nav-scroll w-full shrink-0",
+                "adm-sidebar-nav-scroll w-full flex-1 min-h-0",
                 isCollapsed ? "adm-sidebar-nav-scroll-collapsed px-0" : "px-3.5"
               )}
-              style={navViewportHeight !== null ? { height: `${navViewportHeight}px` } : undefined}
             >
               <SidebarMenu
                 ref={navMenuRef}
                 className="relative"
                 style={{
                   gap: "var(--adm-nav-gap, 6px)",
-                  paddingTop: "var(--adm-nav-pad, 3px)",
-                  paddingBottom: "var(--adm-nav-pad, 3px)",
+                  paddingTop: "var(--adm-nav-pad-top, 3px)",
+                  paddingBottom: "var(--adm-nav-pad-bottom, 3px)",
                 }}
               >
                 {/* Floating Sculpted 3D Monorail Slider Carriage (120fps Web Animations API GPU glide) */}
@@ -2262,140 +2264,29 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
             </div>
           </SidebarContent>
 
-          {/* ── Footer: Full-Width Gleaming Gold Rail + Compact Profile Pill Above Mini Hardware Buttons ── */}
+          {/* ── Footer: Photorealistic Machined Brass-Trimmed Profile & 4-Key Switch Deck ── */}
           <SidebarFooter
             className={cn(
-              "relative bg-transparent border-t-0 pt-2.5 pb-2.5",
-              isCollapsed ? "px-0 items-center" : "px-2.5"
+              "relative bg-transparent border-t-0 p-0 overflow-visible z-30",
+              isCollapsed && "items-center"
             )}
           >
-            <div aria-hidden="true" className="adm-sidebar-footer-rule" />
-            <div className={cn("flex flex-col gap-1.5 w-full", isCollapsed && "items-center")}>
-              {/* Top Row: Compact Profile Pill (always readable even on narrow sidebars) */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    title="Profile & Account"
-                    data-testid="sidebar-profile-btn"
-                    className={cn(
-                      "adm-sidebar-util-btn flex items-center text-left overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37] cursor-pointer group",
-                      isCollapsed
-                        ? "h-[38px] w-[38px] rounded-[11px] justify-center"
-                        : "h-7 w-full rounded-[8px]"
-                    )}
-                  >
-                    {/* Left Brass Profile Icon Compartment */}
-                    <div
-                      className={cn(
-                        "h-full flex items-center justify-center transition-colors shrink-0",
-                        isCollapsed
-                          ? "px-0 border-r-0 bg-transparent"
-                          : "px-2 border-r border-[#d4bc88]/25 bg-[#050d1a]/55 group-hover:bg-[#0a1930]/80"
-                      )}
-                    >
-                      <CircleUserRound
-                        strokeWidth={2.05}
-                        className={cn("adm-brass-icon shrink-0", isCollapsed ? "h-[18px] w-[18px]" : "h-3.5 w-3.5")}
-                      />
-                    </div>
-
-                    {/* Employee Name & Up/Down Chevron */}
-                    <div className="flex-1 flex items-center justify-between px-2 min-w-0 relative group-data-[collapsible=icon]:hidden">
-                      <span className="text-[11px] font-serif font-semibold text-[#F8F3E6] tracking-wide truncate group-hover:text-white transition-colors">
-                        {user?.name || currentEmployee?.name || "Byron Honea"}
-                      </span>
-                      <ChevronsUpDown className="h-3 w-3 text-[#CBB582] group-hover:text-[#FFF0BE] shrink-0 ml-1 transition-colors" />
-                    </div>
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 bg-[#081934] border border-[#c8a055]/45 text-white shadow-2xl backdrop-blur-md">
-                  <div className="px-3 py-2 border-b border-white/10">
-                    <p className="text-xs font-semibold text-white truncate">
-                      {user?.name || currentEmployee?.name || "Byron Honea"}
-                    </p>
-                    <p className="text-[11px] text-blue-200/70 truncate mt-0.5">
-                      {user?.email || "Advocate"}
-                    </p>
-                  </div>
-                  <DropdownMenuItem
-                    onClick={() => openStartScreen()}
-                    className="cursor-pointer text-xs focus:bg-white/10"
-                  >
-                    <Sparkles className="mr-2 h-3.5 w-3.5 text-amber-400" />
-                    <span>Start Screen</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      openStartScreen();
-                      void lockWorkspace();
-                    }}
-                    className="cursor-pointer text-xs focus:bg-white/10"
-                  >
-                    <Lock className="mr-2 h-3.5 w-3.5 text-amber-400" />
-                    <span>Lock Workspace</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setLocation("/crew-quarters?tab=profile")}
-                    className="cursor-pointer text-xs focus:bg-white/10"
-                  >
-                    <UserCheck className="mr-2 h-3.5 w-3.5 text-amber-400" />
-                    <span>My Profile & Credentials</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={logout}
-                    className="cursor-pointer text-xs text-rose-400 focus:text-rose-300 focus:bg-rose-500/10"
-                  >
-                    <LogOut className="mr-2 h-3.5 w-3.5" />
-                    <span>Sign out</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Bottom Row: Compact Mini Utility Hardware Buttons (Start Screen Lock, Register, Issue Reporter, Go to Page) */}
-              <div className="grid grid-cols-4 gap-1.5 w-full group-data-[collapsible=icon]:hidden">
-                <button
-                  onClick={() => openStartScreen()}
-                  title="Open Waypoint Start Screen"
-                  data-testid="sidebar-start-screen-btn"
-                  className="adm-sidebar-util-btn h-[26px] rounded-[7px] flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer"
-                >
-                  <Lock strokeWidth={2.05} className="adm-brass-icon h-3.5 w-3.5" />
-                </button>
-
-                <button
-                  onClick={() => handleNavItemSelect("payment-station", "/payment-station")}
-                  title="Open Register"
-                  data-testid="sidebar-register-mini-btn"
-                  className={cn(
-                    "adm-sidebar-util-btn h-[26px] rounded-[7px] flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer",
-                    activeNavId === "payment-station" && "ring-1 ring-[#F2CD80]/75"
-                  )}
-                >
-                  <CashRegisterIcon
-                    className={cn(
-                      "h-4 w-4 adm-brass-icon-home",
-                      activeNavId === "payment-station" ? "adm-brass-icon-active" : "adm-brass-icon"
-                    )}
-                  />
-                </button>
-
-                <button
-                  onClick={() => setIssueReporterOpen(true)}
-                  title="Report Issue / Linear Backlog (⌥+F)"
-                  className="adm-sidebar-util-btn h-[26px] rounded-[7px] flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer"
-                >
-                  <Bug strokeWidth={2.05} className="adm-brass-icon h-3.5 w-3.5" />
-                </button>
-
-                <button
-                  onClick={() => setGoToPageOpen(true)}
-                  title="Go to Page"
-                  className="adm-sidebar-util-btn h-[26px] rounded-[7px] flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer"
-                >
-                  <Compass strokeWidth={2.05} className="adm-brass-icon h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
+            <SidebarFooterDeck
+              isCollapsed={isCollapsed}
+              displayName={user?.name || currentEmployee?.name || "Byron Honea"}
+              displayEmail={user?.email || "Advocate"}
+              isRegisterActive={activeNavId === "payment-station"}
+              onOpenStartScreen={() => openStartScreen()}
+              onLockWorkspace={() => {
+                openStartScreen();
+                void lockWorkspace();
+              }}
+              onOpenProfile={() => setLocation("/crew-quarters?tab=profile")}
+              onLogout={logout}
+              onOpenRegister={() => handleNavItemSelect("payment-station", "/payment-station")}
+              onOpenIssueReporter={() => setIssueReporterOpen(true)}
+              onOpenGoToPage={() => setGoToPageOpen(true)}
+            />
           </SidebarFooter>
         </Sidebar>
 
@@ -2455,7 +2346,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
             (location === "/my-workstation" || location.startsWith("/my-workstation/") || location === "/workstation" || location.startsWith("/workstation/")) && "!p-0 bg-[#040B16] flex flex-col w-full h-full min-h-0 overflow-hidden",
             (location === "/knowledge-base" || location.startsWith("/knowledge-base") || location === "/walkthroughs" || location.startsWith("/walkthroughs")) && "p-0 bg-[#07162B]",
             (location === "/leads" || location.startsWith("/leads") || location === "/lead-forms" || location.startsWith("/lead-forms")) && "p-0 bg-[#000610]",
-            (location === "/tasks" || location.startsWith("/tasks")) && "p-0 bg-[#000614]",
+            (location === "/tasks" || location.startsWith("/tasks")) && "!p-0 bg-[#000614] flex flex-col",
             (location === "/advocacy-pipeline" || location.startsWith("/advocacy-pipeline") || location === "/pipeline" || location.startsWith("/pipeline")) && "p-0 bg-[#000820]",
             (location === "/templates" || location.startsWith("/templates")) && "p-0 bg-[#000820]",
             (location === "/tools" || (location.startsWith("/tools") && !location.startsWith("/tools/state-complaint-builder"))) && "p-0 bg-[#000820]",

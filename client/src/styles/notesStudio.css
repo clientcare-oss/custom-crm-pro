@@ -9,127 +9,162 @@
   width: 100%;
   border-radius: 20px;
   overflow: hidden;
-  background: #0b1220;
-  border: 1px solid rgba(164, 134, 82, 0.28);
+  background: #0a101b;
+  border: 1.5px solid rgba(146, 168, 202, 0.24);
   box-shadow:
-    0 22px 58px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    0 24px 60px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(196, 214, 240, 0.08) inset;
 }
 
-/* ── TOP STUDIO HEADER BAR ── */
+/* ── TOP CARVED NATURAL SLATE HEADER SLAB ── */
 .wp-ideas-topbar {
   position: relative;
   z-index: 25;
-  padding: 13px 20px;
-  background:
-    radial-gradient(ellipse 42% 130% at 10% 50%, rgba(242, 186, 72, 0.09) 0%, transparent 72%),
-    linear-gradient(180deg, #141e30 0%, #0d1524 100%);
-  border-bottom: 1px solid rgba(132, 102, 58, 0.34);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.52);
+  padding: 14px 20px;
+  background-color: #101824;
+  background-image:
+    radial-gradient(ellipse 36% 140% at 9% 50%, rgba(246, 192, 74, 0.14) 0%, transparent 70%),
+    linear-gradient(
+      180deg,
+      rgba(16, 24, 38, 0.34) 0%,
+      rgba(10, 16, 28, 0.40) 50%,
+      rgba(5, 9, 18, 0.56) 100%
+    ),
+    url("/assets/notes/slate-slab-cleft.jpg");
+  background-size: 100% 100%, 100% 100%, cover;
+  background-position: center, center, center 30%;
+  background-repeat: no-repeat;
+  border-bottom: 2px solid rgba(5, 9, 16, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(206, 222, 246, 0.22),
+    inset 0 2px 8px rgba(148, 174, 212, 0.08),
+    inset 0 -1px 0 rgba(164, 188, 222, 0.14),
+    0 8px 24px rgba(0, 0, 0, 0.72);
 }
 
 .wp-ideas-title-script {
   font-family: "Caveat", "Kalam", Georgia, cursive;
-  font-size: clamp(1.75rem, 2.3vw, 2.2rem);
+  font-size: clamp(1.85rem, 2.4vw, 2.3rem);
   font-weight: 700;
-  line-height: 0.96;
+  line-height: 0.94;
   letter-spacing: 0.01em;
-  color: #f3c65f;
+  color: #f4c459;
   text-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.8),
-    0 0 18px rgba(243, 198, 95, 0.18);
+    0 2px 6px rgba(0, 0, 0, 0.92),
+    0 0 20px rgba(244, 196, 89, 0.24);
 }
 
 .wp-ideas-subtitle-script {
   font-family: "Kalam", "Caveat", cursive;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 400;
   letter-spacing: 0.015em;
-  color: #9cb2cf;
+  color: #b4c6df;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   margin-top: 2px;
 }
 
 .wp-ideas-bulb-glow {
-  filter: drop-shadow(0 0 8px rgba(248, 198, 76, 0.62));
+  filter: drop-shadow(0 0 10px rgba(248, 198, 76, 0.72));
 }
 
+/* Deeply routed obsidian-slate search & select controls carved into stone */
 .wp-ideas-header-input {
-  height: 36px;
-  border-radius: 10px;
-  background: #0a101c;
-  border: 1px solid rgba(118, 138, 170, 0.28);
-  color: #edf2f8;
+  height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(6, 11, 20, 0.88) 0%, rgba(10, 17, 29, 0.82) 100%);
+  border: 1px solid rgba(144, 168, 204, 0.28);
+  color: #f0f4fa;
   font-size: 12.5px;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, 0.82),
+    inset 0 -1px 0 rgba(176, 198, 232, 0.08),
+    0 1px 0 rgba(196, 214, 240, 0.11);
   outline: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .wp-ideas-header-input::placeholder {
-  color: #7c90ac;
+  color: #8ea2be;
 }
 
 .wp-ideas-header-input:focus {
-  border-color: rgba(242, 193, 85, 0.65);
-  background: #080d17;
+  border-color: rgba(244, 196, 89, 0.72);
+  background: rgba(5, 9, 17, 0.94);
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, 0.88),
+    0 0 12px rgba(244, 196, 89, 0.16);
 }
 
 .wp-ideas-header-select {
   appearance: none;
-  height: 36px;
-  padding: 0 30px 0 12px;
-  border-radius: 10px;
-  background: #0c1422;
-  border: 1px solid rgba(118, 138, 170, 0.28);
-  color: #dce5f2;
+  height: 38px;
+  padding: 0 32px 0 13px;
+  border-radius: 11px;
+  background-color: #0c1422;
+  background-image:
+    linear-gradient(180deg, rgba(22, 33, 52, 0.76) 0%, rgba(9, 16, 28, 0.88) 100%),
+    url("/assets/notes/slate-honed-fine.jpg");
+  background-size: 100% 100%, 360px auto;
+  border: 1px solid rgba(146, 170, 206, 0.30);
+  color: #e4ecf7;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   outline: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  transition: border-color 150ms ease, background-color 150ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(212, 226, 248, 0.14),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+  transition: border-color 150ms ease, filter 150ms ease;
 }
 
 .wp-ideas-header-select:hover,
 .wp-ideas-header-select:focus {
-  border-color: rgba(242, 193, 85, 0.58);
-  background: #101a2c;
+  border-color: rgba(244, 196, 89, 0.62);
+  filter: brightness(1.08);
 }
 
 .wp-ideas-view-switch {
   display: inline-flex;
   align-items: center;
   padding: 3px;
-  border-radius: 11px;
-  background: #0a101c;
-  border: 1px solid rgba(118, 138, 170, 0.26);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(6, 11, 20, 0.92) 0%, rgba(11, 18, 31, 0.86) 100%);
+  border: 1px solid rgba(144, 168, 204, 0.28);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.84),
+    0 1px 0 rgba(196, 214, 240, 0.12);
 }
 
 .wp-ideas-view-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 8px;
+  height: 31px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
   font-size: 12px;
   font-weight: 700;
-  color: #93a7c4;
+  color: #a6b8d2;
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
 .wp-ideas-view-btn:hover {
-  color: #e6eef8;
+  color: #f0f5fc;
 }
 
 .wp-ideas-view-btn-active {
-  color: #121824;
-  background: linear-gradient(180deg, #f6cc68 0%, #e7b240 100%);
+  color: #131822;
+  background: linear-gradient(180deg, #fae096 0%, #f1be52 55%, #df9f2c 100%);
+  border: 1px solid rgba(255, 244, 206, 0.62);
   box-shadow:
-    inset 0 1px 0 rgba(255, 245, 210, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.45);
+    inset 0 1px 1px rgba(255, 250, 228, 0.72),
+    inset 0 -2px 3px rgba(132, 82, 12, 0.35),
+    0 3px 10px rgba(0, 0, 0, 0.62);
 }
 
 .wp-ideas-add-btn {
@@ -137,19 +172,20 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 18px;
-  border-radius: 12px;
-  font-size: 13px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   letter-spacing: 0.01em;
-  color: #141924;
-  background: linear-gradient(180deg, #f7ca62 0%, #e6a932 100%);
-  border: 1px solid rgba(255, 232, 166, 0.52);
+  color: #141822;
+  background: linear-gradient(180deg, #fbd778 0%, #f1b945 56%, #de9925 100%);
+  border: 1px solid rgba(255, 242, 198, 0.68);
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 215, 0.65),
-    0 4px 14px rgba(0, 0, 0, 0.45),
-    0 0 16px rgba(242, 184, 64, 0.22);
+    inset 0 1.5px 1px rgba(255, 252, 232, 0.78),
+    inset 0 -2px 4px rgba(130, 78, 10, 0.42),
+    0 6px 16px rgba(0, 0, 0, 0.68),
+    0 0 18px rgba(244, 186, 62, 0.22);
   cursor: pointer;
   transition: filter 140ms ease, transform 120ms ease;
 }
@@ -317,61 +353,99 @@
   color: #4b402c;
 }
 
-/* ── BOTTOM OPERATIONAL STUDIO DOCK ── */
+/* ── BOTTOM CARVED NATURAL SLATE OPERATIONAL DOCK ── */
 .wp-ideas-dock {
   position: relative;
   z-index: 25;
-  padding: 12px 16px 14px;
-  background: linear-gradient(180deg, #0d1524 0%, #09101c 100%);
-  border-top: 1px solid rgba(132, 102, 58, 0.36);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.wp-ideas-dock-card {
-  border-radius: 12px;
-  padding: 10px 13px 11px;
-  background: linear-gradient(180deg, #10192a 0%, #0b1321 100%);
-  border: 1px solid rgba(102, 126, 162, 0.22);
+  padding: 13px 16px 15px;
+  background-color: #0d1420;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(14, 22, 34, 0.32) 0%,
+      rgba(8, 14, 24, 0.42) 52%,
+      rgba(4, 8, 15, 0.62) 100%
+    ),
+    url("/assets/notes/slate-slab-cleft.jpg");
+  background-size: 100% 100%, cover;
+  background-position: center, center 76%;
+  background-repeat: no-repeat;
+  border-top: 2px solid rgba(154, 178, 214, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 4px 14px rgba(0, 0, 0, 0.38);
+    inset 0 2px 0 rgba(212, 226, 248, 0.14),
+    inset 0 10px 22px rgba(0, 0, 0, 0.52),
+    0 -8px 24px rgba(0, 0, 0, 0.62);
 }
 
+/* Carved recessed slate stone tray cutout (Quick Capture / Take Action / Summary) */
+.wp-ideas-dock-card {
+  border-radius: 13px;
+  padding: 11px 14px 12px;
+  background-color: #0b121e;
+  background-image:
+    linear-gradient(180deg, rgba(7, 13, 22, 0.56) 0%, rgba(10, 17, 29, 0.50) 100%),
+    url("/assets/notes/slate-honed-fine.jpg");
+  background-size: 100% 100%, 520px auto;
+  border: 1px solid rgba(154, 178, 214, 0.26);
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.82),
+    inset 0 -1px 0 rgba(188, 208, 238, 0.12),
+    0 1px 0 rgba(196, 214, 240, 0.14);
+}
+
+/* Beveled dark-slate tactile action keycap */
 .wp-ideas-action-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 58px;
+  min-height: 60px;
   padding: 7px 6px;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #131e33 0%, #0d1626 100%);
-  border: 1px solid rgba(114, 138, 174, 0.22);
-  color: #d6e1f0;
+  border-radius: 10px;
+  background-color: #101929;
+  background-image:
+    linear-gradient(180deg, rgba(24, 36, 56, 0.72) 0%, rgba(10, 17, 29, 0.86) 100%),
+    url("/assets/notes/slate-honed-fine.jpg");
+  background-size: 100% 100%, 280px auto;
+  border: 1px solid rgba(146, 170, 206, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(212, 228, 250, 0.14),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.65),
+    0 3px 8px rgba(0, 0, 0, 0.56);
+  color: #dce6f4;
   font-size: 10.5px;
   font-weight: 600;
   line-height: 1.18;
   text-align: center;
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 120ms ease;
+  transition: border-color 140ms ease, filter 140ms ease, color 140ms ease, transform 120ms ease, box-shadow 140ms ease;
 }
 
 .wp-ideas-action-tile:hover {
-  border-color: rgba(242, 193, 85, 0.56);
-  background: linear-gradient(180deg, #182640 0%, #111c30 100%);
+  border-color: rgba(244, 196, 89, 0.62);
+  filter: brightness(1.12);
   color: #ffffff;
   transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 184, 0.22),
+    0 4px 12px rgba(0, 0, 0, 0.68),
+    0 0 10px rgba(244, 196, 89, 0.16);
 }
 
 /* ============================================================================
  * PHOTOREALISTIC LIST VIEW — Charred-Oak Ribbon, Ivy & Sunset Lighthouse
- * + Executive Midnight-Navy Structured Notes Table
+ * + Honed Midnight-Slate Structured Notes Table
  * ============================================================================ */
 
 .wp-notes-list-shell {
   width: 100%;
-  background: linear-gradient(180deg, #0b111d 0%, #080e19 100%);
+  background-color: #09101c;
+  background-image:
+    linear-gradient(180deg, rgba(9, 15, 25, 0.74) 0%, rgba(6, 10, 18, 0.84) 100%),
+    url("/assets/notes/slate-slab-cleft.jpg");
+  background-size: 100% 100%, 960px auto;
+  background-repeat: no-repeat, repeat;
 }
 
 .wp-notes-list-ribbon {
@@ -455,11 +529,15 @@
   width: 100%;
   border-radius: 14px;
   overflow: hidden;
-  background: linear-gradient(180deg, #0e1626 0%, #0a111f 100%);
-  border: 1px solid rgba(114, 140, 180, 0.24);
+  background-color: #0b121f;
+  background-image:
+    linear-gradient(180deg, rgba(11, 18, 30, 0.82) 0%, rgba(7, 12, 22, 0.88) 100%),
+    url("/assets/notes/slate-honed-fine.jpg");
+  background-size: 100% 100%, cover;
+  border: 1px solid rgba(144, 168, 204, 0.26);
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    0 14px 36px rgba(0, 0, 0, 0.64),
+    inset 0 1px 0 rgba(206, 222, 246, 0.12);
 }
 
 .wp-notes-status-pill {

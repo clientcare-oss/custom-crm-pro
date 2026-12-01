@@ -471,7 +471,7 @@ export function LeadDecisionUnit({
     savedDecision?.nextContactDate ||
     workspace.journey?.nextActionDueDate;
 
-  const parentFullName = workspace.lead?.parentName || "Eleanor Vance";
+  const parentFullName = workspace.lead?.parentName || "Eleanor Robin";
   const parentFirstName = parentFullName.trim().split(/\s+/)[0] || "Eleanor";
 
   // Format Last Contact timestamp for Recommended Support panel
@@ -859,8 +859,8 @@ export function LeadDecisionUnit({
                     <option value="Byron Honea" className="bg-[#051026]">
                       Byron Honea
                     </option>
-                    <option value="Evelyn Vance" className="bg-[#051026]">
-                      Evelyn Vance
+                    <option value="Evelyn Robin" className="bg-[#051026]">
+                      Evelyn Robin
                     </option>
                     <option
                       value="Waypoint Advocacy Team"
@@ -1048,8 +1048,8 @@ export function LeadDecisionUnit({
                     <option value="Byron Honea" className="bg-[#051026]">
                       Byron Honea
                     </option>
-                    <option value="Evelyn Vance" className="bg-[#051026]">
-                      Evelyn Vance
+                    <option value="Evelyn Robin" className="bg-[#051026]">
+                      Evelyn Robin
                     </option>
                     <option
                       value="Waypoint Advocacy Team"
@@ -1207,8 +1207,8 @@ export function LeadDecisionUnit({
                     <option value="Byron Honea" className="bg-[#051026]">
                       Byron Honea
                     </option>
-                    <option value="Evelyn Vance" className="bg-[#051026]">
-                      Evelyn Vance
+                    <option value="Evelyn Robin" className="bg-[#051026]">
+                      Evelyn Robin
                     </option>
                     <option
                       value="Waypoint Advocacy Team"

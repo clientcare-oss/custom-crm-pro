@@ -719,7 +719,7 @@ describe("WAP 1A.1 & WAP 1A.2A — Secure Staff Access, Trusted Team Management 
       // Verify no fictional staff appear
       const names = staffList.map((s) => s.name);
       expect(names).not.toContain("Sarah Jenkins");
-      expect(names).not.toContain("Marcus Vance");
+      expect(names).not.toContain("Marcus Robin");
       expect(names).not.toContain("Elena Rostova");
       expect(names).not.toContain("Abby Miller");
       expect(names).not.toContain("Emily Davis");

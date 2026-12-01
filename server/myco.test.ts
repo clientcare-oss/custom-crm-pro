@@ -61,9 +61,9 @@ describe("Myco Dual Integration (Part 1 MCP Memory + Part 2 Live CRM Bridge)", (
 
   it("sanitizes FERPA student/family PII before external Myco sync", () => {
     const raw =
-      "Student Leo Vance (DOB: 04/15/2016) parent email eleanor.vance@example.com phone (404) 555-0192";
+      "Student Leo Robin (DOB: 04/15/2016) parent email eleanor.robin@example.com phone (404) 555-0192";
     const sanitized = sanitizeTextForMycoFerpa(raw);
-    expect(sanitized).not.toContain("eleanor.vance@example.com");
+    expect(sanitized).not.toContain("eleanor.robin@example.com");
     expect(sanitized).not.toContain("(404) 555-0192");
     expect(sanitized).not.toContain("04/15/2016");
     expect(sanitized).toContain("[REDACTED-EMAIL]");

@@ -493,20 +493,20 @@ export const SAMPLE_CLIENT_PERSONAS: SampleClientPersona[] = [
   },
   {
     id: "persona-onboarding",
-    name: "Marcus & Elena Vance (New Clients)",
-    email: "vance.family@example.com",
+    name: "Marcus & Elena Robin (New Clients)",
+    email: "robin.family@example.com",
     state: "ONBOARDING",
     stageName: "08 · Advocacy Agreements",
     studentsCount: 2,
     students: [
       {
-        name: "Noah Vance",
+        name: "Noah Robin",
         grade: "7th Grade",
         school: "Cherokee Middle School",
         iepStatus: "Autism / Speech Therapy Goal Review"
       },
       {
-        name: "Maya Vance",
+        name: "Maya Robin",
         grade: "3rd Grade",
         school: "Cherokee Elementary",
         iepStatus: "504 Plan ADHD Accommodations"

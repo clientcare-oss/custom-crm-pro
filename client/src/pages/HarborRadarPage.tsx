@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { fireTaskCompletionAnimation } from "@/lib/taskCompletionCelebration";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
 import { WatchAlertsPopover } from "@/components/workstation/WorkstationZoneParts";
@@ -83,15 +84,17 @@ export default function HarborRadarPage() {
 
   // Mutations with clean toast error handling (Rule B)
   const updateInternalMutation = trpc.internalTasks.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       void utils.internalTasks.list.invalidate();
+      if (vars.status === "complete") fireTaskCompletionAnimation();
     },
     onError: (err) => toast.error(err.message || "Failed to update task"),
   });
 
   const updateCaseTaskMutation = trpc.tasks.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       void utils.tasks.getAll.invalidate();
+      if (vars.status === "Done") fireTaskCompletionAnimation();
     },
     onError: (err) => toast.error(err.message || "Failed to update student case task"),
   });

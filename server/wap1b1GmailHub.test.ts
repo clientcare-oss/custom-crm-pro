@@ -147,8 +147,8 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
     inMemoryContacts.set(parentMultiStudentId, {
       id: parentMultiStudentId,
       firstName: "Marcus",
-      lastName: "Vance",
-      email: "marcus.vance@example.com",
+      lastName: "Robin",
+      email: "marcus.robin@example.com",
       contactCategory: "client",
       jobTitle: "Parent",
       status: "lead",
@@ -158,7 +158,7 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
     inMemoryContacts.set(siblingAlphaId, {
       id: siblingAlphaId,
       firstName: "Sophia",
-      lastName: "Vance",
+      lastName: "Robin",
       contactCategory: "student",
       jobTitle: "Student",
       parentContactId: parentMultiStudentId,
@@ -171,7 +171,7 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
     inMemoryContacts.set(siblingBetaId, {
       id: siblingBetaId,
       firstName: "Ethan",
-      lastName: "Vance",
+      lastName: "Robin",
       contactCategory: "student",
       jobTitle: "Student",
       parentContactId: parentMultiStudentId,
@@ -485,14 +485,14 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
       email: "clientcare@waypointadvocates.com",
     });
 
-    // Marcus Vance has 2 children: Sophia and Ethan. Email explicitly mentions Sophia.
+    // Marcus Robin has 2 children: Sophia and Ethan. Email explicitly mentions Sophia.
     const syncRes = await syncGmailMessages({
       rawMessages: [
         {
           gmailMessageId: "gmsg_multi_clear_sophia",
           gmailThreadId: "gthread_multi_sophia",
-          fromEmail: "marcus.vance@example.com",
-          fromName: "Marcus Vance",
+          fromEmail: "marcus.robin@example.com",
+          fromName: "Marcus Robin",
           toEmails: ["clientcare@waypointadvocates.com"],
           subject: "Speech therapy update for Sophia",
           bodyText: "Hi team, Sophia's speech therapist sent over the progress report today.",
@@ -517,14 +517,14 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
       email: "clientcare@waypointadvocates.com",
     });
 
-    // Marcus Vance sends an email that does NOT identify whether it is for Sophia or Ethan
+    // Marcus Robin sends an email that does NOT identify whether it is for Sophia or Ethan
     const syncRes = await syncGmailMessages({
       rawMessages: [
         {
           gmailMessageId: "gmsg_multi_ambiguous_1",
           gmailThreadId: "gthread_multi_ambiguous_1",
-          fromEmail: "marcus.vance@example.com",
-          fromName: "Marcus Vance",
+          fromEmail: "marcus.robin@example.com",
+          fromName: "Marcus Robin",
           toEmails: ["clientcare@waypointadvocates.com"],
           subject: "Question about scheduling next week",
           bodyText: "Hi team, do you have availability next Tuesday afternoon for a quick call?",
@@ -605,7 +605,7 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
         {
           gmailMessageId: "gmsg_reassign_1",
           gmailThreadId: "gthread_reassign_1",
-          fromEmail: "marcus.vance@example.com",
+          fromEmail: "marcus.robin@example.com",
           toEmails: ["clientcare@waypointadvocates.com"],
           subject: "Evaluation documents attached",
           bodyText: "Here is the PDF we discussed.",
@@ -641,7 +641,7 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
       parentContactId: parentMultiStudentId,
       studentContactId: siblingBetaId,
       applyToThread: true,
-      reason: "Corrected filing to Ethan Vance",
+      reason: "Corrected filing to Ethan Robin",
     });
 
     const reassignedThread = await advocateCaller.messages.getGmailThread({
@@ -1252,7 +1252,7 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
   it("20. WAP 1B.1-P: Gmail correspondence, threads, client/student matching, Needs Review resolution, and Portal visibility persist across a simulated server restart", async () => {
     const { memClient } = await mountIsolatedSqliteDatabaseForPersistenceTest();
 
-    // 1. Connect company Gmail mailbox & sync incoming correspondence (1 auto-matched to Lucas, 1 ambiguous Needs Review for Marcus Vance)
+    // 1. Connect company Gmail mailbox & sync incoming correspondence (1 auto-matched to Lucas, 1 ambiguous Needs Review for Marcus Robin)
     await ownerCaller.messages.connectGmailMailbox({
       email: "clientcare@waypointadvocates.com",
       displayName: "Waypoint Advocates Primary Mailbox",
@@ -1279,8 +1279,8 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
           gmailMessageId: "gmsg_persist_ambiguous_1",
           gmailThreadId: "gthread_persist_ambiguous_1",
           rfcMessageId: "<persist_ambig_1@example.com>",
-          fromEmail: "marcus.vance@example.com",
-          fromName: "Marcus Vance",
+          fromEmail: "marcus.robin@example.com",
+          fromName: "Marcus Robin",
           toEmails: ["clientcare@waypointadvocates.com"],
           subject: "Persistent Multi-Sibling Question",
           bodyText: "Can we review the evaluation timeline this week?",
@@ -1301,13 +1301,13 @@ describe("WAP 1B.1: Gmail-Connected Client Communication Hub Verification Suite"
     });
     expect(replyRes.accepted).toBe(true);
 
-    // 3. Resolve Marcus Vance's Needs Review email to Sophia Vance (siblingAlphaId)
+    // 3. Resolve Marcus Robin's Needs Review email to Sophia Robin (siblingAlphaId)
     await advocateCaller.messages.assignEmailAssociation({
       emailIdOrMessageId: "gmsg_persist_ambiguous_1",
       parentContactId: parentMultiStudentId,
       studentContactId: siblingAlphaId,
       applyToThread: true,
-      reason: "Confirmed in call that this question is for Sophia Vance",
+      reason: "Confirmed in call that this question is for Sophia Robin",
     });
 
     // 4. Publish Lucas's incoming email to the Parent Portal (leaving the reply internal-only)

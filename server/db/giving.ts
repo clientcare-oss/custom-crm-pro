@@ -125,9 +125,9 @@ export interface ScholarshipAward {
 export let storedScholarships: ScholarshipAward[] = [
   {
     id: "sch-1",
-    studentName: "Lucas Vance",
-    familyContactName: "Amanda Vance",
-    familyEmail: "amanda.vance@example.com",
+    studentName: "Lucas Robin",
+    familyContactName: "Amanda Robin",
+    familyEmail: "amanda.robin@example.com",
     programTier: "Full Advocacy Retainer ($105/mo)",
     monthlyGrantAmount: 10500,
     fundId: "fnd-1",
@@ -214,8 +214,8 @@ export let storedDonations: StoredDonation[] = [
   {
     id: "don-2",
     dbId: 2,
-    donorName: "Dr. Eleanor Vance",
-    donorEmail: "eleanor.vance@atlhealth.org",
+    donorName: "Dr. Eleanor Robin",
+    donorEmail: "eleanor.robin@atlhealth.org",
     amountCents: 50000,
     fundId: "fnd-1",
     fundName: "Advocacy Scholarship Fund",
@@ -302,10 +302,10 @@ export let storedSupporters: StoredSupporter[] = [
   },
   {
     id: "sup-102",
-    name: "Dr. Eleanor Vance",
+    name: "Dr. Eleanor Robin",
     entityType: "individual",
     supporterType: "Recurring Donor",
-    email: "eleanor.vance@atlhealth.org",
+    email: "eleanor.robin@atlhealth.org",
     phone: "(404) 555-0144",
     lifetimeGivingCents: 350000,
     donationCount: 12,

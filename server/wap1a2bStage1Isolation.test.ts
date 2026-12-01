@@ -111,14 +111,14 @@ describe("WAP 1A.2B-1 & 1A.2B-1B: Stage 1 Security & Functional Permission Verif
       status: "Active",
     });
 
-    // Seed Family B (Marcus & Chloe Vance)
+    // Seed Family B (Marcus & Chloe Robin)
     inMemoryContacts.set(parentBId, {
       id: parentBId,
       ownerId: 9060114,
       type: "parent",
       jobTitle: "Parent",
       firstName: "Marcus",
-      lastName: "Vance",
+      lastName: "Robin",
       email: "marcus.stage1@example.com",
       portalUserId: parentBId,
       portalAccess: "active",
@@ -131,7 +131,7 @@ describe("WAP 1A.2B-1 & 1A.2B-1B: Stage 1 Security & Functional Permission Verif
       jobTitle: "Student",
       parentContactId: parentBId,
       firstName: "Chloe",
-      lastName: "Vance",
+      lastName: "Robin",
       gradeLevel: "8th Grade",
       schoolName: "Inman Middle",
       caseId: "WP-STAGE1-B",
@@ -159,7 +159,7 @@ describe("WAP 1A.2B-1 & 1A.2B-1B: Stage 1 Security & Functional Permission Verif
         clientId: parentBId,
         studentId: studentBId,
         studentContactId: studentBId,
-        fileName: "Chloe_Vance_Confidential_IEP.pdf",
+        fileName: "Chloe_Robin_Confidential_IEP.pdf",
         fileUrl: "/storage/client-files/98820/chloe-iep.pdf",
         fileKey: "client-files/98820/chloe-iep.pdf",
         fileSize: 1024,
@@ -171,7 +171,7 @@ describe("WAP 1A.2B-1 & 1A.2B-1B: Stage 1 Security & Functional Permission Verif
       id: 777,
       fileId: familyBFileId,
       studentContactId: studentBId,
-      rawAnalysisJson: JSON.stringify({ studentName: "Chloe Vance", documentType: "Annual IEP" }),
+      rawAnalysisJson: JSON.stringify({ studentName: "Chloe Robin", documentType: "Annual IEP" }),
     });
     inMemoryIepFamilies.set(studentBId, [
       {

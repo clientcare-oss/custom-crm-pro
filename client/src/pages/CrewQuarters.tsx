@@ -7,6 +7,7 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { fireTaskCompletionAnimation } from "@/lib/taskCompletionCelebration";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
 import PageIdBadge from "@/components/PageIdBadge";
@@ -279,8 +280,9 @@ export default function CrewQuarters() {
   });
 
   const updateTaskMutation = trpc.internalTasks.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       utils.internalTasks.list.invalidate();
+      if (vars.status === "complete") fireTaskCompletionAnimation();
     },
     onError: (err) => toast.error("Failed to update task: " + err.message),
   });

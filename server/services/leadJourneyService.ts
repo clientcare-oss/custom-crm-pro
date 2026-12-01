@@ -1046,7 +1046,10 @@ export function deriveStageAndOutcomeSummary(
       journey.offerPrepared || activeOffer?.selectedPlanKey || offerSent
     );
 
-    let statusSummary = `Decision · ${decisionStatusLabel}`;
+    let statusSummary =
+      decisionStatusLabel === "Considering"
+        ? "Decision Stage"
+        : `Decision · ${decisionStatusLabel}`;
     let nextActionLabel = "Prepare offer";
 
     if (choice === "needs_time") {

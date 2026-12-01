@@ -2,7 +2,7 @@ import { appRouter } from "../server/routers";
 import { createContext } from "../server/_core/context";
 
 async function main() {
-  console.log("=== Testing Meeting Workspace for Reese Vance (ID: 120040) ===");
+  console.log("=== Testing Meeting Workspace for Reese Robin (ID: 120040) ===");
 
   const ctx = await createContext({
     req: {
@@ -23,8 +23,8 @@ async function main() {
 
   const caller = appRouter.createCaller(ctx);
 
-  // 1. Test getOrCreate workspace for Reese Vance
-  console.log("\n--- 1. Testing getOrCreate for Reese Vance (studentContactId: 120040) ---");
+  // 1. Test getOrCreate workspace for Reese Robin
+  console.log("\n--- 1. Testing getOrCreate for Reese Robin (studentContactId: 120040) ---");
   const ws = await caller.meetingWorkspace.getOrCreate({
     studentContactId: 120040,
   });
@@ -40,7 +40,7 @@ async function main() {
   });
 
   if (!ws.id || ws.studentContactId !== 120040) {
-    throw new Error("Failed to get or create workspace for Reese Vance");
+    throw new Error("Failed to get or create workspace for Reese Robin");
   }
 
   // 2. Parse targets
@@ -118,12 +118,12 @@ async function main() {
     pcsApproved: true,
     meetingTargets: initialTargets,
   });
-  console.log("✓ Restored pristine state for Reese Vance workspace.");
+  console.log("✓ Restored pristine state for Reese Robin workspace.");
 
   // 6. Test listByStudent
-  console.log("\n--- 5. Testing listByStudent for Reese Vance ---");
+  console.log("\n--- 5. Testing listByStudent for Reese Robin ---");
   const list = await caller.meetingWorkspace.listByStudent({ studentContactId: 120040 });
-  console.log(`Found ${list.length} workspace(s) for Reese Vance`);
+  console.log(`Found ${list.length} workspace(s) for Reese Robin`);
 
   // 7. Test parseAdvocateReadyImport with the user's exact 504 Plan text from screenshot
   console.log("\n--- 6. Testing parseAdvocateReadyImport with User's 504 Plan Text ---");
@@ -149,7 +149,7 @@ Key source sections: Impairments & Limitations (p. 2), State Assessments (p. 3),
     throw new Error("Expected at least 1 target from user's 504 Plan text");
   }
 
-  console.log("\n=== ALL MEETING WORKSPACE SAVE, RETRIEVAL, AND 504 PLAN PARSE TESTS PASSED FOR REESE VANCE! ===");
+  console.log("\n=== ALL MEETING WORKSPACE SAVE, RETRIEVAL, AND 504 PLAN PARSE TESTS PASSED FOR REESE ROBIN! ===");
 }
 
 main().catch((err) => {

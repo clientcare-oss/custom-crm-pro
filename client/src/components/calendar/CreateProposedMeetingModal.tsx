@@ -58,7 +58,7 @@ const DEFAULT_ADVOCATES = [
   { id: "wyatt-smith", name: "Wyatt Smith" },
   { id: "sarah-jenkins", name: "Sarah Jenkins" },
   { id: "abby-miller", name: "Abby Miller" },
-  { id: "marcus-vance", name: "Marcus Vance" },
+  { id: "marcus-robin", name: "Marcus Robin" },
 ];
 
 const COMMON_MEETING_TYPES = [

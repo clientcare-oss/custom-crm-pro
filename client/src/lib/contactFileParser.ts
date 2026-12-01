@@ -517,7 +517,7 @@ export function generateSampleContactsCsvTemplate(): string {
   return [
     "First Name,Last Name,Email,Additional Email,Phone,Mobile Phone,Organization,Job Title,Address,City,State,Zip Code,Notes",
     '"Sarah","Sterling","sarah.sterling@example.com","s.sterling.work@example.com","(404) 555-0182","(404) 555-0199","Sterling Family","Parent / Guardian","1200 Peachtree St NE","Atlanta","GA","30309","Prefers morning calls before 11am"',
-    '"Dr. Marcus","Vance","mvance@atlantaspeech.org","","(770) 555-0144","","Atlanta Pediatric Speech","Speech-Language Pathologist","450 Buckhead Ave","Atlanta","GA","30305","Independent evaluator"',
+    '"Dr. Marcus","Robin","mrobin@atlantaspeech.org","","(770) 555-0144","","Atlanta Pediatric Speech","Speech-Language Pathologist","450 Buckhead Ave","Atlanta","GA","30305","Independent evaluator"',
   ].join("\n");
 }
 

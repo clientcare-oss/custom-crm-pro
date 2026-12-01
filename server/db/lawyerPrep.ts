@@ -334,7 +334,7 @@ export async function gatherStudentCaseEcosystemData(studentContactId: number) {
       ],
       vaultFiles: [
         { id: 1, fileName: "2026-2027_Annual_IEP_Final.pdf", category: "iep", createdAt: "2026-09-12" },
-        { id: 2, fileName: "Dr_Vance_OT_Evaluation_July2026.pdf", category: "evaluation", createdAt: "2026-07-28" },
+        { id: 2, fileName: "Dr_Robin_OT_Evaluation_July2026.pdf", category: "evaluation", createdAt: "2026-07-28" },
         { id: 3, fileName: "Parent_Reeval_Request_Email_Chain.pdf", category: "correspondence", createdAt: "2026-08-16" },
       ],
       allowances: [
@@ -468,7 +468,7 @@ function buildDeterministicSnapshot(raw: any, customAdvocateNotes?: string): Law
         severity: "High",
         summary: "The district proposed reducing direct occupational therapy from 60 minutes weekly to 30 minutes monthly without conducting a comprehensive reevaluation or presenting progress monitoring data justifying service regression.",
         status: "Disputed",
-        evidenceSources: ["Annual IEP Draft (09/10/2026)", "Independent OT Evaluation by Dr. Vance (07/2026)"],
+        evidenceSources: ["Annual IEP Draft (09/10/2026)", "Independent OT Evaluation by Dr. Robin (07/2026)"],
       },
       {
         id: "ISS-02",
@@ -494,8 +494,8 @@ function buildDeterministicSnapshot(raw: any, customAdvocateNotes?: string): Law
         id: "TL-01",
         date: "2026-07-28",
         event: "Independent OT Evaluation Completed",
-        whatHappened: "Dr. Vance documented significant sensory dysregulation and fine-motor fatigue, explicitly recommending 60 min/week direct OT.",
-        evidence: "Dr_Vance_OT_Evaluation_July2026.pdf",
+        whatHappened: "Dr. Robin documented significant sensory dysregulation and fine-motor fatigue, explicitly recommending 60 min/week direct OT.",
+        evidence: "Dr_Robin_OT_Evaluation_July2026.pdf",
         evidenceType: "document",
         status: "Resolved",
       },
@@ -559,7 +559,7 @@ function buildDeterministicSnapshot(raw: any, customAdvocateNotes?: string): Law
         issue: "Potential failure to provide Free Appropriate Public Education (FAPE) via unilateral reduction of related services without evaluative data.",
         whyFlagged: "The team proposed cutting OT by 75% despite recent independent clinical evaluations recommending continuation of direct service.",
         relevantLegalArea: "34 CFR § 300.320(a)(4) (Related Services) & 34 CFR § 300.324 (Development and Review of IEP)",
-        supportingEvidence: ["Dr. Vance OT Report", "Annual IEP Draft Minutes"],
+        supportingEvidence: ["Dr. Robin OT Report", "Annual IEP Draft Minutes"],
         missingEvidence: "District occupational therapy progress monitoring charts and school-based OT reassessment.",
         legalLevel: "Potential compliance concern",
       },
@@ -584,7 +584,7 @@ function buildDeterministicSnapshot(raw: any, customAdvocateNotes?: string): Law
       {
         category: "Evaluations",
         items: [
-          { id: "DOC-EVAL-1", name: "Comprehensive OT Evaluation (Dr. Vance)", date: "2026-07-28", notes: "Key recommendation: 60 min/wk direct 1:1" },
+          { id: "DOC-EVAL-1", name: "Comprehensive OT Evaluation (Dr. Robin)", date: "2026-07-28", notes: "Key recommendation: 60 min/wk direct 1:1" },
         ],
       },
       {
@@ -610,8 +610,8 @@ function buildDeterministicSnapshot(raw: any, customAdvocateNotes?: string): Law
       {
         id: "CONF-01",
         conflictTitle: "Clinical Evaluation Recommendations vs. Proposed IEP Service Reduction",
-        description: "The independent evaluation by Dr. Vance emphasizes severe sensory regulation difficulties requiring direct therapy, whereas the district's IEP proposal asserts consultative support is sufficient without presenting counter-evaluations.",
-        sourceA: { title: "Dr. Vance Clinical Report (July 2026)", statement: "Kylie requires 60 minutes weekly of direct sensory-motor occupational therapy to access general curriculum." },
+        description: "The independent evaluation by Dr. Robin emphasizes severe sensory regulation difficulties requiring direct therapy, whereas the district's IEP proposal asserts consultative support is sufficient without presenting counter-evaluations.",
+        sourceA: { title: "Dr. Robin Clinical Report (July 2026)", statement: "Kylie requires 60 minutes weekly of direct sensory-motor occupational therapy to access general curriculum." },
         sourceB: { title: "School Draft IEP Notes (Sept 2026)", statement: "Student has shown good adaptation in class; 30 minutes monthly consultative OT will meet educational needs." },
         implication: "The district has not demonstrated an evaluative basis for overriding recent clinical findings.",
       },
@@ -657,7 +657,7 @@ function buildDeterministicSnapshot(raw: any, customAdvocateNotes?: string): Law
         id: "Q-02",
         question: "Under prevailing 11th Circuit precedent, does reducing direct related services without an updated district evaluation satisfy the Endrew F. standard?",
         context: "The student has sensory processing deficits documented in private clinical evaluation that the school did not formally rebut.",
-        relevantDocs: "Dr_Vance_OT_Evaluation_July2026.pdf, 2026-2027_Annual_IEP_Final.pdf",
+        relevantDocs: "Dr_Robin_OT_Evaluation_July2026.pdf, 2026-2027_Annual_IEP_Final.pdf",
       },
       {
         id: "Q-03",
@@ -677,7 +677,7 @@ function buildDeterministicSnapshot(raw: any, customAdvocateNotes?: string): Law
       },
       {
         id: "SRC-02",
-        label: "Dr. Vance Clinical Evaluation (July 2026)",
+        label: "Dr. Robin Clinical Evaluation (July 2026)",
         type: "document",
         confidenceLabel: "🟢 Documented",
         excerpt: "Explicit recommendation for 60 min/week direct occupational therapy for sensory integration.",

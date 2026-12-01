@@ -13,8 +13,15 @@
   min-height: 76vh;
   user-select: text;
   background: #000614;
-  padding: 0 0 28px;
+  padding: 0;
+  margin: 0;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.wp-ht-section-full {
+  min-height: 100dvh;
 }
 
 .wp-ht-section,
@@ -24,15 +31,22 @@
   box-sizing: border-box;
 }
 
-/* ── Photorealistic 3-Band Expanding Hinged Chassis Shell ── */
+/* ── Photorealistic 3-Band Expanding Brass Chassis Shell (100% Full-Bleed, Zero Buffer) ── */
 .wp-ht-photo-shell {
   position: relative;
   width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
+  flex: 1 1 auto;
   min-height: 540px;
+  display: flex;
+  flex-direction: column;
   background: #010612;
-  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.88);
+  box-shadow: none;
+}
+
+.wp-ht-section-full .wp-ht-photo-shell {
+  min-height: 100dvh;
 }
 
 .wp-ht-photo-backdrop {
@@ -68,14 +82,17 @@
 .wp-ht-surface {
   position: relative;
   z-index: 2;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
   /* Top padding clears the hammered bronze desk lip + twin 3D brass hinges proportionally */
-  padding: clamp(68px, 8.6%, 118px) clamp(26px, 4.4%, 60px) clamp(32px, 4.2%, 56px);
+  padding: clamp(68px, 8.6%, 118px) clamp(24px, 3.6%, 54px) clamp(28px, 3.4%, 48px);
   color: #f4edd9;
 }
 
-/* Standalone full-page variant (PG-009 /tasks): no desk lip or hinges, flush top bezel */
+/* Standalone full-page variant (PG-009 /tasks): no desk lip or hinges, flush edge-to-edge */
 .wp-ht-surface-standalone {
-  padding-top: clamp(28px, 3.2%, 44px);
+  padding-top: clamp(26px, 2.8%, 40px);
 }
 
 .wp-ht-title {
@@ -686,12 +703,12 @@
 
 @media (max-width: 767px) {
   .wp-ht-section {
-    padding: 0 6px 28px;
+    padding: 0;
   }
 
   .wp-ht-photo-shell {
-    min-height: 0;
-    border-radius: 12px;
+    min-height: 100dvh;
+    border-radius: 0;
     border: 2px solid rgba(192, 156, 92, 0.72);
     background:
       linear-gradient(180deg, rgba(2, 10, 28, 0.74) 0%, rgba(1, 7, 22, 0.84) 100%),

@@ -283,7 +283,7 @@ export function LeadInquiryUnit({
   const isPreFilledReady =
     Boolean(journey.intakeCompleted) || blockingIssues.length === 0;
 
-  const parentFullName = lead.parentName || "Eleanor Vance";
+  const parentFullName = lead.parentName || "Eleanor Robin";
   const parentFirstName =
     parentFullName.trim().split(/\s+/)[0] || "Family";
   const studentDisplayName =

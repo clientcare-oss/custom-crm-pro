@@ -62,14 +62,14 @@ describe("Two-Way Quo Contact Sync & Multi-Channel Contact Import", () => {
     const vcf = [
       "BEGIN:VCARD",
       "VERSION:3.0",
-      "N:Vance;David;;;",
-      "FN:David Vance",
-      "ORG:Vance Family",
+      "N:Robin;David;;;",
+      "FN:David Robin",
+      "ORG:Robin Family",
       "TITLE:Parent / Guardian",
       "TEL;TYPE=CELL:(404) 555-0194",
       "TEL;TYPE=WORK:(404) 555-0195",
       "EMAIL;TYPE=HOME:david@example.com",
-      "EMAIL;TYPE=WORK:dvance@work.org",
+      "EMAIL;TYPE=WORK:drobin@work.org",
       "ADR;TYPE=HOME:;;100 Peachtree St;Atlanta;GA;30303;USA",
       "NOTE:IEP Prep Case",
       "END:VCARD",
@@ -78,11 +78,11 @@ describe("Two-Way Quo Contact Sync & Multi-Channel Contact Import", () => {
     const parsed = parseVcfText(vcf);
     expect(parsed.rows).toHaveLength(1);
     expect(parsed.rows[0]["First Name"]).toBe("David");
-    expect(parsed.rows[0]["Last Name"]).toBe("Vance");
+    expect(parsed.rows[0]["Last Name"]).toBe("Robin");
     expect(parsed.rows[0]["Primary Phone"]).toBe("(404) 555-0194");
     expect(parsed.rows[0]["Additional Phone 2"]).toBe("(404) 555-0195");
     expect(parsed.rows[0]["Primary Email"]).toBe("david@example.com");
-    expect(parsed.rows[0]["Additional Email 2"]).toBe("dvance@work.org");
+    expect(parsed.rows[0]["Additional Email 2"]).toBe("drobin@work.org");
     expect(parsed.rows[0]["City"]).toBe("Atlanta");
   });
 });

@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
+import { fireTaskCompletionAnimation } from "@/lib/taskCompletionCelebration";
 import { toast } from "sonner";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -163,11 +164,14 @@ export function EditTaskModal({ task, open, onClose }: Props) {
 
   // Mutations
   const updateProject = trpc.tasks.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       utils.tasks.getAll.invalidate();
       utils.internalTasks.list.invalidate();
       if (task?.kind === "project" && task.studentContactId) {
         utils.tasks.getByStudent.invalidate({ studentContactId: task.studentContactId });
+      }
+      if (vars.status === "Done" && task?.status !== "Done") {
+        fireTaskCompletionAnimation();
       }
       toast.success("Task updated");
       onClose();
@@ -176,9 +180,12 @@ export function EditTaskModal({ task, open, onClose }: Props) {
   });
 
   const updateInternal = trpc.internalTasks.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       utils.internalTasks.list.invalidate();
       utils.tasks.getAll.invalidate();
+      if (vars.status === "complete" && task?.status !== "complete") {
+        fireTaskCompletionAnimation();
+      }
       toast.success("Task updated");
       onClose();
     },
