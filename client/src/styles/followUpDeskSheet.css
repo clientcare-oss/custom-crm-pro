@@ -279,6 +279,23 @@
   color: #c2b69a;
 }
 
+/* ── BOTTOM-LEFT BRUSHED-BRASS "MANAGE AUTOMATIONS" DESK KEY (MATCHES RIGHT-SIDE KEYS) ── */
+.fup-bottom-left-actions {
+  position: absolute;
+  left: 2.3%;
+  top: 90.25%;
+  height: 7.45%;
+  z-index: 12;
+  display: flex;
+  align-items: stretch;
+  padding-right: 0.95cqw;
+  background: linear-gradient(270deg, transparent 0%, #0b1a30 5%, #0b1a30 100%);
+}
+
+.fup-btn-manage-automations {
+  min-width: 22.0cqw;
+}
+
 /* ── RESPONSIVE MOBILE VIEW (< 820px) ── */
 .fup-mobile-view {
   display: none;

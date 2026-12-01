@@ -938,4 +938,45 @@ describe("WAP 2.1: Automations Engine Full Reliability & Completion Suite", () =
       sqlite.close();
     }
   });
+
+  it("12. Reschedules a queued follow-up automation job to a new timestamp cleanly via automations.rescheduleJob", async () => {
+    const saved = await adminCaller.automations.save({
+      name: "Follow-Up Desk Reschedule Step Test",
+      triggerEvent: "manual_trigger",
+      isActive: true,
+      steps: [
+        {
+          type: "task",
+          title: "Send reminder text",
+          delayValue: 2,
+          delayUnit: "days",
+          delayAnchor: "after_trigger",
+          config: {
+            taskPriority: "medium",
+            createImmediateTaskWithDueDate: false,
+          },
+        },
+      ],
+    });
+
+    await adminCaller.automations.runNow({
+      automationId: saved.id,
+      contactId: 702,
+      dryRun: false,
+    });
+
+    const jobs = await adminCaller.automations.listJobs({ automationId: saved.id });
+    expect(jobs.length).toBe(1);
+    const originalJob = jobs[0];
+    expect(originalJob.status).toBe("queued");
+
+    const targetIso = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    const rescheduled = await adminCaller.automations.rescheduleJob({
+      jobId: originalJob.id,
+      scheduledFor: targetIso,
+    });
+    expect(rescheduled.success).toBe(true);
+    expect(rescheduled.job.status).toBe("queued");
+    expect(rescheduled.job.scheduledFor).toBe(targetIso);
+  });
 });

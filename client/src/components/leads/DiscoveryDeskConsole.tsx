@@ -378,6 +378,7 @@ export function DiscoveryDeskConsole({
             onBookOrReschedule={handleBookOrReschedule}
             onSendSchedulingLink={handleSendSchedulingLink}
             onStartDiscoveryCall={() => startDiscoveryMutation.mutate({ leadId: lead.id })}
+            onRefresh={onRefresh}
             onOpenDecisionWorkspace={
               journey?.stage === "decision"
                 ? () => setShowFullDecisionUnit(true)

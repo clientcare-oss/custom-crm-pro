@@ -1,10 +1,20 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Calendar, Check, ExternalLink, Loader2, PhoneCall, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  ExternalLink,
+  Loader2,
+  PhoneCall,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import {
   buildFollowUpDeskState,
   type FollowUpStepItem,
 } from "./leadPassHelpers";
 import { extractFamilyResponsesData } from "./DiscoveryDeskPassSheet";
+import { FollowUpAutomationsModal } from "./FollowUpAutomationsModal";
 import type { DeskBookingInput } from "./DiscoveryDeskStepPanels";
 import "@/styles/discoveryDeskPassSheet.css";
 import "@/styles/followUpDeskSheet.css";
@@ -23,6 +33,7 @@ interface FollowUpDeskSheetProps {
   onBookOrReschedule: (input: DeskBookingInput) => void;
   onSendSchedulingLink: () => void;
   onStartDiscoveryCall: () => void;
+  onRefresh?: () => void;
   onOpenDecisionWorkspace?: () => void;
 }
 
@@ -40,9 +51,11 @@ export function FollowUpDeskSheet({
   onBookOrReschedule,
   onSendSchedulingLink,
   onStartDiscoveryCall,
+  onRefresh,
   onOpenDecisionWorkspace,
 }: FollowUpDeskSheetProps) {
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [automationsModalOpen, setAutomationsModalOpen] = useState(false);
   const [dateStr, setDateStr] = useState(defaultDate);
   const [timeStr, setTimeStr] = useState(defaultTime);
   const [tz, setTz] = useState(timeZone || "Eastern");
@@ -417,6 +430,20 @@ export function FollowUpDeskSheet({
           </div>
         </div>
 
+        {/* Bottom-left brushed-brass electronic desk key: Manage Automations (matches Schedule / Start Call keys) */}
+        <div className="fup-bottom-left-actions">
+          <button
+            type="button"
+            onClick={() => setAutomationsModalOpen(true)}
+            data-testid="follow-up-manage-automations-btn"
+            className="ddp-btn-desk-brass fup-btn-manage-automations"
+            title="Quick-adjust queued follow-up automations, timing, and rules"
+          >
+            <SlidersHorizontal className="ddp-btn-icon" aria-hidden="true" />
+            <span>Manage Automations</span>
+          </button>
+        </div>
+
         {/* Bottom-right paired photorealistic brushed-brass electronic desk keys (exact same rail as Full Pass) */}
         <div className="ddp-bottom-actions">
           <button
@@ -581,6 +608,14 @@ export function FollowUpDeskSheet({
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[#d8b468]">
                 NEXT AUTOMATION
               </div>
+              <button
+                type="button"
+                onClick={() => setAutomationsModalOpen(true)}
+                className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-[#c5a059]/60 bg-[#07162B] px-2.5 py-1 text-[11px] font-semibold text-[#ffe394]"
+              >
+                <SlidersHorizontal className="h-3 w-3" />
+                <span>Manage Automations</span>
+              </button>
             </div>
           </div>
 
@@ -614,6 +649,15 @@ export function FollowUpDeskSheet({
           </div>
         </div>
       </section>
+
+      <FollowUpAutomationsModal
+        open={automationsModalOpen}
+        onClose={() => setAutomationsModalOpen(false)}
+        familyLabel={`${passData.familyTopLine}${passData.hasFamilySuffix ? " Family" : ""}`}
+        contactId={workspace?.parentContact?.id ?? null}
+        initialJobs={Array.isArray(workspace?.automationJobs) ? workspace.automationJobs : []}
+        onRefresh={() => onRefresh?.()}
+      />
     </div>
   );
 }

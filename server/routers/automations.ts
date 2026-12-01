@@ -348,6 +348,24 @@ export const automationsRouter = router({
       }
     }),
 
+  rescheduleJob: requireStaffModule("automations", "edit")
+    .input(
+      z.object({
+        jobId: z.number(),
+        scheduledFor: z.union([z.string(), z.date()]),
+      })
+    )
+    .mutation(async ({ input }) => {
+      try {
+        return await dbAutomations.rescheduleAutomationJob(input.jobId, input.scheduledFor);
+      } catch (err: any) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: err?.message || "Failed to reschedule queued automation step.",
+        });
+      }
+    }),
+
   processDueJobs: requireStaffModule("automations", "edit")
     .input(
       z

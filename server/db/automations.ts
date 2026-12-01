@@ -3596,6 +3596,39 @@ export async function resolveHeldAutomationJob(
   return { success: true, job: inMemoryJobs.get(jobId)! };
 }
 
+export async function rescheduleAutomationJob(
+  jobId: number,
+  newScheduledFor: Date | string
+): Promise<{
+  success: boolean;
+  job: AutomationJobRecord;
+}> {
+  await hydrateAutomationsFromDbIfNeeded();
+  const job = inMemoryJobs.get(jobId);
+  if (!job) {
+    throw new Error(`Automation job #${jobId} not found.`);
+  }
+  if (job.status === "completed" || job.status === "canceled") {
+    throw new Error(`Job #${jobId} is already ${job.status} and cannot be rescheduled.`);
+  }
+
+  const parsedDate = new Date(newScheduledFor);
+  if (Number.isNaN(parsedDate.getTime())) {
+    throw new Error("Please provide a valid date and time for rescheduling.");
+  }
+
+  const nowIso = new Date().toISOString();
+  job.status = "queued";
+  job.scheduledFor = parsedDate.toISOString();
+  job.scheduledForFormatted = formatInBusinessTimeZone(parsedDate);
+  job.errorMessage = null;
+  job.updatedAt = nowIso;
+  await persistJobToDb(job);
+  await syncParentRunFromJobState(job.runId, nowIso);
+
+  return { success: true, job };
+}
+
 // ─── Appointment Reschedule & Cancellation Synchronization ───────────────────
 
 export async function handleAppointmentScheduleChange(params: {
