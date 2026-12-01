@@ -30,8 +30,9 @@ interface LeadCenterSettingsKeySwitchProps {
 }
 
 /**
- * Photorealistic bolted gunmetal-steel & antique-brass Settings escutcheon with
- * a recessed circular cylinder lock and rotating physical vintage brass key.
+ * Photorealistic bolted midnight-navy & solid antique-brass Settings Gear + Real Key Switch
+ * escutcheon (zero text — cast 3D brass gear emblem + machined cylinder lock with rotating
+ * real antique-brass physical key).
  */
 export function LeadCenterSettingsKeySwitch({
   isOpen,
@@ -39,8 +40,6 @@ export function LeadCenterSettingsKeySwitch({
   variant = "desktop",
   onToggle,
 }: LeadCenterSettingsKeySwitchProps) {
-  const gradPrefix = variant === "mobile" ? "lks-mob" : "lks-desk";
-
   return (
     <button
       type="button"
@@ -64,91 +63,32 @@ export function LeadCenterSettingsKeySwitch({
         variant === "mobile" ? "lpd-key-switch-mobile" : "lpd-key-switch-desktop"
       } ${isOpen ? "is-open" : ""}`}
     >
-      {/* Tiny slotted antique-brass mounting screws on left edge */}
-      <span className="lpd-key-screw lpd-key-screw-tl" aria-hidden="true" />
-      <span className="lpd-key-screw lpd-key-screw-bl" aria-hidden="true" />
+      {/* Photorealistic bolted gunmetal-navy escutcheon with cast brass Settings gear & empty cylinder lock */}
+      <img
+        src="/images/lead-center/settings-key-plate.png"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="lpd-key-plate-img"
+      />
 
-      {/* Engraved SETTINGS brushed-brass label */}
-      <span className="lpd-key-plate-label">
-        <span className="lpd-key-plate-rule" aria-hidden="true" />
-        <span className="lpd-key-plate-text">
-          SETTINGS
-          {hasActiveFilter && (
-            <span
-              className="lpd-key-active-dot"
-              title="Filter or search active"
-              aria-hidden="true"
-            />
-          )}
-        </span>
-        <span className="lpd-key-plate-rule" aria-hidden="true" />
-      </span>
+      {/* Subtle recessed cyan indicator pin inside gear bore when a search/filter is active */}
+      {hasActiveFilter && (
+        <span
+          className="lpd-key-active-dot"
+          title="Filter or search active"
+          aria-hidden="true"
+        />
+      )}
 
-      {/* Circular machined brass cylinder lock with rotating vintage brass key */}
-      <span className="lpd-key-cylinder" aria-hidden="true">
-        <svg
-          className="lpd-key-cylinder-svg"
-          viewBox="0 0 48 48"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient id={`${gradPrefix}-bezel`} x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#f5de9e" />
-              <stop offset="28%" stopColor="#c79e54" />
-              <stop offset="68%" stopColor="#775825" />
-              <stop offset="100%" stopColor="#dfbc75" />
-            </linearGradient>
-            <radialGradient id={`${gradPrefix}-well`} cx="45%" cy="38%" r="62%">
-              <stop offset="0%" stopColor="#26334a" />
-              <stop offset="65%" stopColor="#0d1524" />
-              <stop offset="100%" stopColor="#04080f" />
-            </radialGradient>
-            <linearGradient id={`${gradPrefix}-key`} x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fff2c4" />
-              <stop offset="35%" stopColor="#e4be6e" />
-              <stop offset="72%" stopColor="#a77d34" />
-              <stop offset="100%" stopColor="#f0ce82" />
-            </linearGradient>
-          </defs>
-
-          {/* Outer chamfered brass collar */}
-          <circle cx="24" cy="24" r="22" fill={`url(#${gradPrefix}-bezel)`} stroke="#2a1d0a" strokeWidth="1.2" />
-          {/* Inner brushed steel tumbler well */}
-          <circle cx="24" cy="24" r="16.8" fill={`url(#${gradPrefix}-well)`} stroke="#4b3818" strokeWidth="1.1" />
-          {/* Fine concentric brushed ring inside cylinder */}
-          <circle cx="24" cy="24" r="13.5" stroke="rgba(226,188,112,0.34)" strokeWidth="0.9" strokeDasharray="2 2.4" />
-          {/* Recessed vertical keyway slot shadow */}
-          <rect x="22" y="13" width="4" height="22" rx="1.6" fill="#030508" stroke="rgba(230,192,115,0.22)" strokeWidth="0.7" />
-
-          {/* Physical vintage antique-brass key bow — rotates 90° when unlocked */}
-          <g className="lpd-key-bow-group">
-            {/* Soft cast shadow on cylinder face */}
-            <path
-              d="M20.5 8.5 L27.5 8.5 L31.2 12.6 L31.2 21.8 L27.4 25.4 L27.4 39.2 L20.6 39.2 L20.6 25.4 L16.8 21.8 L16.8 12.6 Z"
-              fill="rgba(0,0,0,0.68)"
-              transform="translate(1.4, 1.8)"
-            />
-            {/* Art-Deco stepped antique-brass key bow & blade shoulder */}
-            <path
-              d="M20.6 7.8 L27.4 7.8 L31.2 12.2 L31.2 21.4 L27.2 25 L27.2 38.8 L20.8 38.8 L20.8 25 L16.8 21.4 L16.8 12.2 Z"
-              fill={`url(#${gradPrefix}-key)`}
-              stroke="#3a270c"
-              strokeWidth="1.15"
-            />
-            {/* Engraved inner brass highlight line */}
-            <path
-              d="M21.4 9.5 L26.6 9.5 L29.4 12.8 L29.4 20.6 L25.6 24.1 L25.6 37.2 L22.4 37.2 L22.4 24.1 L18.6 20.6 L18.6 12.8 Z"
-              fill="none"
-              stroke="rgba(255,248,224,0.58)"
-              strokeWidth="0.75"
-            />
-            {/* Classic key bow grip hole */}
-            <circle cx="24" cy="15.8" r="2.7" fill="#0c1526" stroke="#473110" strokeWidth="1" />
-            {/* Central ribbed grip groove along key spine */}
-            <line x1="24" y1="22.8" x2="24" y2="35.6" stroke="#614418" strokeWidth="1.3" strokeLinecap="round" />
-          </g>
-        </svg>
+      {/* Real physical antique-brass key anchored dead-center over the machined cylinder lock */}
+      <span className="lpd-key-physical-mount" aria-hidden="true">
+        <img
+          src="/images/lead-center/settings-brass-key.png"
+          alt=""
+          draggable={false}
+          className="lpd-key-physical-img"
+        />
       </span>
     </button>
   );

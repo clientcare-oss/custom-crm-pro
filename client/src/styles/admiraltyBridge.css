@@ -384,19 +384,41 @@
     0 2px 2px rgba(0, 0, 0, 0.65);
 }
 
-/* ── PHOTOREALISTIC MACHINED SIDEBAR FOOTER DECK (731×379 DARK-NAVY MATCHED STUDIO CHASSIS) ── */
+/* ── PHOTOREALISTIC MACHINED SIDEBAR FOOTER DECK (731×379 LEATHER & COLOR-MATCHED TO SIDEBAR) ── */
 .adm-footer-deck {
   position: relative;
   width: 100%;
   aspect-ratio: 731 / 379;
   container-type: inline-size;
-  background-color: #060f1d;
-  background-image: url("/assets/admiralty/sidebar-footer-deck.jpg?v=2");
+  background-color: #0b182a;
+  background-image: url("/assets/admiralty/sidebar-footer-deck.jpg?v=3");
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   user-select: none;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Seamless full-grain calfskin pebbled leather texture matching .adm-sidebar-surface::before pixel-for-pixel */
+.adm-footer-deck::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: var(--adm-leather-tex);
+  background-size: 360px 360px;
+  background-repeat: repeat;
+  mix-blend-mode: soft-light;
+  opacity: 0.56;
+  box-shadow:
+    inset 1px 0 0 rgba(58, 86, 124, 0.22),
+    inset 8px 0 14px -6px rgba(1, 4, 10, 0.62),
+    inset -12px 0 18px -6px rgba(1, 4, 10, 0.78);
 }
 
 /* Top raised 3D sculpted profile button overlay (measured x=27..700, y=44..127 on 731×379 crop) */
@@ -406,6 +428,7 @@
   top: 11.61%;
   width: 92.07%;
   height: 21.90%;
+  z-index: 2;
   border: 0;
   padding: 0;
   border-radius: 2.8cqw;
@@ -512,6 +535,7 @@
   top: 47.49%;
   width: 91.11%;
   height: 36.41%;
+  z-index: 2;
   display: grid;
   grid-template-columns: 24.2% 25.8% 25.8% 24.2%;
   align-items: stretch;
