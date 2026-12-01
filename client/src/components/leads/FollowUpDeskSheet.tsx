@@ -358,7 +358,7 @@ export function FollowUpDeskSheet({
 
           {/* Right Bolted Dark-Navy Steel Automation Console */}
           <div className="fup-plate-content" data-testid="follow-up-automation-plate">
-            {/* Top Header Strip: ON-HOLD REASON | NEXT AUTOMATION ACTION DATE */}
+            {/* Top Header Strip: ON-HOLD REASON | NEXT AUTOMATION */}
             <header className="fup-plate-header">
               <div className="fup-reason-col">
                 <div className="fup-reason-eyebrow">ON-HOLD REASON</div>
@@ -368,11 +368,11 @@ export function FollowUpDeskSheet({
               </div>
 
               <div className="fup-right-status-col" data-testid="follow-up-next-automation-action">
-                <span className="fup-date-col-heading">NEXT AUTOMATION ACTION DATE</span>
+                <span className="fup-date-col-heading">NEXT AUTOMATION</span>
               </div>
             </header>
 
-            {/* 4 Horizontal Automation Step Rows — dates aligned strictly under NEXT AUTOMATION ACTION DATE */}
+            {/* 4 Horizontal Automation Step Rows — dates aligned strictly under NEXT AUTOMATION */}
             <div className="fup-steps-list" role="list" aria-label="Follow-up automation steps">
               {followUp.steps.map((step) => (
                 <button
@@ -409,9 +409,6 @@ export function FollowUpDeskSheet({
                   <div className="fup-step-right-col">
                     <span className={`fup-step-date-text is-${step.status}`}>
                       {step.actionDate}
-                    </span>
-                    <span className={`fup-step-status-text is-${step.status}`}>
-                      {step.statusLabel}
                     </span>
                   </div>
                 </button>
@@ -582,7 +579,7 @@ export function FollowUpDeskSheet({
             </div>
             <div className="text-right">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[#d8b468]">
-                NEXT AUTOMATION ACTION DATE
+                NEXT AUTOMATION
               </div>
             </div>
           </div>
@@ -605,17 +602,12 @@ export function FollowUpDeskSheet({
                   className="w-8 h-8 shrink-0 object-contain"
                 />
                 <span className="flex-1 font-serif text-sm text-[#f4e8cd]">{step.label}</span>
-                <span className="text-right shrink-0">
-                  <span
-                    className={`block font-serif text-xs ${
-                      step.status === "up_next" ? "text-[#ffe08c] font-semibold" : "text-[#d4c4a2]"
-                    }`}
-                  >
-                    {step.actionDate}
-                  </span>
-                  <span className="block font-serif text-[10px] text-[#9eb2d0]">
-                    {step.statusLabel}
-                  </span>
+                <span
+                  className={`text-right shrink-0 font-serif text-xs ${
+                    step.status === "up_next" ? "text-[#ffe08c] font-semibold" : "text-[#d4c4a2]"
+                  }`}
+                >
+                  {step.actionDate}
                 </span>
               </button>
             ))}

@@ -93,12 +93,12 @@
   text-rendering: optimizeLegibility;
 }
 
-/* Top Header Strip inside the Bolted Plate: ON-HOLD REASON | NEXT AUTOMATION ACTION DATE */
+/* Top Header Strip inside the Bolted Plate: ON-HOLD REASON | NEXT AUTOMATION */
 .fup-plate-header {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 1.25cqw;
+  gap: 1.15cqw;
   padding-bottom: 1.05cqw;
   border-bottom: 1.8px solid rgba(208, 166, 86, 0.85);
 }
@@ -136,12 +136,12 @@
   text-overflow: ellipsis;
 }
 
-/* Right Header Column: vertical gold divider + exact "NEXT AUTOMATION ACTION DATE" column heading */
+/* Right Header Column: vertical gold divider + exact "NEXT AUTOMATION" column heading */
 .fup-right-status-col {
   position: relative;
-  flex: 0 0 33.5%;
+  flex: 0 0 26.5%;
   min-width: 0;
-  padding-left: 1.15cqw;
+  padding-left: 1.25cqw;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -159,16 +159,17 @@
 
 .fup-date-col-heading {
   font-family: "Outfit", "Inter", system-ui, sans-serif;
-  font-size: 0.86cqw;
+  font-size: 0.98cqw;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: #e6c173;
-  line-height: 1.25;
+  line-height: 1.2;
+  white-space: nowrap;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 
-/* ── 4 HORIZONTAL HARDWARE STEP ROWS (STRICTLY ALIGNED TO 33.5% RIGHT DATE COLUMN) ── */
+/* ── 4 HORIZONTAL HARDWARE STEP ROWS (STRICTLY ALIGNED TO 26.5% RIGHT DATE COLUMN) ── */
 .fup-steps-list {
   flex: 1 1 auto;
   display: flex;
@@ -188,7 +189,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.0cqw;
+  gap: 1.15cqw;
   text-align: left;
   cursor: pointer;
   border-radius: 0.45cqw;
@@ -238,7 +239,7 @@
   flex: 1 1 auto;
   min-width: 0;
   font-family: Georgia, "Libre Baskerville", serif;
-  font-size: 1.62cqw;
+  font-size: 1.78cqw;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -249,24 +250,23 @@
   text-overflow: ellipsis;
 }
 
-/* Aligned directly underneath .fup-right-status-col (exact same 33.5% flex + 1.15cqw left inset!) */
+/* Aligned directly underneath .fup-right-status-col (exact same 26.5% flex + 1.25cqw left inset!) */
 .fup-step-right-col {
-  flex: 0 0 33.5%;
+  flex: 0 0 26.5%;
   min-width: 0;
-  padding-left: 1.15cqw;
+  padding-left: 1.25cqw;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.65cqw;
+  align-items: center;
+  justify-content: flex-start;
 }
 
 .fup-step-date-text {
   font-family: Georgia, "Libre Baskerville", serif;
-  font-size: 1.16cqw;
+  font-size: 1.34cqw;
   font-weight: 600;
   letter-spacing: 0.005em;
   line-height: 1.15;
-  color: #e6d5b2;
+  color: #e8d8b6;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
   white-space: nowrap;
 }
@@ -277,26 +277,6 @@
 
 .fup-step-date-text.is-pending {
   color: #c2b69a;
-}
-
-.fup-step-status-text {
-  flex-shrink: 0;
-  font-family: Georgia, "Libre Baskerville", serif;
-  font-size: 1.24cqw;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1.15;
-  color: #ecdcb8;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-  white-space: nowrap;
-}
-
-.fup-step-status-text.is-up_next {
-  color: #ffe294;
-}
-
-.fup-step-status-text.is-pending {
-  color: #b7aa8f;
 }
 
 /* ── RESPONSIVE MOBILE VIEW (< 820px) ── */
