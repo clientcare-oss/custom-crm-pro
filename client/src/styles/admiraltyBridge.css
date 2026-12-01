@@ -17,18 +17,16 @@
 .adm-sidebar-surface {
   position: relative;
   background:
-    /* Overhead studio spotlight cone centered behind Waypoint crest */
-    radial-gradient(ellipse 92% 25% at 50% 3%, rgba(68, 102, 146, 0.68) 0%, rgba(34, 60, 94, 0.42) 38%, rgba(14, 29, 52, 0.14) 70%, transparent 100%),
-    /* Subtle mid-column ambient sheen behind nav items */
-    radial-gradient(ellipse 105% 42% at 44% 46%, rgba(28, 52, 84, 0.34) 0%, transparent 74%),
-    /* Deep velvety navy leather base */
-    linear-gradient(180deg, #13253d 0%, #0d1c31 38%, #091526 74%, #060f1d 100%) !important;
+    /* Subtle overhead studio glow centered behind Waypoint crest */
+    radial-gradient(ellipse 92% 24% at 50% 3%, rgba(56, 88, 132, 0.34) 0%, rgba(28, 52, 86, 0.16) 44%, transparent 100%),
+    /* Unified rich top-of-sidebar Admiralty navy (#13243b -> #11223a) evenly from top to footer */
+    linear-gradient(180deg, #13243c 0%, #12233b 42%, #11223a 76%, #102038 100%) !important;
   border-right: 1px solid #02050b !important;
   box-shadow:
-    inset 1px 0 0 rgba(58, 86, 124, 0.28),
-    inset 8px 0 14px -6px rgba(1, 4, 10, 0.68),
-    inset -12px 0 18px -6px rgba(1, 4, 10, 0.84),
-    inset 0 2px 14px rgba(176, 208, 246, 0.14),
+    inset 1px 0 0 rgba(72, 104, 146, 0.28),
+    inset 8px 0 14px -6px rgba(2, 7, 16, 0.45),
+    inset -12px 0 18px -6px rgba(2, 7, 16, 0.62),
+    inset 0 2px 14px rgba(176, 208, 246, 0.12),
     12px 0 36px rgba(0, 0, 0, 0.90),
     3px 0 10px rgba(0, 0, 0, 0.94);
 }
@@ -141,38 +139,40 @@
   transition: opacity 180ms ease;
 }
 
-/* Full-Bleed Machined Steel-Navy Active Selector Bar with Forged Brass Index Pointer Tab */
+/* Full-Bleed Machined Admiralty Navy Active Selector Bar matching the "Byron Honea" profile bar blue */
 .adm-nav-active {
   overflow: visible;
   border-radius: 2px 0 0 2px;
   border: 0 !important;
-  border-top: 1px solid rgba(115, 179, 217, 0.86) !important;
-  border-bottom: 1px solid #01050d !important;
+  border-top: 1px solid #3f6397 !important;
+  border-bottom: 1px solid #010304 !important;
   background:
-    /* Crisp top ice-blue metallic bevel falloff directly beneath the specular top edge */
+    /* Subtle brushed steel-cobalt top bevel falloff directly beneath #3f6397 edge */
     linear-gradient(180deg,
-      rgba(104, 168, 208, 0.34) 0%,
-      rgba(22, 68, 112, 0.24) 7%,
-      transparent 22%),
-    /* Rich satin brushed midnight-navy body (exact sampled #0d2a52 -> #051e3c -> #021832) */
+      rgba(96, 138, 198, 0.28) 0%,
+      rgba(44, 76, 124, 0.16) 8%,
+      transparent 24%),
+    /* Exact sampled "Byron Honea" Admiralty slate-cobalt blue (#1b3256 -> #162844 -> #101b31) */
     linear-gradient(180deg,
-      #0d2a52 0%,
-      #08284e 14%,
-      #072343 38%,
-      #051e3c 66%,
-      #031a35 90%,
-      #061830 100%) !important;
+      #1b3256 0%,
+      #193050 14%,
+      #162d4b 30%,
+      #162844 48%,
+      #142741 64%,
+      #13233a 80%,
+      #112034 92%,
+      #101b31 100%) !important;
   box-shadow:
     /* Crisp dark hairline right above top steel bevel */
-    0 -1px 0 rgba(2, 10, 18, 0.92),
+    0 -1px 0 rgba(4, 9, 18, 0.92),
     /* Deep grounded shadow falling downward onto the leather sidebar */
-    0 2px 0 rgba(0, 2, 10, 0.94),
-    0 8px 18px rgba(0, 0, 0, 0.86),
-    0 3px 7px rgba(0, 0, 0, 0.94),
-    /* Subtle horizontal top specular glint + left machined edge highlight */
-    inset 0 1px 0 rgba(168, 218, 244, 0.56),
-    inset 1px 0 0 rgba(96, 152, 196, 0.34),
-    inset 0 -2px 4px rgba(1, 6, 16, 0.65);
+    0 2px 0 rgba(1, 3, 6, 0.95),
+    0 8px 18px rgba(0, 0, 0, 0.84),
+    0 3px 7px rgba(0, 0, 0, 0.92),
+    /* Subtle horizontal top specular bevel + left machined edge catchlight */
+    inset 0 1px 0 rgba(132, 168, 222, 0.44),
+    inset 1px 0 0 rgba(78, 114, 168, 0.28),
+    inset 0 -2px 4px rgba(2, 6, 14, 0.62);
 }
 
 /* Fine horizontal brushed anodized-steel micro-grain over the selector bar */
@@ -195,35 +195,39 @@
   opacity: 0.38;
 }
 
-/* Gleaming 3D forged solid-brass index pointer tab fused flush into the right vertical gold rail */
+/* Warm brushed satin antique-brass index pointer tab on the left edge (exact swatched palette) */
 .adm-nav-active::after {
   content: "";
   position: absolute;
-  right: 0;
+  left: 0;
+  right: auto;
   top: 50%;
-  width: 18px;
-  height: 6px;
+  width: 16px;
+  height: 7px;
   transform: translateY(-50%);
-  border-radius: 1.25px 0 0 1.25px;
+  border-radius: 0 2px 2px 0;
   pointer-events: none;
   z-index: 12;
   background: linear-gradient(180deg,
-      #f8e8c6 0%,
-      #f7d682 22%,
-      #f9d684 62%,
-      #f6d47d 82%,
-      #b48e48 100%);
+      #e2cbab 0%,
+      #dfb286 14%,
+      #dcaf7f 30%,
+      #c59767 54%,
+      #aa7d4f 76%,
+      #966b3f 90%,
+      #8b643a 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 252, 238, 0.88),
-    inset 1px 0 0 rgba(255, 244, 206, 0.55),
+    inset 0 1px 0 rgba(250, 236, 214, 0.72),
+    inset -1px 0 0 rgba(124, 86, 48, 0.45),
+    inset 0 -1px 0 rgba(94, 62, 32, 0.65),
     0 2.5px 4px rgba(0, 0, 0, 0.94),
-    -2px 2px 4px rgba(0, 0, 0, 0.76);
+    2px 2px 5px rgba(0, 0, 0, 0.78);
 }
 
-/* Matching clean square keycap in collapsed icon-rail mode (no right pointer tab) */
+/* Matching clean square keycap in collapsed icon-rail mode (no pointer tab) */
 .adm-nav-monorail-collapsed.adm-nav-active {
   border-radius: 6px;
-  border: 1px solid rgba(115, 179, 217, 0.65) !important;
+  border: 1px solid rgba(63, 99, 151, 0.72) !important;
 }
 
 .adm-nav-monorail-collapsed.adm-nav-active::after {
@@ -235,56 +239,62 @@
   0% {
     filter: brightness(1);
     box-shadow:
-      0 -1px 0 rgba(2, 10, 18, 0.92),
-      0 2px 0 rgba(0, 2, 10, 0.94),
-      0 8px 18px rgba(0, 0, 0, 0.86),
-      0 3px 7px rgba(0, 0, 0, 0.94),
-      inset 0 1px 0 rgba(168, 218, 244, 0.56),
-      inset 1px 0 0 rgba(96, 152, 196, 0.34),
-      inset 0 -2px 4px rgba(1, 6, 16, 0.65);
+      0 -1px 0 rgba(4, 9, 18, 0.92),
+      0 2px 0 rgba(1, 3, 6, 0.95),
+      0 8px 18px rgba(0, 0, 0, 0.84),
+      0 3px 7px rgba(0, 0, 0, 0.92),
+      inset 0 1px 0 rgba(132, 168, 222, 0.44),
+      inset 1px 0 0 rgba(78, 114, 168, 0.28),
+      inset 0 -2px 4px rgba(2, 6, 14, 0.62);
   }
+
   18% {
-    filter: brightness(1.32) saturate(1.1);
+    filter: brightness(1.28) saturate(1.08);
     box-shadow:
-      0 -1px 0 rgba(128, 204, 244, 0.68),
-      0 2px 0 rgba(0, 2, 10, 0.94),
-      0 8px 20px rgba(0, 0, 0, 0.88),
-      0 0 14px rgba(108, 186, 236, 0.28),
-      inset 0 1px 0 rgba(214, 242, 255, 0.94),
-      inset 0 0 14px rgba(110, 188, 238, 0.24),
-      inset 1px 0 0 rgba(146, 206, 242, 0.68),
-      inset 0 -2px 4px rgba(1, 6, 16, 0.55);
+      0 -1px 0 rgba(102, 148, 216, 0.68),
+      0 2px 0 rgba(1, 3, 6, 0.95),
+      0 8px 20px rgba(0, 0, 0, 0.86),
+      0 0 14px rgba(84, 134, 208, 0.30),
+      inset 0 1px 0 rgba(178, 210, 255, 0.88),
+      inset 0 0 14px rgba(86, 136, 212, 0.22),
+      inset 1px 0 0 rgba(118, 162, 226, 0.58),
+      inset 0 -2px 4px rgba(2, 6, 14, 0.52);
   }
+
   100% {
     filter: brightness(1);
     box-shadow:
-      0 -1px 0 rgba(2, 10, 18, 0.92),
-      0 2px 0 rgba(0, 2, 10, 0.94),
-      0 8px 18px rgba(0, 0, 0, 0.86),
-      0 3px 7px rgba(0, 0, 0, 0.94),
-      inset 0 1px 0 rgba(168, 218, 244, 0.56),
-      inset 1px 0 0 rgba(96, 152, 196, 0.34),
-      inset 0 -2px 4px rgba(1, 6, 16, 0.65);
+      0 -1px 0 rgba(4, 9, 18, 0.92),
+      0 2px 0 rgba(1, 3, 6, 0.95),
+      0 8px 18px rgba(0, 0, 0, 0.84),
+      0 3px 7px rgba(0, 0, 0, 0.92),
+      inset 0 1px 0 rgba(132, 168, 222, 0.44),
+      inset 1px 0 0 rgba(78, 114, 168, 0.28),
+      inset 0 -2px 4px rgba(2, 6, 14, 0.62);
   }
 }
 
 @keyframes admNavTabIlluminate {
+
   0%,
   100% {
     filter: brightness(1);
     box-shadow:
-      inset 0 1px 0 rgba(255, 252, 238, 0.88),
-      inset 1px 0 0 rgba(255, 244, 206, 0.55),
+      inset 0 1px 0 rgba(250, 236, 214, 0.72),
+      inset -1px 0 0 rgba(124, 86, 48, 0.45),
+      inset 0 -1px 0 rgba(94, 62, 32, 0.65),
       0 2.5px 4px rgba(0, 0, 0, 0.94),
-      -2px 2px 4px rgba(0, 0, 0, 0.76);
+      2px 2px 5px rgba(0, 0, 0, 0.78);
   }
+
   18% {
-    filter: brightness(1.24);
+    filter: brightness(1.22) contrast(1.03);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 245, 1),
-      0 0 10px rgba(250, 214, 128, 0.68),
+      inset 0 1px 0 rgba(255, 248, 232, 0.95),
+      inset -1px 0 0 rgba(124, 86, 48, 0.4),
+      0 0 10px rgba(223, 178, 134, 0.58),
       0 2.5px 4px rgba(0, 0, 0, 0.94),
-      -2px 2px 4px rgba(0, 0, 0, 0.76);
+      2px 2px 5px rgba(0, 0, 0, 0.78);
   }
 }
 
@@ -365,14 +375,12 @@
   top: 10px;
   left: 0;
   right: 4px;
-  height: 28px;
+  height: 20px;
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(ellipse 94% 100% at 50% 0%,
-      rgba(2, 5, 10, 0.94) 0%,
-      rgba(3, 8, 16, 0.70) 30%,
-      rgba(5, 11, 22, 0.30) 62%,
-      rgba(7, 15, 29, 0.06) 88%,
+      rgba(3, 8, 16, 0.56) 0%,
+      rgba(6, 14, 26, 0.24) 44%,
       transparent 100%);
 }
 
@@ -382,13 +390,12 @@
   bottom: 0;
   left: 0;
   right: 4px;
-  height: 24px;
+  height: 18px;
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(ellipse 94% 100% at 50% 100%,
-      rgba(2, 5, 10, 0.88) 0%,
-      rgba(3, 8, 16, 0.50) 44%,
-      rgba(5, 11, 22, 0.14) 78%,
+      rgba(3, 8, 16, 0.48) 0%,
+      rgba(6, 14, 26, 0.18) 52%,
       transparent 100%);
 }
 
@@ -472,14 +479,14 @@
     0 2px 2px rgba(0, 0, 0, 0.65);
 }
 
-/* ── PHOTOREALISTIC MACHINED SIDEBAR FOOTER DECK (731×379 LEATHER & COLOR-MATCHED TO SIDEBAR) ── */
+/* ── PHOTOREALISTIC MACHINED SIDEBAR FOOTER DECK (731×379 COLOR-MATCHED TO TOP OF SIDEBAR #11223a) ── */
 .adm-footer-deck {
   position: relative;
   width: 100%;
   aspect-ratio: 731 / 379;
   container-type: inline-size;
-  background-color: #0b182a;
-  background-image: url("/assets/admiralty/sidebar-footer-deck.jpg?v=3");
+  background-color: #11223a;
+  background-image: url("/assets/admiralty/sidebar-footer-deck.jpg?v=4");
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
@@ -502,11 +509,11 @@
   background-size: 360px 360px;
   background-repeat: repeat;
   mix-blend-mode: soft-light;
-  opacity: 0.56;
+  opacity: 0.48;
   box-shadow:
-    inset 1px 0 0 rgba(58, 86, 124, 0.22),
-    inset 8px 0 14px -6px rgba(1, 4, 10, 0.62),
-    inset -12px 0 18px -6px rgba(1, 4, 10, 0.78);
+    inset 1px 0 0 rgba(72, 104, 146, 0.26),
+    inset 8px 0 14px -6px rgba(2, 7, 16, 0.44),
+    inset -12px 0 18px -6px rgba(2, 7, 16, 0.60);
 }
 
 /* Top raised 3D sculpted profile button overlay (measured x=27..700, y=44..127 on 731×379 crop) */
@@ -614,6 +621,214 @@
 .adm-footer-deck-profile:hover .adm-footer-deck-chevron {
   color: #fff2c4;
   transform: translateY(1px);
+}
+
+.adm-footer-deck-profile[data-state="open"] .adm-footer-deck-chevron {
+  color: #fff2c4;
+  transform: rotate(180deg);
+}
+
+/* ── PHOTOREALISTIC MACHINED ADMIRALTY PROFILE POPUP (MATCHES UNIFIED #11223a SIDEBAR) ── */
+.adm-profile-menu {
+  position: relative;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(128, 160, 200, 0.36) !important;
+  background:
+    linear-gradient(180deg,
+      #162a45 0%,
+      #13243d 24%,
+      #11223a 68%,
+      #0f1f36 100%) !important;
+  color: #eef2f8 !important;
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.92),
+    0 5px 14px rgba(0, 0, 0, 0.90),
+    0 0 0 1px rgba(2, 6, 14, 0.96),
+    inset 0 1px 0 rgba(188, 214, 246, 0.38),
+    inset 0 -2px 0 rgba(3, 8, 16, 0.84) !important;
+  overflow: hidden !important;
+  user-select: none;
+}
+
+.adm-profile-menu-expanded {
+  width: var(--radix-dropdown-menu-trigger-width, 238px) !important;
+  min-width: 232px !important;
+}
+
+.adm-profile-menu-collapsed {
+  width: 244px !important;
+}
+
+/* Full-grain pebbled leather texture matching the parent sidebar surface */
+.adm-profile-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: var(--adm-leather-tex);
+  background-size: 320px 320px;
+  background-repeat: repeat;
+  mix-blend-mode: soft-light;
+  opacity: 0.44;
+}
+
+/* Machined recessed inner double-bezel hairline frame */
+.adm-profile-menu::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 7px;
+  border: 1px solid rgba(126, 156, 194, 0.16);
+  box-shadow: inset 0 1px 0 rgba(164, 194, 232, 0.12);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.adm-profile-menu-header {
+  position: relative;
+  z-index: 2;
+  padding: 13px 15px 11px;
+}
+
+.adm-profile-menu-name {
+  margin: 0;
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  color: #f3f6fb;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-profile-menu-email {
+  margin: 3px 0 0;
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #8297b5;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Machined recessed horizontal divider groove */
+.adm-profile-menu-groove {
+  position: relative;
+  z-index: 2;
+  height: 1px;
+  margin: 0 10px;
+  background: rgba(3, 8, 16, 0.95);
+  box-shadow: 0 1px 0 rgba(144, 174, 212, 0.15);
+}
+
+/* Stacked tactile raised slate-navy keycap tiles */
+.adm-profile-menu-keys {
+  position: relative;
+  z-index: 2;
+  padding: 9px 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.adm-profile-menu-key {
+  position: relative;
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  min-height: 39px;
+  padding: 0 12px !important;
+  border-radius: 6px !important;
+  border: 1px solid #040914 !important;
+  background: linear-gradient(180deg,
+      #1b304d 0%,
+      #152740 52%,
+      #112138 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(164, 194, 232, 0.24),
+    inset 0 -1px 0 rgba(2, 6, 14, 0.72),
+    0 2px 4px rgba(0, 0, 0, 0.68) !important;
+  cursor: pointer !important;
+  outline: none !important;
+  transition: background 130ms ease, box-shadow 130ms ease, transform 80ms ease;
+}
+
+.adm-profile-menu-key:hover,
+.adm-profile-menu-key[data-highlighted] {
+  background: linear-gradient(180deg,
+      #1e324d 0%,
+      #172941 52%,
+      #112035 100%) !important;
+  border-color: rgba(196, 158, 86, 0.38) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(206, 226, 250, 0.34),
+    inset 0 -1px 0 rgba(2, 6, 14, 0.72),
+    0 2px 6px rgba(0, 0, 0, 0.78) !important;
+}
+
+.adm-profile-menu-key:active {
+  transform: translateY(1px);
+  background: linear-gradient(180deg,
+      #0d1828 0%,
+      #101d30 100%) !important;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.78),
+    0 1px 1px rgba(0, 0, 0, 0.5) !important;
+}
+
+.adm-profile-menu-key-danger:hover,
+.adm-profile-menu-key-danger[data-highlighted] {
+  background: linear-gradient(180deg,
+      #251c2c 0%,
+      #1b1626 55%,
+      #141220 100%) !important;
+  border-color: rgba(224, 113, 122, 0.42) !important;
+}
+
+.adm-profile-menu-key-icon {
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0;
+  color: #e8c678 !important;
+  stroke: #e8c678 !important;
+  filter:
+    drop-shadow(0 -0.5px 0 rgba(255, 246, 214, 0.35)) drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.92));
+  transition: color 130ms ease, stroke 130ms ease, transform 130ms ease;
+}
+
+.adm-profile-menu-key:hover .adm-profile-menu-key-icon,
+.adm-profile-menu-key[data-highlighted] .adm-profile-menu-key-icon {
+  color: #f9dfa0 !important;
+  stroke: #f9dfa0 !important;
+}
+
+.adm-profile-menu-key-label {
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #edf1f7;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-profile-menu-key-label-danger {
+  color: #e0717a;
+}
+
+.adm-profile-menu-key-danger:hover .adm-profile-menu-key-label-danger,
+.adm-profile-menu-key-danger[data-highlighted] .adm-profile-menu-key-label-danger {
+  color: #f38c95;
 }
 
 /* Bottom recessed 4-key tactile switch bank (measured x=30..696, y=180..318 on 731×379 crop) */

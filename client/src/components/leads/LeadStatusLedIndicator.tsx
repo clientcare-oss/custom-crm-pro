@@ -14,10 +14,10 @@ const LED_PALETTE: Record<
   { core: string; mid: string; edge: string; dim: string }
 > = {
   flashing_red: {
-    core: "#ff5c38",
-    mid: "#c72416",
-    edge: "#4f0b06",
-    dim: "#290d0b",
+    core: "#ff2419",
+    mid: "#e60e0e",
+    edge: "#a30707",
+    dim: "#260707",
   },
   steady_green: {
     core: "#75eb83",
@@ -56,11 +56,12 @@ export function LeadStatusLedIndicator({
   const shadowGradId = `lpd-ind-shd-${safeId}`;
 
   const palette = state === "off" ? null : LED_PALETTE[state];
-  const isBlinking = state === "flashing_red" || state === "blinking_blue";
+  const isRedFlash = state === "flashing_red";
+  const isBlinking = isRedFlash || state === "blinking_blue";
 
   return (
     <span
-      className={`lpd-ind-wrap lpd-ind-size-${size}`}
+      className={`lpd-ind-wrap lpd-ind-size-${size} lpd-ind-state-${state}`}
       title={title}
       role={ariaLabel ? "img" : undefined}
       aria-label={ariaLabel}
@@ -86,12 +87,12 @@ export function LeadStatusLedIndicator({
             <stop offset="100%" stopColor="#14181f" />
           </linearGradient>
 
-          {/* Matte internal diffuser glow — strictly contained inside r=12.2 lens */}
+          {/* Matte internal diffuser glow — pure even red without white hot-spot shimmer */}
           {palette && (
-            <radialGradient id={glowGradId} cx="48%" cy="46%" r="54%">
+            <radialGradient id={glowGradId} cx="50%" cy="50%" r="54%">
               <stop offset="0%" stopColor={palette.core} />
-              <stop offset="54%" stopColor={palette.mid} />
-              <stop offset="88%" stopColor={palette.edge} />
+              <stop offset={isRedFlash ? "62%" : "54%"} stopColor={palette.mid} />
+              <stop offset="90%" stopColor={palette.edge} />
               <stop offset="100%" stopColor={palette.dim} />
             </radialGradient>
           )}
@@ -99,8 +100,8 @@ export function LeadStatusLedIndicator({
           {/* Subtle recessed shadow wall around perimeter of mesh */}
           <radialGradient id={shadowGradId} cx="50%" cy="50%" r="50%">
             <stop offset="68%" stopColor="rgba(0,0,0,0)" />
-            <stop offset="90%" stopColor="rgba(2,4,8,0.48)" />
-            <stop offset="100%" stopColor="rgba(2,4,8,0.88)" />
+            <stop offset="90%" stopColor={isRedFlash ? "rgba(2,4,8,0.28)" : "rgba(2,4,8,0.48)"} />
+            <stop offset="100%" stopColor={isRedFlash ? "rgba(2,4,8,0.62)" : "rgba(2,4,8,0.88)"} />
           </radialGradient>
 
           {/* Fine dark gunmetal industrial wire mesh (stays visible when lamp is lit) */}
@@ -115,7 +116,8 @@ export function LeadStatusLedIndicator({
               d="M 3.2 0 L 0 0 0 3.2"
               fill="none"
               stroke="#0f1319"
-              strokeWidth="1.22"
+              strokeOpacity={isRedFlash ? 0.52 : 1}
+              strokeWidth={isRedFlash ? "0.90" : "1.22"}
             />
             {/* Faint matte machined wire-crossing micro-highlight */}
             <rect
@@ -123,7 +125,7 @@ export function LeadStatusLedIndicator({
               y="0"
               width="0.7"
               height="0.7"
-              fill="rgba(154,164,178,0.28)"
+              fill={isRedFlash ? "rgba(154,164,178,0.16)" : "rgba(154,164,178,0.28)"}
             />
           </pattern>
         </defs>
@@ -184,7 +186,13 @@ export function LeadStatusLedIndicator({
               cy="18"
               r="12.2"
               fill={`url(#${glowGradId})`}
-              className={isBlinking ? "lpd-ind-emitter-blink" : "lpd-ind-emitter-steady"}
+              className={
+                isRedFlash
+                  ? "lpd-ind-emitter-red-blink"
+                  : isBlinking
+                    ? "lpd-ind-emitter-blink"
+                    : "lpd-ind-emitter-steady"
+              }
             />
           )}
 

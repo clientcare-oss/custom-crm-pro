@@ -30,9 +30,9 @@ interface LeadCenterSettingsKeySwitchProps {
 }
 
 /**
- * Photorealistic bolted midnight-navy & solid antique-brass Settings Gear + Real Key Switch
- * escutcheon (zero text — cast 3D brass gear emblem + machined cylinder lock with rotating
- * real antique-brass physical key).
+ * Flush-mounted antique-brass key-switch lock cylinder with inserted 3D physical key
+ * and paired circular machined-brass pilot LED bezel mounted directly on the Lead Center
+ * header fascia (zero text, real hardware rotation + live multi-state glass-dome LED).
  */
 export function LeadCenterSettingsKeySwitch({
   isOpen,
@@ -40,6 +40,8 @@ export function LeadCenterSettingsKeySwitch({
   variant = "desktop",
   onToggle,
 }: LeadCenterSettingsKeySwitchProps) {
+  const ledState = isOpen ? "open" : hasActiveFilter ? "filtered" : "standby";
+
   return (
     <button
       type="button"
@@ -49,45 +51,47 @@ export function LeadCenterSettingsKeySwitch({
           ? "lead-center-settings-key-btn"
           : "lead-center-settings-key-btn-mobile"
       }
+      data-led-state={ledState}
       aria-expanded={isOpen}
       aria-haspopup="dialog"
       aria-label={isOpen ? "Close Lead Center Settings" : "Open Lead Center Settings"}
       title={
         isOpen
-          ? "Turn key to close Lead Center Settings"
+          ? "Turn key to lock Lead Center Settings"
           : hasActiveFilter
-          ? "Lead Center Settings (Filter active)"
-          : "Turn key to open Lead Center Settings"
+          ? "Turn key for Lead Center Settings (Filter active)"
+          : "Turn key to unlock Lead Center Settings"
       }
       className={`lpd-key-switch-btn ${
         variant === "mobile" ? "lpd-key-switch-mobile" : "lpd-key-switch-desktop"
-      } ${isOpen ? "is-open" : ""}`}
+      } ${isOpen ? "is-open" : ""} ${hasActiveFilter ? "has-filter" : ""}`}
     >
-      {/* Photorealistic bolted gunmetal-navy escutcheon with cast brass Settings gear & empty cylinder lock */}
-      <img
-        src="/images/lead-center/settings-key-plate.png"
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="lpd-key-plate-img"
-      />
-
-      {/* Subtle recessed cyan indicator pin inside gear bore when a search/filter is active */}
-      {hasActiveFilter && (
-        <span
-          className="lpd-key-active-dot"
-          title="Filter or search active"
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Real physical antique-brass key anchored dead-center over the machined cylinder lock */}
-      <span className="lpd-key-physical-mount" aria-hidden="true">
+      {/* Stepped lathe-turned antique-brass lock cylinder with inserted 3D key */}
+      <span className="lpd-key-cylinder-socket" aria-hidden="true">
         <img
-          src="/images/lead-center/settings-brass-key.png"
+          src="/images/lead-center/key-switch-cylinder.png"
           alt=""
           draggable={false}
-          className="lpd-key-physical-img"
+          className="lpd-key-cylinder-img"
+        />
+      </span>
+
+      {/* Paired machined brass bezel ring with recessed optical glass-dome pilot LED */}
+      <span
+        className={`lpd-key-led-socket is-led-${ledState}`}
+        data-testid={
+          variant === "desktop"
+            ? "lead-center-settings-led"
+            : "lead-center-settings-led-mobile"
+        }
+        aria-hidden="true"
+      >
+        <span className="lpd-key-led-lens" />
+        <img
+          src="/images/lead-center/key-switch-led-bezel.png"
+          alt=""
+          draggable={false}
+          className="lpd-key-led-bezel-img"
         />
       </span>
     </button>

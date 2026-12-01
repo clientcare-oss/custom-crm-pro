@@ -545,6 +545,41 @@
   }
 }
 
+/* High-visibility crisp red alert blink: bright incandescent ON dwell + dark OFF trough */
+@keyframes lpdIndRedBrightBlink {
+
+  0%,
+  36%,
+  100% {
+    opacity: 1;
+    filter: brightness(1.22) saturate(1.18);
+  }
+
+  62%,
+  76% {
+    opacity: 0.08;
+    filter: brightness(0.75) saturate(1);
+  }
+}
+
+/* Synchronized vivid crimson optical glow around flashing red alert lamp */
+@keyframes lpdIndRedHaloBlink {
+
+  0%,
+  36%,
+  100% {
+    box-shadow:
+      0 0 7px 0 rgba(255, 32, 22, 0.92),
+      0 0 15px 1px rgba(255, 16, 16, 0.64),
+      0 0 24px 2px rgba(210, 10, 10, 0.34);
+  }
+
+  62%,
+  76% {
+    box-shadow: 0 0 0 0 rgba(255, 16, 16, 0);
+  }
+}
+
 .lpd-ind-emitter-steady {
   opacity: 1;
 }
@@ -554,10 +589,34 @@
   will-change: opacity;
 }
 
+.lpd-ind-emitter-red-blink {
+  animation: lpdIndRedBrightBlink 1.35s ease-in-out infinite;
+  will-change: opacity, filter;
+}
+
+.lpd-ind-state-flashing_red {
+  animation: lpdIndRedHaloBlink 1.35s ease-in-out infinite;
+  will-change: box-shadow;
+}
+
+.lpd-ind-size-legend.lpd-ind-state-flashing_red {
+  animation: lpdIndRedHaloBlink 1.35s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lpd-ind-emitter-blink {
+
+  .lpd-ind-emitter-blink,
+  .lpd-ind-emitter-red-blink {
     animation: none !important;
     opacity: 1 !important;
+    filter: brightness(1.18) saturate(1.15) !important;
+  }
+
+  .lpd-ind-state-flashing_red {
+    animation: none !important;
+    box-shadow:
+      0 0 7px 0 rgba(255, 32, 22, 0.92),
+      0 0 15px 1px rgba(255, 16, 16, 0.62) !important;
   }
 }
 
@@ -678,116 +737,253 @@
   cursor: default;
 }
 
-/* ── TOP-RIGHT PHOTOREALISTIC CAST-BRASS SETTINGS GEAR & REAL PHYSICAL KEY SWITCH ── */
+/* ── TOP-RIGHT FLUSH-MOUNTED ANTIQUE-BRASS KEY-SWITCH CYLINDER & LIVE PILOT LED ── */
+@keyframes lpdKeyLedFilterPulse {
+
+  0%,
+  100% {
+    filter: brightness(1);
+    box-shadow:
+      inset 0 -0.14cqw 0.24cqw rgba(0, 14, 24, 0.72),
+      0 0 0.42cqw rgba(64, 218, 255, 0.88),
+      0 0 0.95cqw rgba(28, 174, 240, 0.45);
+  }
+
+  50% {
+    filter: brightness(1.18);
+    box-shadow:
+      inset 0 -0.14cqw 0.24cqw rgba(0, 14, 24, 0.62),
+      0 0 0.62cqw rgba(108, 234, 255, 0.98),
+      0 0 1.35cqw rgba(46, 198, 255, 0.62);
+  }
+}
+
 .lpd-key-switch-btn {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
   border: 0;
   padding: 0;
   background: transparent;
   cursor: pointer;
   user-select: none;
   overflow: visible;
-  filter: drop-shadow(0 0.34cqw 0.62cqw rgba(0, 0, 0, 0.92));
-  transition: filter 0.18s ease, transform 0.1s ease;
+  transition: transform 0.1s ease;
 }
 
-/* Exact 2.046:1 proportion matching settings-key-plate.png (640×313) centered in top-right header */
+/* Flush-mounted directly onto the dark navy header strip between the top (7.8%) and bottom (17.4%) brass rails */
 .lpd-key-switch-desktop {
   position: absolute;
-  right: 7.4%;
-  top: 8.55%;
-  width: 9.25%;
-  aspect-ratio: 640 / 313;
+  right: 7.85%;
+  top: 12.6%;
+  transform: translateY(-50%);
+  height: 8.45%;
+  gap: 0.95cqw;
   z-index: 9;
 }
 
 .lpd-key-switch-mobile {
   position: relative;
-  width: 84px;
-  aspect-ratio: 640 / 313;
+  height: 44px;
+  gap: 9px;
   flex-shrink: 0;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85));
 }
 
-.lpd-key-switch-btn:hover {
-  filter: brightness(1.09) contrast(1.03) drop-shadow(0 0.36cqw 0.72cqw rgba(0, 0, 0, 0.96));
+.lpd-key-switch-btn.lpd-key-switch-desktop:active {
+  transform: translateY(-50%) scale(0.985);
 }
 
-.lpd-key-switch-btn:active {
-  transform: translateY(1px);
-}
-
-.lpd-key-switch-btn.is-open {
-  filter: brightness(1.12) contrast(1.04) drop-shadow(0 0.34cqw 0.85cqw rgba(226, 184, 96, 0.34));
+.lpd-key-switch-btn.lpd-key-switch-mobile:active {
+  transform: scale(0.975);
 }
 
 .lpd-key-switch-btn:focus-visible {
   outline: 2px solid #5ee2ff;
-  outline-offset: 3px;
-  border-radius: 4px;
+  outline-offset: 4px;
+  border-radius: 9999px;
 }
 
-.lpd-key-plate-img {
+/* Circular machined housing recess for the stepped brass key-switch cylinder */
+.lpd-key-cylinder-socket {
+  position: relative;
   display: block;
-  width: 100%;
   height: 100%;
-  object-fit: fill;
-  pointer-events: none;
-  user-select: none;
-}
-
-/* Recessed cyan indicator pin inside the cast-brass Settings gear bore when filter/search is active */
-.lpd-key-active-dot {
-  position: absolute;
-  left: 27.6%;
-  top: 50%;
-  width: 9.5%;
   aspect-ratio: 1 / 1;
-  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 35%, #b5f4ff 0%, #44d6ff 55%, #0e7ea8 100%);
-  box-shadow: 0 0 6px #5ee2ff, 0 0 12px rgba(72, 210, 255, 0.82);
-  pointer-events: none;
-  z-index: 3;
+  flex-shrink: 0;
+  /* Stationary deep circular recess shadow anchored to the cabinet fascia */
+  box-shadow:
+    0 0.26cqw 0.56cqw rgba(0, 0, 0, 0.94),
+    0 0 0 0.08cqw rgba(3, 6, 12, 0.92),
+    0 -0.06cqw 0.16cqw rgba(164, 192, 232, 0.16);
 }
 
-/* Real physical antique-brass key anchored dead-center over the steel cylinder keyhole (72.76%, 50.04%) */
-.lpd-key-physical-mount {
-  position: absolute;
-  left: 72.76%;
-  top: 50.04%;
-  height: 80%;
-  aspect-ratio: 173 / 320;
-  transform: translate(-50%, -50%) rotate(-8deg);
-  transform-origin: 50% 50%;
-  pointer-events: none;
-  z-index: 4;
-  filter: drop-shadow(0.16cqw 0.26cqw 0.26cqw rgba(0, 0, 0, 0.94));
-  transition: transform 0.32s cubic-bezier(0.34, 1.48, 0.64, 1), filter 0.22s ease;
+.lpd-key-switch-mobile .lpd-key-cylinder-socket {
+  box-shadow:
+    0 3px 7px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(3, 6, 12, 0.92);
 }
 
-.lpd-key-switch-mobile .lpd-key-physical-mount {
-  filter: drop-shadow(2px 3px 3px rgba(0, 0, 0, 0.92));
-}
-
-.lpd-key-physical-img {
+.lpd-key-cylinder-img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  will-change: transform, filter;
+  transition:
+    transform 0.34s cubic-bezier(0.32, 1.42, 0.58, 1),
+    filter 0.2s ease;
 }
 
-.lpd-key-switch-btn:hover .lpd-key-physical-mount {
-  transform: translate(-50%, -50%) rotate(4deg) scale(1.04);
-  filter: brightness(1.08) drop-shadow(0.22cqw 0.32cqw 0.34cqw rgba(0, 0, 0, 0.96));
+.lpd-key-switch-btn:hover .lpd-key-cylinder-img {
+  transform: rotate(8deg);
+  filter: brightness(1.07) contrast(1.02);
 }
 
-.lpd-key-switch-btn.is-open .lpd-key-physical-mount {
-  transform: translate(-50%, -50%) rotate(90deg) scale(1.02);
-  filter: brightness(1.06) drop-shadow(0.26cqw 0.16cqw 0.32cqw rgba(0, 0, 0, 0.95));
+.lpd-key-switch-btn.is-open .lpd-key-cylinder-img {
+  transform: rotate(65deg);
+  filter: brightness(1.09) contrast(1.03);
+}
+
+.lpd-key-switch-btn.is-open:hover .lpd-key-cylinder-img {
+  transform: rotate(59deg);
+  filter: brightness(1.12) contrast(1.03);
+}
+
+/* Paired machined brushed-brass LED bezel ring + recessed glass-dome pilot LED */
+.lpd-key-led-socket {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 45%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow:
+    0 0.2cqw 0.42cqw rgba(0, 0, 0, 0.92),
+    0 0 0 0.07cqw rgba(3, 7, 14, 0.9);
+  transition: box-shadow 0.24s ease;
+}
+
+.lpd-key-switch-mobile .lpd-key-led-socket {
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(3, 7, 14, 0.9);
+}
+
+/* Recessed optical glass-dome LED sitting inside the 54.7% inner bore of the brass ring */
+.lpd-key-led-lens {
+  position: absolute;
+  inset: 19%;
+  border-radius: 50%;
+  z-index: 1;
+  overflow: hidden;
+  transition:
+    background 0.24s ease,
+    box-shadow 0.24s ease,
+    filter 0.24s ease;
+}
+
+/* Crisp curved upper-left optical glass dome highlight */
+.lpd-key-led-lens::after {
+  content: "";
+  position: absolute;
+  left: 19%;
+  top: 15%;
+  width: 34%;
+  height: 24%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%,
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(255, 255, 255, 0.25) 58%,
+      rgba(255, 255, 255, 0) 100%);
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+
+/* State 1: Standby / Locked — steady deep emerald-green pilot jewel LED */
+.lpd-key-led-socket.is-led-standby .lpd-key-led-lens {
+  background: radial-gradient(circle at 46% 44%,
+      #7bf2a9 0%,
+      #25b862 34%,
+      #0c6230 72%,
+      #042110 100%);
+  box-shadow:
+    inset 0 0.14cqw 0.26cqw rgba(0, 0, 0, 0.65),
+    inset 0 -0.08cqw 0.16cqw rgba(120, 255, 174, 0.32),
+    0 0 0.34cqw rgba(36, 204, 108, 0.56);
+}
+
+/* State 2: Key Turned / Settings Unlocked — bright luminous active emerald LED */
+.lpd-key-led-socket.is-led-open {
+  box-shadow:
+    0 0.2cqw 0.44cqw rgba(0, 0, 0, 0.92),
+    0 0 0.85cqw rgba(58, 240, 134, 0.45);
+}
+
+.lpd-key-led-socket.is-led-open .lpd-key-led-lens {
+  background: radial-gradient(circle at 46% 44%,
+      #e8fff1 0%,
+      #63ff9f 30%,
+      #18c962 66%,
+      #075327 100%);
+  box-shadow:
+    inset 0 0.1cqw 0.2cqw rgba(0, 20, 8, 0.4),
+    0 0 0.58cqw rgba(88, 255, 154, 0.96),
+    0 0 1.25cqw rgba(36, 224, 114, 0.58);
+}
+
+/* State 3: Search/Filter active while locked — vivid VFD-cyan indicator LED */
+.lpd-key-led-socket.is-led-filtered {
+  box-shadow:
+    0 0.2cqw 0.44cqw rgba(0, 0, 0, 0.92),
+    0 0 0.78cqw rgba(68, 214, 255, 0.48);
+}
+
+.lpd-key-led-socket.is-led-filtered .lpd-key-led-lens {
+  background: radial-gradient(circle at 46% 44%,
+      #e8fcff 0%,
+      #68e4ff 32%,
+      #1298d4 68%,
+      #053352 100%);
+  animation: lpdKeyLedFilterPulse 2.4s ease-in-out infinite;
+}
+
+/* Real lathe-turned antique-brass LED bezel ring rendered over the glass dome perimeter */
+.lpd-key-led-bezel-img {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  transition: filter 0.22s ease;
+}
+
+.lpd-key-switch-btn:hover .lpd-key-led-bezel-img {
+  filter: brightness(1.08);
+}
+
+.lpd-key-switch-btn.is-open .lpd-key-led-bezel-img {
+  filter: brightness(1.13) contrast(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lpd-key-cylinder-img {
+    transition: none;
+  }
+
+  .lpd-key-led-socket.is-led-filtered .lpd-key-led-lens {
+    animation: none;
+  }
 }
 
 /* ── PHYSICAL BEVELED SATIN-BRASS ADD LEAD PUSHBUTTON HOTSPOT ── */

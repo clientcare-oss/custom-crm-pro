@@ -2383,7 +2383,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
             (location === "/" || location.startsWith("/crew-quarters")) && "p-0 bg-[#040d1d]",
             (location === "/my-workstation" || location.startsWith("/my-workstation/") || location === "/workstation" || location.startsWith("/workstation/")) && "!p-0 bg-[#040B16] flex flex-col w-full h-full min-h-0 overflow-hidden",
             (location === "/knowledge-base" || location.startsWith("/knowledge-base") || location === "/walkthroughs" || location.startsWith("/walkthroughs")) && "p-0 bg-[#07162B]",
-            (location === "/leads" || location.startsWith("/leads") || location === "/lead-forms" || location.startsWith("/lead-forms")) && "p-0 bg-[#000610]",
+            (location === "/leads" || location.startsWith("/leads") || location === "/lead-forms" || location.startsWith("/lead-forms")) && "!p-0 bg-[#000610]",
             (location === "/tasks" || location.startsWith("/tasks")) && "!p-0 bg-[#000614] flex flex-col",
             (location === "/advocacy-pipeline" || location.startsWith("/advocacy-pipeline") || location === "/pipeline" || location.startsWith("/pipeline")) && "p-0 bg-[#000820]",
             (location === "/templates" || location.startsWith("/templates")) && "p-0 bg-[#000820]",

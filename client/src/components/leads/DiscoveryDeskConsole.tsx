@@ -12,6 +12,7 @@ import { LeadDecisionUnit } from "./LeadDecisionUnit";
 import { LeadOnboardingUnit } from "./LeadOnboardingUnit";
 import { LeadDiscoveryUnit } from "./LeadDiscoveryUnit";
 import { DecisionDeskPanel } from "./DecisionDeskPanel";
+import { DiscoveryDeskPassSheet } from "./DiscoveryDeskPassSheet";
 import {
   buildCallPrepBullets,
   DiscoveryDeskInProgressPanel,
@@ -57,6 +58,7 @@ export function DiscoveryDeskConsole({
   const { lead, students = [], journey, discoveryCall } = workspace;
   const [showFullWorksheet, setShowFullWorksheet] = useState(false);
   const [showFullDecisionUnit, setShowFullDecisionUnit] = useState(false);
+  const [showPassSheetOverride, setShowPassSheetOverride] = useState(false);
   // Preserves live call timer seamlessly across "Approve for Decision" while the advocate is still on the phone
   const [liveCallStartedAt, setLiveCallStartedAt] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -111,6 +113,7 @@ export function DiscoveryDeskConsole({
   useEffect(() => {
     setShowFullWorksheet(false);
     setShowFullDecisionUnit(false);
+    setShowPassSheetOverride(false);
     setLiveCallStartedAt(null);
   }, [lead.id]);
 
@@ -142,6 +145,7 @@ export function DiscoveryDeskConsole({
 
   const startDiscoveryMutation = trpc.leads.startDiscoveryNow.useMutation({
     onSuccess: () => {
+      setShowPassSheetOverride(false);
       toast.success("Discovery started · Live session active");
       onRefresh();
       onNavigateStage("discovery", true);
@@ -309,6 +313,81 @@ export function DiscoveryDeskConsole({
   const historyCount =
     (journey?.sharedHistory?.length || 0) + (journey?.callAttempts?.length || 0);
 
+  // Show the photorealistic Boarding Pass & Family Responses sheet by default when clicking
+  // a New Request or Call Scheduled pass from Lead Center (or anytime toggled via Pass & Responses)
+  const shouldShowPassSheet =
+    showPassSheetOverride || (!isPostDiscovery && !isInDiscovery && !showFullWorksheet);
+
+  const passStatusReadout = isInDiscovery
+    ? `Discovery active · ${formatElapsedTimer(journey?.discoveryStartedAt, nowMs)}`
+    : pass.ledState === "steady_green" && !isPostDiscovery
+      ? formatScheduledDeskTime(bookedStartRaw, journey?.timeZone)
+      : isPostDiscovery
+        ? pass.subtitle
+        : journey?.appointmentState === "needs_rescheduling"
+          ? "Call canceled"
+          : "Call not scheduled";
+
+  if (shouldShowPassSheet) {
+    return (
+      <ScopedErrorBoundary moduleName="Discovery Desk">
+        <div className="w-full" data-testid="discovery-desk-console">
+          {hasUnresolvedMatch((workspace as any)?.doNotServeEvaluation) && (
+            <div className="mx-auto max-w-[1320px] px-3 pt-2">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#3a2c18] bg-[#040c1d] px-4 py-2.5">
+                <span className="text-xs text-[#d6e0f0]">
+                  Restricted record alert detected for this inquiry. Review before advancing services.
+                </span>
+                <DoNotServeChannelGuard
+                  evaluation={(workspace as any).doNotServeEvaluation}
+                  channel="lead_workspace"
+                  targetEntityType="lead"
+                  targetEntityId={String(lead.id)}
+                  onResolved={onRefresh}
+                />
+              </div>
+            </div>
+          )}
+
+          <DiscoveryDeskPassSheet
+            workspace={workspace}
+            ledState={pass.ledState}
+            stageTag={plaqueStageText}
+            statusReadout={passStatusReadout}
+            defaultDate={defaultBookingDate}
+            defaultTime={defaultBookingTime}
+            timeZone={journey?.timeZone || "Eastern"}
+            assignedAdvocate={assignedAdvocate}
+            isBooking={scheduleDiscoveryMutation.isPending}
+            isSendingLink={updateInquiryMutation.isPending}
+            isCanceling={completeDiscoveryMutation.isPending}
+            isStartingCall={startDiscoveryMutation.isPending}
+            onBackToRack={onBackToRack}
+            onBookOrReschedule={handleBookOrReschedule}
+            onSendSchedulingLink={handleSendSchedulingLink}
+            onCancelBooking={
+              pass.ledState === "steady_green" && !isPostDiscovery
+                ? () =>
+                    completeDiscoveryMutation.mutate({
+                      leadId: lead.id,
+                      outcome: "cancelled",
+                      note: "Discovery booking canceled from Discovery Desk.",
+                    })
+                : undefined
+            }
+            onStartDiscoveryCall={() => {
+              if (isInDiscovery || isPostDiscovery) {
+                setShowPassSheetOverride(false);
+                return;
+              }
+              startDiscoveryMutation.mutate({ leadId: lead.id });
+            }}
+          />
+        </div>
+      </ScopedErrorBoundary>
+    );
+  }
+
   return (
     <ScopedErrorBoundary moduleName="Discovery Desk">
       <div className="dd-shell" data-testid="discovery-desk-console">
@@ -343,6 +422,14 @@ export function DiscoveryDeskConsole({
               </div>
 
               <div className="dd-header-right">
+                <button
+                  type="button"
+                  onClick={() => setShowPassSheetOverride(true)}
+                  className="dd-utility-pill"
+                  title="View Family Boarding Pass & Intake Responses"
+                >
+                  <span>Pass &amp; Responses</span>
+                </button>
                 {isPostDiscovery && (
                   <>
                     <button

@@ -9,15 +9,15 @@
 
 .dd-shell {
   width: 100%;
-  max-width: 1260px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   position: relative;
 }
 
 /* Outer beveled Art-Deco cabinet housing */
 .dd-cabinet {
   position: relative;
-  border-radius: 10px;
+  border-radius: 0 0 10px 10px;
   background:
     radial-gradient(ellipse 95% 45% at 50% 0%, rgba(28, 56, 94, 0.34) 0%, transparent 66%),
     linear-gradient(180deg, #0b182c 0%, #071224 45%, #050d1b 100%);

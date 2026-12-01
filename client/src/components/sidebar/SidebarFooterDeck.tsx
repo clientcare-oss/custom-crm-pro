@@ -47,42 +47,59 @@ export function SidebarFooterDeck({
 }: SidebarFooterDeckProps) {
   const profileMenuContent = (
     <DropdownMenuContent
-      align="end"
-      sideOffset={6}
-      className="w-56 bg-[#081934] border border-[#c8a055]/45 text-white shadow-2xl backdrop-blur-md"
+      side="top"
+      align={isCollapsed ? "start" : "center"}
+      sideOffset={isCollapsed ? 8 : 5}
+      data-testid="sidebar-profile-menu"
+      className={cn(
+        "adm-profile-menu",
+        isCollapsed ? "adm-profile-menu-collapsed" : "adm-profile-menu-expanded"
+      )}
     >
-      <div className="px-3 py-2 border-b border-white/10">
-        <p className="text-xs font-semibold text-white truncate">{displayName}</p>
-        <p className="text-[11px] text-blue-200/70 truncate mt-0.5">{displayEmail}</p>
+      {/* Machined identity plate header */}
+      <div className="adm-profile-menu-header">
+        <p className="adm-profile-menu-name">{displayName}</p>
+        <p className="adm-profile-menu-email">{displayEmail}</p>
       </div>
-      <DropdownMenuItem
-        onClick={onOpenStartScreen}
-        className="cursor-pointer text-xs focus:bg-white/10"
-      >
-        <Sparkles className="mr-2 h-3.5 w-3.5 text-amber-400" />
-        <span>Start Screen</span>
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        onClick={onLockWorkspace}
-        className="cursor-pointer text-xs focus:bg-white/10"
-      >
-        <Lock className="mr-2 h-3.5 w-3.5 text-amber-400" />
-        <span>Lock Workspace</span>
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        onClick={onOpenProfile}
-        className="cursor-pointer text-xs focus:bg-white/10"
-      >
-        <UserCheck className="mr-2 h-3.5 w-3.5 text-amber-400" />
-        <span>My Profile &amp; Credentials</span>
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        onClick={onLogout}
-        className="cursor-pointer text-xs text-rose-400 focus:text-rose-300 focus:bg-rose-500/10"
-      >
-        <LogOut className="mr-2 h-3.5 w-3.5" />
-        <span>Sign out</span>
-      </DropdownMenuItem>
+
+      <div className="adm-profile-menu-groove" aria-hidden="true" />
+
+      {/* Recessed mechanical keycap action bank matching the footer deck buttons */}
+      <div className="adm-profile-menu-keys">
+        <DropdownMenuItem
+          onClick={onOpenStartScreen}
+          className="adm-profile-menu-key"
+        >
+          <Sparkles strokeWidth={2.05} className="adm-profile-menu-key-icon" />
+          <span className="adm-profile-menu-key-label">Start Screen</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={onLockWorkspace}
+          className="adm-profile-menu-key"
+        >
+          <Lock strokeWidth={2.05} className="adm-profile-menu-key-icon" />
+          <span className="adm-profile-menu-key-label">Lock Workspace</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={onOpenProfile}
+          className="adm-profile-menu-key"
+        >
+          <UserCheck strokeWidth={2.05} className="adm-profile-menu-key-icon" />
+          <span className="adm-profile-menu-key-label">My Profile &amp; Credentials</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={onLogout}
+          className="adm-profile-menu-key adm-profile-menu-key-danger"
+        >
+          <LogOut strokeWidth={2.05} className="adm-profile-menu-key-icon" />
+          <span className="adm-profile-menu-key-label adm-profile-menu-key-label-danger">
+            Sign out
+          </span>
+        </DropdownMenuItem>
+      </div>
     </DropdownMenuContent>
   );
 

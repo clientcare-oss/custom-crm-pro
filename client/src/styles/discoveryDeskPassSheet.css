@@ -1,0 +1,872 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   DISCOVERY DESK — BOARDING PASS & FAMILY RESPONSES SHEET (PG-003 / PG-003-INQ)
+   True natural 16:9 Admiralty desk tray (zero aspect-ratio squishing, zero top
+   header buffer, natural scroll allowed) with photorealistic banknote Boarding
+   Pass, crisp deep Admiralty navy-blue vector "Family responses" sheet, pure
+   bright red LED, and paired Schedule Discovery Call + Start Call Now buttons.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ddp-stage-outer {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: #000610;
+}
+
+.ddp-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.ddp-bg-frame {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.ddp-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ── TOP-LEFT "< Lead Rack" BUTTON HOTSPOT ── */
+.ddp-back-hotspot {
+  position: absolute;
+  left: 0.8%;
+  top: 0.7%;
+  width: 17.6%;
+  height: 6.6%;
+  z-index: 10;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ddp-back-hotspot:hover {
+  background: rgba(236, 198, 118, 0.11);
+  box-shadow: inset 0 0 0 1px rgba(232, 194, 114, 0.34);
+}
+
+.ddp-back-hotspot:focus-visible {
+  outline: 2px solid #5ee2ff;
+  outline-offset: 2px;
+}
+
+/* ── TOP-RIGHT LIVE LED (SEATED INSIDE BACKDROP BRASS RING AT 82.96%, 3.91%) ── */
+@keyframes ddpRedLedBlink {
+  0%,
+  36%,
+  100% {
+    opacity: 1;
+    box-shadow:
+      0 0 7px 0 rgba(255, 32, 22, 0.92),
+      0 0 15px 1px rgba(255, 16, 16, 0.64),
+      0 0 24px 2px rgba(210, 10, 10, 0.34);
+  }
+
+  62%,
+  76% {
+    opacity: 0.16;
+    box-shadow: 0 0 0 0 rgba(255, 16, 16, 0);
+  }
+}
+
+@keyframes ddpBlueLedBlink {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow:
+      0 0 7px 0 rgba(72, 198, 255, 0.9),
+      0 0 15px 1px rgba(30, 146, 232, 0.56);
+  }
+
+  50% {
+    opacity: 0.22;
+    box-shadow: 0 0 0 0 rgba(30, 146, 232, 0);
+  }
+}
+
+.ddp-top-led-anchor {
+  position: absolute;
+  left: 82.96%;
+  top: 3.91%;
+  width: 1.56%;
+  height: 2.78%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  z-index: 9;
+  pointer-events: none;
+  background: #1a0606;
+  overflow: visible;
+}
+
+.ddp-top-led-core {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+/* Pure saturated bright red — zero white shimmer dot */
+.ddp-top-led-core.is-flashing_red {
+  background: radial-gradient(
+    circle at 50% 50%,
+    #ff2419 0%,
+    #e60e0e 62%,
+    #a30707 90%,
+    #4c0404 100%
+  );
+  animation: ddpRedLedBlink 1.35s ease-in-out infinite;
+}
+
+.ddp-top-led-core.is-steady_green {
+  background: radial-gradient(
+    circle at 48% 46%,
+    #70ec88 0%,
+    #22a846 56%,
+    #0b4c1e 92%,
+    #05240e 100%
+  );
+  box-shadow:
+    0 0 6px 0 rgba(56, 224, 114, 0.72),
+    0 0 12px 1px rgba(24, 174, 78, 0.36);
+}
+
+.ddp-top-led-core.is-blinking_blue {
+  background: radial-gradient(
+    circle at 48% 46%,
+    #70d4ff 0%,
+    #1c82d8 58%,
+    #0a3468 92%,
+    #051936 100%
+  );
+  animation: ddpBlueLedBlink 1.8s ease-in-out infinite;
+}
+
+.ddp-top-led-core.is-off {
+  background: #151b24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ddp-top-led-core.is-flashing_red,
+  .ddp-top-led-core.is-blinking_blue {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* ── TOP-RIGHT STATUS TEXT (CLICKABLE TO SCHEDULE / RESCHEDULE) ── */
+.ddp-status-trigger {
+  position: absolute;
+  left: 84.55%;
+  top: 3.91%;
+  width: 14.8%;
+  transform: translateY(-50%);
+  z-index: 10;
+  border: 0;
+  padding: 0.25cqw 0.35cqw;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.36cqw;
+  font-weight: 400;
+  line-height: 1.15;
+  color: #f6ead0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.ddp-status-trigger:hover {
+  color: #fff6dc;
+  background: rgba(232, 194, 114, 0.12);
+  text-decoration: underline;
+  text-decoration-color: rgba(232, 194, 114, 0.65);
+  text-underline-offset: 3px;
+}
+
+.ddp-status-trigger:focus-visible {
+  outline: 2px solid #5ee2ff;
+  outline-offset: 2px;
+}
+
+/* ── FLOATING SCHEDULE / RESCHEDULE POPOVER ── */
+.ddp-schedule-popover {
+  position: absolute;
+  bottom: 10.6%;
+  right: 2.4%;
+  width: min(380px, calc(100vw - 24px));
+  z-index: 40;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 174, 96, 0.62);
+  background: linear-gradient(180deg, #0b182e 0%, #051024 45%, #030a18 100%);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 240, 200, 0.22);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ── LEFT UPRIGHT PHOTOREALISTIC BANKNOTE BOARDING PASS CARD ── */
+/* Wider authoritative proportion cleanly filling the left tray compartment alongside the parchment */
+.ddp-boarding-pass-wrap {
+  position: absolute;
+  left: 6.45%;
+  top: 11.9%;
+  width: 19.65%;
+  height: 72.85%;
+  z-index: 6;
+}
+
+.ddp-boarding-pass {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  color: #0e244a;
+}
+
+.ddp-bp-photo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 0.72cqw 1.45cqw rgba(0, 0, 0, 0.9));
+}
+
+/* Top midnight-navy gold-ruled crest live typography (exact 1.1%..27.2% band) */
+.ddp-bp-crest {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 2.8%;
+  height: 23.4%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5%;
+  text-align: center;
+}
+
+.ddp-bp-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.26cqw;
+  width: 100%;
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-size: 0.56cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f0d7a0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ddp-bp-eyebrow::before,
+.ddp-bp-eyebrow::after {
+  content: "";
+  width: 0.45cqw;
+  height: 1px;
+  background: rgba(226, 186, 104, 0.78);
+  flex-shrink: 0;
+}
+
+.ddp-bp-family-stack {
+  margin-top: 0.36cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.02;
+  max-width: 100%;
+}
+
+.ddp-bp-family-primary {
+  font-family: "Playfair Display", "Libre Baskerville", Georgia, serif;
+  font-size: 1.82cqw;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: #fbf0d4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ddp-bp-family-primary.is-long {
+  font-size: 1.44cqw;
+}
+
+.ddp-bp-family-secondary {
+  font-family: "Playfair Display", "Libre Baskerville", Georgia, serif;
+  font-size: 1.72cqw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fbf0d4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
+  margin-top: 0.06cqw;
+}
+
+.ddp-bp-stage-row {
+  margin-top: 0.38cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32cqw;
+  width: 88%;
+}
+
+.ddp-bp-stage-dash {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(212, 172, 92, 0.25), #e5be6d, rgba(212, 172, 92, 0.25));
+}
+
+.ddp-bp-stage-text {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.66cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f0cf82;
+  white-space: nowrap;
+}
+
+/* Middle cream banknote body live typography (untightened inside guilloché frame) */
+.ddp-bp-body {
+  position: absolute;
+  left: 13.4%;
+  right: 13.4%;
+  top: 30.8%;
+  height: 44.0%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ddp-bp-heading-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.42cqw;
+}
+
+.ddp-bp-heading {
+  font-family: Georgia, "Libre Baskerville", "Times New Roman", serif;
+  font-size: 1.44cqw;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #0b1e3f;
+  line-height: 1.06;
+}
+
+.ddp-bp-diamond-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.45cqw;
+  width: 100%;
+}
+
+.ddp-bp-rule-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(168, 128, 56, 0.55), rgba(186, 144, 68, 0.92), rgba(168, 128, 56, 0.55));
+}
+
+.ddp-bp-rule-diamond {
+  width: 0.48cqw;
+  height: 0.48cqw;
+  background: #b88a3b;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.ddp-bp-meta-block {
+  padding: 0.42cqw 0;
+  border-bottom: 1px solid rgba(30, 50, 82, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+}
+
+.ddp-bp-meta-block:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ddp-bp-meta-label {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.64cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #162e57;
+  line-height: 1.1;
+}
+
+.ddp-bp-meta-value {
+  font-family: Georgia, "Libre Baskerville", serif;
+  font-size: 1.12cqw;
+  font-weight: 700;
+  color: #0b1e3f;
+  line-height: 1.22;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ddp-bp-next-step-btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #0b1e3f;
+  font-size: 1.02cqw;
+  transition: color 0.14s ease;
+}
+
+.ddp-bp-next-step-btn:hover {
+  color: #7c5210;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Bottom tear-off stub live typography (inside lower guilloché frame) */
+.ddp-bp-stub {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 83.2%;
+  height: 13.6%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24cqw;
+}
+
+.ddp-bp-pass-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34cqw;
+  width: 82%;
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: 0.68cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1c2d4a;
+  line-height: 1;
+}
+
+.ddp-bp-pass-eyebrow::before,
+.ddp-bp-pass-eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(154, 120, 62, 0.72);
+}
+
+.ddp-bp-pass-code {
+  font-family: Georgia, "Libre Baskerville", serif;
+  font-size: 2.04cqw;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  color: #0a1c3a;
+  line-height: 1.02;
+  white-space: nowrap;
+}
+
+/* ── RIGHT ARCHIVAL PARCHMENT "FAMILY RESPONSES" (CRISP CLASSIC GEORGIA SERIF IN DEEP ADMIRALTY BLUE-NAVY) ── */
+.ddp-parchment-sheet {
+  position: absolute;
+  left: 30.8%;
+  top: 15.0%;
+  width: 59.8%;
+  height: 66.2%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #0b1e3f;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.ddp-sheet-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55cqw;
+}
+
+.ddp-sheet-title {
+  margin: 0;
+  font-family: Georgia, "Libre Baskerville", "Times New Roman", serif;
+  font-size: 2.38cqw;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  color: #0b1d3d;
+}
+
+.ddp-sheet-diamond-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+  width: 100%;
+}
+
+.ddp-rule-line {
+  flex: 1;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(168, 128, 56, 0.72), rgba(196, 152, 74, 0.94), rgba(168, 128, 56, 0.72));
+}
+
+.ddp-rule-diamond {
+  width: 0.66cqw;
+  height: 0.66cqw;
+  background: #b9893a;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+/* 4-column top summary band (PARENT | STUDENT | GRADE | STATE) */
+.ddp-sheet-summary-grid {
+  display: grid;
+  grid-template-columns: 1.12fr 1.12fr 0.85fr 0.85fr;
+  padding: 0.65cqw 0 0.88cqw;
+  border-bottom: 1.5px solid rgba(176, 134, 62, 0.74);
+}
+
+.ddp-sheet-summary-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.24cqw;
+  min-width: 0;
+  padding: 0.1cqw 1.1cqw;
+}
+
+/* Floating antique-gold vertical separators between top 4 cells (clean top/bottom air) */
+.ddp-sheet-summary-cell:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 12%;
+  bottom: 12%;
+  width: 1.5px;
+  background: rgba(176, 134, 62, 0.72);
+}
+
+.ddp-sheet-summary-cell:first-child {
+  padding-left: 0;
+}
+
+.ddp-sheet-summary-cell:last-child {
+  padding-right: 0;
+}
+
+.ddp-sheet-label {
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 0.78cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #132a52;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+
+.ddp-sheet-summary-val {
+  font-family: Georgia, "Libre Baskerville", serif;
+  font-size: 1.54cqw;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #0b1d3d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2-column detail band: Parent & contact | Student & school */
+.ddp-sheet-details-grid {
+  display: grid;
+  grid-template-columns: 1.03fr 0.97fr;
+  padding: 0.9cqw 0 1.05cqw;
+  border-bottom: 1.5px solid rgba(176, 134, 62, 0.74);
+}
+
+.ddp-sheet-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62cqw;
+  min-width: 0;
+  padding-right: 1.25cqw;
+}
+
+.ddp-sheet-col-right {
+  position: relative;
+  padding-right: 0;
+  padding-left: 1.45cqw;
+}
+
+/* Crisp antique-gold vertical divider floating slightly above bottom rule */
+.ddp-sheet-col-right::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2%;
+  bottom: 6%;
+  width: 1.5px;
+  background: rgba(176, 134, 62, 0.74);
+}
+
+.ddp-sheet-subhead {
+  margin: 0;
+  font-family: Georgia, "Libre Baskerville", "Times New Roman", serif;
+  font-size: 1.72cqw;
+  font-weight: 700;
+  line-height: 1.14;
+  color: #0b1d3d;
+}
+
+.ddp-sheet-dl {
+  margin: 0;
+  display: grid;
+  align-items: baseline;
+  row-gap: 0.44cqw;
+  column-gap: 0.85cqw;
+}
+
+.ddp-sheet-dl-left {
+  grid-template-columns: 40% minmax(0, 1fr);
+}
+
+.ddp-sheet-dl-right {
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.85cqw;
+  row-gap: 0.78cqw;
+}
+
+.ddp-sheet-kv-val {
+  margin: 0;
+  font-family: Georgia, "Libre Baskerville", serif;
+  font-size: 1.12cqw;
+  font-weight: 700;
+  line-height: 1.24;
+  color: #0b1e3f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ddp-parch-link {
+  color: #0d2a5c;
+  text-decoration: none;
+}
+
+.ddp-parch-link:hover {
+  color: #1648a3;
+  text-decoration: underline;
+}
+
+.ddp-parch-empty {
+  color: #5b6376;
+  font-weight: 500;
+  font-style: italic;
+}
+
+/* Bottom numbered concerns section — untightened so all 3 concerns display cleanly */
+.ddp-sheet-concerns-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62cqw;
+  padding-top: 0.88cqw;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ddp-sheet-concerns-title {
+  font-size: 1.66cqw;
+}
+
+.ddp-sheet-concerns-scroll {
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 96, 48, 0.45) transparent;
+}
+
+.ddp-concerns-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.44cqw;
+}
+
+.ddp-concerns-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6cqw;
+  font-family: Georgia, "Libre Baskerville", serif;
+  font-size: 1.44cqw;
+  font-weight: 400;
+  line-height: 1.42;
+  color: #0b1e3f;
+}
+
+.ddp-concerns-num {
+  flex-shrink: 0;
+  font-weight: 500;
+  color: #0f254b;
+}
+
+/* ── BOTTOM-RIGHT PAIRED PHOTOREALISTIC BRUSHED-BRASS ELECTRONIC DESK KEYS ── */
+.ddp-bottom-actions {
+  position: absolute;
+  right: 2.3%;
+  top: 90.25%;
+  height: 7.45%;
+  z-index: 12;
+  display: flex;
+  align-items: stretch;
+  gap: 1.0cqw;
+  padding-left: 0.95cqw;
+  background: linear-gradient(90deg, transparent 0%, #0b1a30 4%, #0b1a30 100%);
+}
+
+/* Shared photorealistic brushed antique-brass keycap (extracted directly from the electronic desk) */
+.ddp-btn-desk-brass {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6cqw;
+  padding: 0 1.85cqw;
+  border: 0;
+  border-radius: 0.48cqw;
+  background-color: #c89a66;
+  background-image: url("/images/lead-center/desk-brass-keycap-blank.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-size: 1.38cqw;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #0e192b;
+  text-shadow: 0 1px 0 rgba(255, 244, 224, 0.52);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  /* Recessed dark electronic console switch socket shadow */
+  box-shadow:
+    0 0 0 1.5px rgba(2, 6, 14, 0.95),
+    0 4px 12px rgba(0, 0, 0, 0.92),
+    0 1px 0 rgba(112, 146, 192, 0.16);
+  transition: filter 0.13s ease, transform 0.08s ease, box-shadow 0.13s ease;
+}
+
+.ddp-btn-schedule {
+  min-width: 24.5cqw;
+}
+
+.ddp-btn-start-now {
+  min-width: 19.5cqw;
+}
+
+.ddp-btn-icon {
+  width: 1.42cqw;
+  height: 1.42cqw;
+  color: #0e192b;
+  stroke-width: 2.25;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 0 rgba(255, 244, 224, 0.45));
+}
+
+.ddp-btn-desk-brass:hover:not(:disabled) {
+  filter: brightness(1.08) contrast(1.02);
+  box-shadow:
+    0 0 0 1.5px rgba(2, 6, 14, 0.96),
+    0 5px 15px rgba(0, 0, 0, 0.94),
+    0 0 14px rgba(226, 184, 126, 0.34);
+}
+
+.ddp-btn-desk-brass:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.95) contrast(1.04);
+  box-shadow:
+    0 0 0 1.5px rgba(2, 6, 14, 0.96),
+    0 1px 4px rgba(0, 0, 0, 0.88),
+    inset 0 2px 6px rgba(32, 18, 4, 0.42);
+}
+
+.ddp-btn-desk-brass:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.ddp-btn-desk-brass:focus-visible {
+  outline: 2px solid #5ee2ff;
+  outline-offset: 2px;
+}
+
+/* ── RESPONSIVE MOBILE VIEW (< 820px) ── */
+.ddp-mobile-view {
+  display: none;
+}
+
+@media (max-width: 819px) {
+  .ddp-stage {
+    display: none;
+  }
+
+  .ddp-mobile-view {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(206, 168, 96, 0.55);
+    background: linear-gradient(180deg, #0b182e 0%, #051024 45%, #030a18 100%);
+    padding: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+  }
+}

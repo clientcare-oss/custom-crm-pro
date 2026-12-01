@@ -306,7 +306,7 @@ export default function Leads() {
         className={
           !effectiveLeadId
             ? "min-h-screen bg-[#000610] pt-0 pb-6 px-0 sm:px-3 overflow-x-hidden"
-            : "min-h-screen bg-[#000610] px-2 sm:px-5 lg:px-6 py-3 sm:py-4 overflow-x-hidden"
+            : "min-h-svh bg-[#000610] p-0 m-0 overflow-x-hidden"
         }
       >
         {!effectiveLeadId ? (
@@ -328,7 +328,7 @@ export default function Leads() {
         ) : (
           /* ── WAYPOINT DISCOVERY DESK (/leads/:leadId/:stage) ── */
           <div
-            className="max-w-[1260px] mx-auto space-y-4"
+            className="w-full max-w-none m-0 p-0"
             data-testid="lead-stage-in-context-workspace"
           >
             {workspaceQuery.isLoading || !workspace ? (
