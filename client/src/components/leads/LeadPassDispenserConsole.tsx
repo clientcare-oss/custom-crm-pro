@@ -5,8 +5,10 @@ import type { WorkspaceStageTab } from "./LeadStageStrip";
 import {
   buildFamilyPassPresentation,
   isActiveDispenserLead,
+  isDecisionStageLead,
   isOnHoldLead,
   type DispenserFilterMode,
+  type PassLedState,
 } from "./leadPassHelpers";
 import { LeadBoardingPassCard } from "./LeadBoardingPassCard";
 import { LeadStatusLedIndicator } from "./LeadStatusLedIndicator";
@@ -41,6 +43,42 @@ const STAGE_SHORT_LABELS: Record<WorkspaceStageTab, string> = {
   onboarding: "ONBOARDING",
 };
 
+interface StageKeyRowItem {
+  id: string;
+  ledState: Exclude<PassLedState, "off">;
+  label: string;
+  sublabel?: string;
+}
+
+const STAGE_KEY_CONFIG: Record<
+  "leads" | "decision" | "on_hold",
+  { title: string; items: StageKeyRowItem[] }
+> = {
+  leads: {
+    title: "LEADS",
+    items: [
+      { id: "disc-active", ledState: "blinking_blue", label: "DISCOVERY ACTIVE" },
+      { id: "not-sched", ledState: "flashing_red", label: "NOT SCHEDULED" },
+      { id: "call-sched", ledState: "steady_green", label: "DISCOVERY CALL SCHEDULED" },
+    ],
+  },
+  decision: {
+    title: "DECISION",
+    items: [{ id: "waiting-client", ledState: "steady_yellow", label: "WAITING ON CLIENT" }],
+  },
+  on_hold: {
+    title: "ON HOLD",
+    items: [
+      {
+        id: "did-not-answer",
+        ledState: "flashing_red",
+        label: "DID NOT ANSWER",
+        sublabel: "AUTO FOLLOW-UP / RESCHEDULER",
+      },
+    ],
+  },
+};
+
 function formatPassNumber(leadId: number): string {
   const num = Number.isFinite(leadId) && leadId > 0 ? 10000 + leadId : 10001;
   return `WP-${num}`;
@@ -71,6 +109,39 @@ export function LeadPassDispenserConsole({
   const hasActiveFilter = filterMode !== "active" || searchQuery.trim().length > 0;
 
   const isOnHoldMode = filterMode === "on_hold";
+  const isDecisionMode = filterMode === "decision" || filterMode === "onboarding";
+  const rotaryPosition: "leads" | "decision" | "on_hold" = isOnHoldMode
+    ? "on_hold"
+    : isDecisionMode
+      ? "decision"
+      : "leads";
+
+  const rotaryStateClass =
+    rotaryPosition === "on_hold"
+      ? "is-on-hold"
+      : rotaryPosition === "decision"
+        ? "is-decision"
+        : "is-leads";
+
+  const activeStageKey = STAGE_KEY_CONFIG[rotaryPosition];
+
+  const handleCycleRotaryPosition = () => {
+    if (rotaryPosition === "leads") onFilterModeChange("decision");
+    else if (rotaryPosition === "decision") onFilterModeChange("on_hold");
+    else onFilterModeChange("active");
+  };
+
+  const handleRotaryKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      if (rotaryPosition === "leads") onFilterModeChange("decision");
+      else if (rotaryPosition === "decision") onFilterModeChange("on_hold");
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (rotaryPosition === "on_hold") onFilterModeChange("decision");
+      else if (rotaryPosition === "decision") onFilterModeChange("active");
+    }
+  };
 
   const counts = useMemo(() => {
     let active = 0;
@@ -87,12 +158,13 @@ export function LeadPassDispenserConsole({
       }
       if (isOnHoldLead(l)) {
         onHold += 1;
+      } else if (isDecisionStageLead(l)) {
+        decision += 1;
       } else {
         active += 1;
       }
       if (l.stage === "inquiry") inquiry += 1;
       else if (l.stage === "discovery") discovery += 1;
-      else if (l.stage === "decision") decision += 1;
       else if (l.stage === "onboarding") onboarding += 1;
     }
     return { active, onHold, inquiry, discovery, decision, onboarding, closed };
@@ -102,11 +174,16 @@ export function LeadPassDispenserConsole({
     const q = searchQuery.trim().toLowerCase();
     return leads
       .filter((l: any) => {
-        if (filterMode === "active" && (!isActiveDispenserLead(l) || isOnHoldLead(l))) return false;
+        if (
+          filterMode === "active" &&
+          (!isActiveDispenserLead(l) || isOnHoldLead(l) || isDecisionStageLead(l))
+        ) {
+          return false;
+        }
         if (filterMode === "on_hold" && !isOnHoldLead(l)) return false;
         if (filterMode === "inquiry" && (l.stage !== "inquiry" || l.isClosed)) return false;
         if (filterMode === "discovery" && (l.stage !== "discovery" || l.isClosed)) return false;
-        if (filterMode === "decision" && (l.stage !== "decision" || l.isClosed)) return false;
+        if (filterMode === "decision" && !isDecisionStageLead(l)) return false;
         if (filterMode === "onboarding" && (l.stage !== "onboarding" || l.isClosed)) return false;
         if (filterMode === "closed" && !(l.isClosed || l.stage === "active")) return false;
 
@@ -189,9 +266,13 @@ export function LeadPassDispenserConsole({
         ? visibleLeads.length === 0
           ? "NO LEADS ON HOLD"
           : "AUTO-CHASE RESCHEDULE"
-        : visibleLeads.length === 0
-          ? "PRESS ADD LEAD TO BEGIN"
-          : "SELECT A FAMILY PASS";
+        : isDecisionMode
+          ? visibleLeads.length === 0
+            ? "NO PENDING OFFERS"
+            : "OFFER · SIGNING · PAYMENT"
+          : visibleLeads.length === 0
+            ? "PRESS ADD LEAD TO BEGIN"
+            : "SELECT A FAMILY PASS";
 
   return (
     <div className="lpd-cabinet-outer" data-testid="lead-tuner-console">
@@ -236,12 +317,14 @@ export function LeadPassDispenserConsole({
                   ? "CLEAR SEARCH"
                   : isOnHoldMode
                     ? "NO ON HOLD LEADS"
-                    : "PRESS ADD LEAD"
+                    : isDecisionMode
+                      ? "NO DECISION OFFERS"
+                      : "PRESS ADD LEAD"
               }
               bannerRightTag={
                 searchQuery.trim()
                   ? "NO MATCH"
-                  : isOnHoldMode
+                  : isOnHoldMode || isDecisionMode
                     ? "ALL CLEAR"
                     : "READY"
               }
@@ -249,14 +332,14 @@ export function LeadPassDispenserConsole({
               ariaLabel={
                 searchQuery.trim()
                   ? "Clear lead search"
-                  : isOnHoldMode
+                  : isOnHoldMode || isDecisionMode
                     ? "Return to active Leads"
                     : "Add first lead"
               }
               onClick={
                 searchQuery.trim()
                   ? () => onSearchQueryChange("")
-                  : isOnHoldMode
+                  : isOnHoldMode || isDecisionMode
                     ? () => onFilterModeChange("active")
                     : onAddLead
               }
@@ -283,7 +366,11 @@ export function LeadPassDispenserConsole({
 
             const pass = buildFamilyPassPresentation(lead);
             const effectiveLedState =
-              isOnHoldMode || isOnHoldLead(lead) ? "flashing_red" : pass.ledState;
+              isOnHoldMode || isOnHoldLead(lead)
+                ? "flashing_red"
+                : isDecisionMode || isDecisionStageLead(lead)
+                  ? "steady_yellow"
+                  : pass.ledState;
             const restricted = hasUnresolvedMatch(lead.doNotServeEvaluation);
             const studentLabel =
               Array.isArray(lead.studentNames) && lead.studentNames.length > 0
@@ -423,90 +510,126 @@ export function LeadPassDispenserConsole({
           )}
         </div>
 
-        {/* Front Right Hardware Control Bay: Photorealistic LEADS / ON HOLD Rotary Selector Switch + Backlit Amber ADD LEAD Button */}
+        {/* Front Right Hardware Control Bay: Photorealistic 3-Position LEADS / DECISION / ON HOLD Rotary Selector Switch + Backlit Amber ADD LEAD Button */}
         <div className="lpd-front-control-bay">
-          {/* Left: Machined Brass-Ring Rotary Selector Switch (LEADS ↔ ON HOLD) */}
+          {/* Left: Machined Brass-Ring 3-Position Rotary Selector Switch (LEADS ↔ DECISION ↔ ON HOLD) */}
           <div
-            className={`lpd-rotary-switch-unit ${isOnHoldMode ? "is-on-hold" : "is-leads"}`}
+            className={`lpd-rotary-switch-unit ${rotaryStateClass}`}
             data-testid="lead-center-hold-switch-unit"
+            role="radiogroup"
+            aria-label="Lead Center Stage Selector"
           >
-            <div className="lpd-rotary-labels-row">
-              <button
-                type="button"
-                onClick={() => onFilterModeChange("active")}
-                data-testid="lead-switch-leads-label"
-                aria-pressed={!isOnHoldMode}
-                className={`lpd-rotary-label-btn lpd-rotary-label-left ${!isOnHoldMode ? "is-active" : ""}`}
-                title="Show active Leads"
-              >
-                LEADS
-              </button>
-              <button
-                type="button"
-                onClick={() => onFilterModeChange("on_hold")}
-                data-testid="lead-switch-on-hold-label"
-                aria-pressed={isOnHoldMode}
-                className={`lpd-rotary-label-btn lpd-rotary-label-right ${isOnHoldMode ? "is-active" : ""}`}
-                title="Show On Hold leads (no answer — automation chasing reschedule)"
-              >
-                ON HOLD
-              </button>
-            </div>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={rotaryPosition === "decision"}
+              onClick={() => onFilterModeChange("decision")}
+              data-testid="lead-switch-decision-label"
+              className={`lpd-rotary-label-btn lpd-rotary-label-top ${rotaryPosition === "decision" ? "is-active" : ""}`}
+              title="Show Decision Stage leads (offer sent, waiting for signing & payment)"
+            >
+              DECISION
+            </button>
 
-            {/* Curved gold selector scale arc + tick marks flanking the circular brass bezel */}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={rotaryPosition === "leads"}
+              onClick={() => onFilterModeChange("active")}
+              data-testid="lead-switch-leads-label"
+              className={`lpd-rotary-label-btn lpd-rotary-label-left ${rotaryPosition === "leads" ? "is-active" : ""}`}
+              title="Show active Leads (new inquiries & discovery)"
+            >
+              LEADS
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={rotaryPosition === "on_hold"}
+              onClick={() => onFilterModeChange("on_hold")}
+              data-testid="lead-switch-on-hold-label"
+              className={`lpd-rotary-label-btn lpd-rotary-label-right ${rotaryPosition === "on_hold" ? "is-active" : ""}`}
+              title="Show On Hold leads (no answer / 14-day follow-up automation)"
+            >
+              ON HOLD
+            </button>
+
+            {/* Curved gold 3-stop selector scale arc + 3 radial tick marks flanking the circular brass bezel */}
             <svg
               className="lpd-rotary-arc-svg"
-              viewBox="0 0 220 185"
+              viewBox="0 0 240 205"
               fill="none"
               aria-hidden="true"
             >
-              {/* Curved gold selector arc between -36° and +36° with crisp air gap beside each tick */}
+              {/* Left curved gold arc between LEADS (-52°) and DECISION (0°) */}
               <path
-                d="M 70 43 A 75 75 0 0 1 150 43"
+                d="M 70.5 76.5 A 74 74 0 0 1 108.5 55.2"
                 stroke="#e8c27a"
                 strokeWidth="2.1"
                 strokeLinecap="round"
                 opacity="0.92"
               />
-              {/* Left tick mark pointing toward LEADS (-36°) */}
+              {/* Right curved gold arc between DECISION (0°) and ON HOLD (+52°) */}
+              <path
+                d="M 131.5 55.2 A 74 74 0 0 1 169.5 76.5"
+                stroke="#e8c27a"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                opacity="0.92"
+              />
+              {/* Left radial tick mark pointing toward LEADS (-52°) */}
               <line
-                x1="48"
-                y1="28"
-                x2="62"
-                y2="46"
-                stroke={!isOnHoldMode ? "#ffe4a0" : "#cfa864"}
+                x1="54.5"
+                y1="77"
+                x2="68.5"
+                y2="88"
+                stroke={rotaryPosition === "leads" ? "#ffe4a0" : "#cfa864"}
                 strokeWidth="4.4"
                 strokeLinecap="round"
               />
-              {/* Right tick mark pointing toward ON HOLD (+36°) */}
+              {/* Top center vertical tick mark pointing toward DECISION (0°) */}
               <line
-                x1="172"
-                y1="28"
-                x2="158"
-                y2="46"
-                stroke={isOnHoldMode ? "#ffe4a0" : "#cfa864"}
+                x1="120"
+                y1="44"
+                x2="120"
+                y2="62"
+                stroke={rotaryPosition === "decision" ? "#ffe4a0" : "#cfa864"}
+                strokeWidth="4.4"
+                strokeLinecap="round"
+              />
+              {/* Right radial tick mark pointing toward ON HOLD (+52°) */}
+              <line
+                x1="185.5"
+                y1="77"
+                x2="171.5"
+                y2="88"
+                stroke={rotaryPosition === "on_hold" ? "#ffe4a0" : "#cfa864"}
                 strokeWidth="4.4"
                 strokeLinecap="round"
               />
             </svg>
 
-            {/* Interactive physical rotary dial (stationary brass bezel + rotating sculpted pointer knob) */}
+            {/* Interactive physical 3-position rotary dial (stationary brass bezel + rotating sculpted pointer knob) */}
             <button
               type="button"
-              role="switch"
-              aria-checked={isOnHoldMode}
               data-testid="lead-center-mode-rotary-switch"
               aria-label={
-                isOnHoldMode
-                  ? "Switch from On Hold back to Active Leads"
-                  : "Switch from Active Leads to On Hold (No Answer Auto-Chase)"
+                rotaryPosition === "leads"
+                  ? "Leads active — click to switch to Decision (offer sent, signing & payment)"
+                  : rotaryPosition === "decision"
+                    ? "Decision active — click to switch to On Hold (auto-chase)"
+                    : "On Hold active — click to switch back to Leads"
               }
               title={
-                isOnHoldMode
-                  ? "On Hold active (no-answer auto-chase) — click to switch back to Leads"
-                  : "Leads active — click to switch to On Hold (no-answer auto-chase)"
+                rotaryPosition === "leads"
+                  ? "Leads active — click dial to turn to Decision"
+                  : rotaryPosition === "decision"
+                    ? "Decision active (offer sent, signing & payment) — click dial to turn to On Hold"
+                    : "On Hold active (auto-chase) — click dial to turn back to Leads"
               }
-              onClick={() => onFilterModeChange(isOnHoldMode ? "active" : "on_hold")}
+              onClick={handleCycleRotaryPosition}
+              onKeyDown={handleRotaryKeyDown}
               className="lpd-rotary-dial-btn"
             >
               <img
@@ -547,6 +670,55 @@ export function LeadPassDispenserConsole({
             </span>
           </button>
         </div>
+
+        {/* Seamless Photographic Steel Patch Over Leftmost 2 Louvers (keeps 4 center vertical lines untouched) */}
+        <svg
+          className="lpd-louver-mask-left"
+          viewBox="612 418 52 114"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <image
+            href="/images/lead-center/dispenser-cabinet-12pocket-v2.jpg"
+            x="0"
+            y="0"
+            width="1024"
+            height="576"
+            preserveAspectRatio="none"
+          />
+        </svg>
+
+        {/* Single Dynamic Chamfered Brass Stage Key Plaque (swaps automatically per rotary stage) */}
+        <div
+          className="lpd-stage-key-anchor"
+          data-testid="lead-center-stage-key"
+          role="region"
+          aria-label={`${activeStageKey.title} status indicator key`}
+        >
+          <div className={`lpd-stage-key-plaque ${rotaryStateClass}`}>
+            <div className="lpd-stage-key-inner">
+              <div className="lpd-stage-key-title">{activeStageKey.title}</div>
+              <div className="lpd-stage-key-rule" aria-hidden="true" />
+              <div className="lpd-stage-key-rows">
+                {activeStageKey.items.map((item) => (
+                  <div key={item.id} className="lpd-stage-key-row">
+                    <LeadStatusLedIndicator
+                      state={item.ledState}
+                      idKey={`desk-key-${rotaryPosition}-${item.id}`}
+                      size="legend"
+                    />
+                    <div className="lpd-stage-key-copy">
+                      <span className="lpd-stage-key-label">{item.label}</span>
+                      {item.sublabel && (
+                        <span className="lpd-stage-key-sublabel">{item.sublabel}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
@@ -586,24 +758,59 @@ export function LeadPassDispenserConsole({
           </button>
         </div>
 
-        {/* Mobile LEADS / ON HOLD quick selector strip */}
+        {/* Mobile LEADS / DECISION / ON HOLD quick selector strip */}
         <div className="lpd-mobile-mode-row" role="group" aria-label="Rack mode selector">
           <button
             type="button"
             onClick={() => onFilterModeChange("active")}
-            aria-pressed={!isOnHoldMode}
-            className={`lpd-mobile-mode-pill ${!isOnHoldMode ? "is-active" : ""}`}
+            aria-pressed={rotaryPosition === "leads"}
+            className={`lpd-mobile-mode-pill ${rotaryPosition === "leads" ? "is-active" : ""}`}
           >
             LEADS ({counts.active})
           </button>
           <button
             type="button"
+            onClick={() => onFilterModeChange("decision")}
+            aria-pressed={rotaryPosition === "decision"}
+            className={`lpd-mobile-mode-pill ${rotaryPosition === "decision" ? "is-active is-decision" : ""}`}
+          >
+            DECISION ({counts.decision})
+          </button>
+          <button
+            type="button"
             onClick={() => onFilterModeChange("on_hold")}
-            aria-pressed={isOnHoldMode}
-            className={`lpd-mobile-mode-pill ${isOnHoldMode ? "is-active is-on-hold" : ""}`}
+            aria-pressed={rotaryPosition === "on_hold"}
+            className={`lpd-mobile-mode-pill ${rotaryPosition === "on_hold" ? "is-active is-on-hold" : ""}`}
           >
             ON HOLD ({counts.onHold})
           </button>
+        </div>
+
+        {/* Mobile Single Dynamic Stage Key Plaque */}
+        <div className="lpd-mobile-stage-key-wrap">
+          <div className={`lpd-stage-key-plaque is-mobile ${rotaryStateClass}`}>
+            <div className="lpd-stage-key-inner">
+              <div className="lpd-stage-key-title">{activeStageKey.title}</div>
+              <div className="lpd-stage-key-rule" aria-hidden="true" />
+              <div className="lpd-stage-key-rows">
+                {activeStageKey.items.map((item) => (
+                  <div key={item.id} className="lpd-stage-key-row">
+                    <LeadStatusLedIndicator
+                      state={item.ledState}
+                      idKey={`mob-key-${rotaryPosition}-${item.id}`}
+                      size="legend"
+                    />
+                    <div className="lpd-stage-key-copy">
+                      <span className="lpd-stage-key-label">{item.label}</span>
+                      {item.sublabel && (
+                        <span className="lpd-stage-key-sublabel">{item.sublabel}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="lpd-mobile-hood" aria-hidden="true" />
@@ -635,7 +842,11 @@ export function LeadPassDispenserConsole({
             visibleLeads.map((lead: any) => {
               const pass = buildFamilyPassPresentation(lead);
               const effectiveLedState =
-                isOnHoldMode || isOnHoldLead(lead) ? "flashing_red" : pass.ledState;
+                isOnHoldMode || isOnHoldLead(lead)
+                  ? "flashing_red"
+                  : isDecisionMode || isDecisionStageLead(lead)
+                    ? "steady_yellow"
+                    : pass.ledState;
               const mobileTag =
                 isOnHoldMode && pass.bannerTag === "NEW REQUEST"
                   ? "ON HOLD"

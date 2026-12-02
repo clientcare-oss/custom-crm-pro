@@ -1875,6 +1875,18 @@ export async function listHydratedLeads(ownerId: number) {
       hasStartedDiscovery: summary.hasStartedDiscovery,
       hasSavedDiscoveryProgress: summary.hasSavedDiscoveryProgress,
       callAttemptsCount: journey.callAttempts?.length || 0,
+      offerSent: Boolean(
+        journey.offerSent ||
+          activeOffer?.status === "invitation_sent" ||
+          activeOffer?.agreementId ||
+          journey.agreementSent
+      ),
+      offerSentAt: journey.offerSentAt || activeOffer?.invitationSentAt || null,
+      agreementSent: Boolean(journey.agreementSent || activeOffer?.agreementId),
+      agreementSigned: activeOffer?.agreementStatus === "signed",
+      paymentCompleted: activeOffer?.paymentStatus === "paid",
+      enrollmentStatus: activeOffer?.status || null,
+      selectedPlanName: activeOffer?.selectedPlanName || null,
     };
   });
 }

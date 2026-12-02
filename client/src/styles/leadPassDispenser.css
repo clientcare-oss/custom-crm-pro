@@ -599,8 +599,35 @@
   will-change: box-shadow;
 }
 
+.lpd-ind-state-steady_yellow {
+  box-shadow:
+    0 0 6px 0 rgba(255, 214, 52, 0.72),
+    0 0 13px 1px rgba(242, 184, 24, 0.36);
+}
+
 .lpd-ind-size-legend.lpd-ind-state-flashing_red {
-  animation: lpdIndRedHaloBlink 1.35s ease-in-out infinite;
+  animation: none;
+  box-shadow:
+    0 0 5px 0 rgba(255, 32, 22, 0.85),
+    0 0 10px 0 rgba(255, 16, 16, 0.45);
+}
+
+.lpd-ind-size-legend.lpd-ind-state-blinking_blue {
+  box-shadow:
+    0 0 5px 0 rgba(68, 178, 255, 0.82),
+    0 0 10px 0 rgba(27, 127, 212, 0.42);
+}
+
+.lpd-ind-size-legend.lpd-ind-state-steady_green {
+  box-shadow:
+    0 0 5px 0 rgba(72, 224, 108, 0.78),
+    0 0 10px 0 rgba(36, 158, 64, 0.38);
+}
+
+.lpd-ind-size-legend.lpd-ind-state-steady_yellow {
+  box-shadow:
+    0 0 5px 0 rgba(255, 224, 66, 0.84),
+    0 0 10px 0 rgba(242, 198, 24, 0.42);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1001,45 +1028,51 @@
   padding: 0 0.35cqw;
 }
 
-/* Left Half: Machined Brass-Ring Rotary Selector Switch (LEADS ↔ ON HOLD) */
+/* Left Half: Machined Brass-Ring 3-Position Rotary Selector Switch (LEADS ↔ DECISION ↔ ON HOLD) */
 .lpd-rotary-switch-unit {
   position: relative;
-  flex: 0 0 49.5%;
+  flex: 0 0 51%;
   height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding-bottom: 0.35cqw;
-}
-
-.lpd-rotary-labels-row {
-  position: absolute;
-  top: 5.5%;
-  left: -2%;
-  right: -2%;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  pointer-events: auto;
+  padding-bottom: 0.15cqw;
 }
 
 .lpd-rotary-label-btn {
+  position: absolute;
+  z-index: 4;
   border: 0;
-  padding: 0.15cqw 0.32cqw;
+  padding: 0.12cqw 0.28cqw;
   border-radius: 0.28cqw;
   background: transparent;
   cursor: pointer;
   font-family: "Outfit", "Inter", system-ui, sans-serif;
-  font-size: 1.18cqw;
+  font-size: 1.06cqw;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.045em;
   text-transform: uppercase;
-  color: rgba(232, 198, 128, 0.68);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  color: rgba(232, 198, 128, 0.66);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.94);
   white-space: nowrap;
   transition: color 0.18s ease, text-shadow 0.18s ease, transform 0.12s ease;
+}
+
+.lpd-rotary-label-top {
+  top: 2.2%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.lpd-rotary-label-left {
+  top: 25.5%;
+  left: 0.5%;
+}
+
+.lpd-rotary-label-right {
+  top: 25.5%;
+  right: -3.2%;
 }
 
 .lpd-rotary-label-btn:hover {
@@ -1050,7 +1083,7 @@
   color: #f8d992;
   text-shadow:
     0 1px 2px rgba(0, 0, 0, 0.95),
-    0 0 0.65cqw rgba(246, 206, 118, 0.45);
+    0 0 0.65cqw rgba(246, 206, 118, 0.52);
 }
 
 .lpd-rotary-label-btn:focus-visible {
@@ -1058,13 +1091,13 @@
   outline-offset: 2px;
 }
 
-/* Curved gold selector arc & diagonal ticks framing top of the circular brass bezel */
+/* Curved gold 3-stop selector arc & radial ticks framing top of the circular brass bezel */
 .lpd-rotary-arc-svg {
   position: absolute;
   left: 50%;
-  top: 8.5%;
-  width: 96%;
-  height: 82%;
+  top: 4.0%;
+  width: 98%;
+  height: 92%;
   transform: translateX(-50%);
   z-index: 1;
   pointer-events: none;
@@ -1074,9 +1107,9 @@
 .lpd-rotary-dial-btn {
   position: relative;
   z-index: 3;
-  height: 75%;
+  height: 67%;
   aspect-ratio: 1 / 1;
-  margin-bottom: 1.5%;
+  margin-bottom: 1.0%;
   border: 0;
   padding: 0;
   border-radius: 50%;
@@ -1120,15 +1153,19 @@
   pointer-events: none;
   user-select: none;
   transform-origin: 50% 50%;
-  transform: rotate(-36deg);
+  transform: rotate(-52deg);
   will-change: transform, filter;
   transition:
     transform 0.34s cubic-bezier(0.30, 1.38, 0.56, 1),
     filter 0.18s ease;
 }
 
+.lpd-rotary-switch-unit.is-decision .lpd-rotary-knob-img {
+  transform: rotate(0deg);
+}
+
 .lpd-rotary-switch-unit.is-on-hold .lpd-rotary-knob-img {
-  transform: rotate(36deg);
+  transform: rotate(52deg);
 }
 
 .lpd-rotary-dial-btn:hover .lpd-rotary-knob-img {
@@ -1136,11 +1173,15 @@
 }
 
 .lpd-rotary-dial-btn:active .lpd-rotary-knob-img {
-  transform: rotate(-32deg) scale(0.975);
+  transform: rotate(-48deg) scale(0.975);
+}
+
+.lpd-rotary-switch-unit.is-decision .lpd-rotary-dial-btn:active .lpd-rotary-knob-img {
+  transform: rotate(4deg) scale(0.975);
 }
 
 .lpd-rotary-switch-unit.is-on-hold .lpd-rotary-dial-btn:active .lpd-rotary-knob-img {
-  transform: rotate(32deg) scale(0.975);
+  transform: rotate(48deg) scale(0.975);
 }
 
 /* Right Half: Glowing Backlit Warm-Amber Square ADD LEAD Pushbutton */
@@ -1206,11 +1247,213 @@
   outline-offset: 2px;
 }
 
-/* Mobile LEADS / ON HOLD switch strip */
+/* ── LOWER-RIGHT DYNAMIC CHAMFERED BRASS STAGE KEY PLAQUE + 4-LOUVER CENTER PRESERVATION ── */
+/* Clones real photographic brushed navy-steel fascia over ONLY the leftmost 2 speaker louvers
+   (69.9% & 72.1%) with feathered edges so 4 pristine vertical lines (74.2%, 76.3%, 78.6%, 80.7%)
+   stay untouched right in the middle with zero visible seam. */
+.lpd-louver-mask-left {
+  position: absolute;
+  left: 69.0%;
+  top: 72.6%;
+  width: 4.8%;
+  height: 19.8%;
+  z-index: 4;
+  display: block;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 12%,
+    #000 84%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 12%,
+    #000 84%,
+    transparent 100%
+  );
+}
+
+.lpd-stage-key-anchor {
+  position: absolute;
+  left: 57.45%;
+  top: 73.9%;
+  width: 16.05%;
+  height: 17.8%;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  pointer-events: none;
+  filter: drop-shadow(0 0.24cqw 0.52cqw rgba(0, 0, 0, 0.92));
+}
+
+.lpd-stage-key-plaque {
+  width: 100%;
+  padding: 1.5px;
+  background: linear-gradient(135deg, #e5c882 0%, #9b7a3c 48%, #dfb96e 100%);
+  clip-path: polygon(
+    0.46cqw 0,
+    calc(100% - 0.46cqw) 0,
+    100% 0.46cqw,
+    100% calc(100% - 0.46cqw),
+    calc(100% - 0.46cqw) 100%,
+    0.46cqw 100%,
+    0 calc(100% - 0.46cqw),
+    0 0.46cqw
+  );
+}
+
+.lpd-stage-key-inner {
+  width: 100%;
+  padding: 0.46cqw 0.64cqw 0.54cqw;
+  background: linear-gradient(180deg, #091120 0%, #050a14 100%);
+  clip-path: polygon(
+    0.38cqw 0,
+    calc(100% - 0.38cqw) 0,
+    100% 0.38cqw,
+    100% calc(100% - 0.38cqw),
+    calc(100% - 0.38cqw) 100%,
+    0.38cqw 100%,
+    0 calc(100% - 0.38cqw),
+    0 0.38cqw
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 0.32cqw;
+}
+
+.lpd-stage-key-title {
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 0.92cqw;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #e4c47d;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  text-transform: uppercase;
+}
+
+.lpd-stage-key-rule {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, #d4b168 0%, #ecd08b 55%, rgba(180, 146, 76, 0.72) 100%);
+}
+
+.lpd-stage-key-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.30cqw;
+  padding-top: 0.06cqw;
+}
+
+.lpd-stage-key-row {
+  display: flex;
+  align-items: center;
+  gap: 0.46cqw;
+  min-width: 0;
+}
+
+.lpd-stage-key-plaque:not(.is-mobile) .lpd-ind-size-legend {
+  width: 1.24cqw;
+  height: 1.24cqw;
+}
+
+.lpd-stage-key-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.08cqw;
+}
+
+.lpd-stage-key-label {
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 0.70cqw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.12;
+  color: #f0eadc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lpd-stage-key-sublabel {
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 0.56cqw;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  line-height: 1.1;
+  color: #d6cebc;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Mobile stage key wrapper */
+.lpd-mobile-stage-key-wrap {
+  padding: 8px 12px 2px;
+}
+
+.lpd-stage-key-plaque.is-mobile {
+  clip-path: polygon(
+    7px 0,
+    calc(100% - 7px) 0,
+    100% 7px,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    7px 100%,
+    0 calc(100% - 7px),
+    0 7px
+  );
+}
+
+.lpd-stage-key-plaque.is-mobile .lpd-stage-key-inner {
+  padding: 8px 11px 9px;
+  gap: 6px;
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.lpd-stage-key-plaque.is-mobile .lpd-stage-key-title {
+  font-size: 12px;
+}
+
+.lpd-stage-key-plaque.is-mobile .lpd-stage-key-rows {
+  gap: 6px;
+}
+
+.lpd-stage-key-plaque.is-mobile .lpd-stage-key-row {
+  gap: 8px;
+}
+
+.lpd-stage-key-plaque.is-mobile .lpd-ind-size-legend {
+  width: 17px;
+  height: 17px;
+}
+
+.lpd-stage-key-plaque.is-mobile .lpd-stage-key-label {
+  font-size: 11px;
+}
+
+.lpd-stage-key-plaque.is-mobile .lpd-stage-key-sublabel {
+  font-size: 9.5px;
+}
+
+/* Mobile LEADS / DECISION / ON HOLD switch strip */
 .lpd-mobile-mode-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   padding: 0 12px 10px;
   border-bottom: 1px solid rgba(196, 158, 86, 0.2);
 }
@@ -1219,14 +1462,15 @@
   border-radius: 6px;
   border: 1px solid rgba(208, 170, 96, 0.34);
   background: rgba(5, 14, 28, 0.85);
-  padding: 7px 10px;
+  padding: 7px 6px;
   font-family: "Outfit", system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #b7c2d6;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -1235,6 +1479,13 @@
   border-color: #ffe8a8;
   color: #130f08;
   box-shadow: 0 2px 10px rgba(214, 162, 64, 0.35);
+}
+
+.lpd-mobile-mode-pill.is-active.is-decision {
+  background: linear-gradient(180deg, #34d399 0%, #0f766e 100%);
+  border-color: #a7f3d0;
+  color: #f0fdfa;
+  box-shadow: 0 2px 12px rgba(16, 185, 129, 0.42);
 }
 
 .lpd-mobile-mode-pill.is-active.is-on-hold {

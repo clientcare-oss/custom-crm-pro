@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFamilyPassPresentation,
   buildFollowUpDeskState,
+  isDecisionStageLead,
   isFollowUpDecisionLead,
   isOnHoldLead,
 } from "../client/src/components/leads/leadPassHelpers";
@@ -122,7 +123,7 @@ describe("Lead Center Boarding Pass & Factory LED Synchronization", () => {
     });
 
     expect(pass.bannerTag).toBe("DECISION STAGE");
-    expect(pass.ledState).toBe("steady_green");
+    expect(pass.ledState).toBe("steady_yellow");
   });
 
   it("places unanswered / reschedule-chasing leads in ON HOLD with a FLASHING RED LED", () => {
@@ -205,5 +206,63 @@ describe("Lead Center Boarding Pass & Factory LED Synchronization", () => {
     expect(noPurchaseState.progressText).toBe("1 of 4 complete");
     expect(noPurchaseState.nextStepLabel).toBe("Check in on enrollment");
     expect(noPurchaseState.nextAutomationAction.label).toBe("Email the family about enrollment");
+  });
+
+  it("routes offer-sent, awaiting-signing, awaiting-payment, and onboarding leads into the DECISION rotary bucket", () => {
+    const offerSentLead = {
+      id: 440,
+      parentName: "Claire Bennett",
+      studentNames: ["Owen Bennett"],
+      stage: "decision",
+      offerSent: true,
+      agreementSigned: false,
+      paymentCompleted: false,
+      isClosed: false,
+    };
+    expect(isDecisionStageLead(offerSentLead)).toBe(true);
+    expect(isOnHoldLead(offerSentLead)).toBe(false);
+    const offerPass = buildFamilyPassPresentation(offerSentLead);
+    expect(offerPass.bannerTag).toBe("OFFER SENT");
+    expect(offerPass.vfdHoverDateLine).toBe("OFFER SENT · SIGN & PAY");
+    expect(offerPass.ledState).toBe("steady_yellow");
+
+    const awaitingPayLead = {
+      ...offerSentLead,
+      id: 441,
+      stage: "onboarding",
+      agreementSigned: true,
+      paymentCompleted: false,
+    };
+    expect(isDecisionStageLead(awaitingPayLead)).toBe(true);
+    const payPass = buildFamilyPassPresentation(awaitingPayLead);
+    expect(payPass.bannerTag).toBe("AWAITING PAY");
+    expect(payPass.vfdHoverDateLine).toBe("SIGNED · WAITING PAYMENT");
+
+    const readyToStartLead = {
+      ...awaitingPayLead,
+      id: 442,
+      paymentCompleted: true,
+    };
+    expect(isDecisionStageLead(readyToStartLead)).toBe(true);
+    const readyPass = buildFamilyPassPresentation(readyToStartLead);
+    expect(readyPass.bannerTag).toBe("READY TO START");
+    expect(readyPass.vfdHoverDateLine).toBe("SIGNED & PAID · ACTIVATE");
+
+    // 14-day / needs-time follow-up leads move out of DECISION and into ON HOLD
+    const agedDecisionLead = {
+      ...offerSentLead,
+      id: 443,
+      decisionChoice: "needs_time",
+    };
+    expect(isOnHoldLead(agedDecisionLead)).toBe(true);
+    expect(isDecisionStageLead(agedDecisionLead)).toBe(false);
+
+    // Pre-decision inquiries & closed leads stay out of DECISION
+    expect(
+      isDecisionStageLead({ id: 444, stage: "inquiry", isClosed: false, offerSent: false })
+    ).toBe(false);
+    expect(
+      isDecisionStageLead({ id: 445, stage: "decision", isClosed: true, offerSent: true })
+    ).toBe(false);
   });
 });

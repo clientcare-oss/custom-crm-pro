@@ -9,7 +9,12 @@ export type DispenserFilterMode =
   | "onboarding"
   | "closed";
 
-export type PassLedState = "flashing_red" | "steady_green" | "blinking_blue" | "off";
+export type PassLedState =
+  | "flashing_red"
+  | "steady_green"
+  | "steady_yellow"
+  | "blinking_blue"
+  | "off";
 
 export interface FamilyPassPresentation {
   familyTitle: string;
@@ -187,14 +192,40 @@ export function buildFamilyPassPresentation(lead: any): FamilyPassPresentation {
     const cleanOnboardingStatus = String(lead.statusSummary || "")
       .replace(/^Onboarding\s*[•·\-]\s*/i, "")
       .trim();
-    subtitle = cleanOnboardingStatus
-      ? `Onboarding • ${cleanOnboardingStatus}`
-      : "Onboarding Stage";
-    bannerTag = "ONBOARDING";
-    ledState = "steady_green";
-    ledTitle = "Onboarding Stage";
-    ledAriaLabel = "Steady green indicator: Onboarding Stage";
-    vfdHoverDateLine = "ONBOARDING STAGE";
+    const signed = Boolean(lead.agreementSigned);
+    const paid = Boolean(lead.paymentCompleted);
+    const sent = Boolean(lead.offerSent || lead.agreementSent);
+    if (signed && paid) {
+      subtitle = "Decision • Signed & Paid — Ready to activate";
+      bannerTag = "READY TO START";
+      ledState = "steady_yellow";
+      ledTitle = "Decision Stage — Signed & Paid, ready to activate";
+      ledAriaLabel = "Steady yellow indicator: Signed and paid, ready to activate";
+      vfdHoverDateLine = "SIGNED & PAID · ACTIVATE";
+    } else if (signed && !paid) {
+      subtitle = "Decision • Agreement signed, waiting for payment";
+      bannerTag = "AWAITING PAY";
+      ledState = "steady_yellow";
+      ledTitle = "Waiting on Client — Agreement signed, awaiting payment";
+      ledAriaLabel = "Steady yellow indicator: Waiting on client for payment";
+      vfdHoverDateLine = "SIGNED · WAITING PAYMENT";
+    } else if (sent) {
+      subtitle = "Decision • Offer sent, waiting for signing & payment";
+      bannerTag = "OFFER SENT";
+      ledState = "steady_yellow";
+      ledTitle = "Waiting on Client — Offer sent, awaiting signing & payment";
+      ledAriaLabel = "Steady yellow indicator: Waiting on client for signing and payment";
+      vfdHoverDateLine = "OFFER SENT · SIGN & PAY";
+    } else {
+      subtitle = cleanOnboardingStatus
+        ? `Onboarding • ${cleanOnboardingStatus}`
+        : "Onboarding Stage";
+      bannerTag = "ONBOARDING";
+      ledState = "steady_yellow";
+      ledTitle = "Waiting on Client — Onboarding setup";
+      ledAriaLabel = "Steady yellow indicator: Waiting on client";
+      vfdHoverDateLine = "ONBOARDING STAGE";
+    }
   } else if (isFollowUpDecisionLead(lead)) {
     subtitle = "On Hold • No purchase within 14 days";
     bannerTag = "ON HOLD";
@@ -203,14 +234,40 @@ export function buildFamilyPassPresentation(lead: any): FamilyPassPresentation {
     ledAriaLabel = "Flashing red indicator: On Hold — Follow-up automation active";
     vfdHoverDateLine = "ON HOLD · 14D FOLLOW-UP";
   } else if (lead.stage === "decision") {
-    subtitle = "Decision Stage";
-    bannerTag = "DECISION STAGE";
-    ledState = "steady_green";
-    ledTitle = "Decision Stage — Discovery Completed";
-    ledAriaLabel = "Steady green indicator: Decision Stage";
-    vfdHoverDateLine = formattedDiscoveryFull
-      ? `CALL: ${formattedDiscoveryFull.toUpperCase()}`
-      : "DECISION STAGE";
+    const signed = Boolean(lead.agreementSigned);
+    const paid = Boolean(lead.paymentCompleted);
+    const sent = Boolean(lead.offerSent || lead.agreementSent);
+    if (signed && paid) {
+      subtitle = "Decision • Signed & Paid — Ready to activate";
+      bannerTag = "READY TO START";
+      ledState = "steady_yellow";
+      ledTitle = "Decision Stage — Signed & Paid";
+      ledAriaLabel = "Steady yellow indicator: Decision Stage signed and paid";
+      vfdHoverDateLine = "SIGNED & PAID · ACTIVATE";
+    } else if (signed && !paid) {
+      subtitle = "Decision • Agreement signed, waiting for payment";
+      bannerTag = "AWAITING PAY";
+      ledState = "steady_yellow";
+      ledTitle = "Waiting on Client — Agreement signed, awaiting payment";
+      ledAriaLabel = "Steady yellow indicator: Waiting on client for payment";
+      vfdHoverDateLine = "SIGNED · WAITING PAYMENT";
+    } else if (sent) {
+      subtitle = "Decision • Offer sent, waiting for signing & payment";
+      bannerTag = "OFFER SENT";
+      ledState = "steady_yellow";
+      ledTitle = "Waiting on Client — Offer sent, awaiting signing & payment";
+      ledAriaLabel = "Steady yellow indicator: Waiting on client for signing and payment";
+      vfdHoverDateLine = "OFFER SENT · SIGN & PAY";
+    } else {
+      subtitle = "Decision Stage • Waiting on client";
+      bannerTag = "DECISION STAGE";
+      ledState = "steady_yellow";
+      ledTitle = "Decision Stage — Waiting on client";
+      ledAriaLabel = "Steady yellow indicator: Waiting on client";
+      vfdHoverDateLine = formattedDiscoveryFull
+        ? `CALL: ${formattedDiscoveryFull.toUpperCase()}`
+        : "DECISION STAGE";
+    }
   } else if (isActivelyInDiscovery) {
     subtitle = formattedDiscoveryFull
       ? `In Discovery • ${formattedDiscoveryFull}`
@@ -662,6 +719,24 @@ export function buildFollowUpDeskState(
     progressText: `${completedCount} of ${totalCount} complete`,
     nextAutomationAction,
   };
+}
+
+/**
+ * Returns true when a lead belongs in the Lead Center's DECISION rotary position:
+ * approved after discovery, offer prepared/sent, waiting for agreement signing,
+ * waiting for initial payment, or finishing onboarding activation (excludes
+ * closed, active clients, and 14-day/needs-time On Hold follow-up leads).
+ */
+export function isDecisionStageLead(lead: any): boolean {
+  if (!lead || lead.isClosed || lead.stage === "active") return false;
+  if (isOnHoldLead(lead)) return false;
+  return (
+    lead.stage === "decision" ||
+    lead.stage === "onboarding" ||
+    Boolean(lead.offerSent) ||
+    Boolean(lead.agreementSent) ||
+    Boolean(lead.agreementSigned)
+  );
 }
 
 export function isActiveDispenserLead(lead: any): boolean {
