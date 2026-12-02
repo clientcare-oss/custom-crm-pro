@@ -20,6 +20,29 @@
   color: #e8effa;
 }
 
+.dcm-shell.is-extended-reschedule {
+  height: 100svh;
+  max-height: 100svh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(198, 162, 92, 0.48) #020918;
+}
+
+.dcm-shell.is-extended-reschedule::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dcm-shell.is-extended-reschedule::-webkit-scrollbar-track {
+  background: #020918;
+}
+
+.dcm-shell.is-extended-reschedule::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(216, 184, 114, 0.55), rgba(146, 112, 50, 0.65));
+  border-radius: 999px;
+  border: 2px solid #020918;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    DESKTOP (>= 900px): FULL EDGE-TO-EDGE PHOTOREALISTIC HARDWARE CONSOLE STAGE
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -35,6 +58,100 @@
   overflow: hidden;
   box-sizing: border-box;
   background-color: #000820;
+}
+
+/* Standard 100svh mode: band wrappers vanish completely via display:contents (0px change) */
+.dcm-hw-top-band,
+.dcm-hw-top-frame,
+.dcm-hw-mid-band,
+.dcm-hw-bottom-band,
+.dcm-hw-bottom-frame {
+  display: contents;
+}
+
+/* Extended Scrollable Chassis Mode (Step 3 -> Needs Rescheduling):
+   Slices the real machined hardware chassis cleanly at 43.25% & 82.70% so the
+   upper header/pass/rail and lower CALL OUTCOME bar keep exact undistorted geometry
+   while the center steel rails and lower bay extend downward seamlessly. */
+.dcm-hw-stage.is-extended-reschedule {
+  --dcm-base-h: max(100svh, 54cqw);
+  height: auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background-color: #041024;
+}
+
+.dcm-hw-stage.is-extended-reschedule .dcm-hw-top-band {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(var(--dcm-base-h) * 0.4325);
+  overflow: hidden;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.dcm-hw-stage.is-extended-reschedule .dcm-hw-top-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--dcm-base-h);
+  display: block;
+}
+
+.dcm-hw-stage.is-extended-reschedule .dcm-hw-mid-band {
+  position: relative;
+  display: block;
+  width: 100%;
+  flex: 1 0 auto;
+  padding: 0 2.55%;
+  min-height: calc(var(--dcm-base-h) * 0.3945);
+  z-index: 3;
+}
+
+.dcm-hw-mid-bg {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 100%;
+  height: calc(100% + 2px);
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+
+.dcm-hw-stage.is-extended-reschedule .dcm-hw-lower-left-cover {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  min-height: calc(var(--dcm-base-h) * 0.3945);
+  z-index: 14;
+  overflow: visible;
+}
+
+.dcm-hw-stage.is-extended-reschedule .dcm-hw-bottom-band {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(var(--dcm-base-h) * 0.173);
+  overflow: hidden;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.dcm-hw-stage.is-extended-reschedule .dcm-hw-bottom-frame {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--dcm-base-h);
+  display: block;
 }
 
 .dcm-hw-bg {
@@ -1258,6 +1375,87 @@
   cursor: not-allowed;
 }
 
+/* Step 2: Machined Admiralty Advocate Script ("SAY") Prompt Card */
+.dcm-step2-script-card {
+  position: relative;
+  border-radius: 5px;
+  border: 1px solid rgba(216, 186, 124, 0.44);
+  border-left: 3px solid #d9b465;
+  background: linear-gradient(180deg, rgba(10, 26, 54, 0.94) 0%, rgba(4, 13, 30, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 212, 0.14),
+    inset 0 2px 10px rgba(0, 3, 12, 0.82),
+    0 3px 10px rgba(0, 2, 10, 0.65);
+  padding: 7px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dcm-step2-script-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dcm-step2-script-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ecd08c 0%, #c9a152 55%, #9b7631 100%);
+  border: 1px solid rgba(255, 242, 204, 0.7);
+  color: #161006;
+  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  line-height: 1.1;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.55), 0 1px 4px rgba(0, 3, 12, 0.72);
+}
+
+.dcm-step2-say-tag {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #f4d892;
+  text-shadow: 0 0 8px rgba(216, 186, 124, 0.35), 0 1px 2px rgba(0, 2, 10, 0.92);
+}
+
+.dcm-step2-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(154, 184, 224, 0.32);
+  background: rgba(8, 20, 44, 0.82);
+  color: #d8e6f8;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.dcm-step2-copy-btn:hover {
+  border-color: rgba(232, 198, 124, 0.72);
+  color: #fff8e6;
+  background: rgba(16, 36, 72, 0.92);
+}
+
+.dcm-step2-script-text {
+  margin: 0;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(12.5px, 1.04cqw, 15.5px);
+  font-weight: 600;
+  line-height: 1.42;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 3, 12, 0.95);
+}
+
 .dcm-recessed-screen {
   border-radius: 4px;
   border: 1px solid rgba(112, 158, 224, 0.36);
@@ -1279,15 +1477,15 @@
 
 .dcm-notes-textarea {
   width: 100%;
-  min-height: 112px;
+  min-height: 76px;
   background: transparent;
   border: 0;
-  padding: 10px 12px;
+  padding: 9px 12px;
   font-family: Georgia, "Libre Baskerville", serif;
   font-size: 13px;
   line-height: 1.5;
   color: #f1f6fe;
-  resize: vertical;
+  resize: none;
 }
 
 .dcm-notes-textarea:focus {
@@ -1343,8 +1541,10 @@
 }
 
 @media (max-width: 899px) {
-  .dcm-shell {
+  .dcm-shell,
+  .dcm-shell.is-extended-reschedule {
     height: auto;
+    max-height: none;
     min-height: 100svh;
     overflow-x: hidden;
     overflow-y: auto;

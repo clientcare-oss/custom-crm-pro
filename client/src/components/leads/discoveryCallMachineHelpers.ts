@@ -22,6 +22,9 @@ const DEFAULT_LIVE_ANSWER_TEMPLATE =
 const DEFAULT_VOICEMAIL_TEMPLATE =
   "Hi [Parent First], this is [Advocate Name] with Waypoint Advocates calling about our discovery conversation for [Student Name]. Please give us a call back or reply when convenient so we can connect and talk through next steps.";
 
+export const STEP_2_ADVOCATE_SCRIPT =
+  "Fantastic, let’s get started! We’d love to hear your story first. Tell us a little about what you and your child have been through and where things stand today. Once we’ve had a chance to listen, we’ll be honest with you about whether Waypoint is a good fit for your family and how we can help.";
+
 function cleanValue(raw: unknown): string {
   return String(raw ?? "").trim();
 }
@@ -385,4 +388,276 @@ export function buildSessionQuoCallSummary(params: {
     gapLabel,
     isHistoricalFallback,
   };
+}
+
+export interface ApprovalOfferOption {
+  key: string;
+  label: string;
+  planName: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  enrollmentMode: "standard" | "custom";
+  backendPlanKey: string;
+}
+
+const DEFAULT_APPROVAL_OFFERS: ApprovalOfferOption[] = [
+  {
+    key: "annual_advocacy",
+    label: "Annual Advocacy Plan",
+    planName: "Annual Advocacy",
+    monthlyPrice: 103.5,
+    annualPrice: 1242,
+    enrollmentMode: "custom",
+    backendPlanKey: "anchor",
+  },
+  {
+    key: "navigator",
+    label: "Navigator Plan",
+    planName: "Navigator",
+    monthlyPrice: 55,
+    annualPrice: 660,
+    enrollmentMode: "standard",
+    backendPlanKey: "navigator",
+  },
+  {
+    key: "anchor",
+    label: "Anchor Plan",
+    planName: "Anchor",
+    monthlyPrice: 105,
+    annualPrice: 1260,
+    enrollmentMode: "standard",
+    backendPlanKey: "anchor",
+  },
+  {
+    key: "family",
+    label: "Family Plan",
+    planName: "Family",
+    monthlyPrice: 135,
+    annualPrice: 1620,
+    enrollmentMode: "standard",
+    backendPlanKey: "family",
+  },
+];
+
+/**
+ * Resolves the Family Portal Sign-Up offer dropdown options from real published enrollment plans,
+ * preserving "Annual Advocacy Plan" as the primary default option.
+ */
+export function resolveApprovalOfferOptions(
+  publishedPlans?: any[] | null
+): ApprovalOfferOption[] {
+  const byKey = new Map<string, ApprovalOfferOption>();
+  byKey.set("annual_advocacy", DEFAULT_APPROVAL_OFFERS[0]);
+
+  if (Array.isArray(publishedPlans) && publishedPlans.length > 0) {
+    for (const p of publishedPlans) {
+      if (!p?.key) continue;
+      const key = String(p.key);
+      const rawName = String(p.name || key).trim();
+      const label = /plan$/i.test(rawName) ? rawName : `${rawName} Plan`;
+      const monthly = Number(p.monthlyPrice) || 105;
+      const annual = Number(p.annualPrice) || Number((monthly * 12).toFixed(2));
+      byKey.set(key, {
+        key,
+        label,
+        planName: rawName,
+        monthlyPrice: monthly,
+        annualPrice: annual,
+        enrollmentMode: key === "annual_advocacy" ? "custom" : "standard",
+        backendPlanKey: key === "annual_advocacy" ? "anchor" : key,
+      });
+    }
+  } else {
+    for (const def of DEFAULT_APPROVAL_OFFERS) {
+      byKey.set(def.key, def);
+    }
+  }
+
+  return Array.from(byKey.values());
+}
+
+/**
+ * Builds the authenticated staff preview URL for the Family Portal sign-up experience.
+ */
+export function buildFamilyPortalPreviewUrl(params: {
+  leadId: number;
+  studentContactId?: number | null;
+  parentContactId?: number | null;
+  offerKey?: string;
+}): string {
+  const qs = new URLSearchParams();
+  qs.set("preview", "true");
+  const contactId = params.studentContactId || params.parentContactId || null;
+  if (contactId && Number.isFinite(contactId) && contactId > 0) {
+    qs.set("contactId", String(contactId));
+  }
+  if (params.leadId && Number.isFinite(params.leadId) && params.leadId > 0) {
+    qs.set("leadId", String(params.leadId));
+  }
+  if (params.offerKey) {
+    qs.set("plan", params.offerKey);
+  }
+  qs.set("tab", "contracts");
+  return `/portal?${qs.toString()}`;
+}
+
+export type FollowUpMethodOption = "Phone" | "Text / SMS" | "Email" | "Video Call";
+
+export const FOLLOW_UP_METHOD_OPTIONS: readonly FollowUpMethodOption[] = [
+  "Phone",
+  "Text / SMS",
+  "Email",
+  "Video Call",
+];
+
+export const FOLLOW_UP_TIME_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "08:00", label: "8:00 AM" },
+  { value: "08:30", label: "8:30 AM" },
+  { value: "09:00", label: "9:00 AM" },
+  { value: "09:30", label: "9:30 AM" },
+  { value: "10:00", label: "10:00 AM" },
+  { value: "10:30", label: "10:30 AM" },
+  { value: "11:00", label: "11:00 AM" },
+  { value: "11:30", label: "11:30 AM" },
+  { value: "12:00", label: "12:00 PM" },
+  { value: "12:30", label: "12:30 PM" },
+  { value: "13:00", label: "1:00 PM" },
+  { value: "13:30", label: "1:30 PM" },
+  { value: "14:00", label: "2:00 PM" },
+  { value: "14:30", label: "2:30 PM" },
+  { value: "15:00", label: "3:00 PM" },
+  { value: "15:30", label: "3:30 PM" },
+  { value: "16:00", label: "4:00 PM" },
+  { value: "16:30", label: "4:30 PM" },
+  { value: "17:00", label: "5:00 PM" },
+  { value: "17:30", label: "5:30 PM" },
+  { value: "18:00", label: "6:00 PM" },
+];
+
+export function formatTimeZoneShort(rawTimeZone?: string | null): string {
+  const tz = String(rawTimeZone || "").trim().toLowerCase();
+  if (tz.includes("central") || tz === "ct" || tz === "cst" || tz === "cdt") return "CT";
+  if (tz.includes("mountain") || tz === "mt" || tz === "mst" || tz === "mdt") return "MT";
+  if (tz.includes("pacific") || tz === "pt" || tz === "pst" || tz === "pdt") return "PT";
+  return "ET";
+}
+
+export function buildFollowUpCheckInIso(dateStr: string, timeStr: string): string | null {
+  const cleanDate = String(dateStr || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return null;
+  const cleanTime = /^\d{2}:\d{2}$/.test(String(timeStr || "").trim())
+    ? String(timeStr).trim()
+    : "10:00";
+  const dt = new Date(`${cleanDate}T${cleanTime}:00`);
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+}
+
+export const DECLINE_CLOSING_REASONS: readonly string[] = [
+  "Family declined services",
+  "Not a fit for Waypoint services",
+  "Cost / budget constraints",
+  "Chose another advocate or attorney",
+  "Resolved issue with school directly",
+  "Outside service scope / legal referral needed",
+  "No longer needs support",
+  "Other reason",
+];
+
+export const DEFAULT_RESCHEDULE_SLOTS: readonly string[] = [
+  "10:00",
+  "11:30",
+  "14:30",
+  "16:00",
+];
+
+const WEEKLY_HOURS_DAY_KEYS = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+] as const;
+
+export function parseWeeklyAvailableDayIndices(weeklyHoursRaw?: string | null): Set<number> {
+  if (!weeklyHoursRaw) return new Set([1, 2, 3, 4, 5]);
+  try {
+    const parsed = JSON.parse(weeklyHoursRaw) as Record<string, unknown>;
+    const days = new Set<number>();
+    WEEKLY_HOURS_DAY_KEYS.forEach((key, idx) => {
+      const entry = parsed?.[key];
+      if (Array.isArray(entry) && entry.length > 0) {
+        days.add(idx);
+      }
+    });
+    return days.size > 0 ? days : new Set([1, 2, 3, 4, 5]);
+  } catch {
+    return new Set([1, 2, 3, 4, 5]);
+  }
+}
+
+export function formatTime24To12(time24: string): string {
+  const clean = String(time24 || "").trim();
+  if (/am|pm/i.test(clean)) return clean;
+  const match = clean.match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return clean || "10:00 AM";
+  const h = Number(match[1]);
+  const m = match[2];
+  const suffix = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m} ${suffix}`;
+}
+
+export function parseLocalDateYmd(dateYmd: string): Date | null {
+  const match = String(dateYmd || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const dt = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0);
+  return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
+export function toLocalDateYmd(year: number, monthIndex: number, day: number): string {
+  const mm = String(monthIndex + 1).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${year}-${mm}-${dd}`;
+}
+
+export function formatRescheduleDateLong(dateYmd: string): string {
+  const dt = parseLocalDateYmd(dateYmd);
+  if (!dt) return "Select a date";
+  return dt.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+export function formatRescheduleSummaryChip(
+  dateYmd: string,
+  time24: string,
+  tzShort: string
+): string {
+  const dt = parseLocalDateYmd(dateYmd);
+  const datePart = dt
+    ? dt.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      })
+    : "Select date";
+  const timePart = formatTime24To12(time24);
+  return `${datePart} · ${timePart} ${tzShort || "ET"}`;
+}
+
+/**
+ * Builds a Monday-first calendar grid (matching M T W T F S S layout) for the given month.
+ */
+export function buildMondayFirstMonthGrid(year: number, monthIndex: number): Array<number | null> {
+  const firstDowSun0 = new Date(year, monthIndex, 1).getDay(); // 0=Sun..6=Sat
+  const leadingBlanks = (firstDowSun0 + 6) % 7; // 0=Mon..6=Sun
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const cells: Array<number | null> = [];
+  for (let i = 0; i < leadingBlanks; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+  return cells;
 }

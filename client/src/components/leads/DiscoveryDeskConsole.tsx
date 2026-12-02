@@ -66,6 +66,7 @@ export function DiscoveryDeskConsole({
   const [showFullWorksheet, setShowFullWorksheet] = useState(false);
   const [showFullDecisionUnit, setShowFullDecisionUnit] = useState(false);
   const [showPassSheetOverride, setShowPassSheetOverride] = useState(false);
+  const [showFollowUpOverride, setShowFollowUpOverride] = useState(false);
   const [followUpViewMode, setFollowUpViewMode] = useState<"follow_up" | "full_pass">("follow_up");
   // Preserves live call timer seamlessly across "Approve for Decision" while the advocate is still on the phone
   const [liveCallStartedAt, setLiveCallStartedAt] = useState<string | null>(null);
@@ -128,23 +129,34 @@ export function DiscoveryDeskConsole({
     setShowFullWorksheet(false);
     setShowFullDecisionUnit(false);
     setShowPassSheetOverride(false);
+    setShowFollowUpOverride(false);
     setFollowUpViewMode("follow_up");
     setLiveCallStartedAt(null);
   }, [lead.id]);
 
   const shouldShowFollowUpDesk =
-    isFollowUpLead &&
-    !isInDiscovery &&
+    (showFollowUpOverride || (isFollowUpLead && !isInDiscovery)) &&
     !showFullWorksheet &&
     !showFullDecisionUnit &&
     followUpViewMode === "follow_up";
 
-  // Broadcast PG-003-FUP whenever viewing Follow-Up Desk or Full Pass on a Follow-Up lead
+  // Broadcast accurate Page ID when switching between Follow-Up Desk (PG-003-FUP) and active Discovery Session (PG-003-SES)
   useEffect(() => {
-    if (isFollowUpLead && !isInDiscovery && !showFullWorksheet && !showFullDecisionUnit) {
+    if (shouldShowFollowUpDesk || (isFollowUpLead && !isInDiscovery && !showFullWorksheet && !showFullDecisionUnit)) {
       broadcastPageId("PG-003-FUP");
+    } else if (isInDiscovery && !isPostDiscovery && !showFullWorksheet && !showPassSheetOverride) {
+      broadcastPageId("PG-003-SES");
     }
-  }, [isFollowUpLead, isInDiscovery, showFullWorksheet, showFullDecisionUnit, followUpViewMode]);
+  }, [
+    shouldShowFollowUpDesk,
+    isFollowUpLead,
+    isInDiscovery,
+    isPostDiscovery,
+    showFullWorksheet,
+    showFullDecisionUnit,
+    showPassSheetOverride,
+    followUpViewMode,
+  ]);
 
   // Mutations (all wired to real tRPC backend with toast.error handling)
   const updateInquiryMutation = trpc.leads.updateInquiry.useMutation({
@@ -175,6 +187,7 @@ export function DiscoveryDeskConsole({
   const startDiscoveryMutation = trpc.leads.startDiscoveryNow.useMutation({
     onSuccess: () => {
       setShowPassSheetOverride(false);
+      setShowFollowUpOverride(false);
       toast.success("Discovery started · Live session active");
       onRefresh();
       onNavigateStage("discovery", true);
@@ -189,8 +202,25 @@ export function DiscoveryDeskConsole({
     onError: (err) => toast.error(err.message || "Could not auto-save discovery notes"),
   });
 
+  const saveApprovalOfferMutation = trpc.leads.saveDecision.useMutation({
+    onError: (err) => toast.error(err.message || "Could not save selected offer plan"),
+  });
+
+  const dispatchPortalOfferMutation = trpc.leads.advanceOnboarding.useMutation({
+    onError: (err) => toast.error(err.message || "Could not initialize Family Portal Sign-Up"),
+  });
+
+  const [isFinalizingApproval, setIsFinalizingApproval] = useState(false);
+
+  const completeForSignUpMutation = trpc.leads.completeDiscovery.useMutation({
+    onError: (err) => toast.error(err.message || "Could not approve discovery call"),
+  });
+
   const completeDiscoveryMutation = trpc.leads.completeDiscovery.useMutation({
     onSuccess: (_res, vars) => {
+      setShowFollowUpOverride(false);
+      setShowPassSheetOverride(false);
+      setFollowUpViewMode("follow_up");
       onRefresh();
       if (vars.outcome === "completed") {
         toast.success("Approved for Decision · Moved to Decision Stage");
@@ -199,7 +229,7 @@ export function DiscoveryDeskConsole({
         toast.success("Discovery booking canceled · Returned to New Request");
         onNavigateStage("inquiry", false);
       } else if (vars.outcome === "declined") {
-        toast.success("Lead closed · Not proceeding");
+        toast.success("Inquiry saved & archived · Not proceeding");
         onBackToRack();
       } else {
         toast.success("Discovery ended · Updated follow-up status");
@@ -342,6 +372,187 @@ export function DiscoveryDeskConsole({
   const historyCount =
     (journey?.sharedHistory?.length || 0) + (journey?.callAttempts?.length || 0);
 
+  const passStatusReadout = isInDiscovery
+    ? `Discovery active · ${formatElapsedTimer(journey?.discoveryStartedAt, nowMs)}`
+    : pass.ledState === "steady_green" && !isPostDiscovery
+      ? formatScheduledDeskTime(bookedStartRaw, journey?.timeZone)
+      : isPostDiscovery
+        ? pass.subtitle
+        : journey?.appointmentState === "needs_rescheduling"
+          ? "Call canceled"
+          : "Call not scheduled";
+
+  // Active Discovery Call -> Continuous Photorealistic 3-Step Discovery Call Process Machine.
+  // Keeps DiscoveryCallMachine mounted while inspecting Follow-Up Desk ("Track Follow-Up Progress")
+  // or Full Pass so returning restores the exact Step 3 No Answer console state with zero loss.
+  if (isInDiscovery && !isPostDiscovery && !showFullWorksheet) {
+    const showingFollowUpSheet = showFollowUpOverride && followUpViewMode === "follow_up";
+    const showingPassSheet =
+      showPassSheetOverride || (showFollowUpOverride && followUpViewMode === "full_pass");
+
+    return (
+      <ScopedErrorBoundary moduleName="Discovery Call Process Machine">
+        <div className="w-full" data-testid="discovery-desk-console">
+          {showingFollowUpSheet && (
+            <FollowUpDeskSheet
+              workspace={workspace}
+              defaultDate={defaultBookingDate}
+              defaultTime={defaultBookingTime}
+              timeZone={journey?.timeZone || "Eastern"}
+              assignedAdvocate={assignedAdvocate}
+              isBooking={scheduleDiscoveryMutation.isPending}
+              isSendingLink={updateInquiryMutation.isPending}
+              isStartingCall={startDiscoveryMutation.isPending}
+              onBackToRack={onBackToRack}
+              onReturnToDiscovery={() => {
+                setShowFollowUpOverride(false);
+                setShowPassSheetOverride(false);
+              }}
+              onSwitchToFullPass={() => setFollowUpViewMode("full_pass")}
+              onBookOrReschedule={handleBookOrReschedule}
+              onSendSchedulingLink={handleSendSchedulingLink}
+              onStartDiscoveryCall={() => {
+                setShowFollowUpOverride(false);
+                setShowPassSheetOverride(false);
+              }}
+              onRefresh={onRefresh}
+            />
+          )}
+
+          {showingPassSheet && !showingFollowUpSheet && (
+            <DiscoveryDeskPassSheet
+              workspace={workspace}
+              ledState={pass.ledState}
+              stageTag={plaqueStageText}
+              statusReadout={passStatusReadout}
+              defaultDate={defaultBookingDate}
+              defaultTime={defaultBookingTime}
+              timeZone={journey?.timeZone || "Eastern"}
+              assignedAdvocate={assignedAdvocate}
+              isBooking={scheduleDiscoveryMutation.isPending}
+              isSendingLink={updateInquiryMutation.isPending}
+              isCanceling={completeDiscoveryMutation.isPending}
+              isStartingCall={startDiscoveryMutation.isPending}
+              onBackToRack={onBackToRack}
+              onBookOrReschedule={handleBookOrReschedule}
+              onSendSchedulingLink={handleSendSchedulingLink}
+              onStartDiscoveryCall={() => {
+                setShowPassSheetOverride(false);
+                setShowFollowUpOverride(false);
+              }}
+              onReturnToFollowUpDesk={
+                showFollowUpOverride || isFollowUpLead
+                  ? () => {
+                      setShowPassSheetOverride(false);
+                      setShowFollowUpOverride(true);
+                      setFollowUpViewMode("follow_up");
+                    }
+                  : undefined
+              }
+            />
+          )}
+
+          <div className={showingFollowUpSheet || showingPassSheet ? "hidden" : "w-full"}>
+            <DiscoveryCallMachine
+              workspace={workspace}
+              nowMs={nowMs}
+              openDrawer={openDrawer}
+              historyCount={historyCount}
+              assignedAdvocate={assignedAdvocate}
+              whyReachedOut={whyReachedOut}
+              isSavingNotes={saveNotesMutation.isPending}
+              isCompleting={
+                completeDiscoveryMutation.isPending ||
+                saveApprovalOfferMutation.isPending ||
+                dispatchPortalOfferMutation.isPending ||
+                isFinalizingApproval
+              }
+              onBackToRack={onBackToRack}
+              onOpenFullPass={() => {
+                setShowFollowUpOverride(false);
+                setShowPassSheetOverride(true);
+              }}
+              onOpenFollowUpDesk={() => {
+                setShowPassSheetOverride(false);
+                setFollowUpViewMode("follow_up");
+                setShowFollowUpOverride(true);
+              }}
+              onOpenFullWorksheet={() => setShowFullWorksheet(true)}
+              onToggleDrawer={onToggleDrawer}
+              onRefresh={onRefresh}
+              onCompleteOutcome={async (payload) => {
+                if (payload.outcome === "completed" && payload.approvalOffer) {
+                  const { offer, notifyFamily: shouldNotify } = payload.approvalOffer;
+                  setLiveCallStartedAt(journey?.discoveryStartedAt || new Date().toISOString());
+                  setIsFinalizingApproval(true);
+                  try {
+                    await completeForSignUpMutation.mutateAsync({
+                      leadId: lead.id,
+                      outcome: "completed",
+                      theirStoryNotes: payload.theirStoryNotes,
+                      note: payload.note,
+                    });
+                    await saveApprovalOfferMutation.mutateAsync({
+                      leadId: lead.id,
+                      choice: "considering",
+                      selectedPlanKey: offer.backendPlanKey,
+                      enrollmentMode: offer.enrollmentMode,
+                      customPlanName: offer.planName,
+                      customMonthlyPrice: Number(offer.monthlyPrice.toFixed(2)),
+                      paymentStructure: "monthly_autopay",
+                      billingArrangement: "autopay",
+                      note: payload.note || `Selected ${offer.label} for Family Portal Sign-Up.`,
+                    });
+                    await dispatchPortalOfferMutation.mutateAsync({
+                      leadId: lead.id,
+                      action: shouldNotify ? "send_offer" : "prepare_offer",
+                      planKey: offer.backendPlanKey,
+                      paymentStructure: "monthly_autopay",
+                      recipient: lead.parentEmail || lead.parentPhone || undefined,
+                      messageContent: shouldNotify
+                        ? `Family Portal Sign-Up opened for ${offer.label} ($${offer.monthlyPrice.toFixed(2)}/mo).`
+                        : undefined,
+                    });
+                    setShowFollowUpOverride(false);
+                    setShowPassSheetOverride(false);
+                    setFollowUpViewMode("follow_up");
+                    toast.success(
+                      shouldNotify
+                        ? `Approved for Decision · ${offer.label} sent to family`
+                        : `Approved for Decision · ${offer.label} prepared (family not notified)`
+                    );
+                    onRefresh();
+                    onNavigateStage("decision", false);
+                  } catch {
+                    // Errors surfaced via mutation onError toasts
+                  } finally {
+                    setIsFinalizingApproval(false);
+                  }
+                  return;
+                }
+
+                if (payload.outcome === "completed") {
+                  setLiveCallStartedAt(journey?.discoveryStartedAt || new Date().toISOString());
+                }
+                completeDiscoveryMutation.mutate({
+                  leadId: lead.id,
+                  outcome: payload.outcome,
+                  theirStoryNotes: payload.theirStoryNotes,
+                  note: payload.note,
+                  nextActionLabel: payload.nextActionLabel,
+                  nextActionDate: payload.nextActionDate ?? undefined,
+                  rescheduleStartTime: payload.rescheduleStartTime ?? undefined,
+                  declineReason: payload.declineReason,
+                  completeTaskId: payload.completeTaskId ?? undefined,
+                });
+              }}
+            />
+          </div>
+        </div>
+      </ScopedErrorBoundary>
+    );
+  }
+
   // Follow-Up / On-Hold leads open exclusively to the dedicated FOLLOW-UP DESK (PG-003-FUP)
   // while normal New Leads & Call Scheduled leads keep their unchanged DISCOVERY DESK pass view.
   if (shouldShowFollowUpDesk) {
@@ -397,16 +608,6 @@ export function DiscoveryDeskConsole({
     (isFollowUpLead && followUpViewMode === "full_pass" && !isInDiscovery) ||
     showPassSheetOverride ||
     (!isPostDiscovery && !isInDiscovery && !showFullWorksheet);
-
-  const passStatusReadout = isInDiscovery
-    ? `Discovery active · ${formatElapsedTimer(journey?.discoveryStartedAt, nowMs)}`
-    : pass.ledState === "steady_green" && !isPostDiscovery
-      ? formatScheduledDeskTime(bookedStartRaw, journey?.timeZone)
-      : isPostDiscovery
-        ? pass.subtitle
-        : journey?.appointmentState === "needs_rescheduling"
-          ? "Call canceled"
-          : "Call not scheduled";
 
   if (shouldShowPassSheet) {
     return (
@@ -465,47 +666,6 @@ export function DiscoveryDeskConsole({
             onReturnToFollowUpDesk={
               isFollowUpLead ? () => setFollowUpViewMode("follow_up") : undefined
             }
-          />
-        </div>
-      </ScopedErrorBoundary>
-    );
-  }
-
-  // Active Discovery Call -> Continuous Photorealistic 3-Step Discovery Call Process Machine
-  if (isInDiscovery && !isPostDiscovery && !showFullWorksheet) {
-    return (
-      <ScopedErrorBoundary moduleName="Discovery Call Process Machine">
-        <div className="w-full" data-testid="discovery-desk-console">
-          <DiscoveryCallMachine
-            workspace={workspace}
-            nowMs={nowMs}
-            openDrawer={openDrawer}
-            historyCount={historyCount}
-            assignedAdvocate={assignedAdvocate}
-            whyReachedOut={whyReachedOut}
-            isSavingNotes={saveNotesMutation.isPending}
-            isCompleting={completeDiscoveryMutation.isPending}
-            onBackToRack={onBackToRack}
-            onOpenFullPass={() => setShowPassSheetOverride(true)}
-            onOpenFullWorksheet={() => setShowFullWorksheet(true)}
-            onToggleDrawer={onToggleDrawer}
-            onRefresh={onRefresh}
-            onCompleteOutcome={(payload) => {
-              if (payload.outcome === "completed") {
-                setLiveCallStartedAt(journey?.discoveryStartedAt || new Date().toISOString());
-              }
-              completeDiscoveryMutation.mutate({
-                leadId: lead.id,
-                outcome: payload.outcome,
-                theirStoryNotes: payload.theirStoryNotes,
-                note: payload.note,
-                nextActionLabel: payload.nextActionLabel,
-                nextActionDate: payload.nextActionDate ?? undefined,
-                rescheduleStartTime: payload.rescheduleStartTime ?? undefined,
-                declineReason: payload.declineReason,
-                completeTaskId: payload.completeTaskId ?? undefined,
-              });
-            }}
           />
         </div>
       </ScopedErrorBoundary>

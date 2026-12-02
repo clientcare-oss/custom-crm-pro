@@ -1,17 +1,24 @@
-import React, { useLayoutEffect, useRef } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   Ear,
   Loader2,
   Lock,
+  MessageSquareQuote,
   PhoneCall,
   Save,
   X,
 } from "lucide-react";
 import type { FinishDiscoveryOutcome } from "./DiscoveryDeskStepPanels";
-import type { CallAttemptStateSummary, DiscoveryMachineStep } from "./discoveryCallMachineHelpers";
+import {
+  STEP_2_ADVOCATE_SCRIPT,
+  type CallAttemptStateSummary,
+  type DiscoveryMachineStep,
+} from "./discoveryCallMachineHelpers";
 
 export interface DiscoveryStep1Props {
   parentPhone?: string | null;
@@ -300,9 +307,21 @@ export function DiscoveryMachineStep2Notes({
   onBackToStep1,
   onContinueToStep3,
 }: DiscoveryStep2Props) {
+  const [copiedStoryScript, setCopiedStoryScript] = useState(false);
+
+  const handleCopyStoryScript = async () => {
+    try {
+      await navigator.clipboard.writeText(STEP_2_ADVOCATE_SCRIPT);
+      setCopiedStoryScript(true);
+      setTimeout(() => setCopiedStoryScript(false), 1800);
+    } catch {
+      // Clipboard unavailable in headless/restricted context
+    }
+  };
+
   return (
-    <div className="flex flex-col justify-between gap-2.5 h-full" data-testid="dcm-panel-step-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex flex-col justify-between gap-2 h-full" data-testid="dcm-panel-step-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div>
           <h2 className="font-serif text-sm sm:text-base font-bold text-[#f4e6c6] leading-tight">
             Listen to Their Story
@@ -322,6 +341,41 @@ export function DiscoveryMachineStep2Notes({
                 ? "Save failed"
                 : "Notes saved"}
         </span>
+      </div>
+
+      {/* Machined Admiralty Advocate Script Prompt Bar (SAY) */}
+      <div className="dcm-step2-script-card shrink-0" data-testid="dcm-step2-advocate-script">
+        <div className="dcm-step2-script-head">
+          <div className="flex items-center gap-2">
+            <span className="dcm-step2-script-plaque">
+              <MessageSquareQuote className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>ADVOCATE SCRIPT</span>
+            </span>
+            <span className="dcm-step2-say-tag">SAY:</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopyStoryScript}
+            className="dcm-step2-copy-btn"
+            title="Copy advocate script"
+            aria-label="Copy advocate script"
+          >
+            {copiedStoryScript ? (
+              <>
+                <Check className="w-3 h-3 text-emerald-300" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3 h-3 text-[#d8ba7c]" />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <p className="dcm-step2-script-text">&ldquo;{STEP_2_ADVOCATE_SCRIPT}&rdquo;</p>
       </div>
 
       <div className="dcm-recessed-screen flex-1 flex flex-col min-h-0">
@@ -351,7 +405,7 @@ export function DiscoveryMachineStep2Notes({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <button type="button" onClick={onBackToStep1} className="dcm-btn-steel !py-1.5 !text-[11px]">
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Call &amp; Script</span>
@@ -404,7 +458,7 @@ const ANSWERED_DISPOSITIONS: ReadonlyArray<{
     { id: "completed", title: "Approve for Decision", desc: "Advance to Decision Stage" },
     { id: "follow_up_later", title: "Follow Up Later", desc: "Keep open & schedule check-in" },
     { id: "reschedule_needed", title: "Needs Rescheduling", desc: "Set new discovery time" },
-    { id: "declined", title: "Not Proceeding", desc: "Close inquiry with reason" },
+    { id: "declined", title: "Not Proceeding", desc: "Close & archive inquiry" },
   ];
 
 export function DiscoveryMachineStep3Outcome({
@@ -598,8 +652,12 @@ export function DiscoveryMachineStep3Outcome({
               {callResult === "no_answer"
                 ? "Save Outcome · No Answer"
                 : answeredDisposition === "completed"
-                  ? "Save & Move to Decision"
-                  : "Save Call Outcome"}
+                  ? "Approve & Open Sign-Up"
+                  : answeredDisposition === "follow_up_later"
+                    ? "Save & Schedule Check-in"
+                    : answeredDisposition === "reschedule_needed"
+                      ? "Save & Reschedule Call"
+                      : "Save & Archive"}
             </span>
           </button>
         </div>

@@ -19,19 +19,27 @@ import { hasUnresolvedMatch } from "@/components/do-not-serve/doNotServeStyles";
 import { extractFamilyResponsesData } from "./DiscoveryDeskPassSheet";
 import type { FinishDiscoveryOutcome } from "./DiscoveryDeskStepPanels";
 import {
+  buildFamilyPortalPreviewUrl,
+  buildFollowUpCheckInIso,
   buildSessionQuoCallSummary,
+  DECLINE_CLOSING_REASONS,
   deriveCallAttemptState,
+  formatDiscoveryTaskCode,
+  formatTimeZoneShort,
   getInitialMachineStep,
   normalizeDialablePhone,
+  resolveApprovalOfferOptions,
   resolveDiscoveryCallScripts,
+  type ApprovalOfferOption,
   type DiscoveryMachineStep,
+  type FollowUpMethodOption,
 } from "./discoveryCallMachineHelpers";
 import { DiscoveryCallMachineRail, THREE_CALL_STAGES } from "./DiscoveryCallMachineRail";
 import {
   DiscoveryMachineStep1Call,
   DiscoveryMachineStep2Notes,
-  DiscoveryMachineStep3Outcome,
 } from "./DiscoveryCallMachineStages";
+import { DiscoveryMachineOutcomePanel } from "./DiscoveryMachineOutcomePanel";
 import {
   DiscoveryMachineNoAnswerPanel,
   type NoVoicemailReasonKey,
@@ -39,6 +47,7 @@ import {
 import { DiscoveryMachineFullAnswersModal } from "./DiscoveryCallMachineReference";
 import "@/styles/discoveryCallMachine.css";
 import "@/styles/discoveryNoAnswerConsole.css";
+import "@/styles/discoveryOutcomeConsole.css";
 
 interface DiscoveryCallMachineProps {
   workspace: any;
@@ -51,6 +60,7 @@ interface DiscoveryCallMachineProps {
   isCompleting: boolean;
   onBackToRack: () => void;
   onOpenFullPass: () => void;
+  onOpenFollowUpDesk: () => void;
   onOpenFullWorksheet: () => void;
   onToggleDrawer: (drawer: "contacts" | "history") => void;
   onRefresh: () => void;
@@ -63,6 +73,10 @@ interface DiscoveryCallMachineProps {
     rescheduleStartTime?: string | null;
     declineReason?: string;
     completeTaskId?: number | null;
+    approvalOffer?: {
+      offer: ApprovalOfferOption;
+      notifyFamily: boolean;
+    };
   }) => void;
 }
 
@@ -77,6 +91,7 @@ export function DiscoveryCallMachine({
   isCompleting,
   onBackToRack,
   onOpenFullPass,
+  onOpenFollowUpDesk,
   onOpenFullWorksheet,
   onToggleDrawer,
   onRefresh,
@@ -147,10 +162,25 @@ export function DiscoveryCallMachine({
   const [outcomeNote, setOutcomeNote] = useState("");
   const [nextActionLabel, setNextActionLabel] = useState("Follow up with family");
   const [nextActionDate, setNextActionDate] = useState(() =>
-    new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+    new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
   );
-  const [rescheduleTime, setRescheduleTime] = useState("10:30");
-  const [declineReason, setDeclineReason] = useState("");
+  const [followUpTime, setFollowUpTime] = useState("10:00");
+  const [followUpMethod, setFollowUpMethod] = useState<FollowUpMethodOption>("Phone");
+  const [rescheduleTime, setRescheduleTime] = useState("14:30");
+  const [declineReason, setDeclineReason] = useState<string>(DECLINE_CLOSING_REASONS[0]);
+  const offerOptions = useMemo(
+    () => resolveApprovalOfferOptions((workspace as any)?.enrollment?.publishedPlans),
+    [(workspace as any)?.enrollment?.publishedPlans]
+  );
+  const [selectedOfferKey, setSelectedOfferKey] = useState<string>(() => {
+    const savedKey =
+      (workspace as any)?.enrollment?.activeOffer?.selectedPlanKey ||
+      journey?.decision?.selectedPlanKey;
+    return savedKey && offerOptions.some((o) => o.key === savedKey)
+      ? String(savedKey)
+      : "annual_advocacy";
+  });
+  const [notifyFamily, setNotifyFamily] = useState<boolean>(true);
   const [noAnswerCallCount, setNoAnswerCallCount] = useState<number>(() => {
     const quoSum = buildSessionQuoCallSummary({
       callLogs: (workspace as any)?.callLogs,
@@ -196,6 +226,7 @@ export function DiscoveryCallMachine({
     setSaveState("saved");
     setCallResult(null);
     setOutcomeNote("");
+    setDeclineReason(DECLINE_CLOSING_REASONS[0]);
     setManualCountEdited(false);
     setNoAnswerCallCount(quoSum.loggedCount);
     setLeftVoicemail(true);
@@ -414,14 +445,32 @@ export function DiscoveryCallMachine({
     });
   };
 
+  const handlePreviewFamilyView = () => {
+    const chosenOffer = offerOptions.find((o) => o.key === selectedOfferKey) || offerOptions[0];
+    const previewUrl = buildFamilyPortalPreviewUrl({
+      leadId: lead.id,
+      studentContactId: students?.[0]?.contactId || students?.[0]?.id || null,
+      parentContactId: parentContact?.id || lead.contactId || null,
+      offerKey: chosenOffer?.key,
+    });
+    if (typeof window !== "undefined") {
+      window.open(previewUrl, "_blank", "noopener,noreferrer");
+    }
+    toast.info(`Opened Family Portal preview (${chosenOffer?.label || "Annual Advocacy Plan"})`);
+  };
+
   const handleSubmitFinalOutcome = () => {
-    if (!callResult) return;
     flushPendingSave();
     const finalOutcome: FinishDiscoveryOutcome =
       callResult === "no_answer" ? "no_answer" : answeredDisposition;
     const rescheduleIso =
       finalOutcome === "reschedule_needed" && nextActionDate
         ? new Date(`${nextActionDate}T${rescheduleTime || "10:30"}:00`).toISOString()
+        : null;
+    const chosenOffer = offerOptions.find((o) => o.key === selectedOfferKey) || offerOptions[0];
+    const followUpCheckInIso =
+      finalOutcome === "follow_up_later"
+        ? buildFollowUpCheckInIso(nextActionDate, followUpTime)
         : null;
 
     onCompleteOutcome({
@@ -432,18 +481,31 @@ export function DiscoveryCallMachine({
         (finalOutcome === "no_answer"
           ? "No answer during discovery call attempt."
           : finalOutcome === "completed"
-            ? "Family answered — approved for Decision stage."
-            : `Discovery call outcome recorded (${finalOutcome.replace(/_/g, " ")}).`),
+            ? `Family approved for Decision (${chosenOffer?.label || "Annual Advocacy Plan"}).`
+            : finalOutcome === "follow_up_later"
+              ? `Scheduled ${followUpMethod} check-in for ${nextActionDate} at ${followUpTime}.`
+              : finalOutcome === "declined"
+                ? `Inquiry closed — ${declineReason.trim() || DECLINE_CLOSING_REASONS[0]}.`
+                : `Discovery call outcome recorded (${finalOutcome.replace(/_/g, " ")}).`),
       nextActionLabel:
-        finalOutcome === "follow_up_later" || finalOutcome === "no_answer"
-          ? nextActionLabel.trim() || "Retry discovery call"
-          : undefined,
-      nextActionDate:
-        finalOutcome === "follow_up_later" && nextActionDate
-          ? new Date(`${nextActionDate}T10:00:00`).toISOString()
-          : null,
+        finalOutcome === "follow_up_later"
+          ? `Check-in via ${followUpMethod}`
+          : finalOutcome === "no_answer"
+            ? nextActionLabel.trim() || "Retry discovery call"
+            : undefined,
+      nextActionDate: followUpCheckInIso,
       rescheduleStartTime: rescheduleIso,
-      declineReason: finalOutcome === "declined" ? declineReason.trim() : undefined,
+      declineReason:
+        finalOutcome === "declined"
+          ? declineReason.trim() || DECLINE_CLOSING_REASONS[0]
+          : undefined,
+      approvalOffer:
+        finalOutcome === "completed" && chosenOffer
+          ? {
+              offer: chosenOffer,
+              notifyFamily,
+            }
+          : undefined,
     });
   };
 
@@ -468,27 +530,51 @@ export function DiscoveryCallMachine({
 
   const step3Props = {
     canRecordOutcome: callState.canRecordOutcome,
-    callResult,
     answeredDisposition,
+    taskCode:
+      (workspace as any)?.activeDiscoveryTask?.taskCode ||
+      formatDiscoveryTaskCode(null, lead.id),
+    timeZoneShort: formatTimeZoneShort(journey?.timeZone || passData.timeZone),
     outcomeNote,
     nextActionLabel,
     nextActionDate,
+    followUpTime,
+    followUpMethod,
     rescheduleTime,
     declineReason,
+    offerOptions,
+    selectedOfferKey,
+    notifyFamily,
     isCompleting,
     onReturnToStep: handleStepSelect,
-    onSelectCallResult: setCallResult,
-    onSelectDisposition: setAnsweredDisposition,
+    onSelectDisposition: (disp: Exclude<FinishDiscoveryOutcome, "no_answer">) => {
+      setCallResult("answered");
+      setAnsweredDisposition(disp);
+    },
+    onSwitchToNoAnswer: () => handleBottomOutcomeShortcut("no_answer"),
     onChangeOutcomeNote: setOutcomeNote,
     onChangeNextActionLabel: setNextActionLabel,
     onChangeNextActionDate: setNextActionDate,
+    onChangeFollowUpTime: setFollowUpTime,
+    onChangeFollowUpMethod: setFollowUpMethod,
     onChangeRescheduleTime: setRescheduleTime,
     onChangeDeclineReason: setDeclineReason,
+    onChangeOfferKey: setSelectedOfferKey,
+    onToggleNotifyFamily: setNotifyFamily,
+    onPreviewFamilyView: handlePreviewFamilyView,
     onSubmitOutcome: handleSubmitFinalOutcome,
   };
 
+  const isExtendedReschedule =
+    activeStep === 3 &&
+    callResult !== "no_answer" &&
+    answeredDisposition === "reschedule_needed";
+
   return (
-    <div className="dcm-shell" data-testid="discovery-call-machine">
+    <div
+      className={`dcm-shell ${isExtendedReschedule ? "is-extended-reschedule" : ""}`}
+      data-testid="discovery-call-machine"
+    >
       {hasUnresolvedMatch((workspace as any)?.doNotServeEvaluation) && (
         <div className="mx-auto max-w-[1380px] mb-2 flex flex-wrap items-center justify-between gap-3 rounded border border-[#c5a059]/50 bg-[#040c1d] px-4 py-2">
           <span className="text-xs text-[#d6e0f0]">
@@ -508,216 +594,267 @@ export function DiscoveryCallMachine({
       {/* ═══════════════════════════════════════════════════════════════════
           DESKTOP (>= 900px): PHOTOREALISTIC 16:9 MACHINED HARDWARE CONSOLE
           ═══════════════════════════════════════════════════════════════════ */}
-      <section className="dcm-hw-stage" aria-label="Discovery Call Process Machine">
-        <img
-          src="/images/discovery-machine/dm-chassis-shell.jpg?v=7"
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          className="dcm-hw-bg"
-        />
-
-        {/* 1. Top Header Bar */}
-        <button
-          type="button"
-          onClick={() => {
-            flushPendingSave();
-            onBackToRack();
-          }}
-          data-testid="desk-back-to-rack-btn"
-          className="dcm-hw-back-btn"
-        >
-          <ArrowLeft className="w-[1.15cqw] h-[1.15cqw] text-[#e8c678]" aria-hidden="true" />
-          <span>Back to Rack</span>
-        </button>
-
-        <h1 className="dcm-hw-desk-title">DISCOVERY DESK</h1>
-
-        <div className="dcm-hw-utils">
-          <button
-            type="button"
-            onClick={() => {
-              flushPendingSave();
-              onOpenFullPass();
-            }}
-            className="dcm-hw-util-pill"
-            title="View full Boarding Pass & Family Responses sheet"
-          >
-            <span>Pass</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              flushPendingSave();
-              onOpenFullWorksheet();
-            }}
-            className="dcm-hw-util-pill"
-            title="Open full 7-step discovery worksheet"
-          >
-            <ExternalLink className="w-[0.9cqw] h-[0.9cqw] text-[#d8ba7c]" />
-            <span>7-Step</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggleDrawer("contacts")}
-            className={`dcm-hw-util-pill ${openDrawer === "contacts" ? "is-active" : ""}`}
-            title="Family Contacts & Students"
-          >
-            <Users className="w-[0.95cqw] h-[0.95cqw] text-[#d8ba7c]" />
-            <span>Family</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggleDrawer("history")}
-            className={`dcm-hw-util-pill ${openDrawer === "history" ? "is-active" : ""}`}
-            title="Lead Activity History"
-          >
-            <History className="w-[0.95cqw] h-[0.95cqw] text-[#d8ba7c]" />
-            <span>({historyCount})</span>
-          </button>
-        </div>
-
-        {/* 2. Machine Plaque */}
-        <div className="dcm-hw-plaque">
-          <span className="dcm-hw-plaque-top">DISCOVERY CALL</span>
-          <span className="dcm-hw-plaque-sub">PROCESS MACHINE</span>
-        </div>
-
-        {/* 3 & 4. Built-In Ticket Bay + 3 Photorealistic Swappable Hardware Stage Bezels */}
-        <DiscoveryCallMachineRail
-          activeStep={activeStep}
-          callState={callState}
-          passData={passData}
-          studentDisplay={studentDisplay}
-          hasNotes={storyNotes.trim().length > 0}
-          onOpenFullAnswers={() => setShowFullAnswersModal(true)}
-          onSelectStep={handleStepSelect}
-        />
-
-        {/* 5. Lower Left Bay: Step 1 direct chassis controls OR Step 2 / Step 3 brushed-steel faceplate */}
-        {activeStep === 1 ? (
-          <DiscoveryMachineStep1Call
-            parentPhone={lead.parentPhone}
-            dialablePhone={dialablePhone}
-            hasQuoHandoff={hasQuoHandoff}
-            isSendingQuo={sendCallToPhoneMutation.isPending}
-            isLoggingAttempt={logCallAttemptMutation.isPending}
-            isDialingExternal={isDialingExternal}
-            callState={callState}
-            scriptMode={scriptMode}
-            activeScriptText={activeScriptText}
-            saveState={saveState}
-            copiedScript={copiedScript}
-            onCallFamily={handleCallFamilyClick}
-            onSelectScriptMode={setScriptMode}
-            onRecordAttempt={handleRecordAttempt}
-            onCopyScript={handleCopyScript}
-            onChangeScript={(val) => {
-              if (scriptMode === "live") {
-                setLiveScript(val);
-                scheduleAutosave({ openScr: val });
-              } else {
-                setVoicemailScript(val);
-                scheduleAutosave({ vmScr: val });
-              }
-            }}
-            onBlurScript={flushPendingSave}
-            onContinueToStep2={() => handleStepSelect(2)}
-          />
-        ) : (
-          <div
-            className={`dcm-hw-lower-left-cover ${
-              activeStep === 3 && callResult === "no_answer" ? "is-no-answer" : ""
-            }`}
-          >
-            {activeStep === 2 ? (
-              <DiscoveryMachineStep2Notes {...step2Props} />
-            ) : callResult === "no_answer" ? (
-              <DiscoveryMachineNoAnswerPanel
-                leadId={lead.id}
-                callLogs={(workspace as any)?.callLogs}
-                discoveryStartedAt={journey?.discoveryStartedAt}
-                activeDiscoveryTask={(workspace as any)?.activeDiscoveryTask}
-                sessionCallCount={noAnswerCallCount}
-                leftVoicemail={leftVoicemail}
-                noVoicemailReason={noVoicemailReason}
-                customNoVoicemailReason={customNoVoicemailReason}
-                isCompleting={isCompleting}
-                onChangeSessionCallCount={(next) => {
-                  setManualCountEdited(true);
-                  setNoAnswerCallCount(next);
-                }}
-                onSelectLeftVoicemail={(val) => {
-                  setVoicemailTouched(true);
-                  setLeftVoicemail(val);
-                }}
-                onSelectNoVoicemailReason={setNoVoicemailReason}
-                onChangeCustomNoVoicemailReason={setCustomNoVoicemailReason}
-                onRefreshQuoLogs={() => {
-                  onRefresh();
-                  toast.info("Refreshing Quo call logs…");
-                }}
-                onTrackFollowUpProgress={() => onToggleDrawer("history")}
-                onMarkTaskComplete={handleNoAnswerTaskComplete}
-              />
-            ) : (
-              <DiscoveryMachineStep3Outcome {...step3Props} />
-            )}
-          </div>
-        )}
-
-        {/* 7. Bottom Integrated CALL OUTCOME Bar */}
-        <div data-testid="dcm-bottom-outcome-strip">
-          <div className="dcm-hw-outcome-label">CALL OUTCOME</div>
-
-          <button
-            type="button"
-            onClick={() => handleBottomOutcomeShortcut("answered")}
-            data-testid="dcm-bottom-answered-btn"
-            className={`dcm-hw-outcome-btn is-answered ${callResult === "answered" && answeredDisposition !== "reschedule_needed"
-              ? "is-selected-answered"
-              : ""
-              }`}
-          >
-            <Phone className="w-[1.0cqw] h-[1.0cqw] shrink-0" aria-hidden="true" />
-            <span>CONTINUE CALL</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleBottomOutcomeShortcut("no_answer")}
-            data-testid="dcm-bottom-no-answer-btn"
-            className={`dcm-hw-outcome-btn is-no-answer ${callResult === "no_answer" ? "is-selected-no-answer" : ""
-              }`}
-          >
-            <X className="w-[1.1cqw] h-[1.1cqw]" aria-hidden="true" />
-            <span>NO ANSWER</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleBottomOutcomeShortcut("reschedule")}
-            data-testid="dcm-bottom-reschedule-btn"
-            className={`dcm-hw-outcome-btn is-reschedule ${callResult === "answered" && answeredDisposition === "reschedule_needed"
-              ? "is-selected-reschedule"
-              : ""
-              }`}
-          >
-            <CalendarClock className="w-[1.05cqw] h-[1.05cqw]" aria-hidden="true" />
-            <span>RESCHEDULE</span>
-          </button>
-
-          <div className="dcm-hw-outcome-status">
-            <CheckCircle2
-              className={`w-[1.2cqw] h-[1.2cqw] shrink-0 ${callState.attemptCount > 0 ? "text-emerald-400" : "text-[#d8ba7c]"
-                }`}
+      <section
+        className={`dcm-hw-stage ${isExtendedReschedule ? "is-extended-reschedule" : ""}`}
+        aria-label="Discovery Call Process Machine"
+      >
+        {/* TOP BAND (0% .. 43.25%): Native display:contents in standard mode; locked seamless upper hardware slice in extended reschedule mode */}
+        <div className="dcm-hw-top-band">
+          <div className="dcm-hw-top-frame">
+            <img
+              src="/images/discovery-machine/dm-chassis-shell.jpg?v=7"
+              alt=""
               aria-hidden="true"
+              draggable={false}
+              className="dcm-hw-bg"
             />
-            <span>
-              {callState.attemptCount > 0
-                ? "Call attempt logged — select outcome or reschedule."
-                : "Choose call outcome or reschedule."}
-            </span>
+
+            {/* 1. Top Header Bar */}
+            <button
+              type="button"
+              onClick={() => {
+                flushPendingSave();
+                onBackToRack();
+              }}
+              data-testid="desk-back-to-rack-btn"
+              className="dcm-hw-back-btn"
+            >
+              <ArrowLeft className="w-[1.15cqw] h-[1.15cqw] text-[#e8c678]" aria-hidden="true" />
+              <span>Back to Rack</span>
+            </button>
+
+            <h1 className="dcm-hw-desk-title">DISCOVERY DESK</h1>
+
+            <div className="dcm-hw-utils">
+              <button
+                type="button"
+                onClick={() => {
+                  flushPendingSave();
+                  onOpenFullPass();
+                }}
+                className="dcm-hw-util-pill"
+                title="View full Boarding Pass & Family Responses sheet"
+              >
+                <span>Pass</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  flushPendingSave();
+                  onOpenFullWorksheet();
+                }}
+                className="dcm-hw-util-pill"
+                title="Open full 7-step discovery worksheet"
+              >
+                <ExternalLink className="w-[0.9cqw] h-[0.9cqw] text-[#d8ba7c]" />
+                <span>7-Step</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleDrawer("contacts")}
+                className={`dcm-hw-util-pill ${openDrawer === "contacts" ? "is-active" : ""}`}
+                title="Family Contacts & Students"
+              >
+                <Users className="w-[0.95cqw] h-[0.95cqw] text-[#d8ba7c]" />
+                <span>Family</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleDrawer("history")}
+                className={`dcm-hw-util-pill ${openDrawer === "history" ? "is-active" : ""}`}
+                title="Lead Activity History"
+              >
+                <History className="w-[0.95cqw] h-[0.95cqw] text-[#d8ba7c]" />
+                <span>({historyCount})</span>
+              </button>
+            </div>
+
+            {/* 2. Machine Plaque */}
+            <div className="dcm-hw-plaque">
+              <span className="dcm-hw-plaque-top">DISCOVERY CALL</span>
+              <span className="dcm-hw-plaque-sub">PROCESS MACHINE</span>
+            </div>
+
+            {/* 3 & 4. Built-In Ticket Bay + 3 Photorealistic Swappable Hardware Stage Bezels */}
+            <DiscoveryCallMachineRail
+              activeStep={activeStep}
+              callState={callState}
+              passData={passData}
+              studentDisplay={studentDisplay}
+              hasNotes={storyNotes.trim().length > 0}
+              onOpenFullAnswers={() => setShowFullAnswersModal(true)}
+              onSelectStep={handleStepSelect}
+            />
+          </div>
+        </div>
+
+        {/* MIDDLE BAND (43.25% .. 82.70%): Extends seamlessly with photographic side steel pillars in Needs Rescheduling mode */}
+        <div className="dcm-hw-mid-band">
+          {isExtendedReschedule && (
+            <svg
+              className="dcm-hw-mid-bg"
+              viewBox="0 380.6 1376 347.16"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <image
+                href="/images/discovery-machine/dm-chassis-shell.jpg?v=7"
+                x="0"
+                y="0"
+                width="1376"
+                height="880"
+                preserveAspectRatio="none"
+              />
+            </svg>
+          )}
+
+          {/* 5. Lower Left Bay: Step 1 direct chassis controls OR Step 2 / Step 3 brushed-steel faceplate */}
+          {activeStep === 1 ? (
+            <DiscoveryMachineStep1Call
+              parentPhone={lead.parentPhone}
+              dialablePhone={dialablePhone}
+              hasQuoHandoff={hasQuoHandoff}
+              isSendingQuo={sendCallToPhoneMutation.isPending}
+              isLoggingAttempt={logCallAttemptMutation.isPending}
+              isDialingExternal={isDialingExternal}
+              callState={callState}
+              scriptMode={scriptMode}
+              activeScriptText={activeScriptText}
+              saveState={saveState}
+              copiedScript={copiedScript}
+              onCallFamily={handleCallFamilyClick}
+              onSelectScriptMode={setScriptMode}
+              onRecordAttempt={handleRecordAttempt}
+              onCopyScript={handleCopyScript}
+              onChangeScript={(val) => {
+                if (scriptMode === "live") {
+                  setLiveScript(val);
+                  scheduleAutosave({ openScr: val });
+                } else {
+                  setVoicemailScript(val);
+                  scheduleAutosave({ vmScr: val });
+                }
+              }}
+              onBlurScript={flushPendingSave}
+              onContinueToStep2={() => handleStepSelect(2)}
+            />
+          ) : (
+            <div
+              className={`dcm-hw-lower-left-cover ${
+                activeStep === 3 && callResult === "no_answer"
+                  ? "is-no-answer"
+                  : activeStep === 3
+                    ? "is-outcome-console"
+                    : ""
+              }`}
+            >
+              {activeStep === 2 ? (
+                <DiscoveryMachineStep2Notes {...step2Props} />
+              ) : callResult === "no_answer" ? (
+                <DiscoveryMachineNoAnswerPanel
+                  leadId={lead.id}
+                  callLogs={(workspace as any)?.callLogs}
+                  discoveryStartedAt={journey?.discoveryStartedAt}
+                  activeDiscoveryTask={(workspace as any)?.activeDiscoveryTask}
+                  sessionCallCount={noAnswerCallCount}
+                  leftVoicemail={leftVoicemail}
+                  noVoicemailReason={noVoicemailReason}
+                  customNoVoicemailReason={customNoVoicemailReason}
+                  isCompleting={isCompleting}
+                  onChangeSessionCallCount={(next) => {
+                    setManualCountEdited(true);
+                    setNoAnswerCallCount(next);
+                  }}
+                  onSelectLeftVoicemail={(val) => {
+                    setVoicemailTouched(true);
+                    setLeftVoicemail(val);
+                  }}
+                  onSelectNoVoicemailReason={setNoVoicemailReason}
+                  onChangeCustomNoVoicemailReason={setCustomNoVoicemailReason}
+                  onRefreshQuoLogs={() => {
+                    onRefresh();
+                    toast.info("Refreshing Quo call logs…");
+                  }}
+                  onTrackFollowUpProgress={() => {
+                    flushPendingSave();
+                    onOpenFollowUpDesk();
+                  }}
+                  onMarkTaskComplete={handleNoAnswerTaskComplete}
+                />
+              ) : (
+                <DiscoveryMachineOutcomePanel {...step3Props} />
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* BOTTOM BAND (82.70% .. 100%): Anchored cleanly below extended reschedule bay with zero distortion */}
+        <div className="dcm-hw-bottom-band">
+          <div className="dcm-hw-bottom-frame">
+            {isExtendedReschedule && (
+              <img
+                src="/images/discovery-machine/dm-chassis-shell.jpg?v=7"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="dcm-hw-bg is-bottom-slice"
+              />
+            )}
+
+            {/* 7. Bottom Integrated CALL OUTCOME Bar */}
+            <div data-testid="dcm-bottom-outcome-strip">
+              <div className="dcm-hw-outcome-label">CALL OUTCOME</div>
+
+              <button
+                type="button"
+                onClick={() => handleBottomOutcomeShortcut("answered")}
+                data-testid="dcm-bottom-answered-btn"
+                className={`dcm-hw-outcome-btn is-answered ${callResult === "answered" && answeredDisposition !== "reschedule_needed"
+                  ? "is-selected-answered"
+                  : ""
+                  }`}
+              >
+                <Phone className="w-[1.0cqw] h-[1.0cqw] shrink-0" aria-hidden="true" />
+                <span>CONTINUE CALL</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleBottomOutcomeShortcut("no_answer")}
+                data-testid="dcm-bottom-no-answer-btn"
+                className={`dcm-hw-outcome-btn is-no-answer ${callResult === "no_answer" ? "is-selected-no-answer" : ""
+                  }`}
+              >
+                <X className="w-[1.1cqw] h-[1.1cqw]" aria-hidden="true" />
+                <span>NO ANSWER</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleBottomOutcomeShortcut("reschedule")}
+                data-testid="dcm-bottom-reschedule-btn"
+                className={`dcm-hw-outcome-btn is-reschedule ${callResult === "answered" && answeredDisposition === "reschedule_needed"
+                  ? "is-selected-reschedule"
+                  : ""
+                  }`}
+              >
+                <CalendarClock className="w-[1.05cqw] h-[1.05cqw]" aria-hidden="true" />
+                <span>RESCHEDULE</span>
+              </button>
+
+              <div className="dcm-hw-outcome-status">
+                <CheckCircle2
+                  className={`w-[1.2cqw] h-[1.2cqw] shrink-0 ${callState.attemptCount > 0 ? "text-emerald-400" : "text-[#d8ba7c]"
+                    }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {callState.attemptCount > 0
+                    ? "Call attempt logged — select outcome or reschedule."
+                    : "Choose call outcome or reschedule."}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -855,11 +992,14 @@ export function DiscoveryCallMachine({
                   onRefresh();
                   toast.info("Refreshing Quo call logs…");
                 }}
-                onTrackFollowUpProgress={() => onToggleDrawer("history")}
+                onTrackFollowUpProgress={() => {
+                  flushPendingSave();
+                  onOpenFollowUpDesk();
+                }}
                 onMarkTaskComplete={handleNoAnswerTaskComplete}
               />
             ) : (
-              <DiscoveryMachineStep3Outcome {...step3Props} />
+              <DiscoveryMachineOutcomePanel {...step3Props} />
             ))}
         </div>
         <div className="dcm-mob-crown" aria-hidden="true" />

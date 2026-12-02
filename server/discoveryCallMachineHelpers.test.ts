@@ -1,14 +1,25 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildFamilyPortalPreviewUrl,
+  buildFollowUpCheckInIso,
+  buildMondayFirstMonthGrid,
   buildSessionQuoCallSummary,
+  DECLINE_CLOSING_REASONS,
   deriveCallAttemptState,
   evaluateNoAnswerReadiness,
   formatCallDurationMmSs,
   formatCallGapLabel,
   formatDiscoveryTaskCode,
+  formatRescheduleDateLong,
+  formatRescheduleSummaryChip,
+  formatTime24To12,
+  formatTimeZoneShort,
   getInitialMachineStep,
   normalizeDialablePhone,
+  parseWeeklyAvailableDayIndices,
+  resolveApprovalOfferOptions,
   resolveDiscoveryCallScripts,
+  STEP_2_ADVOCATE_SCRIPT,
 } from "../client/src/components/leads/discoveryCallMachineHelpers";
 
 describe("discoveryCallMachineHelpers", () => {
@@ -273,6 +284,79 @@ describe("discoveryCallMachineHelpers", () => {
       });
       expect(twoCallsNoValidReason.isReady).toBe(true);
       expect(twoCallsNoValidReason.statusText).toBe("Ready to complete");
+    });
+
+    it("provides the exact Step 2 Listen to Their Story advocate script", () => {
+      expect(STEP_2_ADVOCATE_SCRIPT).toBe(
+        "Fantastic, let’s get started! We’d love to hear your story first. Tell us a little about what you and your child have been through and where things stand today. Once we’ve had a chance to listen, we’ll be honest with you about whether Waypoint is a good fit for your family and how we can help."
+      );
+    });
+
+    it("resolves Family Portal Sign-Up offers and preview URLs cleanly", () => {
+      const defaults = resolveApprovalOfferOptions(null);
+      expect(defaults[0].key).toBe("annual_advocacy");
+      expect(defaults[0].label).toBe("Annual Advocacy Plan");
+      expect(defaults.length).toBeGreaterThanOrEqual(4);
+
+      const merged = resolveApprovalOfferOptions([
+        { key: "navigator", name: "Navigator", monthlyPrice: 55 },
+        { key: "custom_tier", name: "Bridge Support Plan", monthlyPrice: 89 },
+      ]);
+      expect(merged.map((m) => m.label)).toEqual([
+        "Annual Advocacy Plan",
+        "Navigator Plan",
+        "Bridge Support Plan",
+      ]);
+
+      const url = buildFamilyPortalPreviewUrl({
+        leadId: 42,
+        studentContactId: 309,
+        offerKey: "annual_advocacy",
+      });
+      expect(url).toContain("/portal?");
+      expect(url).toContain("preview=true");
+      expect(url).toContain("contactId=309");
+      expect(url).toContain("leadId=42");
+      expect(url).toContain("plan=annual_advocacy");
+    });
+
+    it("formats Follow Up Later timezone codes and check-in timestamps cleanly", () => {
+      expect(formatTimeZoneShort("Eastern")).toBe("ET");
+      expect(formatTimeZoneShort("Central")).toBe("CT");
+      expect(formatTimeZoneShort("Mountain")).toBe("MT");
+      expect(formatTimeZoneShort("Pacific")).toBe("PT");
+      expect(formatTimeZoneShort(null)).toBe("ET");
+
+      const iso = buildFollowUpCheckInIso("2026-12-08", "10:00");
+      expect(iso).toBeTruthy();
+      expect(new Date(iso!).getHours()).toBe(10);
+      expect(buildFollowUpCheckInIso("invalid", "10:00")).toBeNull();
+      expect(DECLINE_CLOSING_REASONS[0]).toBe("Family declined services");
+      expect(DECLINE_CLOSING_REASONS.length).toBeGreaterThanOrEqual(5);
+    });
+
+    it("formats Needs Rescheduling calendar grid, slot times, availability, and summary chip", () => {
+      expect(formatTime24To12("10:00")).toBe("10:00 AM");
+      expect(formatTime24To12("14:30")).toBe("2:30 PM");
+      expect(formatTime24To12("16:00")).toBe("4:00 PM");
+
+      expect(formatRescheduleDateLong("2026-12-10")).toBe("Thursday, December 10");
+      expect(formatRescheduleSummaryChip("2026-12-10", "14:30", "ET")).toBe(
+        "Thu, Dec 10 · 2:30 PM ET"
+      );
+
+      // Dec 2026 starts on Tuesday -> 1 leading Monday blank + 31 days = 32 cells
+      const dec2026 = buildMondayFirstMonthGrid(2026, 11);
+      expect(dec2026[0]).toBeNull();
+      expect(dec2026[1]).toBe(1);
+      expect(dec2026[dec2026.length - 1]).toBe(31);
+
+      const parsed = parseWeeklyAvailableDayIndices(
+        JSON.stringify({ tuesday: [{ start: "09:00", end: "17:00" }], thursday: [{ start: "10:00", end: "16:00" }] })
+      );
+      expect(parsed.has(2)).toBe(true);
+      expect(parsed.has(4)).toBe(true);
+      expect(parsed.has(0)).toBe(false);
     });
   });
 });

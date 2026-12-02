@@ -29,6 +29,7 @@ interface FollowUpDeskSheetProps {
   isSendingLink: boolean;
   isStartingCall: boolean;
   onBackToRack: () => void;
+  onReturnToDiscovery?: () => void;
   onSwitchToFullPass: () => void;
   onBookOrReschedule: (input: DeskBookingInput) => void;
   onSendSchedulingLink: () => void;
@@ -47,6 +48,7 @@ export function FollowUpDeskSheet({
   isSendingLink,
   isStartingCall,
   onBackToRack,
+  onReturnToDiscovery,
   onSwitchToFullPass,
   onBookOrReschedule,
   onSendSchedulingLink,
@@ -124,13 +126,17 @@ export function FollowUpDeskSheet({
           />
         </div>
 
-        {/* Top-left engraved "< Lead Rack" button (identical coordinate to Full Pass) */}
+        {/* Top-left engraved "< Lead Rack" or "< Back to Call" button (identical coordinate to Full Pass) */}
         <button
           type="button"
-          onClick={onBackToRack}
+          onClick={onReturnToDiscovery || onBackToRack}
           data-testid="desk-back-to-rack-btn"
-          aria-label="Back to Lead Rack"
-          title="Return to Lead Center Rack"
+          aria-label={onReturnToDiscovery ? "Back to Discovery Call" : "Back to Lead Rack"}
+          title={
+            onReturnToDiscovery
+              ? "Return to Discovery Call (No Answer)"
+              : "Return to Lead Center Rack"
+          }
           className="ddp-back-hotspot"
         >
           <svg className="ddp-back-chevron" viewBox="0 0 14 20" fill="none" aria-hidden="true">
@@ -142,7 +148,9 @@ export function FollowUpDeskSheet({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="ddp-back-label">Lead Rack</span>
+          <span className="ddp-back-label">
+            {onReturnToDiscovery ? "Back to Call" : "Lead Rack"}
+          </span>
         </button>
 
         {/* Center razor-sharp engraved-into-leather "FOLLOW-UP DESK" marquee (identical 50% center anchor) */}
@@ -460,7 +468,7 @@ export function FollowUpDeskSheet({
           <button
             type="button"
             disabled={isStartingCall}
-            onClick={onStartDiscoveryCall}
+            onClick={onReturnToDiscovery || onStartDiscoveryCall}
             data-testid="desk-start-discovery-btn"
             className="ddp-btn-desk-brass ddp-btn-start-now"
           >
@@ -469,7 +477,7 @@ export function FollowUpDeskSheet({
             ) : (
               <PhoneCall className="ddp-btn-icon" aria-hidden="true" />
             )}
-            <span>Start Call Now</span>
+            <span>{onReturnToDiscovery ? "Return to Call" : "Start Call Now"}</span>
           </button>
         </div>
 
@@ -576,9 +584,13 @@ export function FollowUpDeskSheet({
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="fup-mobile-view" aria-label="Follow-Up Desk Mobile">
         <div className="flex items-center justify-between gap-2 border-b border-[#c5a059]/30 pb-3">
-          <button type="button" onClick={onBackToRack} className="dd-back-btn">
+          <button
+            type="button"
+            onClick={onReturnToDiscovery || onBackToRack}
+            className="dd-back-btn"
+          >
             <ArrowLeft className="w-4 h-4 text-[#e8c678]" />
-            <span>Lead Rack</span>
+            <span>{onReturnToDiscovery ? "Back to Call" : "Lead Rack"}</span>
           </button>
           <div className="flex items-center gap-1.5">
             <button

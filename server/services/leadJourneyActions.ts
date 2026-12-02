@@ -832,10 +832,33 @@ export async function completeLeadDiscovery(params: {
   });
 
   if (parentId && nextActionObj) {
+    const declineArchiveReason =
+      [params.declineReason?.trim(), params.note?.trim()].filter(Boolean).join(" — ") ||
+      "Not proceeding";
     await db.updateContactById(parentId, {
       currentPrimaryAction: nextActionObj.label,
       currentActionDueDate: nextActionObj.dueDate ? new Date(nextActionObj.dueDate) : null,
+      ...(params.outcome === "declined"
+        ? { archivedAt: now, archiveReason: declineArchiveReason }
+        : {}),
     });
+  }
+
+  // When Not Proceeding ("Save & Archive"), also archive linked student prospect records
+  if (params.outcome === "declined" && studentIds.length > 0) {
+    const declineArchiveReason =
+      [params.declineReason?.trim(), params.note?.trim()].filter(Boolean).join(" — ") ||
+      "Not proceeding";
+    for (const sId of studentIds) {
+      if (sId && sId !== parentId) {
+        try {
+          await db.updateContactById(sId, {
+            archivedAt: now,
+            archiveReason: declineArchiveReason,
+          });
+        } catch {}
+      }
+    }
   }
 
   return await getHydratedLeadWorkspace(params.leadId, params.ownerId);
@@ -1328,11 +1351,31 @@ export async function saveLeadDecision(params: {
     status: leadDbStatus,
   });
 
+  const decisionArchiveReason =
+    [params.closedReason?.trim() || params.reason?.trim(), params.note?.trim()]
+      .filter(Boolean)
+      .join(" — ") || "Not proceeding";
+
   if (parentId && nextActionObj) {
     await db.updateContactById(parentId, {
       currentPrimaryAction: nextActionObj.label,
       currentActionDueDate: nextActionObj.dueDate ? new Date(nextActionObj.dueDate) : null,
+      ...(isClosed ? { archivedAt: now, archiveReason: decisionArchiveReason } : {}),
     });
+  }
+
+  // When Decision closes as Not Proceeding, also archive linked student prospect records
+  if (isClosed && studentIds.length > 0) {
+    for (const sId of studentIds) {
+      if (sId && sId !== parentId) {
+        try {
+          await db.updateContactById(sId, {
+            archivedAt: now,
+            archiveReason: decisionArchiveReason,
+          });
+        } catch {}
+      }
+    }
   }
 
   return await getHydratedLeadWorkspace(params.leadId, params.ownerId);
@@ -1407,6 +1450,21 @@ export async function reopenLeadFromClosed(params: {
   await db.updateLead(params.leadId, params.ownerId, {
     status: stage === "decision" ? "Discovery Completed" : "New",
   });
+
+  // Restore any archived contact records tied to this lead when reopening
+  const reopenParentId = workspace.parentContact?.id || workspace.lead.contactId || undefined;
+  const reopenStudentIds = workspace.students.map((s: any) => s.id).filter(Boolean);
+  const contactIdsToUnarchive = Array.from(
+    new Set([reopenParentId, ...reopenStudentIds].filter(Boolean))
+  ) as number[];
+  for (const cid of contactIdsToUnarchive) {
+    try {
+      await db.updateContactById(cid, {
+        archivedAt: null,
+        archiveReason: null,
+      });
+    } catch {}
+  }
 
   return await getHydratedLeadWorkspace(params.leadId, params.ownerId);
 }

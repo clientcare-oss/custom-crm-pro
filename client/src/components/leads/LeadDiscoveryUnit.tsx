@@ -1081,7 +1081,7 @@ export function LeadDiscoveryUnit({
               ) : selectedOutcome === "completed" ? (
                 "Complete Discovery & Open Decision →"
               ) : selectedOutcome === "declined" ? (
-                "Close Lead"
+                "Save & Archive"
               ) : (
                 "Save Call Attempt"
               )}
