@@ -1,0 +1,625 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT ADVOCATES — PG-003-DEC · PHOTOREALISTIC OFFER SETUP CONSOLE
+   Full edge-to-edge (100% × 100svh, zero border buffers) studio-lit machined
+   obsidian navy-steel & antique-brass hardware console plate with real
+   swappable brass/steel offer plaques and live interactive overlays.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.dos-shell {
+  width: 100%;
+  max-width: 100%;
+  height: 100svh;
+  max-height: 100svh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  background-color: #040b16;
+  color: #f3ede0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESKTOP (>= 900px): FULL EDGE-TO-EDGE PHOTOREALISTIC HARDWARE STAGE
+   ═══════════════════════════════════════════════════════════════════════════ */
+.dos-hw-stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+  container-type: size;
+  box-sizing: border-box;
+  background-color: #040b16;
+}
+
+.dos-hw-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ── 1. TOP MASTHEAD OVERLAYS (0% .. 5.5%) ── */
+.dos-hw-brand {
+  position: absolute;
+  left: 33.8%;
+  top: 0.8%;
+  width: 32.4%;
+  height: 4.5%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+  font-size: 1.24cqw;
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  text-indent: 0.25em;
+  color: #ebd5a4;
+  text-shadow: 0 1px 3px rgba(0, 2, 10, 0.96);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.dos-hw-nav-left {
+  position: absolute;
+  left: 4.2%;
+  top: 0.9%;
+  height: 4.2%;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42cqw;
+}
+
+.dos-hw-nav-pill {
+  height: 82%;
+  padding: 0 0.68cqw;
+  border-radius: 3px;
+  border: 1px solid rgba(196, 162, 96, 0.36);
+  background: linear-gradient(180deg, rgba(14, 28, 52, 0.84) 0%, rgba(5, 13, 28, 0.92) 100%);
+  color: #dfd0ae;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.78cqw;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32cqw;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(206, 224, 252, 0.14), 0 2px 5px rgba(0, 2, 10, 0.82);
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, filter 0.14s ease;
+}
+
+.dos-hw-nav-pill:hover,
+.dos-hw-nav-pill.is-active {
+  border-color: rgba(236, 204, 134, 0.84);
+  color: #fff8e6;
+  filter: brightness(1.1);
+}
+
+/* ── 2. OFFER SETUP HEADING (6.2% .. 13.8%) ── */
+.dos-hw-title {
+  position: absolute;
+  left: 3.1%;
+  top: 6.3%;
+  height: 7.4%;
+  z-index: 10;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 2.75cqw;
+  font-weight: 700;
+  line-height: 1;
+  color: #f6f2e8;
+  text-shadow: 0 2px 6px rgba(0, 2, 10, 0.95);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ── 3. FOUR SWAPPABLE PHOTOREALISTIC HARDWARE OFFER PLAQUES (15.6% .. 24.6%) ── */
+.dos-hw-tab-btn {
+  position: absolute;
+  top: 15.65%;
+  height: 9.0%;
+  z-index: 12;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 0.14s ease, transform 0.08s ease;
+}
+
+.dos-hw-tab-btn.is-slot-0 { left: 2.78%; width: 23.72%; }
+.dos-hw-tab-btn.is-slot-1 { left: 29.18%; width: 19.48%; }
+.dos-hw-tab-btn.is-slot-2 { left: 51.38%; width: 22.64%; }
+.dos-hw-tab-btn.is-slot-3 { left: 76.78%; width: 20.42%; }
+
+.dos-hw-tab-btn:hover:not(.is-selected) {
+  filter: brightness(1.12);
+}
+
+.dos-hw-tab-btn:active {
+  transform: translateY(1px);
+}
+
+.dos-hw-tab-btn:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 3-slice distortion-free photorealistic plaque: unstretched circular caps + seamless brushed-metal center */
+.dos-hw-tab-plate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 2, 10, 0.82));
+}
+
+.dos-hw-tab-cap {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: auto;
+  flex-shrink: 0;
+  display: block;
+}
+
+.dos-hw-tab-mid {
+  position: relative;
+  z-index: 0;
+  height: 100%;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 0;
+  object-fit: fill;
+  display: block;
+  margin: 0 -1px;
+}
+
+.dos-hw-tab-label {
+  position: relative;
+  z-index: 2;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: min(1.48cqw, 2.62cqh);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #f0eadc;
+  text-shadow: 0 1px 3px rgba(0, 2, 10, 0.96);
+  white-space: nowrap;
+  padding: 0 2.6cqh;
+  pointer-events: none;
+}
+
+/* Active solid brass plaque: dark ink typography shifted clear of the unstretched circular sapphire LED */
+.dos-hw-tab-btn.is-selected .dos-hw-tab-label {
+  color: #161108;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.56);
+  padding-left: 6.1cqh;
+  padding-right: 2.5cqh;
+}
+
+/* ── 4. LEFT BRASS-CLAMPED ARCHIVAL PARCHMENT OFFER OVERLAY (27.99% .. 76.82%) ── */
+.dos-hw-offer-body {
+  position: absolute;
+  left: 6.2%;
+  top: 29.8%;
+  width: 46.8%;
+  height: 45.2%;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #171410;
+  padding: 0 1.0cqw;
+}
+
+.dos-hw-offer-heading {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 3.45cqw;
+  font-weight: 600;
+  line-height: 1.04;
+  color: #16130f;
+}
+
+.dos-hw-offer-rule {
+  width: 74%;
+  height: 1px;
+  margin: 0.85cqw auto 0.82cqw;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(46, 36, 22, 0.62) 14%,
+    rgba(46, 36, 22, 0.62) 86%,
+    transparent
+  );
+}
+
+.dos-hw-offer-prepared {
+  margin: 0 0 0.72cqw;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.62cqw;
+  color: #292218;
+}
+
+.dos-hw-offer-plan {
+  margin: 0 0 1.45cqw;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 2.38cqw;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #14110c;
+}
+
+.dos-hw-custom-fields {
+  width: 82%;
+  margin: 0 auto 1.15cqw;
+  display: grid;
+  grid-template-columns: 1fr 8.8cqw;
+  gap: 0.65cqw;
+}
+
+.dos-hw-parchment-input {
+  width: 100%;
+  height: 2.45cqw;
+  padding: 0 0.72cqw;
+  border-radius: 4px;
+  border: 1px solid rgba(64, 50, 28, 0.45);
+  background: rgba(255, 252, 245, 0.84);
+  box-shadow: inset 0 1px 3px rgba(48, 34, 14, 0.16);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.15cqw;
+  font-weight: 600;
+  color: #16130f;
+  outline: none;
+}
+
+.dos-hw-parchment-input:focus {
+  border-color: #9e742b;
+  box-shadow: 0 0 0 2px rgba(196, 152, 68, 0.25);
+}
+
+.dos-hw-spec-table {
+  width: 88%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dos-hw-spec-row {
+  display: grid;
+  grid-template-columns: 43% 1px 1fr;
+  align-items: center;
+  gap: 1.15cqw;
+  padding: 0.62cqw 0.35cqw;
+}
+
+.dos-hw-spec-row:first-child {
+  border-bottom: 1px solid rgba(58, 46, 28, 0.30);
+}
+
+.dos-hw-spec-key {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.46cqw;
+  color: #292218;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dos-hw-spec-vsep {
+  width: 1px;
+  height: 1.65cqw;
+  background: rgba(58, 46, 28, 0.46);
+}
+
+.dos-hw-spec-val {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.54cqw;
+  font-weight: 700;
+  color: #14110c;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dos-hw-spec-val.is-regular {
+  font-weight: 500;
+}
+
+.dos-hw-released-stamp {
+  margin-top: 0.72cqw;
+  padding: 0.22cqw 0.82cqw;
+  border-radius: 999px;
+  border: 1px solid rgba(22, 101, 52, 0.44);
+  background: rgba(22, 101, 52, 0.10);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.80cqw;
+  font-weight: 600;
+  color: #14532d;
+}
+
+/* ── 5. RIGHT RIVETED PARCHMENT PANEL: SPECIAL CONDITIONS + PREVIEW BUTTON ── */
+.dos-hw-cond-header {
+  position: absolute;
+  left: 60.8%;
+  top: 29.8%;
+  width: 35.4%;
+  height: 9.8%;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38cqw;
+  text-align: center;
+  pointer-events: none;
+}
+
+.dos-hw-cond-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.54cqw;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #16130f;
+  white-space: nowrap;
+}
+
+.dos-hw-cond-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.18cqw 0.92cqw;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 38, 24, 0.46);
+  background: rgba(255, 252, 244, 0.45);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.72cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #292218;
+  white-space: nowrap;
+}
+
+/* Seated directly inside the real photographic recessed cream textarea pocket (40.36%..60.68%) */
+.dos-hw-cond-textarea {
+  position: absolute;
+  left: 60.85%;
+  top: 40.75%;
+  width: 35.3%;
+  height: 19.55%;
+  z-index: 12;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  padding: 0.78cqw 0.96cqw;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.24cqw;
+  line-height: 1.44;
+  color: #171410;
+  resize: none;
+  outline: none;
+}
+
+.dos-hw-cond-textarea::placeholder {
+  font-style: italic;
+  color: rgba(62, 50, 32, 0.66);
+}
+
+.dos-hw-cond-textarea:focus {
+  box-shadow: inset 0 0 0 1.5px rgba(158, 116, 43, 0.55);
+}
+
+.dos-hw-cond-caption {
+  position: absolute;
+  left: 60.5%;
+  top: 61.1%;
+  width: 36.0%;
+  height: 4.3%;
+  z-index: 11;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.04cqw;
+  color: #31291d;
+  pointer-events: none;
+}
+
+/* Seated directly on top of the real photographic dark riveted button bezel (66.02%..74.87%) */
+.dos-hw-preview-btn {
+  position: absolute;
+  left: 60.15%;
+  top: 66.05%;
+  width: 36.7%;
+  height: 8.8%;
+  z-index: 12;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.92cqw;
+  padding-bottom: 0.14cqw;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.56cqw;
+  font-weight: 600;
+  color: #f4eedf;
+  text-shadow: 0 1px 4px rgba(0, 2, 10, 0.96);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.dos-hw-preview-btn:hover {
+  background: rgba(232, 198, 124, 0.09);
+  color: #fff8e6;
+}
+
+.dos-hw-preview-btn:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: -2px;
+}
+
+.dos-hw-preview-sep {
+  width: 1px;
+  height: 1.55cqw;
+  background: rgba(212, 184, 122, 0.52);
+}
+
+/* ── 6. BOTTOM RIVETED CONTROL RAIL (80% .. 98%) ── */
+.dos-hw-notify-btn {
+  position: absolute;
+  left: 7.4%;
+  top: 82.6%;
+  width: 26.8%;
+  height: 7.9%;
+  z-index: 12;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85cqw;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.58cqw;
+  font-weight: 500;
+  color: #f3ede0;
+  text-shadow: 0 1px 4px rgba(0, 2, 10, 0.95);
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.dos-hw-notify-btn:hover {
+  color: #fff8e6;
+}
+
+.dos-hw-checkbox {
+  width: 1.72cqw;
+  height: 1.72cqw;
+  border-radius: 0.26cqw;
+  border: 1.5px solid rgba(226, 194, 124, 0.86);
+  background: linear-gradient(180deg, rgba(6, 16, 34, 0.92) 0%, rgba(2, 8, 18, 0.96) 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 2, 10, 0.94), 0 1px 3px rgba(0, 2, 10, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff6dc;
+  flex-shrink: 0;
+}
+
+/* Seated directly on top of the real photographic hand-brushed antique-brass CTA bar (39.03%..89.32%) */
+.dos-hw-open-btn {
+  position: absolute;
+  left: 39.03%;
+  top: 82.68%;
+  width: 50.29%;
+  height: 7.81%;
+  z-index: 12;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65cqw;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 2.02cqw;
+  font-weight: 700;
+  color: #140f06;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.52);
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.08s ease;
+}
+
+.dos-hw-open-btn:hover:not(:disabled) {
+  background: rgba(255, 248, 220, 0.12);
+}
+
+.dos-hw-open-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dos-hw-open-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dos-hw-open-btn:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.dos-hw-footer-caption {
+  position: absolute;
+  left: 14%;
+  top: 91.8%;
+  width: 72%;
+  height: 5.2%;
+  z-index: 10;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.24cqw;
+  color: #dfd8c8;
+  text-shadow: 0 1px 3px rgba(0, 2, 10, 0.96);
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOBILE / NARROW VIEW (< 900px): RESPONSIVE STACKED ADMIRALTY CONSOLE
+   ═══════════════════════════════════════════════════════════════════════════ */
+.dos-mobile-stage {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .dos-shell {
+    height: auto;
+    max-height: none;
+    min-height: 100svh;
+    overflow-y: auto;
+  }
+
+  .dos-hw-stage {
+    display: none;
+  }
+
+  .dos-mobile-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px;
+    min-height: 100svh;
+    background: radial-gradient(ellipse at 50% 0%, #0f213d 0%, #061020 60%, #030914 100%);
+  }
+}

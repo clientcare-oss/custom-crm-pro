@@ -1,460 +1,687 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, ExternalLink, Loader2, Pencil } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ExternalLink,
+  FileText,
+  Loader2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import "@/styles/decisionOfferSetup.css";
 
-export interface DecisionDeskPlanOption {
-  key: string;
-  name: string;
-  monthlyPrice: number;
-  annualPrice?: number;
+export type OfferSetupCategoryId =
+  | "annual_advocacy"
+  | "retainer"
+  | "single_use"
+  | "custom_offer";
+
+export interface OfferCategoryDefinition {
+  id: OfferSetupCategoryId;
+  label: string;
+  paymentSelectionLabel: string;
+  decisionWindowLabel: string;
+  defaultMonthlyPrice: number;
+  backendPlanKey: string;
+  enrollmentMode: "standard" | "custom";
 }
 
-const DEFAULT_DECISION_PLANS: DecisionDeskPlanOption[] = [
-  { key: "annual_advocacy", name: "Annual Advocacy", monthlyPrice: 103.5, annualPrice: 1242 },
-  { key: "navigator", name: "Navigator", monthlyPrice: 55, annualPrice: 660 },
-  { key: "anchor", name: "Anchor", monthlyPrice: 105, annualPrice: 1260 },
-  { key: "family", name: "Family", monthlyPrice: 135, annualPrice: 1620 },
+export const OFFER_SETUP_CATEGORIES: ReadonlyArray<OfferCategoryDefinition> = [
+  {
+    id: "annual_advocacy",
+    label: "Annual Advocacy",
+    paymentSelectionLabel: "Client chooses in portal",
+    decisionWindowLabel: "14 days from release",
+    defaultMonthlyPrice: 103.5,
+    backendPlanKey: "anchor",
+    enrollmentMode: "custom",
+  },
+  {
+    id: "retainer",
+    label: "Retainer",
+    paymentSelectionLabel: "Client chooses in portal",
+    decisionWindowLabel: "14 days from release",
+    defaultMonthlyPrice: 165,
+    backendPlanKey: "compass",
+    enrollmentMode: "custom",
+  },
+  {
+    id: "single_use",
+    label: "Single-Use Service",
+    paymentSelectionLabel: "One-time payment in portal",
+    decisionWindowLabel: "14 days from release",
+    defaultMonthlyPrice: 250,
+    backendPlanKey: "anchor",
+    enrollmentMode: "custom",
+  },
+  {
+    id: "custom_offer",
+    label: "Custom Offer",
+    paymentSelectionLabel: "Client chooses in portal",
+    decisionWindowLabel: "14 days from release",
+    defaultMonthlyPrice: 150,
+    backendPlanKey: "custom_offer",
+    enrollmentMode: "custom",
+  },
 ];
 
-function formatMoney(amount: number): string {
-  if (!Number.isFinite(amount) || amount < 0) return "$0.00";
-  return amount.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+export function resolveInitialOfferCategory(
+  savedDecision: any,
+  activeOffer: any
+): OfferSetupCategoryId {
+  const direct = String(savedDecision?.offerCategory || "").toLowerCase();
+  if (
+    direct === "annual_advocacy" ||
+    direct === "retainer" ||
+    direct === "single_use" ||
+    direct === "custom_offer"
+  ) {
+    return direct;
+  }
+  const combined = `${savedDecision?.selectedPlanName || ""} ${
+    activeOffer?.selectedPlanName || ""
+  } ${savedDecision?.selectedPlanKey || ""} ${activeOffer?.selectedPlanKey || ""}`.toLowerCase();
+  if (combined.includes("retainer")) return "retainer";
+  if (combined.includes("single") || combined.includes("one-time")) return "single_use";
+  if (combined.includes("custom_offer") || combined.includes("custom advocacy")) {
+    return "custom_offer";
+  }
+  return "annual_advocacy";
 }
 
-interface DecisionDeskPanelProps {
+export function computeDecisionWindowRemainingDays(
+  offerSentAt: string | Date | null | undefined,
+  nowMs: number = Date.now()
+): number | null {
+  if (!offerSentAt) return null;
+  const ts = new Date(offerSentAt).getTime();
+  if (Number.isNaN(ts)) return null;
+  const elapsedDays = Math.floor((nowMs - ts) / (1000 * 60 * 60 * 24));
+  return Math.max(0, 14 - Math.max(0, elapsedDays));
+}
+
+export interface DecisionDeskPanelProps {
   workspace: any;
   onRefresh: () => void;
   onOpenFullDecision: () => void;
+  onBackToRack?: () => void;
+  onOpenPassSheet?: () => void;
+  onNavigateOnboarding?: () => void;
+  onToggleDrawer?: (drawer: "contacts" | "history") => void;
+  openDrawer?: "contacts" | "history" | null;
+  historyCount?: number;
 }
 
 /**
- * Focused Art-Deco Decision Desk screen opened immediately after "Approve for Decision":
- *   Left:  "Terms discussed" (Plan, Payment option, Monthly/Total payment + Edit terms)
- *   Right: Archival cream parchment "ADVOCACY AGREEMENT" preview + "Send to <email>" & "Send Agreement"
+ * PG-003-DEC · Waypoint Advocates Decision Stage — Photorealistic Offer Setup Console
+ * Full edge-to-edge (100% × 100svh, zero border buffers) studio-lit hardware shell with
+ * real swappable antique-brass & brushed-steel offer plaques, brass-clamped parchment
+ * offer sheet, special conditions agreement panel, live preview modal, and portal release rail.
  */
 export function DecisionDeskPanel({
   workspace,
   onRefresh,
-  onOpenFullDecision,
+  onBackToRack,
+  onOpenPassSheet,
 }: DecisionDeskPanelProps) {
   const utils = trpc.useUtils();
-  const { lead, journey, enrollment } = workspace;
+  const { lead, journey, enrollment, students } = workspace;
   const savedDecision = journey?.decision || {};
   const activeOffer = enrollment?.activeOffer || {};
 
-  // Combine Annual Advocacy default with published catalog plans without duplicates
-  const planOptions = useMemo<DecisionDeskPlanOption[]>(() => {
-    const published: any[] = Array.isArray(enrollment?.publishedPlans)
-      ? enrollment.publishedPlans
-      : [];
-    const byKey = new Map<string, DecisionDeskPlanOption>();
-    byKey.set("annual_advocacy", DEFAULT_DECISION_PLANS[0]);
-    for (const p of published) {
-      if (!p?.key) continue;
-      const monthly = Number(p.monthlyPrice) || 105;
-      byKey.set(String(p.key), {
-        key: String(p.key),
-        name: String(p.name || p.key),
-        monthlyPrice: monthly,
-        annualPrice: Number(p.annualPrice) || Number((monthly * 12).toFixed(2)),
-      });
-    }
-    if (byKey.size === 1) {
-      for (const d of DEFAULT_DECISION_PLANS) byKey.set(d.key, d);
-    }
-    return Array.from(byKey.values());
-  }, [enrollment?.publishedPlans]);
-
-  // Resolve initial plan, payment option, and price cleanly from saved decision / offer
-  const resolveInitialPlanKey = () => {
-    if (savedDecision?.enrollmentMode === "custom") return "custom";
-    const key = activeOffer?.selectedPlanKey || savedDecision?.selectedPlanKey;
-    if (key && planOptions.some((p) => p.key === key)) return String(key);
-    return "annual_advocacy";
-  };
-
-  const [selectedPlanKey, setSelectedPlanKey] = useState<string>(resolveInitialPlanKey);
-  const [customPlanName, setCustomPlanName] = useState<string>(
-    savedDecision?.customPlanName ||
-      activeOffer?.selectedPlanName ||
-      "Annual Advocacy"
+  const [selectedCategory, setSelectedCategory] = useState<OfferSetupCategoryId>(() =>
+    resolveInitialOfferCategory(savedDecision, activeOffer)
   );
-  const [paymentStructure, setPaymentStructure] = useState<"monthly_autopay" | "pay_in_full">(
-    savedDecision?.paymentStructure === "pay_in_full" ? "pay_in_full" : "monthly_autopay"
+  const [customOfferTitle, setCustomOfferTitle] = useState<string>(
+    savedDecision?.selectedPlanName &&
+      !["Annual Advocacy", "Retainer", "Single-Use Service"].includes(
+        savedDecision.selectedPlanName
+      )
+      ? savedDecision.selectedPlanName
+      : "Custom Advocacy Plan"
   );
-  const [customPriceInput, setCustomPriceInput] = useState<string>(() => {
-    const savedPrice =
-      savedDecision?.customMonthlyPrice ||
-      activeOffer?.selectedPlanPrice ||
-      103.5;
-    return String(Number(savedPrice).toFixed(2));
+  const [customOfferPrice, setCustomOfferPrice] = useState<string>(() => {
+    const p = Number(savedDecision?.selectedPlanPrice || activeOffer?.selectedPlanPrice || 150);
+    return Number.isFinite(p) && p > 0 ? p.toFixed(2) : "150.00";
   });
-
-  const [isEditingTerms, setIsEditingTerms] = useState(false);
-  const [recipientEmail, setRecipientEmail] = useState<string>(
-    journey?.agreementRecipient || lead.parentEmail || ""
+  const [specialConditions, setSpecialConditions] = useState<string>(
+    String(savedDecision?.specialConditions || "")
   );
-  const [isEditingEmail, setIsEditingEmail] = useState(false);
-  const [agreementSentLocal, setAgreementSentLocal] = useState<boolean>(
-    Boolean(journey?.agreementSent)
-  );
+  const [notifyFamilyNow, setNotifyFamilyNow] = useState<boolean>(true);
+  const [agreementPreviewOpen, setAgreementPreviewOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    setRecipientEmail(journey?.agreementRecipient || lead.parentEmail || "");
-    setAgreementSentLocal(Boolean(journey?.agreementSent));
-  }, [lead.id, lead.parentEmail, journey?.agreementRecipient, journey?.agreementSent]);
+    setSelectedCategory(resolveInitialOfferCategory(savedDecision, activeOffer));
+    setSpecialConditions(String(savedDecision?.specialConditions || ""));
+  }, [lead.id, savedDecision?.savedAt]);
 
-  const activeCatalogPlan = planOptions.find((p) => p.key === selectedPlanKey);
-  const displayPlanName =
-    selectedPlanKey === "custom"
-      ? customPlanName.trim() || "Annual Advocacy"
-      : activeCatalogPlan?.name || "Annual Advocacy";
+  const activeCategoryDef = useMemo(
+    () =>
+      OFFER_SETUP_CATEGORIES.find((c) => c.id === selectedCategory) ||
+      OFFER_SETUP_CATEGORIES[0],
+    [selectedCategory]
+  );
 
-  const baseMonthlyPrice =
-    selectedPlanKey === "custom"
-      ? Math.max(0, Number.parseFloat(customPriceInput) || 0)
-      : activeCatalogPlan?.monthlyPrice ?? 103.5;
+  const displayOfferTitle =
+    selectedCategory === "custom_offer"
+      ? customOfferTitle.trim() || "Custom Offer"
+      : activeCategoryDef.label;
 
-  const displayAmount =
-    paymentStructure === "pay_in_full"
-      ? selectedPlanKey === "custom"
-        ? baseMonthlyPrice * 12
-        : activeCatalogPlan?.annualPrice ?? baseMonthlyPrice * 12
-      : baseMonthlyPrice;
+  const resolvedMonthlyPrice =
+    selectedCategory === "custom_offer"
+      ? Math.max(0, Number.parseFloat(customOfferPrice) || 150)
+      : activeCategoryDef.defaultMonthlyPrice;
 
-  const paymentOptionLabel =
-    paymentStructure === "pay_in_full" ? "Pay in full" : "Monthly";
-  const paymentAmountHeading =
-    paymentStructure === "pay_in_full" ? "Annual payment" : "Monthly payment";
-  const agreementPlanSummary =
-    paymentStructure === "pay_in_full"
-      ? `${displayPlanName} · Annual plan`
-      : `${displayPlanName} · Monthly plan`;
+  const parentDisplayName = lead.parentName || "Family Contact";
+  const studentListLabel = useMemo(() => {
+    if (Array.isArray(students) && students.length > 0) {
+      return students
+        .map((s: any) => `${s.firstName || ""} ${s.lastName || ""}`.trim())
+        .filter(Boolean)
+        .join(", ");
+    }
+    return lead.studentName || "";
+  }, [students, lead.studentName]);
+
+  const isOfferAlreadyOpen = Boolean(journey?.offerSent || enrollment?.offerSent);
+  const remainingDays = computeDecisionWindowRemainingDays(
+    journey?.offerSentAt || activeOffer?.invitationSentAt
+  );
 
   const saveDecisionMutation = trpc.leads.saveDecision.useMutation({
-    onSuccess: () => {
-      utils.leads.getWorkspace.invalidate({ leadId: lead.id });
-      utils.leads.listHydrated.invalidate();
-      onRefresh();
-    },
-    onError: (err) => toast.error(err.message || "Could not save terms"),
+    onError: (err) => toast.error(err.message || "Could not save offer setup"),
   });
 
-  const sendAgreementMutation = trpc.leads.advanceOnboarding.useMutation({
-    onSuccess: () => {
-      setAgreementSentLocal(true);
-      utils.leads.getWorkspace.invalidate({ leadId: lead.id });
-      utils.leads.listHydrated.invalidate();
-      onRefresh();
-      toast.success(
-        `Advocacy Agreement sent to ${recipientEmail || lead.parentName || "family"}`
-      );
-    },
-    onError: (err) => toast.error(err.message || "Could not send agreement"),
+  const openPortalOfferMutation = trpc.leads.advanceOnboarding.useMutation({
+    onError: (err) => toast.error(err.message || "Could not open offer in client portal"),
   });
 
-  const isAnnualAdvocacyCustom =
-    selectedPlanKey === "annual_advocacy" || selectedPlanKey === "custom";
+  const isBusy = saveDecisionMutation.isPending || openPortalOfferMutation.isPending;
 
-  const buildSavePayload = () => ({
-    leadId: lead.id,
-    choice: "considering" as const,
-    selectedPlanKey: isAnnualAdvocacyCustom ? "anchor" : selectedPlanKey,
-    enrollmentMode: isAnnualAdvocacyCustom ? ("custom" as const) : ("standard" as const),
-    customPlanName: displayPlanName,
-    customMonthlyPrice: Number(baseMonthlyPrice.toFixed(2)),
-    paymentStructure,
-    billingArrangement: "autopay" as const,
-    note: `Terms discussed: ${displayPlanName} (${paymentOptionLabel} · ${formatMoney(displayAmount)})`,
-  });
-
-  const handleSaveTerms = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleOpenOfferInPortal = async () => {
+    const trimmedConditions = specialConditions.trim();
+    const recipient = lead.parentEmail || lead.parentPhone || parentDisplayName;
     try {
-      await saveDecisionMutation.mutateAsync(buildSavePayload());
-      setIsEditingTerms(false);
-      toast.success("Terms updated");
-    } catch {
-      // handled in mutation onError
-    }
-  };
-
-  const handleSendAgreement = async () => {
-    const targetEmail = recipientEmail.trim();
-    if (!targetEmail) {
-      setIsEditingEmail(true);
-      toast.error("Please enter a recipient email address before sending the agreement.");
-      return;
-    }
-
-    try {
-      await saveDecisionMutation.mutateAsync(buildSavePayload());
-      await sendAgreementMutation.mutateAsync({
+      await saveDecisionMutation.mutateAsync({
         leadId: lead.id,
-        action: "send_agreement",
-        planKey: isAnnualAdvocacyCustom ? "anchor" : selectedPlanKey,
-        paymentStructure,
-        recipient: targetEmail,
-        messageContent: `Sent Advocacy Agreement (${agreementPlanSummary} · ${formatMoney(displayAmount)}) to ${targetEmail}.`,
+        choice: "considering",
+        offerCategory: selectedCategory,
+        selectedPlanKey: activeCategoryDef.backendPlanKey,
+        enrollmentMode: activeCategoryDef.enrollmentMode,
+        customPlanName: displayOfferTitle,
+        customMonthlyPrice: Number(resolvedMonthlyPrice.toFixed(2)),
+        paymentStructure: "monthly_autopay",
+        billingArrangement: "autopay",
+        specialConditions: trimmedConditions,
+        note: trimmedConditions
+          ? `Offer Setup: ${displayOfferTitle} · Special conditions: ${trimmedConditions}`
+          : `Offer Setup: ${displayOfferTitle} (${activeCategoryDef.paymentSelectionLabel})`,
       });
+
+      await openPortalOfferMutation.mutateAsync({
+        leadId: lead.id,
+        action: notifyFamilyNow ? "send_offer" : "prepare_offer",
+        planKey: activeCategoryDef.backendPlanKey,
+        paymentStructure: "monthly_autopay",
+        recipient,
+        messageContent: notifyFamilyNow
+          ? `Opened ${displayOfferTitle} in client portal and notified ${recipient}. 14-day decision window started.${
+              trimmedConditions ? ` Special conditions: ${trimmedConditions}` : ""
+            }`
+          : `Opened ${displayOfferTitle} in client portal (without family notification).`,
+      });
+
+      await Promise.all([
+        utils.leads.getWorkspace.invalidate({ leadId: lead.id }),
+        utils.leads.listHydrated.invalidate(),
+      ]);
+      onRefresh();
+
+      toast.success(
+        notifyFamilyNow
+          ? `${displayOfferTitle} opened in client portal · Family notified`
+          : `${displayOfferTitle} opened in client portal (no notification sent)`
+      );
     } catch {
-      // errors surfaced via mutation onError
+      // Handled by mutation onError toasts
     }
   };
 
-  const isBusy = saveDecisionMutation.isPending || sendAgreementMutation.isPending;
-  const parentDisplayName = lead.parentName || "Family Contact";
+  const handleOpenFamilyPortalPreviewTab = () => {
+    const url = `/portal?preview=true&plan=${encodeURIComponent(
+      activeCategoryDef.backendPlanKey
+    )}&offer=${encodeURIComponent(displayOfferTitle)}&leadId=${encodeURIComponent(
+      String(lead.id)
+    )}`;
+    if (typeof window !== "undefined") {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
 
   return (
-    <div className="dd-decision-grid" data-testid="decision-desk-panel">
-      {/* ── LEFT COLUMN: TERMS DISCUSSED ── */}
-      <div className="dd-decision-left">
-        <h2 className="dd-section-heading !mb-1">Terms discussed</h2>
+    <div className="dos-shell" data-testid="decision-desk-panel">
+      {/* ═══════════════════════════════════════════════════════════════════
+          DESKTOP (>= 900px): FULL EDGE-TO-EDGE PHOTOREALISTIC HARDWARE CONSOLE
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section
+        className="dos-hw-stage"
+        data-testid="decision-offer-setup-console"
+        aria-label="Waypoint Advocates Decision Offer Setup"
+      >
+        <img
+          src="/images/decision-console/decision-chassis-blank.jpg"
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="dos-hw-bg"
+        />
 
-        {isEditingTerms ? (
-          <form onSubmit={handleSaveTerms} className="dd-term-stack" data-testid="decision-edit-terms-form">
-            <div className="dd-term-card">
-              <label className="dd-term-label" htmlFor="dd-dec-plan">Plan</label>
-              <select
-                id="dd-dec-plan"
-                value={selectedPlanKey}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setSelectedPlanKey(next);
-                  const found = planOptions.find((p) => p.key === next);
-                  if (found) {
-                    setCustomPlanName(found.name);
-                    setCustomPriceInput(found.monthlyPrice.toFixed(2));
-                  }
-                }}
-                className="dd-field-input mt-1"
-              >
-                {planOptions.map((p) => (
-                  <option key={p.key} value={p.key}>
-                    {p.name} (${p.monthlyPrice.toFixed(2)}/mo)
-                  </option>
-                ))}
-                <option value="custom">Custom plan…</option>
-              </select>
-              {selectedPlanKey === "custom" && (
-                <input
-                  type="text"
-                  value={customPlanName}
-                  onChange={(e) => setCustomPlanName(e.target.value)}
-                  placeholder="Plan name"
-                  className="dd-field-input mt-2"
-                />
-              )}
-            </div>
-
-            <div className="dd-term-card">
-              <label className="dd-term-label" htmlFor="dd-dec-payopt">Payment option</label>
-              <select
-                id="dd-dec-payopt"
-                value={paymentStructure}
-                onChange={(e) =>
-                  setPaymentStructure(
-                    e.target.value === "pay_in_full" ? "pay_in_full" : "monthly_autopay"
-                  )
-                }
-                className="dd-field-input mt-1"
-              >
-                <option value="monthly_autopay">Monthly</option>
-                <option value="pay_in_full">Pay in full</option>
-              </select>
-            </div>
-
-            <div className="dd-term-card">
-              <label className="dd-term-label" htmlFor="dd-dec-price">
-                Monthly rate (USD)
-              </label>
-              <input
-                id="dd-dec-price"
-                type="number"
-                step="0.50"
-                min="0"
-                value={
-                  selectedPlanKey === "custom"
-                    ? customPriceInput
-                    : baseMonthlyPrice.toFixed(2)
-                }
-                onChange={(e) => {
-                  if (selectedPlanKey !== "custom") {
-                    setCustomPlanName(displayPlanName);
-                    setSelectedPlanKey("custom");
-                  }
-                  setCustomPriceInput(e.target.value);
-                }}
-                className="dd-field-input mt-1"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
-              <button
-                type="submit"
-                disabled={saveDecisionMutation.isPending}
-                className="dd-btn-brass !min-h-[40px] !text-[14.5px]"
-              >
-                {saveDecisionMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Check className="w-4 h-4" />
-                )}
-                <span>Save terms</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsEditingTerms(false)}
-                className="dd-btn-navy !min-h-[40px] !text-[13.5px]"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : (
-          <>
-            <div className="dd-term-stack">
-              <div className="dd-term-card">
-                <span className="dd-term-label">Plan</span>
-                <span className="dd-term-value" data-testid="decision-term-plan">
-                  {displayPlanName}
-                </span>
-              </div>
-
-              <div className="dd-term-card">
-                <span className="dd-term-label">Payment option</span>
-                <span className="dd-term-value" data-testid="decision-term-option">
-                  {paymentOptionLabel}
-                </span>
-              </div>
-
-              <div className="dd-term-card">
-                <span className="dd-term-label">{paymentAmountHeading}</span>
-                <span className="dd-term-value" data-testid="decision-term-amount">
-                  {formatMoney(displayAmount)}
-                </span>
-              </div>
-            </div>
-
-            <div className="dd-edit-terms-wrap">
-              <button
-                type="button"
-                onClick={() => setIsEditingTerms(true)}
-                data-testid="decision-edit-terms-btn"
-                className="dd-btn-navy dd-edit-terms-btn"
-              >
-                Edit terms
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* ── RIGHT COLUMN: ARCHIVAL PARCHMENT AGREEMENT PREVIEW ── */}
-      <div className="dd-decision-right">
-        <div>
-          <div className="flex items-center justify-between gap-3 mb-3.5">
-            <h2 className="dd-section-heading !mb-0">Agreement preview</h2>
+        {/* 1. Top Masthead Bar */}
+        <div className="dos-hw-nav-left">
+          {onBackToRack && (
             <button
               type="button"
-              onClick={onOpenFullDecision}
-              className="text-xs text-[#cbb483] hover:text-[#fff2cc] inline-flex items-center gap-1 cursor-pointer"
+              onClick={onBackToRack}
+              data-testid="desk-back-to-rack-btn"
+              className="dos-hw-nav-pill"
             >
-              <span>All decision options</span>
-              <ExternalLink className="w-3 h-3" />
+              <ArrowLeft className="w-[0.9cqw] h-[0.9cqw] text-[#e8c678]" aria-hidden="true" />
+              <span>Rack</span>
             </button>
+          )}
+          {onOpenPassSheet && (
+            <button
+              type="button"
+              onClick={onOpenPassSheet}
+              className="dos-hw-nav-pill"
+              title="View Family Boarding Pass & Intake Responses"
+            >
+              <span>Pass</span>
+            </button>
+          )}
+        </div>
+
+        <div className="dos-hw-brand">WAYPOINT ADVOCATES</div>
+
+        {/* 2. Offer Setup Heading */}
+        <h1 className="dos-hw-title">Offer Setup</h1>
+
+        {/* 3. Four Swappable Photorealistic Hardware Offer Selector Plaques */}
+        <div role="tablist" aria-label="Advocacy offer type">
+          {OFFER_SETUP_CATEGORIES.map((cat, idx) => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                data-testid={`decision-offer-tab-${cat.id}`}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`dos-hw-tab-btn is-slot-${idx} ${isSelected ? "is-selected" : ""}`}
+              >
+                <span className="dos-hw-tab-plate" aria-hidden="true">
+                  <img
+                    src={`/images/decision-console/decision-tab-${isSelected ? "active" : "idle"}-left.png`}
+                    alt=""
+                    draggable={false}
+                    className="dos-hw-tab-cap"
+                  />
+                  <img
+                    src={`/images/decision-console/decision-tab-${isSelected ? "active" : "idle"}-mid.png`}
+                    alt=""
+                    draggable={false}
+                    className="dos-hw-tab-mid"
+                  />
+                  <img
+                    src={`/images/decision-console/decision-tab-${isSelected ? "active" : "idle"}-right.png`}
+                    alt=""
+                    draggable={false}
+                    className="dos-hw-tab-cap"
+                  />
+                </span>
+                <span className="dos-hw-tab-label">{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 4. Left Brass-Clamped Archival Parchment Offer Typography */}
+        <div className="dos-hw-offer-body" data-testid="decision-parchment-offer-card">
+          <h2 className="dos-hw-offer-heading">Advocacy offer</h2>
+          <div className="dos-hw-offer-rule" aria-hidden="true" />
+          <p className="dos-hw-offer-prepared" data-testid="decision-prepared-for">
+            Prepared for {parentDisplayName}
+          </p>
+
+          {selectedCategory === "custom_offer" ? (
+            <div className="dos-hw-custom-fields">
+              <input
+                type="text"
+                value={customOfferTitle}
+                onChange={(e) => setCustomOfferTitle(e.target.value)}
+                placeholder="Custom offer name"
+                aria-label="Custom offer name"
+                data-testid="decision-custom-offer-title-input"
+                className="dos-hw-parchment-input"
+              />
+              <input
+                type="number"
+                min="0"
+                step="0.50"
+                value={customOfferPrice}
+                onChange={(e) => setCustomOfferPrice(e.target.value)}
+                placeholder="USD"
+                aria-label="Custom offer amount (USD)"
+                data-testid="decision-custom-offer-price-input"
+                className="dos-hw-parchment-input"
+              />
+            </div>
+          ) : (
+            <div className="dos-hw-offer-plan" data-testid="decision-term-plan">
+              {displayOfferTitle}
+            </div>
+          )}
+
+          <div className="dos-hw-spec-table">
+            <div className="dos-hw-spec-row">
+              <span className="dos-hw-spec-key">Payment selection</span>
+              <span className="dos-hw-spec-vsep" aria-hidden="true" />
+              <span className="dos-hw-spec-val" data-testid="decision-term-option">
+                {activeCategoryDef.paymentSelectionLabel}
+              </span>
+            </div>
+            <div className="dos-hw-spec-row">
+              <span className="dos-hw-spec-key">Decision window</span>
+              <span className="dos-hw-spec-vsep" aria-hidden="true" />
+              <span className="dos-hw-spec-val is-regular">
+                {activeCategoryDef.decisionWindowLabel}
+              </span>
+            </div>
           </div>
 
-          <div className="dd-agreement-well">
-            <div className="dd-agreement-parchment" data-testid="decision-agreement-preview">
-              <svg
-                className="dd-agreement-border-svg"
-                viewBox="0 0 560 270"
-                preserveAspectRatio="none"
-                aria-hidden="true"
+          {isOfferAlreadyOpen && remainingDays !== null && (
+            <div className="dos-hw-released-stamp">
+              Active in client portal · {remainingDays}{" "}
+              {remainingDays === 1 ? "day" : "days"} remaining
+            </div>
+          )}
+        </div>
+
+        {/* 5. Right Riveted Parchment Panel: Special Conditions + Preview Button */}
+        <div className="dos-hw-cond-header">
+          <h2 className="dos-hw-cond-title">Special conditions for the agreement</h2>
+          <span className="dos-hw-cond-pill">INCLUDED IN THE FAMILY-FACING AGREEMENT</span>
+        </div>
+
+        <textarea
+          value={specialConditions}
+          onChange={(e) => setSpecialConditions(e.target.value)}
+          placeholder="Add an offer or condition..."
+          aria-label="Special conditions for the agreement"
+          data-testid="decision-special-conditions-textarea"
+          className="dos-hw-cond-textarea"
+        />
+
+        <p className="dos-hw-cond-caption">Included in the agreement preview.</p>
+
+        <button
+          type="button"
+          onClick={() => setAgreementPreviewOpen(true)}
+          data-testid="decision-preview-agreement-btn"
+          className="dos-hw-preview-btn"
+        >
+          <FileText className="w-[1.55cqw] h-[1.55cqw] text-[#e8cb88]" aria-hidden="true" />
+          <span className="dos-hw-preview-sep" aria-hidden="true" />
+          <span>Preview agreement</span>
+        </button>
+
+        {/* 6. Bottom Riveted Control Rail */}
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={notifyFamilyNow}
+          onClick={() => setNotifyFamilyNow((v) => !v)}
+          data-testid="decision-notify-family-checkbox"
+          className="dos-hw-notify-btn"
+        >
+          <span className="dos-hw-checkbox" aria-hidden="true">
+            {notifyFamilyNow && <Check className="w-[1.15cqw] h-[1.15cqw] stroke-[2.8]" />}
+          </span>
+          <span>Notify family now</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={handleOpenOfferInPortal}
+          data-testid="decision-open-portal-offer-btn"
+          className="dos-hw-open-btn"
+        >
+          {isBusy && <Loader2 className="w-[1.5cqw] h-[1.5cqw] animate-spin" aria-hidden="true" />}
+          <span>
+            {isOfferAlreadyOpen
+              ? "Update offer in client portal"
+              : "Open offer in client portal"}
+          </span>
+        </button>
+
+        <p className="dos-hw-footer-caption">
+          The 14-day decision window starts when you send the offer.
+        </p>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          MOBILE / NARROW (< 900px): RESPONSIVE ADMIRALTY STACK
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section className="dos-mobile-stage" aria-label="Decision Offer Setup Mobile">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {onBackToRack && (
+            <button
+              type="button"
+              onClick={onBackToRack}
+              className="inline-flex items-center gap-1.5 rounded border border-[#c5a059]/45 bg-[#09172e] px-2.5 py-1.5 text-xs font-semibold text-[#ecd59d]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Rack</span>
+            </button>
+          )}
+          <span className="font-serif text-xs tracking-[0.22em] text-[#e6cb8c]">
+            WAYPOINT ADVOCATES
+          </span>
+        </div>
+
+        <h1 className="font-serif text-2xl font-bold text-[#f6f2e8]">Offer Setup</h1>
+
+        <div className="grid grid-cols-2 gap-2">
+          {OFFER_SETUP_CATEGORIES.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`rounded-md px-3 py-2.5 font-serif text-sm font-bold border ${
+                  isSelected
+                    ? "bg-gradient-to-b from-[#ecd090] to-[#b58d40] text-[#140f06] border-[#fff0c4]"
+                    : "bg-[#0b182c] text-[#ece6d8] border-[#c5a059]/45"
+                }`}
               >
-                <path
-                  d="M 15,2 L 545,2 L 558,15 L 558,255 L 545,268 L 15,268 L 2,255 L 2,15 Z"
-                  fill="none"
-                  stroke="#c59c4d"
-                  strokeWidth="1.8"
-                />
-                <path
-                  d="M 18,6 L 542,6 L 554,18 L 554,252 L 542,264 L 18,264 L 6,252 L 6,18 Z"
-                  fill="none"
-                  stroke="#a47c32"
-                  strokeWidth="0.9"
-                  opacity="0.72"
-                />
-              </svg>
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
 
-              <h3 className="dd-agreement-title">ADVOCACY AGREEMENT</h3>
-              <div className="dd-agreement-rule" aria-hidden="true" />
-              <p className="dd-agreement-prepared">Prepared for {parentDisplayName}</p>
-              <p className="dd-agreement-planline">{agreementPlanSummary}</p>
-
-              <div className="dd-agreement-sig-row">
-                <span className="dd-agreement-sig-label">Signature</span>
-                <span className="dd-agreement-sig-line" aria-hidden="true" />
-              </div>
+        <div className="rounded-lg border border-[#c5a059]/60 bg-[#f2e8d4] p-5 text-center text-[#16130f] space-y-2">
+          <h2 className="font-serif italic text-2xl font-semibold">Advocacy offer</h2>
+          <p className="font-serif italic text-sm text-[#32291c]">
+            Prepared for {parentDisplayName}
+          </p>
+          <div className="font-serif text-xl font-bold">{displayOfferTitle}</div>
+          <div className="pt-2 border-t border-[#5a482c]/25 text-xs font-serif space-y-1">
+            <div>
+              <span className="italic">Payment selection:</span>{" "}
+              <strong>{activeCategoryDef.paymentSelectionLabel}</strong>
+            </div>
+            <div>
+              <span className="italic">Decision window:</span>{" "}
+              {activeCategoryDef.decisionWindowLabel}
             </div>
           </div>
         </div>
 
-        {/* Bottom Send Row: Send to <email> | [Send Agreement] */}
-        <div className="dd-send-bar">
-          <div className="dd-send-to">
-            <span>Send to</span>
-            {isEditingEmail ? (
-              <input
-                type="email"
-                value={recipientEmail}
-                onChange={(e) => setRecipientEmail(e.target.value)}
-                onBlur={() => setIsEditingEmail(false)}
-                autoFocus
-                placeholder="parent@example.com"
-                className="dd-field-input !w-[230px] !h-[32px]"
-              />
-            ) : (
-              <>
-                <span className="dd-send-to-email" data-testid="decision-send-email">
-                  {recipientEmail || "Add email address"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsEditingEmail(true)}
-                  className="text-[#cbb483] hover:text-[#fff2cc] p-1 cursor-pointer"
-                  aria-label="Edit recipient email"
-                  title="Edit recipient email"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )}
-          </div>
+        <div className="rounded-lg border border-[#c5a059]/60 bg-[#f2e8d4] p-4 text-[#16130f] space-y-2.5">
+          <h3 className="font-serif text-base font-bold text-center">
+            Special conditions for the agreement
+          </h3>
+          <textarea
+            value={specialConditions}
+            onChange={(e) => setSpecialConditions(e.target.value)}
+            placeholder="Add an offer or condition..."
+            rows={4}
+            className="w-full rounded border border-[#6e5836]/40 bg-[#faf6ec] p-2.5 font-serif text-sm text-[#16130f]"
+          />
+          <button
+            type="button"
+            onClick={() => setAgreementPreviewOpen(true)}
+            className="w-full rounded-md border border-[#c5a059]/60 bg-[#0d1c33] py-2.5 font-serif text-sm font-semibold text-[#f4eedf] inline-flex items-center justify-center gap-2"
+          >
+            <FileText className="w-4 h-4 text-[#e8cb88]" />
+            <span>Preview agreement</span>
+          </button>
+        </div>
 
+        <div className="rounded-lg border border-[#3a4f72] bg-[#081428] p-4 space-y-3">
+          <button
+            type="button"
+            onClick={() => setNotifyFamilyNow((v) => !v)}
+            className="inline-flex items-center gap-2.5 font-serif text-base text-[#f3ede0]"
+          >
+            <span className="w-5 h-5 rounded border border-[#dfc07a] inline-flex items-center justify-center">
+              {notifyFamilyNow && <Check className="w-3.5 h-3.5" />}
+            </span>
+            <span>Notify family now</span>
+          </button>
           <button
             type="button"
             disabled={isBusy}
-            onClick={handleSendAgreement}
-            data-testid="decision-send-agreement-btn"
-            className="dd-btn-brass dd-send-btn"
+            onClick={handleOpenOfferInPortal}
+            className="w-full rounded-md bg-gradient-to-b from-[#ecd090] to-[#a98137] py-3 font-serif text-lg font-bold text-[#140f06]"
           >
-            {isBusy ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : agreementSentLocal ? (
-              <Check className="w-4 h-4" />
-            ) : null}
-            <span>{agreementSentLocal ? "Resend Agreement" : "Send Agreement"}</span>
+            {isOfferAlreadyOpen
+              ? "Update offer in client portal"
+              : "Open offer in client portal"}
           </button>
+          <p className="text-center font-serif italic text-xs text-[#d6d0c0]">
+            The 14-day decision window starts when you send the offer.
+          </p>
         </div>
-      </div>
+      </section>
+
+      {/* FAMILY-FACING ARCHIVAL AGREEMENT PREVIEW MODAL */}
+      {agreementPreviewOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Family-Facing Advocacy Agreement Preview"
+          data-testid="decision-agreement-preview-modal"
+          onClick={() => setAgreementPreviewOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-2xl rounded-xl border border-[#c5a059]/70 bg-[#071326] p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#c5a059]/30 pb-3">
+              <div>
+                <div className="font-serif text-xs uppercase tracking-[0.2em] text-[#dfbe77]">
+                  WAYPOINT ADVOCATES · FAMILY-FACING PREVIEW
+                </div>
+                <h3 className="font-serif text-xl font-bold text-[#fff8e6]">
+                  Educational Advocacy Services Agreement
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAgreementPreviewOpen(false)}
+                className="rounded-lg border border-[#3a4f74] bg-[#0b1b34] p-1.5 text-[#cbd5e1] hover:text-white cursor-pointer"
+                aria-label="Close agreement preview"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-lg border border-[#9e7d3b]/55 bg-[#f3ead8] p-6 text-[#171410] space-y-4 max-h-[65vh] overflow-y-auto">
+              <div className="text-center border-b border-[#5a482c]/35 pb-3">
+                <div className="font-serif text-xs uppercase tracking-[0.22em] text-[#5e4a29]">
+                  Waypoint Advocates
+                </div>
+                <h4 className="font-serif text-2xl font-bold italic text-[#16130f]">
+                  Advocacy Offer &amp; Service Agreement
+                </h4>
+                <p className="font-serif italic text-sm text-[#3b3021] mt-1">
+                  Prepared for {parentDisplayName}
+                  {studentListLabel ? ` · Student: ${studentListLabel}` : ""}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-serif border-b border-[#5a482c]/25 pb-3">
+                <div>
+                  <span className="italic text-[#4f412c] block text-xs">Selected Offer</span>
+                  <strong className="text-base">{displayOfferTitle}</strong>
+                </div>
+                <div>
+                  <span className="italic text-[#4f412c] block text-xs">Payment Selection</span>
+                  <strong className="text-base">{activeCategoryDef.paymentSelectionLabel}</strong>
+                </div>
+                <div>
+                  <span className="italic text-[#4f412c] block text-xs">Decision Window</span>
+                  <span>{activeCategoryDef.decisionWindowLabel}</span>
+                </div>
+                <div>
+                  <span className="italic text-[#4f412c] block text-xs">Lead Advocate</span>
+                  <span>{journey?.assignedAdvocate || "Byron Honea"}</span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5c4828]">
+                  Special Conditions Included in Agreement
+                </div>
+                <div className="rounded border border-[#6b5532]/35 bg-[#faf6ec] p-3.5 font-serif text-sm leading-relaxed text-[#1a1610] whitespace-pre-wrap">
+                  {specialConditions.trim() ||
+                    "Standard Waypoint Advocates educational advocacy terms apply. No additional special conditions entered."}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#5a482c]/25 flex items-center justify-between text-xs font-serif italic text-[#4a3d29]">
+                <span>Family electronic signature &amp; payment selection completed in Client Portal</span>
+                <span>14-day window upon release</span>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={handleOpenFamilyPortalPreviewTab}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#c5a059]/55 bg-[#0c1d38] px-3.5 py-2 text-xs font-semibold text-[#f3dfad] hover:brightness-110 cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Open Live Portal Preview</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAgreementPreviewOpen(false)}
+                className="rounded-lg bg-gradient-to-b from-[#ecd090] to-[#b58d40] px-5 py-2 font-serif text-sm font-bold text-[#140f06] hover:brightness-105 cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

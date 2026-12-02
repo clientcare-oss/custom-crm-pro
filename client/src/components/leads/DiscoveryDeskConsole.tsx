@@ -109,10 +109,11 @@ export function DiscoveryDeskConsole({
     journey?.stage === "onboarding" ||
     journey?.stage === "active";
   const isDecisionView =
-    isPostDiscovery &&
-    activeStageTab !== "onboarding" &&
-    journey?.stage !== "onboarding" &&
-    journey?.stage !== "active";
+    activeStageTab === "decision" ||
+    (isPostDiscovery &&
+      activeStageTab !== "onboarding" &&
+      journey?.stage !== "onboarding" &&
+      journey?.stage !== "active");
 
   const hasActiveDecisionCall = Boolean(isDecisionView && liveCallStartedAt);
 
@@ -166,7 +167,7 @@ export function DiscoveryDeskConsole({
         const bookingUrl =
           typeof window !== "undefined" ? `${window.location.origin}/book` : "/book";
         if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-          navigator.clipboard.writeText(bookingUrl).catch(() => {});
+          navigator.clipboard.writeText(bookingUrl).catch(() => { });
         }
         toast.success("Scheduling link sent & copied · Ticket stays New Request until booked");
       } else {
@@ -443,10 +444,10 @@ export function DiscoveryDeskConsole({
               onReturnToFollowUpDesk={
                 showFollowUpOverride || isFollowUpLead
                   ? () => {
-                      setShowPassSheetOverride(false);
-                      setShowFollowUpOverride(true);
-                      setFollowUpViewMode("follow_up");
-                    }
+                    setShowPassSheetOverride(false);
+                    setShowFollowUpOverride(true);
+                    setFollowUpViewMode("follow_up");
+                  }
                   : undefined
               }
             />
@@ -649,11 +650,11 @@ export function DiscoveryDeskConsole({
             onCancelBooking={
               pass.ledState === "steady_green" && !isPostDiscovery
                 ? () =>
-                    completeDiscoveryMutation.mutate({
-                      leadId: lead.id,
-                      outcome: "cancelled",
-                      note: "Discovery booking canceled from Discovery Desk.",
-                    })
+                  completeDiscoveryMutation.mutate({
+                    leadId: lead.id,
+                    outcome: "cancelled",
+                    note: "Discovery booking canceled from Discovery Desk.",
+                  })
                 : undefined
             }
             onStartDiscoveryCall={() => {
@@ -666,6 +667,44 @@ export function DiscoveryDeskConsole({
             onReturnToFollowUpDesk={
               isFollowUpLead ? () => setFollowUpViewMode("follow_up") : undefined
             }
+          />
+        </div>
+      </ScopedErrorBoundary>
+    );
+  }
+
+  // Focused PG-003-DEC · Decision Offer Setup Hardware Console (full-bleed standalone chassis)
+  if (isDecisionView && !showFullDecisionUnit) {
+    return (
+      <ScopedErrorBoundary moduleName="Decision Offer Setup">
+        <div className="w-full" data-testid="discovery-desk-console">
+          {hasUnresolvedMatch((workspace as any)?.doNotServeEvaluation) && (
+            <div className="mx-auto max-w-[1400px] px-3 pt-2">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#3a2c18] bg-[#040c1d] px-4 py-2.5">
+                <span className="text-xs text-[#d6e0f0]">
+                  Restricted record alert detected for this inquiry. Review before releasing an offer.
+                </span>
+                <DoNotServeChannelGuard
+                  evaluation={(workspace as any).doNotServeEvaluation}
+                  channel="lead_workspace"
+                  targetEntityType="lead"
+                  targetEntityId={String(lead.id)}
+                  onResolved={onRefresh}
+                />
+              </div>
+            </div>
+          )}
+
+          <DecisionDeskPanel
+            workspace={workspace}
+            onRefresh={onRefresh}
+            onOpenFullDecision={() => setShowFullDecisionUnit(true)}
+            onBackToRack={onBackToRack}
+            onOpenPassSheet={() => setShowPassSheetOverride(true)}
+            onNavigateOnboarding={() => onNavigateStage("onboarding", false)}
+            onToggleDrawer={onToggleDrawer}
+            openDrawer={openDrawer}
+            historyCount={historyCount}
           />
         </div>
       </ScopedErrorBoundary>
@@ -890,8 +929,8 @@ export function DiscoveryDeskConsole({
             {/* ── ACTIVE STAGE BODY ── */}
             {isPostDiscovery ? (
               activeStageTab === "onboarding" ||
-              journey?.stage === "onboarding" ||
-              journey?.stage === "active" ? (
+                journey?.stage === "onboarding" ||
+                journey?.stage === "active" ? (
                 <div className="dd-post-discovery-wrap">
                   <LeadOnboardingUnit workspace={workspace} onRefresh={onRefresh} />
                 </div>

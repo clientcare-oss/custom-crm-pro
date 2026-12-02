@@ -19,6 +19,7 @@ import {
   reopenLeadFromClosed,
   advanceOnboardingStep,
   activateClientFromLead,
+  toValidDate,
 } from "../services/leadJourneyActions";
 import {
   assertAuthorizedServiceProceedOrOverride,
@@ -356,10 +357,8 @@ export const leadsRouter = router({
           outcome: input.outcome,
           note: input.note,
           nextActionLabel: input.nextActionLabel,
-          nextActionDate: input.nextActionDate ? new Date(input.nextActionDate) : null,
-          rescheduleStartTime: input.rescheduleStartTime
-            ? new Date(input.rescheduleStartTime)
-            : null,
+          nextActionDate: toValidDate(input.nextActionDate),
+          rescheduleStartTime: toValidDate(input.rescheduleStartTime),
           declineReason: input.declineReason,
           theirStoryNotes: input.theirStoryNotes,
           howItWorksNotes: input.howItWorksNotes,
@@ -390,6 +389,10 @@ export const leadsRouter = router({
           "declined",
         ]),
         selectedPlanKey: z.string().optional(),
+        offerCategory: z
+          .enum(["annual_advocacy", "retainer", "single_use", "custom_offer"])
+          .optional(),
+        specialConditions: z.string().optional(),
         enrollmentMode: z.enum(["standard", "custom"]).optional(),
         customPlanName: z.string().optional(),
         customMonthlyPrice: z.number().optional(),
@@ -416,6 +419,8 @@ export const leadsRouter = router({
           leadId: input.leadId,
           choice: input.choice,
           selectedPlanKey: input.selectedPlanKey,
+          offerCategory: input.offerCategory,
+          specialConditions: input.specialConditions,
           enrollmentMode: input.enrollmentMode,
           customPlanName: input.customPlanName,
           customMonthlyPrice: input.customMonthlyPrice,
@@ -424,15 +429,13 @@ export const leadsRouter = router({
           manualInvoiceDueDate: input.manualInvoiceDueDate,
           manualInvoiceReason: input.manualInvoiceReason,
           reason: input.reason,
-          followUpDate: input.followUpDate ? new Date(input.followUpDate) : null,
+          followUpDate: toValidDate(input.followUpDate),
           followUpSequenceId: input.followUpSequenceId,
           note: input.note,
           conversationPurpose: input.conversationPurpose,
-          conversationScheduledAt: input.conversationScheduledAt
-            ? new Date(input.conversationScheduledAt)
-            : null,
+          conversationScheduledAt: toValidDate(input.conversationScheduledAt),
           nextContactAction: input.nextContactAction,
-          nextContactDate: input.nextContactDate ? new Date(input.nextContactDate) : null,
+          nextContactDate: toValidDate(input.nextContactDate),
           closedReason: input.closedReason,
           assignedStaff: input.assignedStaff,
           actorName: ctx.user.name || ctx.user.email || "Lead Special Education Advocate",

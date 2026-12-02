@@ -113,7 +113,9 @@ export interface DecisionDetailsRecord {
   choice: DecisionChoice;
   savedAt?: string;
   savedBy?: string;
-  // Ready to start
+  // Ready to start / Offer setup
+  offerCategory?: "annual_advocacy" | "retainer" | "single_use" | "custom_offer";
+  specialConditions?: string;
   selectedPlanKey?: string;
   selectedPlanName?: string;
   selectedPlanPrice?: number;
@@ -262,12 +264,12 @@ export async function reconcileLeadAutomationsAndTasks(params: {
   studentContactIds?: number[];
   leadId: number;
   transitionReason:
-    | "discovery_booked"
-    | "discovery_completed"
-    | "decision_updated"
-    | "onboarding_started"
-    | "lead_closed"
-    | "client_activated";
+  | "discovery_booked"
+  | "discovery_completed"
+  | "decision_updated"
+  | "onboarding_started"
+  | "lead_closed"
+  | "client_activated";
   existingJourney?: PersistedLeadJourneyMeta;
 }): Promise<{
   canceledRuns: number;
@@ -842,11 +844,11 @@ export function deriveStageAndOutcomeSummary(
     "";
   const intakeCompleted = Boolean(
     parentNameCheck &&
-      parentNameCheck !== "Unknown Parent" &&
-      parentNameCheck !== "Unknown Family" &&
-      hasContactInfo &&
-      hasStudentInfo &&
-      concernsText.trim().length > 0
+    parentNameCheck !== "Unknown Parent" &&
+    parentNameCheck !== "Unknown Family" &&
+    hasContactInfo &&
+    hasStudentInfo &&
+    concernsText.trim().length > 0
   );
 
   // Separate Fact 2: Discovery appointment status
@@ -862,18 +864,18 @@ export function deriveStageAndOutcomeSummary(
     (discoveryCall?.theirStoryNotes &&
       discoveryCall.theirStoryNotes.trim() &&
       discoveryCall.theirStoryNotes.trim() !== (journey.concerns || "").trim()) ||
-      (discoveryCall?.howItWorksNotes && discoveryCall.howItWorksNotes.trim()) ||
-      (discoveryCall?.additionalNotes && discoveryCall.additionalNotes.trim()) ||
-      (discoveryCall?.questionNotes &&
-        discoveryCall.questionNotes !== "{}" &&
-        discoveryCall.questionNotes.trim().length > 2)
+    (discoveryCall?.howItWorksNotes && discoveryCall.howItWorksNotes.trim()) ||
+    (discoveryCall?.additionalNotes && discoveryCall.additionalNotes.trim()) ||
+    (discoveryCall?.questionNotes &&
+      discoveryCall.questionNotes !== "{}" &&
+      discoveryCall.questionNotes.trim().length > 2)
   );
 
   const hasStartedDiscovery = Boolean(
     journey.discoveryStartedAt ||
-      journey.discoveryState === "in_progress" ||
-      discoveryCall?.status === "In Progress" ||
-      (journey.stage === "discovery" && hasSavedNotes)
+    journey.discoveryState === "in_progress" ||
+    discoveryCall?.status === "In Progress" ||
+    (journey.stage === "discovery" && hasSavedNotes)
   );
 
   const hasSavedDiscoveryProgress = Boolean(hasStartedDiscovery || hasSavedNotes);
@@ -1037,9 +1039,9 @@ export function deriveStageAndOutcomeSummary(
 
     const offerSent = Boolean(
       journey.offerSent ||
-        activeOffer?.status === "invitation_sent" ||
-        activeOffer?.agreementId ||
-        journey.agreementSent
+      activeOffer?.status === "invitation_sent" ||
+      activeOffer?.agreementId ||
+      journey.agreementSent
     );
     const agreementSent = Boolean(journey.agreementSent || activeOffer?.agreementId);
     const offerPrepared = Boolean(
@@ -1209,8 +1211,8 @@ export function deriveStageAndOutcomeSummary(
       journey.discoveryOutcome === "cancelled"
         ? "Canceled"
         : journey.discoveryOutcome === "no_answer"
-        ? "No answer"
-        : "Reschedule needed";
+          ? "No answer"
+          : "Reschedule needed";
     dState = "unscheduled";
   } else if (aptInfo.appointmentState === "awaiting_booking") {
     statusSummary = "Awaiting booking";
@@ -1230,7 +1232,7 @@ export function deriveStageAndOutcomeSummary(
     null;
   const isOverdue = Boolean(
     (dueDate && new Date(dueDate).getTime() < new Date().setHours(0, 0, 0, 0)) ||
-      aptInfo.appointmentState === "needs_rescheduling"
+    aptInfo.appointmentState === "needs_rescheduling"
   );
 
   return {
@@ -1448,8 +1450,8 @@ export async function createServiceInquiry(params: {
   const allOwnerLeads = await db.getLeadsByOwner(ownerId);
   const existingLead = !params.forceCreateSeparate
     ? allOwnerLeads.find(
-        (l: any) => l.contactId === parentContactId && l.status !== "Lost" && l.status !== "Won"
-      )
+      (l: any) => l.contactId === parentContactId && l.status !== "Lost" && l.status !== "Won"
+    )
     : null;
 
   const formattedParentName = `${parent.firstName.trim()} ${parent.lastName.trim()}`.trim();
@@ -1515,9 +1517,8 @@ export async function createServiceInquiry(params: {
     timestamp: nowIso,
     type: "inquiry",
     title: "Service Inquiry Recorded",
-    summary: `Concerns: ${concerns || "None noted"}. Desired outcome: ${desiredOutcome || "None noted"}.${
-      params.callNotes ? ` Call notes: ${params.callNotes}` : ""
-    }`,
+    summary: `Concerns: ${concerns || "None noted"}. Desired outcome: ${desiredOutcome || "None noted"}.${params.callNotes ? ` Call notes: ${params.callNotes}` : ""
+      }`,
     actor: params.actorName || "Waypoint Staff",
     stage: "inquiry",
   });
@@ -1556,13 +1557,17 @@ export async function createServiceInquiry(params: {
   );
 
   if (existingCall) {
-    const updatedFields = {
+    const existingScheduled =
+      existingCall.scheduledAt instanceof Date && !Number.isNaN(existingCall.scheduledAt.getTime())
+        ? existingCall.scheduledAt
+        : null;
+    const updatedFields: Record<string, any> = {
       contactId: parentContactId,
       studentContactId:
         studentContactIds[0] ||
         (isUpdatingExistingLead ? existingCall.studentContactId : null),
       status: isUpdatingExistingLead ? existingCall.status || "Preparing" : "Preparing",
-      scheduledAt: isUpdatingExistingLead ? existingCall.scheduledAt : null,
+      ...(!isUpdatingExistingLead ? { scheduledAt: null } : existingScheduled ? { scheduledAt: existingScheduled } : {}),
       theirStoryNotes:
         (isUpdatingExistingLead ? existingCall.theirStoryNotes : null) ||
         concerns ||
@@ -1606,7 +1611,7 @@ export async function createServiceInquiry(params: {
           assignedAt: new Date(),
         })
         .where(eq(callLogs.id, params.originatingCallLogId));
-    } catch {}
+    } catch { }
   }
 
   // Record case activity for student timeline
@@ -1623,7 +1628,7 @@ export async function createServiceInquiry(params: {
         isActionNeeded: true,
         isCompleted: true,
       });
-    } catch {}
+    } catch { }
   }
 
   return {
@@ -1717,7 +1722,7 @@ export async function logCallToExistingLead(params: {
           assignedAt: new Date(),
         })
         .where(eq(callLogs.id, params.callLogId));
-    } catch {}
+    } catch { }
   }
 
   return { success: true, leadId: params.leadId };
@@ -1737,13 +1742,13 @@ export async function listHydratedLeads(ownerId: number) {
   if (dbConn) {
     try {
       allDiscoveryCalls = await dbConn.select().from(discoveryCalls);
-    } catch {}
+    } catch { }
     try {
       allOffers = await dbConn
         .select()
         .from(familyEnrollmentOffers)
         .orderBy(desc(familyEnrollmentOffers.createdAt));
-    } catch {}
+    } catch { }
   }
   if (allDiscoveryCalls.length === 0 && inMemoryDiscoveryCalls.size > 0) {
     allDiscoveryCalls = Array.from(inMemoryDiscoveryCalls.values());
@@ -1785,7 +1790,7 @@ export async function listHydratedLeads(ownerId: number) {
   let dbAppointments: any[] = [];
   try {
     dbAppointments = await db.getAppointmentsByOwner(ownerId);
-  } catch {}
+  } catch { }
   const appointmentsById = new Map<number | string, any>();
   for (const a of dbAppointments) {
     if (a) appointmentsById.set(a.id ?? `${a.leadId}_${a.startTime}`, a);
@@ -1836,8 +1841,8 @@ export async function listHydratedLeads(ownerId: number) {
       students.length > 0
         ? students.map((s: any) => `${s.firstName || ""} ${s.lastName || ""}`.trim()).filter(Boolean)
         : lead.studentName
-        ? [lead.studentName]
-        : [];
+          ? [lead.studentName]
+          : [];
 
     return {
       ...lead,
@@ -1877,9 +1882,9 @@ export async function listHydratedLeads(ownerId: number) {
       callAttemptsCount: journey.callAttempts?.length || 0,
       offerSent: Boolean(
         journey.offerSent ||
-          activeOffer?.status === "invitation_sent" ||
-          activeOffer?.agreementId ||
-          journey.agreementSent
+        activeOffer?.status === "invitation_sent" ||
+        activeOffer?.agreementId ||
+        journey.agreementSent
       ),
       offerSentAt: journey.offerSentAt || activeOffer?.invitationSentAt || null,
       agreementSent: Boolean(journey.agreementSent || activeOffer?.agreementId),
@@ -1954,7 +1959,7 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
   let dbAppointments: any[] = [];
   try {
     dbAppointments = await db.getAppointmentsByOwner(ownerId);
-  } catch {}
+  } catch { }
   const appointmentsById = new Map<number | string, any>();
   for (const a of dbAppointments) {
     if (a) appointmentsById.set(a.id ?? `${a.leadId}_${a.startTime}`, a);
@@ -2038,7 +2043,7 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
         .where(eq(agreements.id, activeOffer.agreementId))
         .limit(1);
       agreementRecord = ag || null;
-    } catch {}
+    } catch { }
   }
   if (!agreementRecord && activeOffer?.agreementId) {
     const { inMemoryAgreements } = await import("../routers/agreements");
@@ -2053,7 +2058,7 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
         .where(eq(invoices.id, activeOffer.initialInvoiceId))
         .limit(1);
       initialInvoiceRecord = inv || null;
-    } catch {}
+    } catch { }
   }
 
   const isAgreementSigned =
@@ -2099,8 +2104,8 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
       statusLabel: isAgreementSigned
         ? "Signed & Locked"
         : activeOffer?.agreementId
-        ? "Sent · Awaiting Signature"
-        : "Select a plan to generate agreement",
+          ? "Sent · Awaiting Signature"
+          : "Select a plan to generate agreement",
       detail: activeOffer?.selectedPlanName
         ? `Advocacy Services Agreement — ${activeOffer.selectedPlanName} ($${activeOffer.selectedPlanPrice || "105"}/mo)`
         : "Standard 12-month Waypoint Advocacy Agreement",
@@ -2114,16 +2119,16 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
       statusLabel: isPaymentVerified
         ? "Verified & Paid"
         : activeOffer?.initialInvoiceId
-        ? `Invoice Issued (${initialInvoiceRecord?.invoiceNumber || "#" + activeOffer.initialInvoiceId}) · Unpaid`
-        : activeOffer?.billingArrangement === "manual_invoice"
-        ? "Manual Invoice Ready to Issue"
-        : "Awaiting First Payment",
+          ? `Invoice Issued (${initialInvoiceRecord?.invoiceNumber || "#" + activeOffer.initialInvoiceId}) · Unpaid`
+          : activeOffer?.billingArrangement === "manual_invoice"
+            ? "Manual Invoice Ready to Issue"
+            : "Awaiting First Payment",
       detail:
         activeOffer?.billingArrangement === "manual_invoice"
           ? `Manual Monthly Invoicing (Due: ${activeOffer.manualInvoiceDueDate || "Upon receipt"})`
           : (activeOffer as any)?.paymentStructure === "pay_in_full"
-          ? `Pay in Full ($${(activeOffer as any)?.payInFullFinalAmount || "1,260.00"})`
-          : `Monthly Autopay ($${activeOffer?.selectedPlanPrice || "105.00"}/mo)`,
+            ? `Pay in Full ($${(activeOffer as any)?.payInFullFinalAmount || "1,260.00"})`
+            : `Monthly Autopay ($${activeOffer?.selectedPlanPrice || "105.00"}/mo)`,
       invoiceId: activeOffer?.initialInvoiceId || null,
     },
     {
@@ -2177,14 +2182,14 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
         }
         return false;
       });
-    } catch {}
+    } catch { }
   }
 
   const offerSent = Boolean(
     journey.offerSent ||
-      activeOffer?.status === "invitation_sent" ||
-      activeOffer?.agreementId ||
-      journey.agreementSent
+    activeOffer?.status === "invitation_sent" ||
+    activeOffer?.agreementId ||
+    journey.agreementSent
   );
   const offerPrepared = Boolean(
     journey.offerPrepared || activeOffer?.selectedPlanKey || offerSent
@@ -2197,22 +2202,22 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
   const offerStatusLabel: "Not prepared" | "Offer prepared" | "Offer sent" = offerSent
     ? "Offer sent"
     : offerPrepared
-    ? "Offer prepared"
-    : "Not prepared";
+      ? "Offer prepared"
+      : "Not prepared";
 
   const agreementStatusLabel: "Not sent" | "Agreement sent" | "Agreement signed" =
     isAgreementSigned
       ? "Agreement signed"
       : agreementSent
-      ? "Agreement sent"
-      : "Not sent";
+        ? "Agreement sent"
+        : "Not sent";
 
   const paymentStatusLabel: "Unpaid" | "Purchase link sent" | "Payment complete" =
     isPaymentVerified
       ? "Payment complete"
       : purchaseLinkSent
-      ? "Purchase link sent"
-      : "Unpaid";
+        ? "Purchase link sent"
+        : "Unpaid";
 
   // Live queued & recent automation jobs for Follow-Up Desk "Next Automation Action"
   let leadAutomationJobs: any[] = [];
@@ -2220,7 +2225,7 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
     try {
       const jobs = await listAutomationJobs({ contactId: parentContact.id });
       leadAutomationJobs = Array.isArray(jobs) ? jobs.slice(0, 12) : [];
-    } catch {}
+    } catch { }
   }
 
   // Lookup any open linked internal task for this family (for Discovery Desk Task ID & completion)
@@ -2268,7 +2273,7 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
           status: matchedTask.status,
         };
       }
-    } catch {}
+    } catch { }
   }
 
   return {
@@ -2284,22 +2289,22 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
     students:
       students.length > 0
         ? students.map((s: any) => ({
-            id: s.id,
-            firstName: s.firstName,
-            lastName: s.lastName,
-            gradeLevel: s.gradeLevel,
-            schoolName: s.schoolName,
-            countyDistrict: s.countyDistrict,
-            state: s.state,
-            dateOfBirth: s.dateOfBirth,
-            iepOr504: s.planType || "IEP",
-            diagnosis: s.diagnosis,
-            medicalDiagnoses: s.medicalDiagnoses,
-            challenges: s.challenges,
-            caseId: s.caseId,
-          }))
+          id: s.id,
+          firstName: s.firstName,
+          lastName: s.lastName,
+          gradeLevel: s.gradeLevel,
+          schoolName: s.schoolName,
+          countyDistrict: s.countyDistrict,
+          state: s.state,
+          dateOfBirth: s.dateOfBirth,
+          iepOr504: s.planType || "IEP",
+          diagnosis: s.diagnosis,
+          medicalDiagnoses: s.medicalDiagnoses,
+          challenges: s.challenges,
+          caseId: s.caseId,
+        }))
         : lead.studentName
-        ? [
+          ? [
             {
               id: 0,
               firstName: lead.studentName.split(" ")[0] || lead.studentName,
@@ -2316,7 +2321,7 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
               caseId: "",
             },
           ]
-        : [],
+          : [],
     discoveryCall: dCall,
     appointments: leadAppointments,
     enrollment: {

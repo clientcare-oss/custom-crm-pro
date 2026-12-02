@@ -100,7 +100,11 @@ export async function queryCloudflareD1(sql: string, params: any[] = []): Promis
   if (cfDb) {
     const normalizedParams = params.map((p) => {
       if (p === undefined) return null;
-      if (p instanceof Date) return p.toISOString();
+      if (p instanceof Date) {
+        return Number.isNaN(p.getTime())
+          ? null
+          : p.toISOString().replace("T", " ").replace("Z", "");
+      }
       return p;
     });
     const stmt =

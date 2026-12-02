@@ -42,6 +42,22 @@ import {
 import { inMemoryContacts } from "../db/contacts";
 
 /**
+ * Safely normalizes unknown date inputs (including legacy Drizzle MySQL-on-SQLite `Invalid Date`
+ * values produced from ISO-8601 `...Z` strings) into a valid `Date` or `null`.
+ */
+export function toValidDate(value: unknown): Date | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  if (typeof value === "string" || typeof value === "number") {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  return null;
+}
+
+/**
  * Updates Inquiry stage information (parent details, multi-student list, main concerns, desired outcome, contact preferences).
  */
 export async function updateInquiryDetails(params: {
@@ -307,8 +323,13 @@ export async function scheduleLeadDiscovery(params: {
   const workspace = await getHydratedLeadWorkspace(params.leadId, params.ownerId);
   if (!workspace) throw new Error("Lead not found");
 
+  const validStartTime = toValidDate(params.startTime);
+  if (!validStartTime) {
+    throw new Error("Please select a valid discovery call date and time.");
+  }
+
   const duration = params.durationMinutes || 30;
-  const endTime = new Date(params.startTime.getTime() + duration * 60 * 1000);
+  const endTime = new Date(validStartTime.getTime() + duration * 60 * 1000);
   const parentId = workspace.parentContact?.id || workspace.lead.contactId || undefined;
   const studentId = workspace.students[0]?.id || undefined;
   const studentNames = workspace.students.map((s: any) => `${s.firstName} ${s.lastName}`.trim()).join(", ");
@@ -325,7 +346,7 @@ export async function scheduleLeadDiscovery(params: {
     description:
       params.notes ||
       `Discovery consultation for ${studentNames || "Student"}. Concerns: ${workspace.journey.concerns || "See lead workspace"}`,
-    startTime: params.startTime,
+    startTime: validStartTime,
     endTime,
     meetingType: "Discovery Call",
     parentName: workspace.lead.parentName,
@@ -377,7 +398,7 @@ export async function scheduleLeadDiscovery(params: {
   });
 
   const nowIso = new Date().toISOString();
-  const formattedTime = params.startTime.toLocaleDateString("en-US", {
+  const formattedTime = validStartTime.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -425,7 +446,7 @@ export async function scheduleLeadDiscovery(params: {
       params.assignedAdvocateName || journey.assignedAdvocate || "Byron Honea",
     nextAction: {
       label: workspace.journey.hasStartedDiscovery ? "Resume discovery" : "Start discovery",
-      dueDate: params.startTime.toISOString(),
+      dueDate: validStartTime.toISOString(),
       type: "conduct_discovery",
     },
     sharedHistory: history,
@@ -434,7 +455,7 @@ export async function scheduleLeadDiscovery(params: {
 
   if (dCall) {
     const updatedFields = {
-      scheduledAt: params.startTime,
+      scheduledAt: validStartTime,
       appointmentId: appointmentId || dCall.appointmentId,
       status: workspace.journey.hasStartedDiscovery ? "In Progress" : "Preparing",
       pricingNotes: updatedBlob,
@@ -447,13 +468,13 @@ export async function scheduleLeadDiscovery(params: {
   }
 
   await db.updateLead(params.leadId, params.ownerId, {
-    discoveryCallDate: params.startTime,
+    discoveryCallDate: validStartTime,
   });
 
   if (parentId) {
     await db.updateContactById(parentId, {
       currentPrimaryAction: `Start discovery (${formattedTime})`,
-      currentActionDueDate: params.startTime,
+      currentActionDueDate: validStartTime,
     });
   }
 
@@ -580,6 +601,9 @@ export async function completeLeadDiscovery(params: {
     declined: "Not proceeding",
   };
 
+  const safeNextActionDate = toValidDate(params.nextActionDate);
+  const safeRescheduleStartTime = toValidDate(params.rescheduleStartTime);
+
   // Append non-destructively to callAttempts
   const newAttempt: CallAttemptRecord = {
     id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -588,7 +612,7 @@ export async function completeLeadDiscovery(params: {
     outcomeLabel: outcomeLabels[params.outcome] || params.outcome,
     note: params.note || params.declineReason || undefined,
     nextAction: params.nextActionLabel,
-    nextActionDate: params.nextActionDate ? params.nextActionDate.toISOString() : null,
+    nextActionDate: safeNextActionDate ? safeNextActionDate.toISOString() : null,
     actorName: params.actorName || "Lead Special Education Advocate",
     appointmentId: dCall?.appointmentId || null,
   };
@@ -669,9 +693,9 @@ export async function completeLeadDiscovery(params: {
           String(a.meetingType || a.title || "").toLowerCase().includes("discovery")
       ) || null;
 
-    if (params.rescheduleStartTime) {
+    if (safeRescheduleStartTime) {
       dState = "scheduled";
-      const formatted = params.rescheduleStartTime.toLocaleDateString("en-US", {
+      const formatted = safeRescheduleStartTime.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         hour: "numeric",
@@ -679,7 +703,7 @@ export async function completeLeadDiscovery(params: {
       });
       nextActionObj = {
         label: params.nextActionLabel || "Start discovery",
-        dueDate: params.rescheduleStartTime.toISOString(),
+        dueDate: safeRescheduleStartTime.toISOString(),
         type: "conduct_discovery",
       };
 
@@ -690,8 +714,8 @@ export async function completeLeadDiscovery(params: {
         discoveryCallId: dCall?.id,
         title: `Discovery Call (Rescheduled) — ${workspace.lead.parentName || "Family"}`,
         description: params.note || "Rescheduled discovery consultation",
-        startTime: params.rescheduleStartTime,
-        endTime: new Date(params.rescheduleStartTime.getTime() + 30 * 60 * 1000),
+        startTime: safeRescheduleStartTime,
+        endTime: new Date(safeRescheduleStartTime.getTime() + 30 * 60 * 1000),
         meetingType: "Discovery Call",
         parentName: workspace.lead.parentName,
         parentPhone: workspace.lead.parentPhone,
@@ -718,7 +742,7 @@ export async function completeLeadDiscovery(params: {
         });
       }
       await db.updateLead(params.leadId, params.ownerId, {
-        discoveryCallDate: params.rescheduleStartTime,
+        discoveryCallDate: safeRescheduleStartTime,
       });
     } else {
       dState = "unscheduled";
@@ -735,7 +759,7 @@ export async function completeLeadDiscovery(params: {
         });
       }
       const tomorrow = new Date(now.getTime() + 86400000);
-      const defaultDate = params.nextActionDate || tomorrow;
+      const defaultDate = safeNextActionDate || tomorrow;
       const defaultLabel = "Reschedule discovery";
       nextActionObj = {
         label: params.nextActionLabel || defaultLabel,
@@ -807,10 +831,8 @@ export async function completeLeadDiscovery(params: {
   });
 
   if (dCall) {
-    const updatedFields = {
+    const updatedFields: Record<string, any> = {
       status: callDbStatus,
-      completedAt: params.outcome === "completed" ? now : dCall.completedAt,
-      scheduledAt: params.rescheduleStartTime || dCall.scheduledAt,
       theirStoryNotes: params.theirStoryNotes ?? dCall.theirStoryNotes,
       howItWorksNotes: params.howItWorksNotes ?? dCall.howItWorksNotes,
       additionalNotes: params.additionalNotes ?? dCall.additionalNotes,
@@ -820,6 +842,12 @@ export async function completeLeadDiscovery(params: {
       closingResponse: outcomeLabels[params.outcome],
       pricingNotes: updatedBlob,
     };
+    if (params.outcome === "completed") {
+      updatedFields.completedAt = now;
+    }
+    if (safeRescheduleStartTime) {
+      updatedFields.scheduledAt = safeRescheduleStartTime;
+    }
     await dbConn
       .update(discoveryCalls)
       .set(updatedFields)
@@ -837,7 +865,7 @@ export async function completeLeadDiscovery(params: {
       "Not proceeding";
     await db.updateContactById(parentId, {
       currentPrimaryAction: nextActionObj.label,
-      currentActionDueDate: nextActionObj.dueDate ? new Date(nextActionObj.dueDate) : null,
+      currentActionDueDate: toValidDate(nextActionObj.dueDate),
       ...(params.outcome === "declined"
         ? { archivedAt: now, archiveReason: declineArchiveReason }
         : {}),
@@ -882,8 +910,10 @@ export async function saveLeadDecision(params: {
     | "another_conversation"
     | "not_proceeding"
     | "declined";
-  // Ready to start / proceed fields
+  // Ready to start / proceed / offer setup fields
   selectedPlanKey?: string;
+  offerCategory?: "annual_advocacy" | "retainer" | "single_use" | "custom_offer";
+  specialConditions?: string;
   enrollmentMode?: "standard" | "custom";
   customPlanName?: string;
   customMonthlyPrice?: number;
@@ -953,17 +983,26 @@ export async function saveLeadDecision(params: {
     savedAt: nowIso,
     savedBy: actor,
     assignedStaff: params.assignedStaff || actor,
+    offerCategory: params.offerCategory ?? journey.decision?.offerCategory,
+    specialConditions:
+      params.specialConditions !== undefined
+        ? params.specialConditions
+        : journey.decision?.specialConditions,
   };
 
   let offerPreparedFlag = journey.offerPrepared;
+
+  const safeFollowUpDate = toValidDate(params.followUpDate);
+  const safeConversationScheduledAt = toValidDate(params.conversationScheduledAt);
+  const safeNextContactDate = toValidDate(params.nextContactDate);
 
   if (params.choice === "considering" || params.choice === "ready_to_proceed") {
     const planKey =
       params.selectedPlanKey || journey.decision?.selectedPlanKey || "anchor";
     decisionRecord.selectedPlanKey = planKey;
     decisionRecord.note = params.note;
-    decisionRecord.followUpDate = params.followUpDate
-      ? params.followUpDate.toISOString()
+    decisionRecord.followUpDate = safeFollowUpDate
+      ? safeFollowUpDate.toISOString()
       : journey.decision?.followUpDate || null;
     nextStage = "decision";
     leadDbStatus = "Discovery Completed";
@@ -971,16 +1010,22 @@ export async function saveLeadDecision(params: {
     if (params.selectedPlanKey || params.choice === "ready_to_proceed") {
       offerPreparedFlag = true;
       const planLabelMap: Record<string, { name: string; price: number }> = {
-        anchor: { name: "Anchor", price: 105 },
-        compass: { name: "Compass", price: 165 },
-        horizon: { name: "Horizon", price: 265 },
-        family: { name: "Family Plan", price: 225 },
+        annual_advocacy: { name: params.customPlanName || "Annual Advocacy", price: params.customMonthlyPrice || 103.5 },
+        retainer: { name: params.customPlanName || "Retainer", price: params.customMonthlyPrice || 165 },
+        single_use: { name: params.customPlanName || "Single-Use Service", price: params.customMonthlyPrice || 250 },
+        anchor: { name: params.customPlanName || "Anchor", price: params.customMonthlyPrice || 105 },
+        compass: { name: params.customPlanName || "Compass", price: params.customMonthlyPrice || 165 },
+        horizon: { name: params.customPlanName || "Horizon", price: params.customMonthlyPrice || 265 },
+        family: { name: params.customPlanName || "Family Plan", price: params.customMonthlyPrice || 225 },
         custom_offer: {
-          name: params.customPlanName || "Custom Advocacy Plan",
+          name: params.customPlanName || "Custom Offer",
           price: params.customMonthlyPrice || 150,
         },
       };
-      const fallbackPlan = planLabelMap[planKey] || { name: "Anchor", price: 105 };
+      const fallbackPlan = planLabelMap[planKey] || {
+        name: params.customPlanName || "Annual Advocacy",
+        price: params.customMonthlyPrice || 105,
+      };
       decisionRecord.selectedPlanName = fallbackPlan.name;
       decisionRecord.selectedPlanPrice = fallbackPlan.price;
 
@@ -1038,8 +1083,8 @@ export async function saveLeadDecision(params: {
           ? offerPreparedFlag
             ? "Send offer"
             : "Prepare offer"
-          : params.followUpDate
-          ? `Follow up ${params.followUpDate.toLocaleDateString("en-US", {
+          : safeFollowUpDate
+          ? `Follow up ${safeFollowUpDate.toLocaleDateString("en-US", {
               month: "short",
               day: "numeric",
             })}`
@@ -1145,7 +1190,7 @@ export async function saveLeadDecision(params: {
     // Validate required info if an active follow-up sequence is selected
     let sequenceName: string | null = null;
     if (params.followUpSequenceId) {
-      if (!params.followUpDate) {
+      if (!safeFollowUpDate) {
         throw new Error(
           "A follow-up date is required when enrolling the family in an active follow-up sequence."
         );
@@ -1161,7 +1206,7 @@ export async function saveLeadDecision(params: {
       sequenceName = matchedAuto?.name || `Follow-up Sequence #${params.followUpSequenceId}`;
 
       // Prevent duplicate enrollment for the same sequence + date
-      const seqDedupKey = `seq_${params.followUpSequenceId}_${params.followUpDate.toISOString().slice(0, 10)}`;
+      const seqDedupKey = `seq_${params.followUpSequenceId}_${safeFollowUpDate.toISOString().slice(0, 10)}`;
       if (!enrolledSequenceKeys.has(seqDedupKey) && matchedAuto) {
         enrolledSequenceKeys.add(seqDedupKey);
         try {
@@ -1172,7 +1217,7 @@ export async function saveLeadDecision(params: {
             true,
             {
               eventKey: seqDedupKey,
-              eventDate: params.followUpDate,
+              eventDate: safeFollowUpDate,
               actorName: actor,
             }
           );
@@ -1181,7 +1226,7 @@ export async function saveLeadDecision(params: {
     }
 
     decisionRecord.reason = params.reason || "Family requested time to review";
-    decisionRecord.followUpDate = params.followUpDate ? params.followUpDate.toISOString() : null;
+    decisionRecord.followUpDate = safeFollowUpDate ? safeFollowUpDate.toISOString() : null;
     decisionRecord.followUpSequenceId = params.followUpSequenceId || null;
     decisionRecord.followUpSequenceName = sequenceName;
     decisionRecord.followUpChannel = workspace.lead.parentEmail ? "Email" : "Phone";
@@ -1192,14 +1237,14 @@ export async function saveLeadDecision(params: {
     nextStage = "decision";
     leadDbStatus = "14 Day Follow-up";
 
-    if (params.followUpDate) {
-      const formatted = params.followUpDate.toLocaleDateString("en-US", {
+    if (safeFollowUpDate) {
+      const formatted = safeFollowUpDate.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       });
       nextActionObj = {
         label: `Follow up ${formatted}`,
-        dueDate: params.followUpDate.toISOString(),
+        dueDate: safeFollowUpDate.toISOString(),
         type: "follow_up",
       };
     } else {
@@ -1211,7 +1256,7 @@ export async function saveLeadDecision(params: {
     }
   } else if (params.choice === "another_conversation") {
     let convAptId: number | null = null;
-    if (params.conversationScheduledAt) {
+    if (safeConversationScheduledAt) {
       const convAptPayload = {
         clientId: studentIds[0] || parentId,
         parentContactId: parentId,
@@ -1222,8 +1267,8 @@ export async function saveLeadDecision(params: {
           params.conversationPurpose ||
           params.note ||
           "Second discovery/decision conversation",
-        startTime: params.conversationScheduledAt,
-        endTime: new Date(params.conversationScheduledAt.getTime() + 30 * 60 * 1000),
+        startTime: safeConversationScheduledAt,
+        endTime: new Date(safeConversationScheduledAt.getTime() + 30 * 60 * 1000),
         meetingType: "Discovery Call",
         parentName: workspace.lead.parentName,
         parentPhone: workspace.lead.parentPhone,
@@ -1240,22 +1285,22 @@ export async function saveLeadDecision(params: {
 
     decisionRecord.conversationPurpose =
       params.conversationPurpose || "Second conversation requested";
-    decisionRecord.conversationScheduledAt = params.conversationScheduledAt
-      ? params.conversationScheduledAt.toISOString()
+    decisionRecord.conversationScheduledAt = safeConversationScheduledAt
+      ? safeConversationScheduledAt.toISOString()
       : null;
     decisionRecord.conversationAppointmentId = convAptId;
     decisionRecord.nextContactAction =
       params.nextContactAction || "Call family to confirm time";
-    decisionRecord.nextContactDate = params.nextContactDate
-      ? params.nextContactDate.toISOString()
+    decisionRecord.nextContactDate = safeNextContactDate
+      ? safeNextContactDate.toISOString()
       : null;
     decisionRecord.note = params.note;
 
     nextStage = "decision";
     leadDbStatus = "Discovery Completed";
 
-    if (params.conversationScheduledAt) {
-      const formatted = params.conversationScheduledAt.toLocaleDateString("en-US", {
+    if (safeConversationScheduledAt) {
+      const formatted = safeConversationScheduledAt.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         hour: "numeric",
@@ -1263,7 +1308,7 @@ export async function saveLeadDecision(params: {
       });
       nextActionObj = {
         label: `Second conversation (${formatted})`,
-        dueDate: params.conversationScheduledAt.toISOString(),
+        dueDate: safeConversationScheduledAt.toISOString(),
         type: "second_conversation",
       };
     } else {
@@ -1359,7 +1404,7 @@ export async function saveLeadDecision(params: {
   if (parentId && nextActionObj) {
     await db.updateContactById(parentId, {
       currentPrimaryAction: nextActionObj.label,
-      currentActionDueDate: nextActionObj.dueDate ? new Date(nextActionObj.dueDate) : null,
+      currentActionDueDate: toValidDate(nextActionObj.dueDate),
       ...(isClosed ? { archivedAt: now, archiveReason: decisionArchiveReason } : {}),
     });
   }
