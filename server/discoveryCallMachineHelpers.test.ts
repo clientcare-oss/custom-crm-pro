@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildSessionQuoCallSummary,
   deriveCallAttemptState,
+  evaluateNoAnswerReadiness,
+  formatCallDurationMmSs,
+  formatCallGapLabel,
+  formatDiscoveryTaskCode,
   getInitialMachineStep,
   normalizeDialablePhone,
   resolveDiscoveryCallScripts,
@@ -147,6 +152,127 @@ describe("discoveryCallMachineHelpers", () => {
       expect(normalizeDialablePhone("+1 404-555-0192")).toBe("+14045550192");
       expect(normalizeDialablePhone("123")).toBeNull();
       expect(normalizeDialablePhone(null)).toBeNull();
+    });
+  });
+
+  describe("No Answer Console Quo Call Log & Task helpers", () => {
+    it("formats durations, call spacing, and task codes cleanly", () => {
+      expect(formatCallDurationMmSs(38)).toBe("00:38");
+      expect(formatCallDurationMmSs(125)).toBe("02:05");
+      expect(formatCallDurationMmSs(0)).toBe("00:00");
+      expect(formatCallGapLabel(0, 180000)).toBe("3 min apart");
+      expect(formatCallGapLabel(0, 35000)).toBe("< 1 min apart");
+      expect(formatDiscoveryTaskCode(1482, 22)).toBe("TSK-01482");
+      expect(formatDiscoveryTaskCode(null, 47)).toBe("TSK-00047");
+    });
+
+    it("filters SMS rows, sorts calls chronologically, and computes session gap status", () => {
+      const startIso = "2026-12-01T21:10:00.000Z";
+      const summary = buildSessionQuoCallSummary({
+        discoveryStartedAt: startIso,
+        expectedCallCount: 2,
+        nowMs: new Date("2026-12-01T21:25:00.000Z").getTime(),
+        callLogs: [
+          {
+            id: 102,
+            eventType: "call.completed",
+            createdAt: "2026-12-01T21:19:00.000Z",
+            durationSeconds: 44,
+          },
+          {
+            id: 103,
+            eventType: "message.received",
+            smsBody: "Running 5 mins late",
+            createdAt: "2026-12-01T21:18:00.000Z",
+          },
+          {
+            id: 101,
+            eventType: "call.completed",
+            createdAt: "2026-12-01T21:16:00.000Z",
+            durationSeconds: 38,
+          },
+        ],
+      });
+
+      expect(summary.loggedCount).toBe(2);
+      expect(summary.isMatched).toBe(true);
+      expect(summary.rows.map((r) => [r.attemptLabel, r.durationLabel])).toEqual([
+        ["Call 1", "00:38"],
+        ["Call 2", "00:44"],
+      ]);
+      expect(summary.statusLine).toBe("2 of 2 calls logged · 3 min apart");
+    });
+
+    it("handles zero Quo calls honestly without fabricating rows", () => {
+      const summary = buildSessionQuoCallSummary({
+        callLogs: [],
+        expectedCallCount: 1,
+        nowMs: Date.now(),
+      });
+      expect(summary.loggedCount).toBe(0);
+      expect(summary.rows).toHaveLength(0);
+      expect(summary.isMatched).toBe(false);
+      expect(summary.statusLine).toBe("No Quo calls logged yet");
+    });
+
+    it("blocks Mark Task Complete until called at least 2 times and enforces reason when voicemail is NO", () => {
+      const zeroCalls = evaluateNoAnswerReadiness({
+        sessionCallCount: 0,
+        leftVoicemail: true,
+        noVoicemailReason: null,
+        customNoVoicemailReason: "",
+      });
+      expect(zeroCalls.isReady).toBe(false);
+      expect(zeroCalls.hasMinimumCalls).toBe(false);
+      expect(zeroCalls.dotTone).toBe("error");
+      expect(zeroCalls.statusText).toContain("0 of 2");
+
+      const oneCall = evaluateNoAnswerReadiness({
+        sessionCallCount: 1,
+        leftVoicemail: true,
+        noVoicemailReason: null,
+        customNoVoicemailReason: "",
+      });
+      expect(oneCall.isReady).toBe(false);
+      expect(oneCall.hasMinimumCalls).toBe(false);
+      expect(oneCall.statusText).toContain("1 of 2");
+
+      const twoCallsYes = evaluateNoAnswerReadiness({
+        sessionCallCount: 2,
+        leftVoicemail: true,
+        noVoicemailReason: null,
+        customNoVoicemailReason: "",
+      });
+      expect(twoCallsYes.isReady).toBe(true);
+      expect(twoCallsYes.dotTone).toBe("ready");
+      expect(twoCallsYes.statusText).toBe("Ready to complete");
+
+      const twoCallsNoMissingReason = evaluateNoAnswerReadiness({
+        sessionCallCount: 2,
+        leftVoicemail: false,
+        noVoicemailReason: null,
+        customNoVoicemailReason: "",
+      });
+      expect(twoCallsNoMissingReason.isReady).toBe(false);
+      expect(twoCallsNoMissingReason.needsReason).toBe(true);
+      expect(twoCallsNoMissingReason.statusText).toBe("Reason required");
+
+      const twoCallsNoBlankOther = evaluateNoAnswerReadiness({
+        sessionCallCount: 2,
+        leftVoicemail: false,
+        noVoicemailReason: "other",
+        customNoVoicemailReason: "   ",
+      });
+      expect(twoCallsNoBlankOther.isReady).toBe(false);
+
+      const twoCallsNoValidReason = evaluateNoAnswerReadiness({
+        sessionCallCount: 2,
+        leftVoicemail: false,
+        noVoicemailReason: "mailbox_full",
+        customNoVoicemailReason: "",
+      });
+      expect(twoCallsNoValidReason.isReady).toBe(true);
+      expect(twoCallsNoValidReason.statusText).toBe("Ready to complete");
     });
   });
 });

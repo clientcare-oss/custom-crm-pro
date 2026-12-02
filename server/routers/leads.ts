@@ -345,6 +345,7 @@ export const leadsRouter = router({
         howItWorksNotes: z.string().optional(),
         additionalNotes: z.string().optional(),
         questionNotes: z.record(z.string(), z.string()).optional(),
+        completeTaskId: z.number().nullable().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -364,6 +365,7 @@ export const leadsRouter = router({
           howItWorksNotes: input.howItWorksNotes,
           additionalNotes: input.additionalNotes,
           questionNotes: input.questionNotes,
+          completeTaskId: input.completeTaskId ?? null,
           actorName: ctx.user.name || ctx.user.email || "Lead Special Education Advocate",
         });
       } catch (err: any) {

@@ -591,10 +591,8 @@
   font-size: clamp(11.5px, 5.45cqw, 17px);
   font-weight: 600;
   letter-spacing: 0.015em;
-  color: #f4e4c2;
-  text-shadow:
-    0 1.5px 2px rgba(0, 0, 0, 0.92),
-    0 0 8px rgba(244, 214, 148, 0.16);
+  color: #D7E1F2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -602,7 +600,7 @@
 }
 
 .adm-footer-deck-profile:hover .adm-footer-deck-name {
-  color: #fff8e2;
+  color: #FAF7EE;
 }
 
 .adm-footer-deck-chevron {

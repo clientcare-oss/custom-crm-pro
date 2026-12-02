@@ -553,9 +553,9 @@
 /* ── 5. LOWER LEFT BAY — STEP 1 HARDWARE OVERLAYS (SEATED DIRECTLY ON CHASSIS KEYS) ── */
 .dcm-hw-call-script-lbl {
   position: absolute;
-  left: 3.8%;
+  left: 31.6%;
   top: 44.51%;
-  width: 9.2%;
+  width: 11.6%;
   height: 8.38%;
   z-index: 11;
   display: flex;
@@ -572,10 +572,10 @@
   pointer-events: none;
 }
 
-/* Unified Call Family click hotspot spanning the glowing blue square key + gold-framed steel plate */
+/* Unified Call Client click hotspot spanning the glowing blue square key + gold-bevel steel plate */
 .dcm-hw-call-family-btn {
   position: absolute;
-  left: 15.8%;
+  left: 4.35%;
   top: 44.68%;
   width: 26.6%;
   height: 8.20%;
@@ -936,62 +936,6 @@
   border-color: #93c5fd;
   background: radial-gradient(circle at 40% 35%, #dbeafe 0%, #3b82f6 55%, #1e40af 100%);
   box-shadow: 0 0 10px rgba(59, 130, 246, 0.9);
-}
-
-/* Right-Shoulder Machined Action & Status Strip beside the Rotary Switch */
-.dcm-hw-script-toolbar {
-  position: absolute;
-  left: 76.0%;
-  top: 44.33%;
-  width: 20.05%;
-  height: 8.90%;
-  z-index: 12;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 0.42cqw 0.65cqw;
-  border-radius: 0.42cqw;
-  background: linear-gradient(180deg, rgba(12, 28, 56, 0.72) 0%, rgba(4, 12, 28, 0.94) 100%);
-  border: 1px solid rgba(114, 152, 204, 0.34);
-  box-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.88),
-    0 1px 0 rgba(164, 200, 245, 0.14);
-}
-
-.dcm-hw-script-toolbar-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4cqw;
-  min-width: 0;
-}
-
-.dcm-hw-script-toolbar-btns {
-  display: flex;
-  align-items: center;
-  gap: 0.45cqw;
-}
-
-.dcm-hw-script-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35cqw;
-  font-family: "Cinzel", Georgia, serif;
-  font-size: 0.78cqw;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #e4eefc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dcm-hw-script-save-tag {
-  font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.68cqw;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: #8ea6c7;
 }
 
 /* Full-Height Unobstructed Recessed Bevel-Framed Script Screen (Step 1 — Zero Scroll) */

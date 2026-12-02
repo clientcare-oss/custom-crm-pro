@@ -2211,6 +2211,54 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
     } catch {}
   }
 
+  // Lookup any open linked internal task for this family (for Discovery Desk Task ID & completion)
+  let activeDiscoveryTask: {
+    id: number;
+    taskCode: string;
+    title: string;
+    status: string;
+  } | null = null;
+  if (dbConn) {
+    try {
+      const openTasks = await dbConn
+        .select({
+          id: internalTasks.id,
+          title: internalTasks.title,
+          status: internalTasks.status,
+          linkedStudentId: internalTasks.linkedStudentId,
+          linkedStudentName: internalTasks.linkedStudentName,
+        })
+        .from(internalTasks)
+        .orderBy(desc(internalTasks.createdAt))
+        .limit(60);
+
+      const parentLower = parentName.toLowerCase();
+      const lastWord = parentLower.split(/\s+/).filter(Boolean).pop() || "";
+      const matchedTask = openTasks.find((t: any) => {
+        if (t.status === "complete") return false;
+        if (t.linkedStudentId && familyContactIds.has(t.linkedStudentId)) return true;
+        const haystack = `${t.title || ""} ${t.linkedStudentName || ""}`.toLowerCase();
+        if (parentLower.length >= 4 && haystack.includes(parentLower)) return true;
+        if (
+          lastWord.length >= 4 &&
+          haystack.includes(lastWord) &&
+          (haystack.includes("discovery") || haystack.includes("call") || haystack.includes("follow"))
+        ) {
+          return true;
+        }
+        return false;
+      });
+      if (matchedTask?.id) {
+        activeDiscoveryTask = {
+          id: Number(matchedTask.id),
+          taskCode: `TSK-${String(matchedTask.id).padStart(5, "0")}`,
+          title: matchedTask.title,
+          status: matchedTask.status,
+        };
+      }
+    } catch {}
+  }
+
   return {
     lead: {
       ...lead,
@@ -2218,6 +2266,7 @@ export async function getHydratedLeadWorkspace(leadId: number, ownerId: number) 
       parentPhone,
       parentEmail,
     },
+    activeDiscoveryTask,
     automationJobs: leadAutomationJobs,
     parentContact,
     students:

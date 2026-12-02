@@ -503,6 +503,7 @@ export function DiscoveryDeskConsole({
                 nextActionDate: payload.nextActionDate ?? undefined,
                 rescheduleStartTime: payload.rescheduleStartTime ?? undefined,
                 declineReason: payload.declineReason,
+                completeTaskId: payload.completeTaskId ?? undefined,
               });
             }}
           />

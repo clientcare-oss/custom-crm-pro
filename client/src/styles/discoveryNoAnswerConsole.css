@@ -1,0 +1,1324 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT ADVOCATES — MACHINED NO ANSWER CONSOLE (PG-003-SES Step 3)
+   Bolted brushed-steel chamfered housing, riveted antique-brass NO ANSWER
+   plaque, molded 3D square-pixel cyan LED counter, physical oval pill rocker
+   switch (— YES / O NO) with crimson-red & sapphire-blue undercut LEDs +
+   neon circuit trace lines, conditional Reason Bar, recessed Quo Call Log,
+   Task ID telemetry window, and dynamic Locked Steel / Brushed Brass key.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.dcm-hw-lower-left-cover.is-no-answer {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.dcm-na-console {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.36cqw;
+  padding: 0.40cqw 2.35cqw 0.62cqw;
+  border-radius: 0.55cqw;
+  background-color: #091a36;
+  background-image:
+    linear-gradient(180deg, rgba(24, 52, 92, 0.76) 0%, rgba(10, 26, 54, 0.92) 48%, rgba(6, 17, 38, 0.97) 100%),
+    url("/images/discovery-machine/dm-metal-face.jpg");
+  background-size: cover;
+  border: 1.5px solid rgba(116, 154, 206, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(206, 228, 255, 0.30),
+    inset 0 -2px 8px rgba(0, 4, 14, 0.9),
+    inset 0 0 28px rgba(0, 6, 18, 0.65),
+    0 10px 28px rgba(0, 2, 10, 0.85);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Neon Circuit Trace Overlay */
+.dcm-na-trace-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* 4 Machined Dark-Steel Corner Bolts */
+.dcm-na-bolt {
+  position: absolute;
+  width: 1.0cqw;
+  height: 1.0cqw;
+  border-radius: 50%;
+  z-index: 6;
+  background:
+    radial-gradient(circle at 35% 30%, #7d96ba 0%, #2b3f5e 42%, #0c172a 78%, #040914 100%);
+  border: 1px solid rgba(154, 184, 224, 0.38);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.22),
+    0 1px 4px rgba(0, 2, 10, 0.95);
+  pointer-events: none;
+}
+
+.dcm-na-bolt::after {
+  content: "";
+  position: absolute;
+  inset: 28%;
+  background:
+    linear-gradient(45deg, transparent 42%, rgba(4, 10, 22, 0.9) 42%, rgba(4, 10, 22, 0.9) 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, rgba(4, 10, 22, 0.9) 42%, rgba(4, 10, 22, 0.9) 58%, transparent 58%);
+}
+
+.dcm-na-bolt.is-tl {
+  top: 0.52cqw;
+  left: 0.72cqw;
+}
+
+.dcm-na-bolt.is-tr {
+  top: 0.52cqw;
+  right: 0.72cqw;
+}
+
+.dcm-na-bolt.is-bl {
+  bottom: 0.52cqw;
+  left: 0.72cqw;
+}
+
+.dcm-na-bolt.is-br {
+  bottom: 0.52cqw;
+  right: 0.72cqw;
+}
+
+/* ── TOP HEADER BAR: RIVETED BRASS PLAQUE + DISCOVERY DESK ── */
+.dcm-na-header {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.05cqw;
+  flex-shrink: 0;
+}
+
+.dcm-na-brass-plaque {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85cqw;
+  padding: 0.2cqw 0.92cqw;
+  border-radius: 0.28cqw;
+  background: linear-gradient(180deg, #ecd08c 0%, #c9a152 48%, #987330 92%, #b78f44 100%);
+  border: 1px solid rgba(255, 240, 198, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.65),
+    inset 0 -1px 2px rgba(58, 36, 8, 0.6),
+    0 3px 8px rgba(0, 3, 12, 0.85);
+}
+
+.dcm-na-rivet {
+  width: 0.4cqw;
+  height: 0.4cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff3cf 0%, #8f6928 60%, #3d2808 100%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.75);
+}
+
+.dcm-na-plaque-text {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.28cqw;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #161006;
+  text-shadow: 0 1px 0 rgba(255, 244, 210, 0.55);
+  line-height: 1.05;
+}
+
+.dcm-na-header-sep {
+  width: 1px;
+  height: 1.45cqw;
+  background: linear-gradient(180deg, transparent, rgba(164, 196, 238, 0.48), transparent);
+}
+
+.dcm-na-header-sub {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.18cqw;
+  font-weight: 600;
+  color: #d6e4f8;
+  text-shadow: 0 1px 3px rgba(0, 3, 12, 0.92);
+}
+
+/* ── UPPER 3-COLUMN MACHINED INSTRUMENT DECK ── */
+.dcm-na-deck {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 27.5% 34.5% 38%;
+  align-items: stretch;
+  border-radius: 0.36cqw;
+  background: linear-gradient(180deg, rgba(6, 17, 38, 0.88) 0%, rgba(10, 24, 52, 0.78) 55%, rgba(5, 14, 32, 0.92) 100%);
+  border: 1px solid rgba(110, 148, 198, 0.32);
+  box-shadow:
+    inset 0 2px 12px rgba(0, 2, 10, 0.9),
+    0 1px 0 rgba(176, 208, 248, 0.16);
+  overflow: hidden;
+}
+
+.dcm-na-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.42cqw 0.82cqw;
+  min-width: 0;
+}
+
+.dcm-na-col-counter::after,
+.dcm-na-col-voicemail::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 12%;
+  bottom: 12%;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(126, 162, 212, 0.34), transparent);
+}
+
+.dcm-na-heading {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.15cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  color: #f4efe0;
+  text-shadow: 0 2px 4px rgba(0, 3, 12, 0.94);
+  margin-bottom: 0.38cqw;
+}
+
+/* Column 1: Molded 3D Bezel + Square-Pixel Cyan LED Matrix Counter */
+.dcm-na-counter-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4cqw;
+}
+
+.dcm-na-step-btn {
+  width: 1.5cqw;
+  height: 2.05cqw;
+  border-radius: 0.28cqw;
+  border: 1px solid rgba(110, 146, 194, 0.26);
+  background: linear-gradient(180deg, rgba(22, 42, 74, 0.72) 0%, rgba(9, 20, 40, 0.88) 100%);
+  color: rgba(196, 218, 246, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(210, 232, 255, 0.14), 0 2px 5px rgba(0, 2, 10, 0.8);
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease, transform 0.08s ease;
+}
+
+.dcm-na-step-btn:hover:not(:disabled) {
+  border-color: rgba(56, 218, 248, 0.72);
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(28, 62, 108, 0.92) 0%, rgba(10, 28, 56, 0.96) 100%);
+}
+
+.dcm-na-step-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dcm-na-step-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+/* Chunky sculpted dark-anodized outer display frame with top specular lip */
+.dcm-na-led-bezel {
+  position: relative;
+  width: 9.8cqw;
+  height: 4.3cqw;
+  padding: 0.31cqw;
+  border-radius: 0.60cqw;
+  border: 1px solid rgba(154, 184, 224, 0.36);
+  background: linear-gradient(180deg,
+      #3d506b 0%,
+      #19263a 16%,
+      #0e1726 52%,
+      #070d18 88%,
+      #1c2a40 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(224, 238, 255, 0.42),
+    inset 0 -1.5px 2px rgba(0, 2, 8, 0.95),
+    0 5px 14px rgba(0, 2, 10, 0.95),
+    0 1px 0 rgba(164, 198, 240, 0.16);
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.dcm-na-led-bezel:hover {
+  border-color: rgba(75, 246, 255, 0.65);
+  box-shadow:
+    inset 0 1.5px 1px rgba(224, 238, 255, 0.5),
+    inset 0 -1.5px 2px rgba(0, 2, 8, 0.95),
+    0 0 14px rgba(34, 238, 255, 0.24),
+    0 5px 14px rgba(0, 2, 10, 0.95);
+}
+
+.dcm-na-led-glass {
+  width: 100%;
+  height: 100%;
+  border-radius: 0.36cqw;
+  border: 1px solid rgba(0, 0, 0, 0.95);
+  background:
+    radial-gradient(ellipse 68% 72% at 50% 50%, rgba(0, 178, 220, 0.15) 0%, rgba(1, 12, 22, 0.96) 58%, #010409 100%);
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.98),
+    inset 0 0 18px rgba(0, 0, 0, 0.92),
+    inset 0 -1px 0 rgba(110, 148, 192, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.dcm-na-led-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dcm-na-caption {
+  margin-top: 0.28cqw;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 0.92cqw;
+  color: #b7cae4;
+  text-shadow: 0 1px 2px rgba(0, 3, 12, 0.92);
+}
+
+/* ── COLUMN 2: RECTANGULAR TWO-FACET HINGED ROCKER SWITCH (FLAT LIGHTER ON | TILTED DARKER OFF) ── */
+.dcm-na-rocker-well {
+  position: relative;
+  z-index: 5;
+  width: 17.6cqw;
+  height: 5.15cqw;
+  padding: 0.50cqw 0.62cqw;
+  border-radius: 0.56cqw;
+  border: 1.5px solid rgba(124, 160, 210, 0.44);
+  background: linear-gradient(180deg, #040d1d 0%, #01060f 52%, #08172e 100%);
+  box-shadow:
+    inset 0 5px 14px rgba(0, 0, 0, 0.98),
+    inset 0 -1.5px 2px rgba(176, 210, 248, 0.24),
+    0 2px 0 rgba(164, 198, 240, 0.14),
+    0 6px 16px rgba(0, 2, 10, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+/* Subtle inner double-bezel perimeter groove matching precision rectangular switch housing */
+.dcm-na-rocker-well::before {
+  content: "";
+  position: absolute;
+  inset: 0.16cqw;
+  border-radius: 0.42cqw;
+  border: 1px solid rgba(146, 182, 228, 0.18);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Outer glowing bevel tint on active undercut side of well */
+.dcm-na-rocker-well.is-yes {
+  box-shadow:
+    inset 0 5px 14px rgba(0, 0, 0, 0.98),
+    inset -15px 0 22px -6px rgba(37, 146, 246, 0.58),
+    inset 0 -1.5px 2px rgba(176, 210, 248, 0.24),
+    0 0 18px rgba(37, 146, 246, 0.22),
+    0 6px 16px rgba(0, 2, 10, 0.92);
+}
+
+.dcm-na-rocker-well.is-no {
+  box-shadow:
+    inset 0 5px 14px rgba(0, 0, 0, 0.98),
+    inset 15px 0 22px -6px rgba(239, 44, 44, 0.62),
+    inset 0 -1.5px 2px rgba(176, 210, 248, 0.24),
+    0 0 18px rgba(239, 44, 44, 0.24),
+    0 6px 16px rgba(0, 2, 10, 0.92);
+}
+
+/* Glowing Side Undercut LED Slits tucked along outer cavity edge behind the raised sidewall */
+.dcm-na-rocker-glow {
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  width: 0.36cqw;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.dcm-na-rocker-glow.is-left-red {
+  left: 0.14cqw;
+  background: radial-gradient(ellipse at 55% 50%, #fff2ef 0%, #ff3b30 48%, #b91c1c 100%);
+  box-shadow:
+    0 0 8px rgba(255, 59, 48, 0.98),
+    0 0 18px rgba(239, 44, 44, 0.95),
+    0 0 32px rgba(220, 38, 38, 0.78);
+}
+
+.dcm-na-rocker-well.is-no .dcm-na-rocker-glow.is-left-red {
+  opacity: 1;
+}
+
+.dcm-na-rocker-glow.is-right-blue {
+  right: 0.14cqw;
+  background: radial-gradient(ellipse at 45% 50%, #f0fdff 0%, #38bdf8 48%, #1d4ed8 100%);
+  box-shadow:
+    0 0 8px rgba(56, 189, 248, 0.98),
+    0 0 18px rgba(37, 146, 246, 0.95),
+    0 0 32px rgba(29, 78, 216, 0.78);
+}
+
+.dcm-na-rocker-well.is-yes .dcm-na-rocker-glow.is-right-blue {
+  opacity: 1;
+}
+
+/* Rectangular Two-Facet Hinged Rocker Frame — ZERO slide, true 3D hinge at center 50% */
+.dcm-na-rocker-paddle {
+  position: relative;
+  z-index: 3;
+  width: 96%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: visible;
+  perspective: 390px;
+  perspective-origin: 50% 50%;
+}
+
+/* Continuous vertical center hinge crease where the flat ON half meets the tilted OFF half */
+.dcm-na-rocker-paddle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  bottom: 1px;
+  width: 0.65cqw;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+  transition: background 0.22s ease;
+}
+
+.dcm-na-rocker-paddle.is-yes::after {
+  background: linear-gradient(90deg,
+      rgba(236, 246, 255, 0) 0%,
+      rgba(236, 246, 255, 0.24) 42%,
+      rgba(2, 6, 16, 0.48) 54%,
+      rgba(2, 6, 16, 0) 100%);
+}
+
+.dcm-na-rocker-paddle.is-no::after {
+  background: linear-gradient(90deg,
+      rgba(2, 6, 16, 0) 0%,
+      rgba(2, 6, 16, 0.48) 46%,
+      rgba(236, 246, 255, 0.24) 58%,
+      rgba(236, 246, 255, 0) 100%);
+}
+
+/* Outer Rocker Half Shell (also forms the visible thick 3D extruded vertical outer sidewall when tilted!) */
+.dcm-na-rocker-half {
+  position: relative;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.22s cubic-bezier(0.28, 1.18, 0.48, 1),
+    padding 0.22s cubic-bezier(0.28, 1.18, 0.48, 1),
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    filter 0.14s ease;
+}
+
+.dcm-na-rocker-half:hover {
+  filter: brightness(1.08);
+}
+
+.dcm-na-rocker-half:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: -2px;
+}
+
+/* Inner Angled/Flat Top Face Cap */
+.dcm-na-rocker-cap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24cqw;
+  transition: background 0.2s ease, box-shadow 0.2s ease, border-radius 0.2s ease;
+}
+
+/* ── LEFT HALF (YES) ── */
+.dcm-na-rocker-half.is-yes {
+  border-radius: 0.34cqw 0 0 0.34cqw;
+  transform-origin: right center;
+}
+
+.dcm-na-rocker-half.is-yes .dcm-na-rocker-cap {
+  border-radius: 0.30cqw 0 0 0.30cqw;
+}
+
+/* YES PRESSED (ON): 100% FLAT & LEVEL rectangle — LIGHTER brushed silver-steel, zero visible sidewall */
+.dcm-na-rocker-half.is-yes.is-pressed {
+  z-index: 1;
+  transform: rotateY(0deg);
+  padding-left: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dcm-na-rocker-half.is-yes.is-pressed .dcm-na-rocker-cap {
+  border: 1px solid rgba(214, 232, 254, 0.50);
+  border-right: 0;
+  background:
+    linear-gradient(180deg,
+      rgba(244, 250, 255, 0.30) 0%,
+      rgba(220, 236, 255, 0.08) 48%,
+      rgba(12, 24, 44, 0.22) 100%),
+    linear-gradient(90deg, #98aecb 0%, #869dbb 54%, #758dac 100%);
+  box-shadow:
+    inset 3px 2px 6px rgba(6, 14, 28, 0.40),
+    inset -3px 0 6px -2px rgba(6, 14, 28, 0.26),
+    inset 0 1.5px 1.5px rgba(248, 252, 255, 0.54),
+    inset 0 -2px 4px rgba(8, 18, 36, 0.44),
+    0 1px 2px rgba(0, 2, 10, 0.55);
+}
+
+/* YES TILTED (OFF, when NO is pressed): hinges OUT toward viewer with chunky DARKER 3D left sidewall + grounded corner shadow */
+.dcm-na-rocker-half.is-yes:not(.is-pressed) {
+  z-index: 4;
+  transform: rotateY(16.5deg);
+  padding-left: 0.86cqw;
+  border-radius: 0.40cqw 0 0 0.40cqw;
+  border: 1px solid rgba(112, 142, 182, 0.32);
+  border-right: 0;
+  /* Thick vertical 3D extruded left sidewall curving down into the dark housing cavity */
+  background:
+    linear-gradient(180deg,
+      rgba(154, 186, 226, 0.22) 0%,
+      rgba(34, 50, 74, 0.14) 36%,
+      rgba(4, 10, 20, 0.72) 100%),
+    linear-gradient(90deg,
+      #101b2c 0%,
+      #1c2c44 48%,
+      #2e415e 88%,
+      #0c1524 100%);
+  box-shadow:
+    inset 3px 0 8px rgba(255, 64, 54, 0.38),
+    inset 0 1.5px 1.5px rgba(176, 204, 240, 0.30),
+    inset 0 -3px 5px rgba(1, 4, 12, 0.94),
+    /* Grounded deep drop shadow blooming under the raised outer bottom-left corner */
+    -6px 8px 13px rgba(0, 2, 10, 0.98),
+    -2px 3px 5px rgba(0, 2, 10, 0.94);
+}
+
+.dcm-na-rocker-half.is-yes:not(.is-pressed) .dcm-na-rocker-cap {
+  border-radius: 0.24cqw 0 0 0.24cqw;
+  border-left: 1.5px solid rgba(186, 214, 250, 0.44);
+  background:
+    linear-gradient(180deg,
+      rgba(168, 198, 236, 0.16) 0%,
+      rgba(26, 40, 64, 0.08) 48%,
+      rgba(2, 6, 14, 0.44) 100%),
+    linear-gradient(90deg, #4f6380 0%, #3d506b 34%, #2f4059 74%, #26364d 100%);
+  box-shadow:
+    inset 2px 0 4px rgba(214, 232, 255, 0.22),
+    inset 0 1.5px 1.5px rgba(196, 222, 252, 0.30),
+    inset 0 -2.5px 4px rgba(2, 6, 14, 0.78);
+}
+
+/* ── RIGHT HALF (NO) ── */
+.dcm-na-rocker-half.is-no {
+  border-radius: 0 0.34cqw 0.34cqw 0;
+  transform-origin: left center;
+}
+
+.dcm-na-rocker-half.is-no .dcm-na-rocker-cap {
+  border-radius: 0 0.30cqw 0.30cqw 0;
+}
+
+/* NO PRESSED (ON): 100% FLAT & LEVEL rectangle — LIGHTER brushed silver-steel, zero visible sidewall */
+.dcm-na-rocker-half.is-no.is-pressed {
+  z-index: 1;
+  transform: rotateY(0deg);
+  padding-right: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dcm-na-rocker-half.is-no.is-pressed .dcm-na-rocker-cap {
+  border: 1px solid rgba(214, 232, 254, 0.50);
+  border-left: 0;
+  background:
+    linear-gradient(180deg,
+      rgba(244, 250, 255, 0.30) 0%,
+      rgba(220, 236, 255, 0.08) 48%,
+      rgba(12, 24, 44, 0.22) 100%),
+    linear-gradient(270deg, #98aecb 0%, #869dbb 54%, #758dac 100%);
+  box-shadow:
+    inset -3px 2px 6px rgba(6, 14, 28, 0.40),
+    inset 3px 0 6px -2px rgba(6, 14, 28, 0.26),
+    inset 0 1.5px 1.5px rgba(248, 252, 255, 0.54),
+    inset 0 -2px 4px rgba(8, 18, 36, 0.44),
+    0 1px 2px rgba(0, 2, 10, 0.55);
+}
+
+/* NO TILTED (OFF, when YES is pressed): hinges OUT toward viewer with chunky DARKER 3D right sidewall + grounded corner shadow */
+.dcm-na-rocker-half.is-no:not(.is-pressed) {
+  z-index: 4;
+  transform: rotateY(-16.5deg);
+  padding-right: 0.86cqw;
+  border-radius: 0 0.40cqw 0.40cqw 0;
+  border: 1px solid rgba(112, 142, 182, 0.32);
+  border-left: 0;
+  /* Thick vertical 3D extruded right sidewall curving down into the dark housing cavity */
+  background:
+    linear-gradient(180deg,
+      rgba(154, 186, 226, 0.22) 0%,
+      rgba(34, 50, 74, 0.14) 36%,
+      rgba(4, 10, 20, 0.72) 100%),
+    linear-gradient(270deg,
+      #101b2c 0%,
+      #1c2c44 48%,
+      #2e415e 88%,
+      #0c1524 100%);
+  box-shadow:
+    inset -3px 0 8px rgba(56, 189, 248, 0.42),
+    inset 0 1.5px 1.5px rgba(176, 204, 240, 0.30),
+    inset 0 -3px 5px rgba(1, 4, 12, 0.94),
+    /* Grounded deep drop shadow blooming under the raised outer bottom-right corner */
+    6px 8px 13px rgba(0, 2, 10, 0.98),
+    2px 3px 5px rgba(0, 2, 10, 0.94);
+}
+
+.dcm-na-rocker-half.is-no:not(.is-pressed) .dcm-na-rocker-cap {
+  border-radius: 0 0.24cqw 0.24cqw 0;
+  border-right: 1.5px solid rgba(186, 214, 250, 0.44);
+  background:
+    linear-gradient(180deg,
+      rgba(168, 198, 236, 0.16) 0%,
+      rgba(26, 40, 64, 0.08) 48%,
+      rgba(2, 6, 14, 0.44) 100%),
+    linear-gradient(270deg, #4f6380 0%, #3d506b 34%, #2f4059 74%, #26364d 100%);
+  box-shadow:
+    inset -2px 0 4px rgba(214, 232, 255, 0.22),
+    inset 0 1.5px 1.5px rgba(196, 222, 252, 0.30),
+    inset 0 -2.5px 4px rgba(2, 6, 14, 0.78);
+}
+
+/* Engraved horizontal bar (—) on YES side */
+.dcm-na-rocker-bar {
+  width: 1.92cqw;
+  height: 0.32cqw;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #060b14 0%, #162133 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(196, 218, 246, 0.22);
+  transition: background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.dcm-na-rocker-half.is-yes.is-pressed .dcm-na-rocker-bar {
+  background: linear-gradient(180deg, #a5e7ff 0%, #38bdf8 55%, #0284c7 100%);
+  border: 0.5px solid rgba(4, 38, 78, 0.52);
+  box-shadow:
+    0 0 9px rgba(56, 189, 248, 0.88),
+    0 1px 2px rgba(2, 14, 34, 0.72),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75);
+}
+
+/* Engraved hollow ring (O) on NO side */
+.dcm-na-rocker-ring {
+  width: 1.15cqw;
+  height: 1.15cqw;
+  border-radius: 50%;
+  border: 0.21cqw solid #0b1322;
+  background: radial-gradient(circle at 42% 38%, #3c4d66 0%, #233146 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.88),
+    0 1px 0 rgba(196, 218, 246, 0.20);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.dcm-na-rocker-half.is-no.is-pressed .dcm-na-rocker-ring {
+  border-color: #ff453a;
+  background: radial-gradient(circle at 42% 38%, #475870 0%, #2a374c 100%);
+  box-shadow:
+    0 0 9px rgba(255, 59, 48, 0.82),
+    0 1px 2px rgba(20, 4, 8, 0.72),
+    inset 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.dcm-na-rocker-lbl {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.94cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(196, 212, 234, 0.64);
+  text-shadow: 0 1px 2px rgba(0, 3, 12, 0.94);
+  line-height: 1;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.dcm-na-rocker-half.is-yes.is-pressed .dcm-na-rocker-lbl {
+  color: #ffffff;
+  text-shadow:
+    0 1px 3px rgba(2, 12, 32, 0.95),
+    0 0 10px rgba(37, 146, 246, 0.78);
+}
+
+.dcm-na-rocker-half.is-no.is-pressed .dcm-na-rocker-lbl {
+  color: #ffffff;
+  text-shadow:
+    0 1px 3px rgba(28, 4, 8, 0.95),
+    0 0 10px rgba(255, 59, 48, 0.76);
+}
+
+/* ── COLUMN 3: RECESSED DARK-GLASS QUO CALL LOG DISPLAY ── */
+.dcm-na-col-quo {
+  padding: 0.42cqw 0.62cqw;
+}
+
+.dcm-na-quo-screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 0.38cqw;
+  border: 1.5px solid rgba(114, 152, 204, 0.38);
+  background: radial-gradient(ellipse at 50% 20%, #091d2c 0%, #04101b 65%, #020810 100%);
+  box-shadow:
+    inset 0 3px 14px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(176, 208, 248, 0.16);
+  padding: 0.42cqw 0.78cqw 0.38cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.dcm-na-quo-title-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dcm-na-quo-title {
+  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+  font-size: 1.04cqw;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: #ebd9b4;
+  text-shadow: 0 1px 3px rgba(0, 2, 10, 0.95);
+}
+
+.dcm-na-quo-refresh {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #7ea4cf;
+  padding: 0.15cqw;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.dcm-na-quo-refresh:hover {
+  color: #e0f2fe;
+}
+
+.dcm-na-quo-cols {
+  display: grid;
+  grid-template-columns: 32% 36% 32%;
+  padding: 0.16cqw 0 0.18cqw;
+  border-bottom: 1px solid rgba(124, 166, 214, 0.22);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.84cqw;
+  font-weight: 600;
+  color: #c2d4ea;
+}
+
+.dcm-na-quo-cols> :nth-child(2),
+.dcm-na-quo-row> :nth-child(2) {
+  text-align: center;
+}
+
+.dcm-na-quo-rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.18cqw;
+  padding: 0.16cqw 0;
+  overflow-y: auto;
+}
+
+.dcm-na-quo-row {
+  display: grid;
+  grid-template-columns: 32% 36% 32%;
+  align-items: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.94cqw;
+  font-weight: 600;
+  color: #f3f7ff;
+  text-shadow: 0 1px 2px rgba(0, 2, 10, 0.92);
+}
+
+.dcm-na-quo-empty {
+  font-size: 0.82cqw;
+  font-style: italic;
+  color: #89a6c8;
+  text-align: center;
+  padding: 0.28cqw 0;
+}
+
+.dcm-na-quo-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.45cqw;
+  padding-top: 0.2cqw;
+  border-top: 1px solid rgba(124, 166, 214, 0.2);
+}
+
+.dcm-na-quo-dot {
+  width: 0.6cqw;
+  height: 0.6cqw;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dcm-na-quo-dot.is-green {
+  background: radial-gradient(circle at 35% 32%, #d9f99d 0%, #22c55e 52%, #15803d 100%);
+  box-shadow: 0 0 9px rgba(34, 197, 94, 0.95);
+}
+
+.dcm-na-quo-dot.is-cyan {
+  background: radial-gradient(circle at 35% 32%, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%);
+  box-shadow: 0 0 9px rgba(56, 189, 248, 0.92);
+}
+
+.dcm-na-quo-dot.is-idle {
+  background: radial-gradient(circle at 35% 32%, #fef08a 0%, #d4a64a 60%, #785518 100%);
+  box-shadow: 0 0 7px rgba(212, 166, 74, 0.72);
+}
+
+.dcm-na-quo-status-txt {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 0.86cqw;
+  color: #cbe2ee;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── PERMANENT FIXED-HEIGHT MIDDLE STATUS / REASON STRIP (ZERO EXPAND / ZERO JUMP!) ── */
+.dcm-na-reason-strip {
+  position: relative;
+  z-index: 5;
+  height: 2.85cqw;
+  display: flex;
+  align-items: center;
+  gap: 0.82cqw;
+  padding: 0 0.92cqw;
+  border-radius: 0.34cqw;
+  background: linear-gradient(180deg, rgba(6, 16, 36, 0.92) 0%, rgba(4, 12, 28, 0.96) 100%);
+  border: 1px solid rgba(114, 152, 204, 0.36);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 2, 10, 0.9),
+    0 1px 0 rgba(176, 208, 248, 0.14);
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.dcm-na-reason-strip.is-confirmed {
+  border-color: rgba(56, 189, 248, 0.26);
+  background: linear-gradient(180deg, rgba(5, 16, 36, 0.72) 0%, rgba(3, 10, 24, 0.86) 100%);
+}
+
+.dcm-na-vm-confirmed-row {
+  display: flex;
+  align-items: center;
+  gap: 0.62cqw;
+  width: 100%;
+}
+
+.dcm-na-vm-confirmed-dot {
+  width: 0.58cqw;
+  height: 0.58cqw;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 32%, #e0f2fe 0%, #38bdf8 52%, #0284c7 100%);
+  box-shadow: 0 0 9px rgba(56, 189, 248, 0.92);
+}
+
+.dcm-na-vm-confirmed-dot.is-warning {
+  background: radial-gradient(circle at 35% 32%, #ffd8d4 0%, #ff3b30 50%, #b91c1c 100%);
+  box-shadow: 0 0 9px rgba(255, 59, 48, 0.92);
+}
+
+.dcm-na-vm-confirmed-txt {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.94cqw;
+  color: #b7d2ec;
+  text-shadow: 0 1px 2px rgba(0, 2, 10, 0.92);
+}
+
+.dcm-na-vm-confirmed-txt strong {
+  color: #f3e2b2;
+  font-weight: 700;
+}
+
+.dcm-na-reason-prompt {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.94cqw;
+  font-weight: 600;
+  color: #edf4ff;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 2, 10, 0.92);
+}
+
+.dcm-na-reason-sep {
+  width: 1px;
+  height: 1.4cqw;
+  background: rgba(132, 166, 214, 0.36);
+  flex-shrink: 0;
+}
+
+.dcm-na-reason-radios {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.95cqw;
+  flex-shrink: 0;
+}
+
+.dcm-na-reason-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42cqw;
+  border: 0;
+  padding: 0.1cqw 0.15cqw;
+  background: transparent;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.9cqw;
+  font-weight: 600;
+  color: #d0def2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.dcm-na-reason-opt:hover,
+.dcm-na-reason-opt.is-checked {
+  color: #ffffff;
+}
+
+.dcm-na-reason-circle {
+  position: relative;
+  width: 1.18cqw;
+  height: 1.18cqw;
+  border-radius: 50%;
+  border: 1.5px solid rgba(164, 192, 228, 0.62);
+  background: radial-gradient(circle at 38% 35%, #1c2f4d 0%, #071225 72%, #030812 100%);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.92), 0 1px 2px rgba(0, 0, 0, 0.85);
+  flex-shrink: 0;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.dcm-na-reason-opt.is-checked .dcm-na-reason-circle {
+  border-color: #93c5fd;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.72), inset 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.dcm-na-reason-opt.is-checked .dcm-na-reason-circle::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #ffffff 0%, #38bdf8 55%, #0284c7 100%);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.95);
+}
+
+.dcm-na-reason-input {
+  flex: 1 1 auto;
+  min-width: 10cqw;
+  height: 1.95cqw;
+  padding: 0 0.65cqw;
+  border-radius: 0.24cqw;
+  border: 1px solid rgba(114, 152, 204, 0.34);
+  background: rgba(2, 8, 20, 0.88);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.92);
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 0.88cqw;
+  color: #f3f7ff;
+  outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.dcm-na-reason-input::placeholder {
+  color: #7d96b8;
+}
+
+.dcm-na-reason-input:focus {
+  border-color: rgba(96, 165, 250, 0.78);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.92), 0 0 8px rgba(59, 130, 246, 0.35);
+  font-style: normal;
+}
+
+/* ── BOTTOM MACHINED CONTROL & TASK BAR ── */
+.dcm-na-footer {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 28% 36% 32%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.1cqw;
+  flex-shrink: 0;
+}
+
+.dcm-na-followup-btn {
+  height: 3.15cqw;
+  border-radius: 0.34cqw;
+  border: 1px solid rgba(132, 166, 212, 0.42);
+  background: linear-gradient(180deg, #1a3054 0%, #0d1d38 56%, #071225 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(212, 232, 255, 0.24),
+    inset 0 -2px 5px rgba(0, 3, 12, 0.85),
+    0 4px 12px rgba(0, 2, 10, 0.88);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.04cqw;
+  font-weight: 700;
+  color: #edf3fc;
+  text-shadow: 0 1px 3px rgba(0, 2, 10, 0.95);
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0 0.85cqw;
+  transition: border-color 0.14s ease, filter 0.14s ease, transform 0.08s ease;
+}
+
+.dcm-na-followup-btn:hover {
+  border-color: rgba(232, 198, 124, 0.76);
+  color: #fff7e2;
+  filter: brightness(1.1);
+}
+
+.dcm-na-followup-btn:active {
+  transform: translateY(1px);
+}
+
+/* Center Recessed Task Telemetry Window */
+.dcm-na-task-readout {
+  height: 3.3cqw;
+  padding: 0.28cqw 0.92cqw;
+  border-radius: 0.34cqw;
+  border: 1.5px solid rgba(110, 148, 198, 0.38);
+  background: linear-gradient(180deg, #030c1a 0%, #061528 100%);
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(176, 208, 248, 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.12cqw;
+}
+
+.dcm-na-task-id-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.72cqw;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86cqw;
+  letter-spacing: 0.08em;
+}
+
+.dcm-na-task-id-lbl {
+  color: #9cb4d2;
+  font-weight: 600;
+}
+
+.dcm-na-task-id-val {
+  color: #eef5ff;
+  font-weight: 700;
+}
+
+.dcm-na-task-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.52cqw;
+}
+
+.dcm-na-task-dot {
+  width: 0.62cqw;
+  height: 0.62cqw;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dcm-na-task-dot.is-ready {
+  background: radial-gradient(circle at 35% 32%, #e0f2fe 0%, #38bdf8 48%, #0284c7 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.98), 0 0 18px rgba(14, 165, 233, 0.65);
+}
+
+.dcm-na-task-dot.is-error {
+  background: radial-gradient(circle at 35% 32%, #ffd8d4 0%, #ff3b30 50%, #b91c1c 100%);
+  box-shadow: 0 0 10px rgba(255, 59, 48, 0.98), 0 0 18px rgba(220, 38, 38, 0.75);
+}
+
+.dcm-na-task-dot.is-pending {
+  background: radial-gradient(circle at 35% 32%, #fef08a 0%, #d4a64a 60%, #785518 100%);
+  box-shadow: 0 0 8px rgba(212, 166, 74, 0.75);
+}
+
+.dcm-na-task-status-txt {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.96cqw;
+  font-weight: 600;
+  color: #dce9fa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right Primary Key: Solid Brushed-Brass when Ready | Matte Locked Gunmetal when Reason Required */
+.dcm-na-complete-btn {
+  height: 3.3cqw;
+  padding: 0 1.05cqw;
+  border-radius: 0.34cqw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.58cqw;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.14cqw;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.dcm-na-complete-btn.is-ready {
+  border: 1.5px solid rgba(255, 244, 206, 0.78);
+  background: linear-gradient(180deg, #f1d99d 0%, #d4ad5c 46%, #aa8235 90%, #c69d4c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.72),
+    inset 0 -2px 4px rgba(72, 46, 10, 0.52),
+    0 5px 14px rgba(0, 2, 10, 0.92);
+  color: #120c04;
+  text-shadow: 0 1px 0 rgba(255, 246, 218, 0.58);
+  cursor: pointer;
+}
+
+.dcm-na-complete-btn.is-ready:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.dcm-na-complete-btn.is-ready:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Locked Gunmetal State (matches Image 1 when NO is selected without a reason) */
+.dcm-na-complete-btn.is-locked {
+  border: 1.5px solid rgba(114, 134, 160, 0.34);
+  background: linear-gradient(180deg, #434f61 0%, #2d3644 52%, #1d242f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(210, 224, 242, 0.2),
+    inset 0 -2px 5px rgba(0, 2, 8, 0.8),
+    0 4px 10px rgba(0, 2, 10, 0.82);
+  color: rgba(164, 178, 198, 0.62);
+  text-shadow: 0 1px 2px rgba(0, 2, 8, 0.85);
+  cursor: not-allowed;
+}
+
+.dcm-na-check-icon {
+  width: 1.4cqw;
+  height: 1.4cqw;
+  flex-shrink: 0;
+}
+
+/* Responsive adjustments for mobile (< 900px) stacked container */
+@media (max-width: 899px) {
+
+  .dcm-na-console,
+  .dcm-na-console.is-vm-no {
+    padding: 14px 12px;
+    border-radius: 8px;
+    gap: 12px;
+  }
+
+  .dcm-na-bolt,
+  .dcm-na-trace-svg {
+    display: none;
+  }
+
+  .dcm-na-plaque-text {
+    font-size: 14px;
+  }
+
+  .dcm-na-header-sub {
+    font-size: 13px;
+  }
+
+  .dcm-na-deck {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 10px;
+  }
+
+  .dcm-na-col-counter::after,
+  .dcm-na-col-voicemail::after {
+    display: none;
+  }
+
+  .dcm-na-heading,
+  .dcm-na-console.is-vm-no .dcm-na-heading {
+    font-size: 15px;
+    margin-bottom: 8px;
+  }
+
+  .dcm-na-led-bezel,
+  .dcm-na-console.is-vm-no .dcm-na-led-bezel {
+    width: 138px;
+    height: 62px;
+    padding: 5px;
+  }
+
+  .dcm-na-step-btn {
+    width: 28px;
+    height: 36px;
+  }
+
+  .dcm-na-caption {
+    font-size: 12px;
+  }
+
+  .dcm-na-rocker-well,
+  .dcm-na-console.is-vm-no .dcm-na-rocker-well {
+    width: 210px;
+    height: 66px;
+    padding: 7px 9px;
+  }
+
+  .dcm-na-rocker-bar {
+    width: 22px;
+    height: 4px;
+  }
+
+  .dcm-na-rocker-ring {
+    width: 14px;
+    height: 14px;
+    border-width: 2.5px;
+  }
+
+  .dcm-na-rocker-lbl {
+    font-size: 12px;
+  }
+
+  .dcm-na-quo-title {
+    font-size: 13px;
+  }
+
+  .dcm-na-quo-cols,
+  .dcm-na-quo-row,
+  .dcm-na-quo-status-txt {
+    font-size: 12px;
+  }
+
+  .dcm-na-reason-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .dcm-na-reason-sep {
+    display: none;
+  }
+
+  .dcm-na-reason-prompt,
+  .dcm-na-reason-opt {
+    font-size: 13px;
+    white-space: normal;
+  }
+
+  .dcm-na-reason-radios {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .dcm-na-reason-circle {
+    width: 16px;
+    height: 16px;
+  }
+
+  .dcm-na-reason-input {
+    height: 36px;
+    font-size: 13px;
+    padding: 0 10px;
+  }
+
+  .dcm-na-footer {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .dcm-na-followup-btn,
+  .dcm-na-task-readout,
+  .dcm-na-complete-btn {
+    height: auto;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .dcm-na-task-id-row,
+  .dcm-na-task-status-txt {
+    font-size: 12px;
+  }
+
+  .dcm-na-check-icon {
+    width: 18px;
+    height: 18px;
+  }
+}

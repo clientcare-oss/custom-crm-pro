@@ -19,6 +19,7 @@ import { hasUnresolvedMatch } from "@/components/do-not-serve/doNotServeStyles";
 import { extractFamilyResponsesData } from "./DiscoveryDeskPassSheet";
 import type { FinishDiscoveryOutcome } from "./DiscoveryDeskStepPanels";
 import {
+  buildSessionQuoCallSummary,
   deriveCallAttemptState,
   getInitialMachineStep,
   normalizeDialablePhone,
@@ -31,8 +32,13 @@ import {
   DiscoveryMachineStep2Notes,
   DiscoveryMachineStep3Outcome,
 } from "./DiscoveryCallMachineStages";
+import {
+  DiscoveryMachineNoAnswerPanel,
+  type NoVoicemailReasonKey,
+} from "./DiscoveryMachineNoAnswerPanel";
 import { DiscoveryMachineFullAnswersModal } from "./DiscoveryCallMachineReference";
 import "@/styles/discoveryCallMachine.css";
+import "@/styles/discoveryNoAnswerConsole.css";
 
 interface DiscoveryCallMachineProps {
   workspace: any;
@@ -56,6 +62,7 @@ interface DiscoveryCallMachineProps {
     nextActionDate?: string | null;
     rescheduleStartTime?: string | null;
     declineReason?: string;
+    completeTaskId?: number | null;
   }) => void;
 }
 
@@ -144,12 +151,43 @@ export function DiscoveryCallMachine({
   );
   const [rescheduleTime, setRescheduleTime] = useState("10:30");
   const [declineReason, setDeclineReason] = useState("");
+  const [noAnswerCallCount, setNoAnswerCallCount] = useState<number>(() => {
+    const quoSum = buildSessionQuoCallSummary({
+      callLogs: (workspace as any)?.callLogs,
+      discoveryStartedAt: journey?.discoveryStartedAt,
+      expectedCallCount: 0,
+    });
+    return quoSum.loggedCount;
+  });
+  const [manualCountEdited, setManualCountEdited] = useState(false);
+  const [leftVoicemail, setLeftVoicemail] = useState<boolean>(true);
+  const [voicemailTouched, setVoicemailTouched] = useState(false);
+  const [noVoicemailReason, setNoVoicemailReason] = useState<NoVoicemailReasonKey | null>(null);
+  const [customNoVoicemailReason, setCustomNoVoicemailReason] = useState("");
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Auto-sync session call count from live Quo Call Log whenever new calls arrive (unless manually adjusted)
+  useEffect(() => {
+    if (manualCountEdited) return;
+    const quoSum = buildSessionQuoCallSummary({
+      callLogs: (workspace as any)?.callLogs,
+      discoveryStartedAt: journey?.discoveryStartedAt,
+      expectedCallCount: 0,
+    });
+    if (quoSum.loggedCount > 0) {
+      setNoAnswerCallCount(quoSum.loggedCount);
+    }
+  }, [(workspace as any)?.callLogs, journey?.discoveryStartedAt, manualCountEdited]);
 
   useEffect(() => {
     const nextNotes = discoveryCall?.theirStoryNotes || discoveryCall?.additionalNotes || "";
     const hasCrmAtt = (journey?.callAttempts?.length || 0) > 0;
+    const quoSum = buildSessionQuoCallSummary({
+      callLogs: (workspace as any)?.callLogs,
+      discoveryStartedAt: journey?.discoveryStartedAt,
+      expectedCallCount: 0,
+    });
     setSessionAttemptLogged(false);
     setIsDialingExternal(false);
     setStoryNotes(nextNotes);
@@ -158,6 +196,12 @@ export function DiscoveryCallMachine({
     setSaveState("saved");
     setCallResult(null);
     setOutcomeNote("");
+    setManualCountEdited(false);
+    setNoAnswerCallCount(quoSum.loggedCount);
+    setLeftVoicemail(true);
+    setVoicemailTouched(false);
+    setNoVoicemailReason(null);
+    setCustomNoVoicemailReason("");
     setActiveStep(
       getInitialMachineStep({
         savedStepId: discoveryCall?.currentStepId,
@@ -351,7 +395,23 @@ export function DiscoveryCallMachine({
       return;
     }
     setCallResult("no_answer");
+    if (!voicemailTouched) {
+      setLeftVoicemail(scriptMode === "voicemail");
+    }
     handleStepSelect(3);
+  };
+
+  const handleNoAnswerTaskComplete = (structuredSummaryNote: string, taskId: number | null) => {
+    flushPendingSave();
+    onCompleteOutcome({
+      outcome: "no_answer",
+      theirStoryNotes: storyNotes,
+      note: structuredSummaryNote,
+      nextActionLabel: "Retry discovery call",
+      nextActionDate: null,
+      rescheduleStartTime: null,
+      completeTaskId: taskId,
+    });
   };
 
   const handleSubmitFinalOutcome = () => {
@@ -450,7 +510,7 @@ export function DiscoveryCallMachine({
           ═══════════════════════════════════════════════════════════════════ */}
       <section className="dcm-hw-stage" aria-label="Discovery Call Process Machine">
         <img
-          src="/images/discovery-machine/dm-chassis-shell.jpg?v=6"
+          src="/images/discovery-machine/dm-chassis-shell.jpg?v=7"
           alt=""
           aria-hidden="true"
           draggable={false}
@@ -565,9 +625,41 @@ export function DiscoveryCallMachine({
             onContinueToStep2={() => handleStepSelect(2)}
           />
         ) : (
-          <div className="dcm-hw-lower-left-cover">
+          <div
+            className={`dcm-hw-lower-left-cover ${
+              activeStep === 3 && callResult === "no_answer" ? "is-no-answer" : ""
+            }`}
+          >
             {activeStep === 2 ? (
               <DiscoveryMachineStep2Notes {...step2Props} />
+            ) : callResult === "no_answer" ? (
+              <DiscoveryMachineNoAnswerPanel
+                leadId={lead.id}
+                callLogs={(workspace as any)?.callLogs}
+                discoveryStartedAt={journey?.discoveryStartedAt}
+                activeDiscoveryTask={(workspace as any)?.activeDiscoveryTask}
+                sessionCallCount={noAnswerCallCount}
+                leftVoicemail={leftVoicemail}
+                noVoicemailReason={noVoicemailReason}
+                customNoVoicemailReason={customNoVoicemailReason}
+                isCompleting={isCompleting}
+                onChangeSessionCallCount={(next) => {
+                  setManualCountEdited(true);
+                  setNoAnswerCallCount(next);
+                }}
+                onSelectLeftVoicemail={(val) => {
+                  setVoicemailTouched(true);
+                  setLeftVoicemail(val);
+                }}
+                onSelectNoVoicemailReason={setNoVoicemailReason}
+                onChangeCustomNoVoicemailReason={setCustomNoVoicemailReason}
+                onRefreshQuoLogs={() => {
+                  onRefresh();
+                  toast.info("Refreshing Quo call logs…");
+                }}
+                onTrackFollowUpProgress={() => onToggleDrawer("history")}
+                onMarkTaskComplete={handleNoAnswerTaskComplete}
+              />
             ) : (
               <DiscoveryMachineStep3Outcome {...step3Props} />
             )}
@@ -676,7 +768,7 @@ export function DiscoveryCallMachine({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button type="button" onClick={handleCallFamilyClick} className="dcm-btn-gold">
                   <PhoneCall className="w-4 h-4" />
-                  <span>CALL FAMILY ({lead.parentPhone || "No Phone"})</span>
+                  <span>CALL CLIENT ({lead.parentPhone || "No Phone"})</span>
                 </button>
                 <button
                   type="button"
@@ -737,7 +829,38 @@ export function DiscoveryCallMachine({
             </>
           )}
           {activeStep === 2 && <DiscoveryMachineStep2Notes {...step2Props} />}
-          {activeStep === 3 && <DiscoveryMachineStep3Outcome {...step3Props} />}
+          {activeStep === 3 &&
+            (callResult === "no_answer" ? (
+              <DiscoveryMachineNoAnswerPanel
+                leadId={lead.id}
+                callLogs={(workspace as any)?.callLogs}
+                discoveryStartedAt={journey?.discoveryStartedAt}
+                activeDiscoveryTask={(workspace as any)?.activeDiscoveryTask}
+                sessionCallCount={noAnswerCallCount}
+                leftVoicemail={leftVoicemail}
+                noVoicemailReason={noVoicemailReason}
+                customNoVoicemailReason={customNoVoicemailReason}
+                isCompleting={isCompleting}
+                onChangeSessionCallCount={(next) => {
+                  setManualCountEdited(true);
+                  setNoAnswerCallCount(next);
+                }}
+                onSelectLeftVoicemail={(val) => {
+                  setVoicemailTouched(true);
+                  setLeftVoicemail(val);
+                }}
+                onSelectNoVoicemailReason={setNoVoicemailReason}
+                onChangeCustomNoVoicemailReason={setCustomNoVoicemailReason}
+                onRefreshQuoLogs={() => {
+                  onRefresh();
+                  toast.info("Refreshing Quo call logs…");
+                }}
+                onTrackFollowUpProgress={() => onToggleDrawer("history")}
+                onMarkTaskComplete={handleNoAnswerTaskComplete}
+              />
+            ) : (
+              <DiscoveryMachineStep3Outcome {...step3Props} />
+            ))}
         </div>
         <div className="dcm-mob-crown" aria-hidden="true" />
       </section>

@@ -2,13 +2,10 @@ import React, { useLayoutEffect, useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   CheckCircle2,
-  Copy,
   Ear,
   Loader2,
   Lock,
-  Phone,
   PhoneCall,
   Save,
   X,
@@ -96,13 +93,7 @@ export function DiscoveryMachineStep1Call({
 
   return (
     <div data-testid="dcm-panel-step-1">
-      <div className="dcm-hw-call-script-lbl" aria-hidden="true">
-        CALL
-        <br />
-        SCRIPT
-      </div>
-
-      {/* Unified Clickable Hero Key spanning Glowing Sapphire Square + Gold-Bevel CALL FAMILY Plate */}
+      {/* Unified Clickable Hero Key spanning Glowing Sapphire Square + Gold-Bevel CALL CLIENT Plate */}
       <button
         type="button"
         onClick={onCallFamily}
@@ -110,7 +101,7 @@ export function DiscoveryMachineStep1Call({
         data-testid="dcm-call-family-btn"
         className="dcm-hw-call-family-btn"
         aria-label={
-          dialablePhone ? `Call family at ${parentPhone || dialablePhone}` : "Call family"
+          dialablePhone ? `Call client at ${parentPhone || dialablePhone}` : "Call client"
         }
       >
         <span className="dcm-hw-call-sq-icon" aria-hidden="true">
@@ -121,13 +112,19 @@ export function DiscoveryMachineStep1Call({
           )}
         </span>
         <span className="dcm-hw-call-label-wrap">
-          <span className="dcm-hw-call-label">CALL FAMILY</span>
+          <span className="dcm-hw-call-label">CALL CLIENT</span>
           <span className="dcm-hw-call-sub">
             {parentPhone || "No phone on file"}
             {hasQuoHandoff ? " · Quo" : dialablePhone ? " · Dialer" : ""}
           </span>
         </span>
       </button>
+
+      <div className="dcm-hw-call-script-lbl" aria-hidden="true">
+        CALL
+        <br />
+        SCRIPT
+      </div>
 
       {/* Machined Sapphire-LED Rotary Selector Module (LIVE ANSWER ↔ VOICEMAIL) */}
       <div
@@ -260,72 +257,6 @@ export function DiscoveryMachineStep1Call({
           <span className="dcm-rotary-side-label">VOICEMAIL</span>
           <span className="dcm-rotary-led-orb" aria-hidden="true" />
         </button>
-      </div>
-
-      {/* Right-Shoulder Script Actions & Status Strip (keeps recessed script screen 100% unobstructed) */}
-      <div className="dcm-hw-script-toolbar">
-        <div className="dcm-hw-script-toolbar-meta">
-          <span className="dcm-hw-script-title">
-            <Phone className="w-[0.92cqw] h-[0.92cqw] text-[#93c5fd] shrink-0" aria-hidden="true" />
-            <span>{scriptMode === "live" ? "LIVE SCRIPT" : "VOICEMAIL"}</span>
-            <span className="dcm-hw-script-save-tag">
-              ·{" "}
-              {saveState === "saving"
-                ? "Saving…"
-                : saveState === "dirty"
-                  ? "Unsaved"
-                  : saveState === "error"
-                    ? "Error"
-                    : "Saved"}
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={onCopyScript}
-            data-testid="dcm-copy-script-btn"
-            className="dcm-btn-steel !py-[0.18cqw] !px-[0.52cqw] !text-[0.72cqw]"
-          >
-            {copiedScript ? (
-              <Check className="w-[0.8cqw] h-[0.8cqw] text-emerald-300" />
-            ) : (
-              <Copy className="w-[0.8cqw] h-[0.8cqw] text-[#d8ba7c]" />
-            )}
-            <span>{copiedScript ? "Copied" : "Copy"}</span>
-          </button>
-        </div>
-
-        <div className="dcm-hw-script-toolbar-btns">
-          <button
-            type="button"
-            disabled={isLoggingAttempt}
-            onClick={onRecordAttempt}
-            data-testid="dcm-record-attempt-btn"
-            className={`${callState.attemptCount > 0 ? "dcm-btn-steel" : "dcm-btn-gold"
-              } flex-1 !py-[0.26cqw] !px-[0.52cqw] !text-[0.74cqw] whitespace-nowrap`}
-            title={
-              isDialingExternal
-                ? "Log external call attempt on the family timeline"
-                : "Record call attempt on CRM timeline"
-            }
-          >
-            {isLoggingAttempt ? (
-              <Loader2 className="w-[0.82cqw] h-[0.82cqw] animate-spin" />
-            ) : (
-              <CheckCircle2 className="w-[0.82cqw] h-[0.82cqw]" />
-            )}
-            <span>{callState.attemptCount > 0 ? "Log Attempt" : "Log Call"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onContinueToStep2}
-            data-testid="dcm-continue-step-2-btn"
-            className="dcm-btn-steel flex-1 !py-[0.26cqw] !px-[0.52cqw] !text-[0.74cqw] whitespace-nowrap"
-          >
-            <span>Next: Story</span>
-            <ArrowRight className="w-[0.82cqw] h-[0.82cqw]" />
-          </button>
-        </div>
       </div>
 
       {/* Full-Height Unobstructed Recessed Bevel-Framed Script Screen (Zero Scroll) */}

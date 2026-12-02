@@ -6,6 +6,7 @@ import {
   leads,
   projects,
   discoveryCalls,
+  internalTasks,
   agreements,
   invoices,
 } from "../../drizzle/schema";
@@ -550,6 +551,7 @@ export async function completeLeadDiscovery(params: {
   howItWorksNotes?: string;
   additionalNotes?: string;
   questionNotes?: Record<string, string>;
+  completeTaskId?: number | null;
   actorName?: string;
 }) {
   const dbConn = await getDb();
@@ -740,6 +742,16 @@ export async function completeLeadDiscovery(params: {
         dueDate: defaultDate.toISOString(),
         type: "retry_discovery",
       };
+
+      // When completing a linked discovery task from the No Answer console, mark it complete cleanly
+      if (params.outcome === "no_answer" && params.completeTaskId) {
+        try {
+          await dbConn
+            .update(internalTasks)
+            .set({ status: "complete", completedAt: now })
+            .where(eq(internalTasks.id, params.completeTaskId));
+        } catch {}
+      }
     }
   }
 
