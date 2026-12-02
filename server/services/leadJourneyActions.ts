@@ -913,6 +913,7 @@ export async function saveLeadDecision(params: {
   // Ready to start / proceed / offer setup fields
   selectedPlanKey?: string;
   offerCategory?: "annual_advocacy" | "retainer" | "single_use" | "custom_offer";
+  offerDeliveryMode?: "walkthrough" | "self_review";
   specialConditions?: string;
   enrollmentMode?: "standard" | "custom";
   customPlanName?: string;
@@ -984,6 +985,7 @@ export async function saveLeadDecision(params: {
     savedBy: actor,
     assignedStaff: params.assignedStaff || actor,
     offerCategory: params.offerCategory ?? journey.decision?.offerCategory,
+    offerDeliveryMode: params.offerDeliveryMode ?? journey.decision?.offerDeliveryMode,
     specialConditions:
       params.specialConditions !== undefined
         ? params.specialConditions

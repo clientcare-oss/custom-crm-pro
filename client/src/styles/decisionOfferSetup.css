@@ -108,7 +108,7 @@
   filter: brightness(1.1);
 }
 
-/* ── 2. OFFER SETUP HEADING (6.2% .. 13.8%) ── */
+/* ── 2. OFFER SETUP HEADING + PHOTOREALISTIC HARDWARE DELIVERY SLIDER (6.0% .. 13.8%) ── */
 .dos-hw-title {
   position: absolute;
   left: 3.1%;
@@ -126,6 +126,145 @@
   text-shadow: 0 2px 6px rgba(0, 2, 10, 0.95);
   pointer-events: none;
   user-select: none;
+}
+
+.dos-hw-mode-bay {
+  position: absolute;
+  right: 3.1%;
+  top: 5.85%;
+  height: 8.15%;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25cqh;
+}
+
+.dos-hw-mode-callouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 1.55cqh;
+  line-height: 1;
+}
+
+.dos-hw-mode-lbl {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqh;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: min(0.74cqw, 1.32cqh);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(208, 186, 140, 0.58);
+  text-shadow: 0 1px 3px rgba(0, 2, 10, 0.96);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+
+.dos-hw-mode-lbl.is-left {
+  justify-content: flex-end;
+}
+
+.dos-hw-mode-lbl.is-right {
+  justify-content: flex-start;
+}
+
+.dos-hw-mode-lbl:hover {
+  color: #f3e0b2;
+}
+
+.dos-hw-mode-lbl.is-active {
+  color: #fff2cc;
+  text-shadow:
+    0 0 10px rgba(240, 198, 108, 0.48),
+    0 1px 3px rgba(0, 2, 10, 0.96);
+}
+
+/* Engraved L-shaped pointer brackets leading into the left & right detents */
+.dos-hw-mode-bracket {
+  width: 1.65cqh;
+  height: 0.85cqh;
+  flex-shrink: 0;
+  transform: translateY(0.32cqh);
+  border-top: 1.5px solid rgba(196, 162, 96, 0.45);
+  transition: border-color 0.18s ease, filter 0.18s ease;
+}
+
+.dos-hw-mode-bracket.is-left {
+  border-right: 1.5px solid rgba(196, 162, 96, 0.45);
+  border-top-right-radius: 3px;
+}
+
+.dos-hw-mode-bracket.is-right {
+  border-left: 1.5px solid rgba(196, 162, 96, 0.45);
+  border-top-left-radius: 3px;
+}
+
+.dos-hw-mode-lbl.is-active .dos-hw-mode-bracket {
+  border-color: #f4d68c;
+  filter: drop-shadow(0 0 4px rgba(244, 214, 140, 0.55));
+}
+
+.dos-hw-slider-track {
+  position: relative;
+  height: 5.05cqh;
+  aspect-ratio: 1175 / 449;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 7px rgba(0, 2, 10, 0.9));
+  transition: filter 0.15s ease;
+}
+
+.dos-hw-slider-track:hover {
+  filter: drop-shadow(0 3px 8px rgba(0, 2, 10, 0.94)) brightness(1.06);
+}
+
+.dos-hw-slider-track:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.dos-hw-slider-track-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.dos-hw-slider-thumb-img {
+  position: absolute;
+  top: 14%;
+  height: 72%;
+  width: auto;
+  aspect-ratio: 768 / 548;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.92));
+  transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dos-hw-slider-track.is-walkthrough .dos-hw-slider-thumb-img {
+  left: 6.4%;
+}
+
+.dos-hw-slider-track.is-self-review .dos-hw-slider-thumb-img {
+  left: 55.1%;
 }
 
 /* ── 3. FOUR SWAPPABLE PHOTOREALISTIC HARDWARE OFFER PLAQUES (15.6% .. 24.6%) ── */

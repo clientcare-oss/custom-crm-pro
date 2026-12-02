@@ -136,7 +136,7 @@ export function DiscoveryDeskConsole({
   }, [lead.id]);
 
   const shouldShowFollowUpDesk =
-    (showFollowUpOverride || (isFollowUpLead && !isInDiscovery)) &&
+    (showFollowUpOverride || (isFollowUpLead && !isInDiscovery && !isDecisionView)) &&
     !showFullWorksheet &&
     !showFullDecisionUnit &&
     followUpViewMode === "follow_up";

@@ -392,6 +392,7 @@ export const leadsRouter = router({
         offerCategory: z
           .enum(["annual_advocacy", "retainer", "single_use", "custom_offer"])
           .optional(),
+        offerDeliveryMode: z.enum(["walkthrough", "self_review"]).optional(),
         specialConditions: z.string().optional(),
         enrollmentMode: z.enum(["standard", "custom"]).optional(),
         customPlanName: z.string().optional(),
@@ -420,6 +421,7 @@ export const leadsRouter = router({
           choice: input.choice,
           selectedPlanKey: input.selectedPlanKey,
           offerCategory: input.offerCategory,
+          offerDeliveryMode: input.offerDeliveryMode,
           specialConditions: input.specialConditions,
           enrollmentMode: input.enrollmentMode,
           customPlanName: input.customPlanName,

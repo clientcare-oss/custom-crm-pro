@@ -3,6 +3,7 @@ import {
   OFFER_SETUP_CATEGORIES,
   computeDecisionWindowRemainingDays,
   resolveInitialOfferCategory,
+  resolveInitialOfferDeliveryMode,
 } from "../client/src/components/leads/DecisionDeskPanel";
 import { toValidDate } from "./services/leadJourneyActions";
 
@@ -51,6 +52,16 @@ describe("PG-003-DEC Decision Offer Setup Helpers", () => {
     expect(toValidDate("")).toBeNull();
     expect(toValidDate("2026-12-04T18:30:00.000Z")?.toISOString()).toBe(
       "2026-12-04T18:30:00.000Z"
+    );
+  });
+
+  it("resolves offer delivery mode slider state cleanly (walkthrough vs self_review)", () => {
+    expect(resolveInitialOfferDeliveryMode({})).toBe("self_review");
+    expect(resolveInitialOfferDeliveryMode({ offerDeliveryMode: "self_review" })).toBe(
+      "self_review"
+    );
+    expect(resolveInitialOfferDeliveryMode({ offerDeliveryMode: "walkthrough" })).toBe(
+      "walkthrough"
     );
   });
 });

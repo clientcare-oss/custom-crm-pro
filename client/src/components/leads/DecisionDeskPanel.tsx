@@ -17,6 +17,12 @@ export type OfferSetupCategoryId =
   | "single_use"
   | "custom_offer";
 
+export type OfferDeliveryMode = "walkthrough" | "self_review";
+
+export function resolveInitialOfferDeliveryMode(savedDecision: any): OfferDeliveryMode {
+  return savedDecision?.offerDeliveryMode === "walkthrough" ? "walkthrough" : "self_review";
+}
+
 export interface OfferCategoryDefinition {
   id: OfferSetupCategoryId;
   label: string;
@@ -133,6 +139,9 @@ export function DecisionDeskPanel({
   const [selectedCategory, setSelectedCategory] = useState<OfferSetupCategoryId>(() =>
     resolveInitialOfferCategory(savedDecision, activeOffer)
   );
+  const [deliveryMode, setDeliveryMode] = useState<OfferDeliveryMode>(() =>
+    resolveInitialOfferDeliveryMode(savedDecision)
+  );
   const [customOfferTitle, setCustomOfferTitle] = useState<string>(
     savedDecision?.selectedPlanName &&
       !["Annual Advocacy", "Retainer", "Single-Use Service"].includes(
@@ -153,6 +162,7 @@ export function DecisionDeskPanel({
 
   useEffect(() => {
     setSelectedCategory(resolveInitialOfferCategory(savedDecision, activeOffer));
+    setDeliveryMode(resolveInitialOfferDeliveryMode(savedDecision));
     setSpecialConditions(String(savedDecision?.specialConditions || ""));
   }, [lead.id, savedDecision?.savedAt]);
 
@@ -199,14 +209,19 @@ export function DecisionDeskPanel({
 
   const isBusy = saveDecisionMutation.isPending || openPortalOfferMutation.isPending;
 
-  const handleOpenOfferInPortal = async () => {
+  const handleSendOfferToPortal = async () => {
     const trimmedConditions = specialConditions.trim();
     const recipient = lead.parentEmail || lead.parentPhone || parentDisplayName;
+    const modeLabel =
+      deliveryMode === "walkthrough"
+        ? "Walk through with client"
+        : "Client reads on their own";
     try {
       await saveDecisionMutation.mutateAsync({
         leadId: lead.id,
         choice: "considering",
         offerCategory: selectedCategory,
+        offerDeliveryMode: deliveryMode,
         selectedPlanKey: activeCategoryDef.backendPlanKey,
         enrollmentMode: activeCategoryDef.enrollmentMode,
         customPlanName: displayOfferTitle,
@@ -215,8 +230,8 @@ export function DecisionDeskPanel({
         billingArrangement: "autopay",
         specialConditions: trimmedConditions,
         note: trimmedConditions
-          ? `Offer Setup: ${displayOfferTitle} · Special conditions: ${trimmedConditions}`
-          : `Offer Setup: ${displayOfferTitle} (${activeCategoryDef.paymentSelectionLabel})`,
+          ? `Offer Setup: ${displayOfferTitle} (${modeLabel}) · Special conditions: ${trimmedConditions}`
+          : `Offer Setup: ${displayOfferTitle} (${modeLabel} · ${activeCategoryDef.paymentSelectionLabel})`,
       });
 
       await openPortalOfferMutation.mutateAsync({
@@ -226,10 +241,10 @@ export function DecisionDeskPanel({
         paymentStructure: "monthly_autopay",
         recipient,
         messageContent: notifyFamilyNow
-          ? `Opened ${displayOfferTitle} in client portal and notified ${recipient}. 14-day decision window started.${
+          ? `Sent ${displayOfferTitle} to client portal (${modeLabel}) and notified ${recipient}. 14-day decision window started.${
               trimmedConditions ? ` Special conditions: ${trimmedConditions}` : ""
             }`
-          : `Opened ${displayOfferTitle} in client portal (without family notification).`,
+          : `Sent ${displayOfferTitle} to client portal (${modeLabel}, without family notification).`,
       });
 
       await Promise.all([
@@ -238,18 +253,30 @@ export function DecisionDeskPanel({
       ]);
       onRefresh();
 
-      toast.success(
-        notifyFamilyNow
-          ? `${displayOfferTitle} opened in client portal · Family notified`
-          : `${displayOfferTitle} opened in client portal (no notification sent)`
-      );
+      if (deliveryMode === "walkthrough") {
+        handleOpenFamilyPortalPreviewTab("walkthrough");
+        toast.success(
+          notifyFamilyNow
+            ? `${displayOfferTitle} sent to client portal · Walkthrough opened & family notified`
+            : `${displayOfferTitle} sent to client portal · Walkthrough opened`
+        );
+      } else {
+        toast.success(
+          notifyFamilyNow
+            ? `${displayOfferTitle} sent to client portal · Family notified to read on their own`
+            : `${displayOfferTitle} sent to client portal (ready for client self-review)`
+        );
+      }
     } catch {
       // Handled by mutation onError toasts
     }
   };
 
-  const handleOpenFamilyPortalPreviewTab = () => {
-    const url = `/portal?preview=true&plan=${encodeURIComponent(
+  const handleOpenFamilyPortalPreviewTab = (modeOverride?: OfferDeliveryMode) => {
+    const resolvedMode = modeOverride || deliveryMode;
+    const url = `/portal?preview=true&mode=${encodeURIComponent(
+      resolvedMode
+    )}&plan=${encodeURIComponent(
       activeCategoryDef.backendPlanKey
     )}&offer=${encodeURIComponent(displayOfferTitle)}&leadId=${encodeURIComponent(
       String(lead.id)
@@ -304,8 +331,79 @@ export function DecisionDeskPanel({
 
         <div className="dos-hw-brand">WAYPOINT ADVOCATES</div>
 
-        {/* 2. Offer Setup Heading */}
+        {/* 2. Offer Setup Heading + Photorealistic Delivery Mode Hardware Slider */}
         <h1 className="dos-hw-title">Offer Setup</h1>
+
+        <div
+          className="dos-hw-mode-bay"
+          data-testid="decision-delivery-mode-slider"
+          role="group"
+          aria-label="Client offer review mode"
+        >
+          <div className="dos-hw-mode-callouts">
+            <button
+              type="button"
+              onClick={() => setDeliveryMode("walkthrough")}
+              aria-pressed={deliveryMode === "walkthrough"}
+              data-testid="decision-mode-walkthrough-btn"
+              title="Walk through the offer live with the client"
+              className={`dos-hw-mode-lbl is-left ${
+                deliveryMode === "walkthrough" ? "is-active" : ""
+              }`}
+            >
+              <span>WALK THROUGH</span>
+              <span className="dos-hw-mode-bracket is-left" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeliveryMode("self_review")}
+              aria-pressed={deliveryMode === "self_review"}
+              data-testid="decision-mode-self-review-btn"
+              title="Allow the client to read the offer on their own for now"
+              className={`dos-hw-mode-lbl is-right ${
+                deliveryMode === "self_review" ? "is-active" : ""
+              }`}
+            >
+              <span className="dos-hw-mode-bracket is-right" aria-hidden="true" />
+              <span>READ ON OWN</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={deliveryMode === "self_review"}
+            aria-label={
+              deliveryMode === "walkthrough"
+                ? "Walk through with client (click to switch to Read on own)"
+                : "Read on own (click to switch to Walk through with client)"
+            }
+            data-testid="decision-mode-slider-track"
+            onClick={() =>
+              setDeliveryMode((prev) =>
+                prev === "walkthrough" ? "self_review" : "walkthrough"
+              )
+            }
+            className={`dos-hw-slider-track ${
+              deliveryMode === "walkthrough" ? "is-walkthrough" : "is-self-review"
+            }`}
+          >
+            <img
+              src="/images/decision-console/decision-slider-track.png"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="dos-hw-slider-track-img"
+            />
+            <img
+              src="/images/decision-console/decision-slider-thumb.png"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="dos-hw-slider-thumb-img"
+            />
+          </button>
+        </div>
 
         {/* 3. Four Swappable Photorealistic Hardware Offer Selector Plaques */}
         <div role="tablist" aria-label="Advocacy offer type">
@@ -455,16 +553,12 @@ export function DecisionDeskPanel({
         <button
           type="button"
           disabled={isBusy}
-          onClick={handleOpenOfferInPortal}
+          onClick={handleSendOfferToPortal}
           data-testid="decision-open-portal-offer-btn"
           className="dos-hw-open-btn"
         >
           {isBusy && <Loader2 className="w-[1.5cqw] h-[1.5cqw] animate-spin" aria-hidden="true" />}
-          <span>
-            {isOfferAlreadyOpen
-              ? "Update offer in client portal"
-              : "Open offer in client portal"}
-          </span>
+          <span>Send offer to client portal</span>
         </button>
 
         <p className="dos-hw-footer-caption">
@@ -493,6 +587,31 @@ export function DecisionDeskPanel({
         </div>
 
         <h1 className="font-serif text-2xl font-bold text-[#f6f2e8]">Offer Setup</h1>
+
+        <div className="rounded-lg border border-[#c5a059]/45 bg-[#071428] p-3 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setDeliveryMode("walkthrough")}
+            className={`flex-1 rounded py-2 text-xs font-bold tracking-wider uppercase border ${
+              deliveryMode === "walkthrough"
+                ? "bg-gradient-to-b from-[#ecd090] to-[#b58d40] text-[#140f06] border-[#fff0c4]"
+                : "bg-[#051022] text-[#c7b690] border-[#c5a059]/30"
+            }`}
+          >
+            Walk Through
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeliveryMode("self_review")}
+            className={`flex-1 rounded py-2 text-xs font-bold tracking-wider uppercase border ${
+              deliveryMode === "self_review"
+                ? "bg-gradient-to-b from-[#ecd090] to-[#b58d40] text-[#140f06] border-[#fff0c4]"
+                : "bg-[#051022] text-[#c7b690] border-[#c5a059]/30"
+            }`}
+          >
+            Read On Own
+          </button>
+        </div>
 
         <div className="grid grid-cols-2 gap-2">
           {OFFER_SETUP_CATEGORIES.map((cat) => {
@@ -567,12 +686,10 @@ export function DecisionDeskPanel({
           <button
             type="button"
             disabled={isBusy}
-            onClick={handleOpenOfferInPortal}
+            onClick={handleSendOfferToPortal}
             className="w-full rounded-md bg-gradient-to-b from-[#ecd090] to-[#a98137] py-3 font-serif text-lg font-bold text-[#140f06]"
           >
-            {isOfferAlreadyOpen
-              ? "Update offer in client portal"
-              : "Open offer in client portal"}
+            Send offer to client portal
           </button>
           <p className="text-center font-serif italic text-xs text-[#d6d0c0]">
             The 14-day decision window starts when you send the offer.
@@ -641,6 +758,14 @@ export function DecisionDeskPanel({
                   <span>{activeCategoryDef.decisionWindowLabel}</span>
                 </div>
                 <div>
+                  <span className="italic text-[#4f412c] block text-xs">Review Mode</span>
+                  <span>
+                    {deliveryMode === "walkthrough"
+                      ? "Walk through with client"
+                      : "Client reads on their own"}
+                  </span>
+                </div>
+                <div>
                   <span className="italic text-[#4f412c] block text-xs">Lead Advocate</span>
                   <span>{journey?.assignedAdvocate || "Byron Honea"}</span>
                 </div>
@@ -665,7 +790,7 @@ export function DecisionDeskPanel({
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={handleOpenFamilyPortalPreviewTab}
+                onClick={() => handleOpenFamilyPortalPreviewTab()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#c5a059]/55 bg-[#0c1d38] px-3.5 py-2 text-xs font-semibold text-[#f3dfad] hover:brightness-110 cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />

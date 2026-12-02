@@ -1,17 +1,25 @@
-import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
-import { appRouter } from "./routers";
-import { sdk } from "./_core/sdk";
-import { authenticateClerkOrSession } from "./_core/context";
-import * as db from "./db";
-import { users } from "../drizzle/schema";
-import { COOKIE_NAME, ONE_YEAR_MS } from "../shared/const";
-import { getSessionCookieOptions } from "./_core/cookies";
-import { storagePut } from "./storage";
-import { getR2SignedDownloadUrl, getR2SignedUploadUrl } from "./_core/r2Client";
-import { handleQuoWebhookRequest } from "./quoWebhook";
-import { handleMycoWebhookRequest } from "./mycoWebhook";
-import { handleWaypointPlacesWorkerRequest } from "./waypointPlacesRoutes";
-import { handleRadioWorkerRequest } from "./radioUpload";
+// Lazy-cached route handlers so Cloudflare Worker script startup stays < 5ms
+// (avoids eager evaluation of all 50+ tRPC/Zod/Drizzle modules during 400ms startup validation).
+let cachedTrpcBundle: Promise<{
+  fetchRequestHandler: typeof import("@trpc/server/adapters/fetch").fetchRequestHandler;
+  appRouter: typeof import("./routers").appRouter;
+  authenticateClerkOrSession: typeof import("./_core/context").authenticateClerkOrSession;
+}> | null = null;
+
+function loadTrpcBundle() {
+  if (!cachedTrpcBundle) {
+    cachedTrpcBundle = Promise.all([
+      import("@trpc/server/adapters/fetch"),
+      import("./routers"),
+      import("./_core/context"),
+    ]).then(([trpcFetch, routersMod, ctxMod]) => ({
+      fetchRequestHandler: trpcFetch.fetchRequestHandler,
+      appRouter: routersMod.appRouter,
+      authenticateClerkOrSession: ctxMod.authenticateClerkOrSession,
+    }));
+  }
+  return cachedTrpcBundle;
+}
 
 export default {
   async fetch(request: Request, env: any, ctx: any): Promise<Response> {
@@ -47,6 +55,8 @@ export default {
       if (isPublicPlacesRpc && request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: corsHeaders });
       }
+
+      const { fetchRequestHandler, appRouter, authenticateClerkOrSession } = await loadTrpcBundle();
 
       const trpcRes = await fetchRequestHandler({
         endpoint: "/api/trpc",
@@ -100,22 +110,26 @@ export default {
       cleanPath === "/api/integrations/quo/webhooks" ||
       cleanPath === "/api/quo/webhook"
     ) {
+      const { handleQuoWebhookRequest } = await import("./quoWebhook");
       return await handleQuoWebhookRequest(request);
     }
 
     // 2c. Handle Myco Webhook Ingestion
     if (cleanPath === "/api/myco/webhook" || cleanPath === "/api/webhooks/myco") {
+      const { handleMycoWebhookRequest } = await import("./mycoWebhook");
       return await handleMycoWebhookRequest(request);
     }
 
     // 2d. Handle Waypoint Places Isolated Public Snapshot & PMTiles Byte-Range Endpoints
     if (cleanPath.startsWith("/api/places/")) {
+      const { handleWaypointPlacesWorkerRequest } = await import("./waypointPlacesRoutes");
       const placesRes = await handleWaypointPlacesWorkerRequest(request);
       if (placesRes) return placesRes;
     }
 
     // 2e. Handle Waypoint Radio Admin Presign & Audio Upload Endpoints
     if (cleanPath === "/api/radio/presign" || cleanPath === "/api/radio/upload") {
+      const { handleRadioWorkerRequest } = await import("./radioUpload");
       const radioRes = await handleRadioWorkerRequest(request);
       if (radioRes) return radioRes;
     }
@@ -174,6 +188,7 @@ export default {
         const ext = file.name?.split(".").pop() || "png";
         const key = `braindump-images/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
         try {
+          const { storagePut } = await import("./storage");
           const { url: storageUrl } = await storagePut(key, buffer, file.type || "image/png");
           return new Response(JSON.stringify({ url: storageUrl }), {
             status: 200,
@@ -226,6 +241,7 @@ export default {
           jpeg: "image/jpeg",
         };
         const mimeType = mimeMap[ext] || "application/octet-stream";
+        const { getR2SignedUploadUrl } = await import("./_core/r2Client");
         const uploadUrl = await getR2SignedUploadUrl(fileKey, mimeType);
         return new Response(
           JSON.stringify({
@@ -431,6 +447,7 @@ export default {
         }
 
         // Third: Fall back to R2 signed URL
+        const { getR2SignedDownloadUrl } = await import("./_core/r2Client");
         const signedUrl = await getR2SignedDownloadUrl(key);
         return Response.redirect(signedUrl, 307);
       } catch (err: any) {
@@ -476,6 +493,7 @@ export default {
     const work = async () => {
       try {
         const scheduledTime = event?.scheduledTime ? new Date(event.scheduledTime) : new Date();
+        const db = await import("./db");
         await db.evaluateScheduledTimeTriggers({ now: scheduledTime });
         await db.processDueAutomationJobs({
           now: scheduledTime,

@@ -115,6 +115,7 @@ export interface DecisionDetailsRecord {
   savedBy?: string;
   // Ready to start / Offer setup
   offerCategory?: "annual_advocacy" | "retainer" | "single_use" | "custom_offer";
+  offerDeliveryMode?: "walkthrough" | "self_review";
   specialConditions?: string;
   selectedPlanKey?: string;
   selectedPlanName?: string;
