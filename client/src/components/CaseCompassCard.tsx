@@ -568,7 +568,7 @@ export default function CaseCompassCard({
         <defs>
           <radialGradient id={`${idPrefix}-ocean-bloom`} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor={activeSectionObj.colorHex} stopOpacity="0.52" />
-            <stop offset="45%" stopColor={activeSectionObj.colorHex} stopOpacity="0.20" />
+            <stop offset="48%" stopColor={activeSectionObj.colorHex} stopOpacity="0.20" />
             <stop offset="100%" stopColor={activeSectionObj.colorHex} stopOpacity="0" />
           </radialGradient>
 
@@ -591,12 +591,12 @@ export default function CaseCompassCard({
           </filter>
         </defs>
 
-        {/* Ambient colored light bloom reflecting off the ocean below the compass */}
+        {/* Soft glint of light centered right on the 3 o'clock exit line next to the light square */}
         <ellipse
-          cx={centerX + R * 0.28}
-          cy={centerY + R + 12}
-          rx={R * 0.68}
-          ry={R * 0.19}
+          cx={includeLeader ? centerX + R * 1.03 : centerX + R * 0.98}
+          cy={eastPort.y}
+          rx={includeLeader ? R * 0.34 : R * 0.24}
+          ry={includeLeader ? R * 0.22 : R * 0.18}
           fill={`url(#${idPrefix}-ocean-bloom)`}
           className="pointer-events-none transition-all duration-500"
         />
