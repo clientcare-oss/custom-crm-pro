@@ -329,141 +329,51 @@ export default function ClientPortalDashboard({
         />
       )}
 
-      {/* ── ADVOCACY JOURNEY & WHAT'S NEW ──────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* Left (8 Cols): YOUR ADVOCACY JOURNEY */}
-        <div className="lg:col-span-8 space-y-6">
-          <CaseCompassCard caseId={effectiveStudent?.caseId ?? undefined} isAdminView={isAdminView} />
+      {/* ── CASE COMPASS HERO (FULL WIDTH) & UNREAD MESSAGES ───────── */}
+      <div className="space-y-6">
+        <CaseCompassCard
+          caseId={effectiveStudent?.caseId ?? undefined}
+          isAdminView={isAdminView}
+          upcomingAppointments={
+            (() => {
+              const sourceList = (allMyAppointments.length > 0 ? allMyAppointments : studentAppointments) || [];
+              const filtered = effectiveStudent?.id
+                ? sourceList.filter((a: any) => a.clientId === effectiveStudent.id && a.status !== "Cancelled")
+                : sourceList.filter((a: any) => a.status !== "Cancelled");
+              return filtered.length > 0 ? filtered : [nextAppt];
+            })()
+          }
+          upcomingDeadline={pendingTask ? { title: pendingTask.title, dueDate: pendingTask.dueDate } : null}
+        />
 
-          {/* Messages Block (repositioned below Case Compass Card) */}
-          <div 
-            onClick={() => onNavigateTab("communication")}
-            className={`border rounded-2xl p-5 flex items-center justify-between gap-4 shadow-xl backdrop-blur-sm transition-all duration-300 cursor-pointer group ${
-              isLight 
-                ? "bg-white border-slate-200 hover:border-amber-400/40 hover:shadow-md" 
-                : "bg-[#06172F] border-blue-900/40 hover:border-amber-400/40 hover:bg-[#081B36]"
-            }`}
-          >
-            <div className="flex items-center gap-4 min-w-0">
-              <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${
-                isLight ? "bg-blue-500/10 border border-blue-500/20" : "bg-blue-500/15 border border-blue-400/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-              }`}>
-                <MessageSquare className={`w-5 h-5 ${isLight ? "text-blue-600" : "text-blue-400"}`} />
-              </div>
-              <div className="min-w-0">
-                <p className={`text-sm font-bold ${isLight ? "text-slate-800" : "text-white"}`}>Unread Messages</p>
-                <p className={`text-xs mt-0.5 ${isLight ? "text-slate-500" : "text-white/60"}`}>
-                  {unreadCount > 0 ? `${unreadCount} new message(s) from your advocate` : messages.length > 0 ? "All messages read" : "No messages yet"}
-                </p>
-              </div>
-            </div>
-            <button className={`flex items-center gap-1 text-xs font-semibold transition-colors duration-300 shrink-0 ${
-              isLight ? "text-amber-600 hover:text-amber-700" : "text-amber-400 hover:text-amber-300"
+        {/* Messages Block (positioned below Case Compass Card) */}
+        <div 
+          onClick={() => onNavigateTab("communication")}
+          className={`border rounded-2xl p-5 flex items-center justify-between gap-4 shadow-xl backdrop-blur-sm transition-all duration-300 cursor-pointer group ${
+            isLight 
+              ? "bg-white border-slate-200 hover:border-amber-400/40 hover:shadow-md" 
+              : "bg-[#06172F] border-blue-900/40 hover:border-amber-400/40 hover:bg-[#081B36]"
+          }`}
+        >
+          <div className="flex items-center gap-4 min-w-0">
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${
+              isLight ? "bg-blue-500/10 border border-blue-500/20" : "bg-blue-500/15 border border-blue-400/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
             }`}>
-              View Messages <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Right (4 Cols): WHAT'S NEW */}
-        <div className={`lg:col-span-4 border rounded-2xl p-6 shadow-xl backdrop-blur-sm flex flex-col justify-between space-y-4 ${
-          isLight ? "bg-white border-slate-200" : "bg-[#06172F] border-blue-900/40"
-        }`}>
-          
-          <div className={`border-b pb-3 ${isLight ? "border-slate-100" : "border-blue-900/40"}`}>
-            <p className={`text-[11px] font-bold tracking-[0.2em] uppercase font-mono ${isLight ? "text-amber-650" : "text-amber-400"}`}>WHAT'S NEW</p>
-          </div>
-
-          <div className="space-y-3 flex-1">
-            
-            {/* Update 1: File */}
-            <div 
-              onClick={() => onNavigateTab("files")}
-              className={`flex gap-3 items-start p-2.5 rounded-xl transition-colors cursor-pointer ${
-                isLight ? "hover:bg-slate-50" : "hover:bg-[#030C22] border border-transparent hover:border-blue-900/30"
-              }`}
-            >
-              <div className={`p-2 rounded-lg shrink-0 mt-0.5 border ${
-                isLight ? "bg-blue-50 border-blue-200 text-blue-650" : "bg-blue-500/10 border border-blue-400/30 text-blue-400"
-              }`}>
-                <FileText className="w-4 h-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1">
-                  <p className={`text-xs font-semibold truncate ${isLight ? "text-slate-800" : "text-white"}`}>Document uploaded by school</p>
-                  <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Unread update" />
-                </div>
-                <p className={`text-xs font-medium truncate ${isLight ? "text-amber-700" : "text-amber-300"}`}>
-                  {latestFile?.fileName || "Evaluation Report.pdf"}
-                </p>
-                <p className="text-[10px] text-white/50 mt-0.5">
-                  {latestFile?.createdAt ? new Date(latestFile.createdAt).toLocaleDateString() : "Yesterday"}
-                </p>
-              </div>
+              <MessageSquare className={`w-5 h-5 ${isLight ? "text-blue-600" : "text-blue-400"}`} />
             </div>
-
-            {/* Update 2: Meeting */}
-            <div 
-              onClick={onOpenScheduler}
-              className={`flex gap-3 items-start p-2.5 rounded-xl transition-colors cursor-pointer ${
-                isLight ? "hover:bg-slate-50" : "hover:bg-[#030C22] border border-transparent hover:border-blue-900/30"
-              }`}
-            >
-              <div className={`p-2 rounded-lg shrink-0 mt-0.5 border ${
-                isLight ? "bg-amber-50 border-amber-200 text-amber-650" : "bg-amber-500/10 border border-amber-400/30 text-amber-400"
-              }`}>
-                <Calendar className="w-4 h-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className={`text-xs font-semibold truncate ${isLight ? "text-slate-800" : "text-white"}`}>Meeting scheduled</p>
-                <p className={`text-xs font-medium truncate ${isLight ? "text-slate-700" : "text-white/70"}`}>{nextAppt.title || "Annual IEP Meeting"}</p>
-                <p className="text-[10px] text-white/50 mt-0.5 font-mono">
-                  {nextAppt.startTime
-                    ? `${new Date(nextAppt.startTime).toLocaleDateString(undefined, { month: "short", day: "numeric" })} • ${new Date(nextAppt.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                    : "May 22, 2026 • 9:00 AM"}
-                </p>
-              </div>
+            <div className="min-w-0">
+              <p className={`text-sm font-bold ${isLight ? "text-slate-800" : "text-white"}`}>Unread Messages</p>
+              <p className={`text-xs mt-0.5 ${isLight ? "text-slate-500" : "text-white/60"}`}>
+                {unreadCount > 0 ? `${unreadCount} new message(s) from your advocate` : messages.length > 0 ? "All messages read" : "No messages yet"}
+              </p>
             </div>
-
-            {/* Update 3: Message */}
-            <div 
-              onClick={() => onNavigateTab("communication")}
-              className={`flex gap-3 items-start p-2.5 rounded-xl transition-colors cursor-pointer ${
-                isLight ? "hover:bg-slate-50" : "hover:bg-[#030C22] border border-transparent hover:border-blue-900/30"
-              }`}
-            >
-              <div className={`p-2 rounded-lg shrink-0 mt-0.5 border ${
-                isLight ? "bg-emerald-50 border-emerald-250 text-emerald-650" : "bg-emerald-500/10 border border-emerald-400/30 text-emerald-400"
-              }`}>
-                <MessageSquare className="w-4 h-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className={`text-xs font-semibold truncate ${isLight ? "text-slate-800" : "text-white"}`}>New message from advocate</p>
-                <p className={`text-xs truncate ${isLight ? "text-slate-600" : "text-white/70"}`}>
-                  {recentMessage?.content || "Meeting preparation update"}
-                </p>
-                <p className="text-[10px] text-white/50 mt-0.5">
-                  {recentMessage?.createdAt ? new Date(recentMessage.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "2 hours ago"}
-                </p>
-              </div>
-            </div>
-
           </div>
-
-          <button 
-            onClick={() => onNavigateTab("smart-docs")}
-            className={`w-full flex items-center justify-center gap-1.5 text-xs font-semibold pt-3 transition-colors border-t ${
-              isLight 
-                ? "text-amber-600 hover:text-amber-700 border-slate-100" 
-                : "text-amber-400 hover:text-amber-300 border-blue-900/40"
-            }`}
-          >
-            View All Updates <ArrowRight className="w-3.5 h-3.5" />
+          <button className={`flex items-center gap-1 text-xs font-semibold transition-colors duration-300 shrink-0 ${
+            isLight ? "text-amber-600 hover:text-amber-700" : "text-amber-400 hover:text-amber-300"
+          }`}>
+            View Messages <ArrowRight className="w-3.5 h-3.5" />
           </button>
-
         </div>
-
       </div>
 
       {/* ── ROW 3: THREE COLUMNS (UPCOMING, LATEST ACTIVITY, QUICK ACTIONS) ── */}

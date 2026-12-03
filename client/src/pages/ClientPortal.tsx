@@ -1677,7 +1677,21 @@ export default function ClientPortal() {
       case "cases":
         return (
           <div className="p-5 space-y-6">
-            <CaseCompassCard caseId={effectiveCaseId ?? undefined} isAdminView={isAdminView} />
+            <CaseCompassCard
+              caseId={effectiveCaseId ?? undefined}
+              isAdminView={isAdminView}
+              upcomingAppointments={(allMyAppointments.length > 0 ? allMyAppointments : studentAppointments).filter(
+                (a: any) => (!effectiveStudent?.id || a.clientId === effectiveStudent.id) && a.status !== "Cancelled"
+              )}
+              upcomingDeadline={
+                studentTasks.find((t: any) => t.status !== "Done")
+                  ? {
+                      title: studentTasks.find((t: any) => t.status !== "Done")?.title,
+                      dueDate: studentTasks.find((t: any) => t.status !== "Done")?.dueDate,
+                    }
+                  : null
+              }
+            />
             <div>
               <h2 className="text-lg font-bold tracking-tight text-foreground">Cases & Projects</h2>
               <p className="text-sm text-muted-foreground mt-0.5">Active cases and projects for {effectiveStudent.firstName}</p>

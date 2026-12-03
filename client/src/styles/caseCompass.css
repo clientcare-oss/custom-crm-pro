@@ -1,0 +1,132 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT ADVOCATES — PG-023-CMP · GROOVED OPTICAL CASE COMPASS
+   Light travels around the machined outer gunmetal groove from the active
+   sector emitter port to the East (E) output terminal and shoots out across
+   the nautical background graphic directly beneath the live readout.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes cc-trace-ignite {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.45;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes cc-trace-pulse {
+  0% {
+    stroke-dashoffset: 112;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: -12;
+    opacity: 0;
+  }
+}
+
+@keyframes cc-port-pop {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cc-readout-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cc-optical-beam {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: cc-trace-ignite 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cc-optical-pulse {
+  stroke-dasharray: 14 100;
+  stroke-dashoffset: 112;
+  animation: cc-trace-pulse 2.8s cubic-bezier(0.35, 0, 0.25, 1) 520ms infinite;
+}
+
+.cc-readout-animate {
+  animation: cc-readout-reveal 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cc-hero-card {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid rgba(197, 160, 89, 0.32);
+  box-shadow: 0 24px 60px rgba(0, 4, 14, 0.82);
+  overflow: hidden;
+  background-color: #041020;
+  color: #f6f0e2;
+}
+
+.cc-desktop-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1160 / 540;
+  min-height: 440px;
+}
+
+.cc-desktop-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cc-desktop-readout {
+  position: absolute;
+  left: 48.5%;
+  right: 14.8%;
+  top: 18.5%;
+  bottom: 42.2%;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  pointer-events: auto;
+}
+
+@media (max-width: 900px) {
+  .cc-desktop-stage {
+    display: none;
+  }
+}
+
+.cc-mobile-stage {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .cc-mobile-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px 18px 22px;
+    position: relative;
+    z-index: 10;
+  }
+}
