@@ -2270,7 +2270,7 @@ export default function ClientPortal() {
         )}
 
         {/* Scrollable content area */}
-        <div ref={contentAreaRef} className={`flex-1 overflow-y-auto relative ${isLight ? "bg-[#f8fafc]" : "adm-portal-canvas"}`}>
+        <div ref={contentAreaRef} className={`flex-1 overflow-y-auto adm-portal-scroller relative ${isLight ? "bg-[#f8fafc]" : "adm-portal-canvas"}`}>
           <ScopedErrorBoundary moduleName={NAV_ITEMS.find(n => n.id === activeTab)?.label ?? "Portal Tab"}>
             {renderContent()}
           </ScopedErrorBoundary>

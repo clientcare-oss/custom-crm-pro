@@ -6,6 +6,14 @@ import { toast } from "sonner";
 import PageIdBadge from "@/components/PageIdBadge";
 import CompassSettingsModal from "@/components/students/compass/CompassSettingsModal";
 import CompassTextEditorDrawer from "@/components/compass/CompassTextEditorDrawer";
+import {
+  buildCompassSessionItems,
+  buildSessionManifoldBranchPath,
+  CompassScheduledSessionCard,
+  CompassSessionDetailDialog,
+  CompassSessionLinkDialog,
+  type CompassSessionCardItem,
+} from "@/components/compass/CompassScheduledSessions";
 import "@/styles/caseCompass.css";
 
 // ─── 6-Sector Compass Mapped to Exact Measured Spokes & 6 Outer Square Ports ───
@@ -402,7 +410,7 @@ export default function CaseCompassCard({
   const [isEditingText, setIsEditingText] = useState(false);
   const [liveTextOverrides, setLiveTextOverrides] = useState<Partial<Record<SectionKey, string>>>({});
   const [desktopExitMode, setDesktopExitMode] = useState<ExitPortMode>("3oclock");
-  const canEditText = isAdminView || import.meta.env.DEV;
+  const canEditText = isAdminView;
   const trpcUtils = trpc.useUtils();
   const saveCompassMutation = trpc.caseCompass.upsert.useMutation({
     onSuccess: () => {
@@ -431,9 +439,15 @@ export default function CaseCompassCard({
     elevatorVisible: false,
   });
   const [isElevatorRiding, setIsElevatorRiding] = useState(false);
+  const [sessionBranchTargets, setSessionBranchTargets] = useState<Array<{ x: number; y: number }>>([]);
+  const [sessionsTopSvg, setSessionsTopSvg] = useState<number>(198);
+  const [selectedSessionDetail, setSelectedSessionDetail] = useState<CompassSessionCardItem | null>(null);
+  const [linkEditSession, setLinkEditSession] = useState<CompassSessionCardItem | null>(null);
+  const [customSessionLinks, setCustomSessionLinks] = useState<Record<string, string>>({});
   const desktopStageRef = useRef<HTMLDivElement>(null);
   const col2MirrorRef = useRef<HTMLDivElement>(null);
   const lowerContentRef = useRef<HTMLDivElement>(null);
+  const sessionCardsStackRef = useRef<HTMLDivElement>(null);
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const elevatorLatchedRef = useRef(false);
   const elevatorRideRafRef = useRef<number | null>(null);
@@ -527,6 +541,12 @@ export default function CaseCompassCard({
   const activeSectionObj = useMemo(() => {
     return SECTIONS.find((s) => s.key === activeSection) || SECTIONS[0];
   }, [activeSection]);
+
+  const scheduledSessions = useMemo(
+    () => buildCompassSessionItems(upcomingAppointments, compass?.nextMeetingDate, customSessionLinks),
+    [upcomingAppointments, compass?.nextMeetingDate, customSessionLinks]
+  );
+  const isSessionCardsView = activeSection === "nextMeeting";
 
   const needleTargetObj = useMemo(() => {
     const targetKey = hoveredSection ?? activeSection;
@@ -782,13 +802,71 @@ export default function CaseCompassCard({
 
   // Pass 1: Measure pure Column 2 text height from the invisible Column 2 mirror to decide 3oc / 5oc / 7oc
   // and compute exact Column 2 -> under-compass Column 1 split point for 7oclock.
+  // When Next meeting is active, measure the stacked Admiralty session cards for the cyan manifold bus!
   useLayoutEffect(() => {
     const evaluateBeamSlot = () => {
       const stageEl = desktopStageRef.current;
-      const mirrorEl = col2MirrorRef.current;
-      if (!stageEl || !mirrorEl) return;
+      if (!stageEl) return;
       const stageW = stageEl.clientWidth;
       if (stageW <= 0) return;
+
+      if (activeSectionObj.key === "nextMeeting") {
+        setDesktopExitMode((prev) => (prev === "3oclock" ? prev : "3oclock"));
+        setSevenSplit((prev) =>
+          prev.topLines.length === 0 && prev.bottomLines.length === 0 ? prev : { topLines: [], bottomLines: [] }
+        );
+        const stackEl = sessionCardsStackRef.current;
+        if (!stackEl) {
+          setStageSvgH((prev) => (prev === BASE_STAGE_H ? prev : BASE_STAGE_H));
+          return;
+        }
+        const stageRect = stageEl.getBoundingClientRect();
+        const svgPerPx = 1160 / stageRect.width;
+        const headingEl = stackEl.querySelector<HTMLElement>("[data-compass-sessions-heading]");
+        const listEl = stackEl.querySelector<HTMLElement>("[data-compass-sessions-list]");
+        const headingRect = headingEl?.getBoundingClientRect();
+        const listRect = listEl?.getBoundingClientRect();
+        const headingSvgH = headingRect && listRect
+          ? Math.max(0, (listRect.top - headingRect.top) * svgPerPx)
+          : 44;
+        const listSvgH = listRect ? listRect.height * svgPerPx : 88;
+
+        // Symmetrically center 1, 2, or 3 cards right around the East (3:00) port Y=286!
+        // For 4+ cards, clamp safely at top=98 below the gilded title and extend stage smoothly downward.
+        const nextTopSvg = Math.max(98, 286 - listSvgH / 2 - headingSvgH);
+        setSessionsTopSvg((prev) => (Math.abs(prev - nextTopSvg) <= 0.5 ? prev : nextTopSvg));
+
+        const neededH = Math.max(BASE_STAGE_H, Math.ceil(nextTopSvg + headingSvgH + listSvgH + 56));
+        setStageSvgH((prev) => (Math.abs(prev - neededH) <= 2 ? prev : neededH));
+
+        const cardEls = Array.from(stackEl.querySelectorAll<HTMLElement>("[data-compass-session-idx]"));
+        const listOriginTop = listRect ? listRect.top : stackEl.getBoundingClientRect().top;
+        const nextTargets = cardEls.map((el) => {
+          const r = el.getBoundingClientRect();
+          // Plug directly into the measured cyan square center inside compass-session-card-plate.png (x=1.06%, y=52.13%)
+          const cardPortOffsetInList = (r.top + r.height * 0.5213 - listOriginTop) * svgPerPx;
+          return {
+            x: (r.left - stageRect.left + r.width * 0.0106) * svgPerPx,
+            y: nextTopSvg + headingSvgH + cardPortOffsetInList,
+          };
+        });
+        setSessionBranchTargets((prev) => {
+          if (
+            prev.length === nextTargets.length &&
+            prev.every(
+              (p, idx) =>
+                Math.abs(p.x - nextTargets[idx].x) < 0.8 && Math.abs(p.y - nextTargets[idx].y) < 0.8
+            )
+          ) {
+            return prev;
+          }
+          return nextTargets;
+        });
+        return;
+      }
+
+      const mirrorEl = col2MirrorRef.current;
+      if (!mirrorEl) return;
 
       const baseStageH = stageW * (BASE_STAGE_H / 1160);
       const maxThreeOclockPx = baseStageH * ((desktopThreeY - BEAM_CLEARANCE_Y) / BASE_STAGE_H - 0.155) - 8;
@@ -861,13 +939,21 @@ export default function CaseCompassCard({
     };
 
     evaluateBeamSlot();
+    const raf = requestAnimationFrame(evaluateBeamSlot);
 
     const stageEl = desktopStageRef.current;
-    if (!stageEl || typeof ResizeObserver === "undefined") return;
+    const stackEl = sessionCardsStackRef.current;
+    if (!stageEl || typeof ResizeObserver === "undefined") {
+      return () => cancelAnimationFrame(raf);
+    }
     const ro = new ResizeObserver(evaluateBeamSlot);
     ro.observe(stageEl);
-    return () => ro.disconnect();
-  }, [activeSectionObj.key, headline, bodySignature, isLoading, desktopThreeY, desktopFiveY]);
+    if (stackEl) ro.observe(stackEl);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [activeSectionObj.key, headline, bodySignature, scheduledSessions, isLoading, desktopThreeY, desktopFiveY]);
 
   // Pass 2: When in 7 o'clock mode, dynamically extend the ENTIRE card height so all under-compass text
   // renders cleanly inside the 7 o'clock optical frame (no clipped inner scrollbox!).
@@ -1136,7 +1222,14 @@ export default function CaseCompassCard({
             <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#00040E" floodOpacity="0.88" />
           </filter>
 
-          <filter id={`${idPrefix}-neon-glow`} x="-40%" y="-40%" width="180%" height="180%">
+          <filter
+            id={`${idPrefix}-neon-glow`}
+            filterUnits="userSpaceOnUse"
+            x="-120"
+            y="-120"
+            width={includeLeader ? 1400 : 640}
+            height={includeLeader ? stageSvgH + 240 : 640}
+          >
             <feGaussianBlur stdDeviation="3.2" result="wideBlur" />
             <feGaussianBlur stdDeviation="1.3" result="tightBlur" />
             <feMerge>
@@ -1220,65 +1313,133 @@ export default function CaseCompassCard({
           })}
         </g>
 
-        {/* 3. ENERGIZED LIGHT BEAM FROM ACTIVE SQUARE PORT -> GROOVE -> OUTPUT SQUARE PORT -> BACKGROUND TRACE */}
+        {/* 3. ENERGIZED LIGHT BEAM FROM ACTIVE SQUARE PORT -> GROOVE -> OUTPUT SQUARE PORT -> BACKGROUND TRACE / SESSION MANIFOLD */}
         <g
-          key={`${idPrefix}-beam-${activeSection}-${exitPortMode}`}
+          key={`${idPrefix}-beam-${activeSection}-${exitPortMode}-${isSessionCardsView ? sessionBranchTargets.length : 0}`}
           data-exit-port={exitPortMode}
           className="pointer-events-none"
         >
-          {opticalPathD && (
-            <>
-              {/* Controlled neon aura seated crisply inside the recessed gunmetal groove */}
-              <path
-                d={opticalPathD}
-                pathLength={100}
-                fill="none"
-                stroke={activeSectionObj.colorHex}
-                strokeWidth="4.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity="0.42"
-                filter={`url(#${idPrefix}-neon-glow)`}
-                className="cc-optical-beam"
-              />
-              {/* Razor-sharp colored optical fiber beam */}
-              <path
-                d={opticalPathD}
-                pathLength={100}
-                fill="none"
-                stroke={activeSectionObj.colorHex}
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                filter={`url(#${idPrefix}-neon-glow)`}
-                className="cc-optical-beam"
-              />
-              {/* Bright hot inner fiber filament */}
-              <path
-                d={opticalPathD}
-                pathLength={100}
-                fill="none"
-                stroke={activeSectionObj.coreHex}
-                strokeWidth="0.95"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity="0.92"
-                className="cc-optical-beam"
-              />
-              {/* Subtle continuous luminous pulse flowing around the energized circuit */}
-              <path
-                d={opticalPathD}
-                pathLength={100}
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                filter={`url(#${idPrefix}-neon-glow)`}
-                data-optical-pulse={idPrefix}
-                className="cc-optical-pulse"
-              />
-            </>
+          {includeLeader && isSessionCardsView ? (
+            (() => {
+              const targets =
+                sessionBranchTargets.length > 0
+                  ? sessionBranchTargets
+                  : scheduledSessions.length > 0
+                    ? scheduledSessions.slice(0, 3).map((_, idx) => ({ x: 554, y: 204 + idx * 102 }))
+                    : [{ x: 554, y: centerY }];
+              const spineX = 524;
+              return (
+                <>
+                  {targets.map((pt, idx) => {
+                    const bp = buildSessionManifoldBranchPath(exitPort.x, exitPort.y, spineX, pt.x, pt.y);
+                    return (
+                      <g key={`sess-branch-${idx}`}>
+                        <path
+                          d={bp}
+                          pathLength={100}
+                          fill="none"
+                          stroke={activeSectionObj.colorHex}
+                          strokeWidth="4.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          opacity="0.42"
+                          filter={`url(#${idPrefix}-neon-glow)`}
+                          className="cc-optical-beam"
+                        />
+                        <path
+                          d={bp}
+                          pathLength={100}
+                          fill="none"
+                          stroke={activeSectionObj.colorHex}
+                          strokeWidth="2.1"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          filter={`url(#${idPrefix}-neon-glow)`}
+                          className="cc-optical-beam"
+                        />
+                        <path
+                          d={bp}
+                          pathLength={100}
+                          fill="none"
+                          stroke={activeSectionObj.coreHex}
+                          strokeWidth="0.95"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          opacity="0.94"
+                          className="cc-optical-beam"
+                        />
+                        <path
+                          d={bp}
+                          pathLength={100}
+                          fill="none"
+                          stroke="#FFFFFF"
+                          strokeWidth="2.1"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          filter={`url(#${idPrefix}-neon-glow)`}
+                          className="cc-optical-pulse"
+                        />
+                      </g>
+                    );
+                  })}
+                </>
+              );
+            })()
+          ) : (
+            opticalPathD && (
+              <>
+                {/* Controlled neon aura seated crisply inside the recessed gunmetal groove */}
+                <path
+                  d={opticalPathD}
+                  pathLength={100}
+                  fill="none"
+                  stroke={activeSectionObj.colorHex}
+                  strokeWidth="4.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.42"
+                  filter={`url(#${idPrefix}-neon-glow)`}
+                  className="cc-optical-beam"
+                />
+                {/* Razor-sharp colored optical fiber beam */}
+                <path
+                  d={opticalPathD}
+                  pathLength={100}
+                  fill="none"
+                  stroke={activeSectionObj.colorHex}
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  filter={`url(#${idPrefix}-neon-glow)`}
+                  className="cc-optical-beam"
+                />
+                {/* Bright hot inner fiber filament */}
+                <path
+                  d={opticalPathD}
+                  pathLength={100}
+                  fill="none"
+                  stroke={activeSectionObj.coreHex}
+                  strokeWidth="0.95"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.92"
+                  className="cc-optical-beam"
+                />
+                {/* Subtle continuous luminous pulse flowing around the energized circuit */}
+                <path
+                  d={opticalPathD}
+                  pathLength={100}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  filter={`url(#${idPrefix}-neon-glow)`}
+                  data-optical-pulse={idPrefix}
+                  className="cc-optical-pulse"
+                />
+              </>
+            )
           )}
 
           {/* Glowing Square Emitter Node seated dead-center inside the active photographed square port! */}
@@ -1400,74 +1561,36 @@ export default function CaseCompassCard({
     );
   };
 
-  const isExtendedSeven = desktopExitMode === "7oclock";
-  const isTallerThanPainting = isExtendedSeven && stageSvgH > SEVEN_PAINT_H;
-  const seamlessOverlayStyle: React.CSSProperties = (() => {
-    const overlayOpacity = Math.min(0.88, Math.max(0.35, 1.18 - bgOverlayAlpha));
-    if (isTallerThanPainting) {
-      const paintBottomPct = Math.min(100, (SEVEN_PAINT_H / stageSvgH) * 100);
-      const fadeStartPct = Math.max(12, paintBottomPct - 16);
-      const mask = `linear-gradient(180deg, rgba(0,0,0,0.92) 0%, black 12%, black ${fadeStartPct.toFixed(1)}%, transparent ${paintBottomPct.toFixed(1)}%)`;
-      return {
-        backgroundImage: "url('/compass-bg.jpg')",
-        backgroundPosition: `${bgSettings.xOffset}% 0%`,
-        backgroundSize: "100% auto",
-        backgroundRepeat: "no-repeat",
-        opacity: overlayOpacity,
-        WebkitMaskImage: mask,
-        maskImage: mask,
-      };
-    }
-    const mask = "linear-gradient(180deg, rgba(0,0,0,0.94) 0%, black 12%, black 82%, transparent 100%)";
-    return {
-      backgroundImage: "url('/compass-bg.jpg')",
-      backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
-      backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
-      backgroundRepeat: "no-repeat",
-      opacity: overlayOpacity,
-      WebkitMaskImage: mask,
-      maskImage: mask,
-    };
-  })();
+  // Immutable top-locked nautical painting overlay: ALWAYS maintains the exact same 1160/540 crop, scale,
+  // position, and bottom fade whether the card is short (3/5 o'clock) or extended long (7 o'clock) —
+  // ZERO shift, ZERO stretch, ZERO jump when switching sectors!
+  const overlayOpacity = Math.min(0.88, Math.max(0.35, 1.18 - bgOverlayAlpha));
+  const heroBgFadeMask =
+    "linear-gradient(180deg, rgba(0,0,0,0.94) 0%, black 12%, black 80%, transparent 100%)";
+  const seamlessOverlayStyle: React.CSSProperties = {
+    backgroundImage: "url('/compass-bg.jpg')",
+    backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
+    backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
+    backgroundRepeat: "no-repeat",
+    opacity: overlayOpacity,
+    WebkitMaskImage: heroBgFadeMask,
+    maskImage: heroBgFadeMask,
+  };
 
-  const boxedCardStyle: React.CSSProperties = (() => {
-    if (isTallerThanPainting) {
-      const paintBottomPct = Math.min(100, (SEVEN_PAINT_H / stageSvgH) * 100);
-      const fadeStartPct = Math.max(10, paintBottomPct - 18);
-      const midPct = (fadeStartPct * 0.65).toFixed(1);
-      return {
-        backgroundColor: "#020916",
-        backgroundImage: `linear-gradient(180deg, rgba(4, 15, 32, 0.14) 0%, rgba(4, 15, 32, 0.24) ${midPct}%, rgba(3, 13, 29, 0.78) ${fadeStartPct.toFixed(1)}%, #030D1D ${paintBottomPct.toFixed(1)}%, #020916 100%), radial-gradient(ellipse 64% 48% at 64% 22%, rgba(4, 15, 32, ${Math.min(
-          0.80,
-          bgOverlayAlpha + 0.10
-        )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha * 0.78}) 58%, rgba(2, 9, 20, 0.45) 100%), url('/compass-bg.jpg')`,
-        backgroundPosition: `${bgSettings.xOffset}% 0%`,
-        backgroundSize: "100% auto",
-        backgroundRepeat: "no-repeat",
-      };
-    }
-    return {
-      backgroundColor: "#041020",
-      backgroundImage: isExtendedSeven
-        ? `linear-gradient(180deg, rgba(4, 15, 32, 0.14) 0%, rgba(4, 15, 32, 0.22) 52%, rgba(3, 12, 26, 0.66) 72%, rgba(2, 10, 22, 0.78) 100%), radial-gradient(ellipse 64% 78% at 64% 42%, rgba(4, 15, 32, ${Math.min(
-            0.82,
-            bgOverlayAlpha + 0.12
-          )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha * 0.85}) 58%, rgba(2, 9, 20, ${Math.min(
-            0.72,
-            bgOverlayAlpha + 0.04
-          )}) 100%), url('/compass-bg.jpg')`
-        : `radial-gradient(ellipse 64% 78% at 64% 48%, rgba(4, 15, 32, ${Math.min(
-            0.82,
-            bgOverlayAlpha + 0.14
-          )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha}) 56%, rgba(2, 9, 20, ${Math.min(
-            0.76,
-            bgOverlayAlpha + 0.06
-          )}) 100%), url('/compass-bg.jpg')`,
-      backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
-      backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
-      backgroundRepeat: "no-repeat",
-    };
-  })();
+  const boxedBgLayerStyle: React.CSSProperties = {
+    backgroundImage: `radial-gradient(ellipse 64% 78% at 64% 48%, rgba(4, 15, 32, ${Math.min(
+      0.82,
+      bgOverlayAlpha + 0.14
+    )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha}) 56%, rgba(2, 9, 20, ${Math.min(
+      0.76,
+      bgOverlayAlpha + 0.06
+    )}) 100%), url('/compass-bg.jpg')`,
+    backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
+    backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
+    backgroundRepeat: "no-repeat",
+    WebkitMaskImage: heroBgFadeMask,
+    maskImage: heroBgFadeMask,
+  };
 
   const HeroShell = seamlessPortal ? "div" : Card;
 
@@ -1475,33 +1598,43 @@ export default function CaseCompassCard({
     <div className="w-full" data-testid="portal-case-compass-card">
       <HeroShell
         className={seamlessPortal ? "cc-hero-seamless" : "cc-hero-card p-0 gap-0"}
-        style={seamlessPortal ? undefined : boxedCardStyle}
+        style={seamlessPortal ? undefined : { backgroundColor: "#041020" }}
       >
-        {/* Seamless Full-Bleed Mode: Existing compass-bg.jpg overlay composited directly onto the matte navy portal background */}
-        {seamlessPortal && (
+        {/* Top-locked nautical painting overlay (fixed 1160/540 frame — never shifts, stretches, or jumps on long cards) */}
+        {seamlessPortal ? (
           <div aria-hidden="true" className="cc-seamless-overlay" style={seamlessOverlayStyle} />
+        ) : (
+          <div aria-hidden="true" className="cc-boxed-bg-layer" style={boxedBgLayerStyle} />
         )}
 
         {/* ═══ DESKTOP UNIFIED PHOTOREALISTIC STAGE ═══ */}
-        <div className={seamlessPortal ? "relative z-10 w-full max-w-[1480px] mx-auto" : "w-full"}>
+        <div className={seamlessPortal ? "relative z-10 w-full max-w-[1480px] mx-auto" : "relative z-10 w-full"}>
         <div
           ref={desktopStageRef}
           className="cc-desktop-stage"
           style={{ aspectRatio: `1160 / ${stageSvgH}` }}
         >
-          {/* Top-Left Title + PG-023-CMP Badge & Top-Right Admin / Sample Indicator */}
-          <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-8 lg:px-12 pt-5 lg:pt-7 pointer-events-none">
-            <div className="flex items-center gap-3 pointer-events-auto">
-              <h2
-                className="text-3xl lg:text-[42px] font-semibold tracking-tight text-[#F6ECDA] leading-none drop-shadow-[0_3px_12px_rgba(0,0,0,0.9)]"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                Case Compass
-              </h2>
-              <PageIdBadge id="PG-023-CMP" name="Case Compass" />
-            </div>
+          {/* Top Bar: Quiet Top-Left Page ID, Dead-Centered Gilded "Waypoint Case Compass" Lockup, Top-Right Controls */}
+          <div className="absolute inset-x-0 top-0 z-20 px-6 lg:px-10 pt-3.5 lg:pt-4 pointer-events-none">
+            <div className="relative flex items-start justify-between min-h-[54px]">
+              {/* Left slot: Page ID badge (only renders when enabled; never shifts center title) */}
+              <div className="flex items-center pt-1 pointer-events-auto">
+                <PageIdBadge id="PG-023-CMP" name="Case Compass" />
+              </div>
 
-            <div className="flex items-center gap-2.5 pointer-events-auto">
+              {/* Dead-Center Gilded Admiralty Title Lockup */}
+              <div className="absolute left-1/2 -translate-x-1/2 top-1 flex flex-col items-center text-center whitespace-nowrap">
+                <div className="flex items-center gap-3">
+                  <span aria-hidden="true" className="cc-title-flank-left hidden sm:block" />
+                  <h2 className="cc-title-gilded text-[22px] sm:text-[26px] lg:text-[31px] font-semibold tracking-[0.1em] leading-none">
+                    Waypoint Case Compass
+                  </h2>
+                  <span aria-hidden="true" className="cc-title-flank-right hidden sm:block" />
+                </div>
+              </div>
+
+              {/* Right slot: Admin / Sample Controls */}
+              <div className="flex items-center gap-2.5 pt-0.5 pointer-events-auto">
               {isSampleCase && !isAdminView && (
                 <span className="text-xs lg:text-sm font-medium tracking-wide text-[#DDE6F4]/85">
                   Sample case
@@ -1553,6 +1686,7 @@ export default function CaseCompassCard({
                   <Settings className="h-4 w-4" />
                 </button>
               )}
+              </div>
             </div>
           </div>
 
@@ -1567,57 +1701,31 @@ export default function CaseCompassCard({
             {renderPhotorealisticCompass(310, 286, 192, true, "cc-desk", desktopExitMode)}
           </svg>
 
-          {/* Invisible Column-2 Width Measurement Mirror (keeps 3oc/5oc/7oc height detection & Col2->Col1 split 100% pure) */}
+          {/* Invisible Column-2 Width Measurement Mirror (clipped to h-0 so it NEVER adds empty scroll space below the green bar!) */}
           <div
-            ref={col2MirrorRef}
             aria-hidden="true"
-            className="pointer-events-none invisible absolute left-[48.5%] right-[14.8%] top-0 pr-1"
+            className="pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden"
           >
-            <p className="text-sm lg:text-[17px] font-medium tracking-wide mb-2">
-              {activeSectionObj.label}
-            </p>
-            <h3
-              className="text-3xl lg:text-[46px] font-bold leading-[1.08] tracking-tight mb-3.5"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            <div
+              ref={col2MirrorRef}
+              className="invisible absolute left-[48.5%] right-[14.8%] top-0 pr-1"
             >
-              {headline}
-            </h3>
-            {bodyLines.length > 0 && (
-              <div className="space-y-2.5 text-sm lg:text-[17px] leading-snug pb-3">
-                {bodyLines.map((line, idx) => (
-                  <p key={idx} data-compass-para={idx} className="m-0">
-                    <RichLine value={line} />
-                  </p>
-                ))}
+              <div className="mb-3.5 w-fit">
+                <p className="cc-sessions-heading text-[25px] lg:text-[29px] font-bold tracking-[0.015em] leading-tight">
+                  {activeSectionObj.label}
+                </p>
+                <span aria-hidden="true" className="cc-sessions-heading-rule" />
               </div>
-            )}
-          </div>
-
-          {/* Column 2 Readout (Beside Compass): Full text in 3oc/5oc; Opening section in 7oc before wrapping below compass */}
-          <div
-            key={activeSectionObj.key}
-            className={`cc-desktop-readout cc-readout-animate${desktopExitMode !== "3oclock" ? " cc-desktop-readout-extended" : ""}`}
-            style={{
-              top: `${readoutTopPct.toFixed(3)}%`,
-              bottom: `${(desktopExitMode === "7oclock" ? col2SevenBottomPct : readoutBottomPct).toFixed(3)}%`,
-            }}
-            data-testid="compass-live-readout"
-            data-beam-port={desktopExitMode}
-          >
-            <div className="flex-1 min-h-0 overflow-hidden pr-2">
-              <p className="text-sm lg:text-[17px] font-medium tracking-wide text-[#E7E0CC]/92 mb-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-                {activeSectionObj.label}
-              </p>
               <h3
-                className="text-3xl lg:text-[46px] font-bold text-[#FCF7EB] leading-[1.08] tracking-tight mb-3.5 drop-shadow-[0_3px_14px_rgba(0,0,0,0.92)]"
+                className="text-3xl lg:text-[46px] font-bold leading-[1.08] tracking-tight mb-3.5"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 {headline}
               </h3>
-              {(desktopExitMode === "7oclock" ? sevenSplit.topLines : bodyLines).length > 0 && (
-                <div className="space-y-2.5 text-sm lg:text-[17px] leading-snug text-[#E6EEF9]/92 pb-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.92)]">
-                  {(desktopExitMode === "7oclock" ? sevenSplit.topLines : bodyLines).map((line, idx) => (
-                    <p key={idx} className="m-0">
+              {bodyLines.length > 0 && (
+                <div className="space-y-2.5 text-sm lg:text-[17px] leading-snug pb-3">
+                  {bodyLines.map((line, idx) => (
+                    <p key={idx} data-compass-para={idx} className="m-0">
                       <RichLine value={line} />
                     </p>
                   ))}
@@ -1625,6 +1733,96 @@ export default function CaseCompassCard({
               )}
             </div>
           </div>
+
+          {/* Column 2 Readout: Admiralty Brass-Rimmed Scheduled Session Cards on Next meeting, Editorial Readout on other wedges */}
+          {isSessionCardsView ? (
+            <div
+              ref={sessionCardsStackRef}
+              key="nextMeeting-sessions"
+              className="cc-readout-animate absolute left-[47.6%] right-[4.5%] z-20 flex flex-col"
+              style={{ top: `${((sessionsTopSvg / stageSvgH) * 100).toFixed(3)}%` }}
+              data-testid="compass-scheduled-sessions"
+            >
+              <div data-compass-sessions-heading className="mb-4 w-fit">
+                <h3 className="cc-sessions-heading text-[25px] lg:text-[29px] font-bold tracking-[0.015em] leading-tight">
+                  Scheduled sessions
+                </h3>
+                <span aria-hidden="true" className="cc-sessions-heading-rule" />
+              </div>
+
+              <div data-compass-sessions-list>
+                {scheduledSessions.length > 0 ? (
+                  <div className="space-y-3.5">
+                    {scheduledSessions.map((item, idx) => (
+                      <CompassScheduledSessionCard
+                        key={item.id}
+                        item={item}
+                        index={idx}
+                        glowHex={activeSectionObj.glowHex}
+                        showLeftConnector
+                        onSelect={(picked) => setSelectedSessionDetail(picked)}
+                        onRequestLink={(picked) => setLinkEditSession(picked)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="relative w-full">
+                    <div
+                      data-compass-session-idx={0}
+                      className="adm-appt-card pl-7 pr-5 py-4 flex items-center justify-between gap-4"
+                    >
+                      <div className="min-w-0">
+                        <h4
+                          className="text-[20px] font-semibold text-[#FCF7EB] leading-snug"
+                          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                        >
+                          No upcoming sessions yet
+                        </h4>
+                        <p className="text-[13px] text-[#C8D6E8]/85 mt-0.5">
+                          Your Waypoint advocate will confirm your upcoming meetings here.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div
+              key={activeSectionObj.key}
+              className={`cc-desktop-readout cc-readout-animate${desktopExitMode !== "3oclock" ? " cc-desktop-readout-extended" : ""}`}
+              style={{
+                top: `${readoutTopPct.toFixed(3)}%`,
+                bottom: `${(desktopExitMode === "7oclock" ? col2SevenBottomPct : readoutBottomPct).toFixed(3)}%`,
+              }}
+              data-testid="compass-live-readout"
+              data-beam-port={desktopExitMode}
+            >
+              <div className="flex-1 min-h-0 overflow-hidden pr-2">
+                <div className="mb-3.5 w-fit">
+                  <p className="cc-sessions-heading text-[25px] lg:text-[29px] font-bold tracking-[0.015em] leading-tight">
+                    {activeSectionObj.label}
+                  </p>
+                  <span aria-hidden="true" className="cc-sessions-heading-rule" />
+                </div>
+                <h3
+                  className="text-3xl lg:text-[46px] font-bold text-[#FCF7EB] leading-[1.08] tracking-tight mb-3.5 drop-shadow-[0_3px_14px_rgba(0,0,0,0.92)]"
+                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                >
+                  {headline}
+                </h3>
+                {(desktopExitMode === "7oclock" ? sevenSplit.topLines : bodyLines).length > 0 && (
+                  <div className="space-y-2.5 text-sm lg:text-[17px] leading-snug text-[#E6EEF9]/92 pb-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.92)]">
+                    {(desktopExitMode === "7oclock" ? sevenSplit.topLines : bodyLines).map((line, idx) => (
+                      <p key={idx} className="m-0">
+                        <RichLine value={line} />
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* 7 o'clock Full-Width Under-Compass Continuation Bay (Starts in Column 1 inside 7oc vertical beam, renders ALL text cleanly!) */}
           {desktopExitMode === "7oclock" && sevenSplit.bottomLines.length > 0 && (
@@ -1783,35 +1981,32 @@ export default function CaseCompassCard({
 
         {/* ═══ MOBILE / NARROW VIEW (< 900px) ═══ */}
         <div className="cc-mobile-stage">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <h2
-                className="text-2xl font-semibold text-[#F6ECDA]"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                Case Compass
-              </h2>
+          <div className="flex flex-col items-center gap-2">
+            <div className="w-full flex items-center justify-between gap-2">
               <PageIdBadge id="PG-023-CMP" name="Case Compass" />
+              <div className="flex items-center gap-2">
+                {isSampleCase && !isAdminView && (
+                  <span className="text-xs text-[#DDE6F4]/80">Sample case</span>
+                )}
+                {canEditText && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingText((v) => !v)}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer border ${
+                      isEditingText
+                        ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border-[#FFE394]/60"
+                        : "bg-[#08172E]/85 text-[#F5D98E] border-[#C5A059]/45"
+                    }`}
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>{isEditingText ? "Close" : "Edit"}</span>
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              {isSampleCase && !isAdminView && (
-                <span className="text-xs text-[#DDE6F4]/80">Sample case</span>
-              )}
-              {canEditText && (
-                <button
-                  type="button"
-                  onClick={() => setIsEditingText((v) => !v)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer border ${
-                    isEditingText
-                      ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border-[#FFE394]/60"
-                      : "bg-[#08172E]/85 text-[#F5D98E] border-[#C5A059]/45"
-                  }`}
-                >
-                  <Pencil className="h-3 w-3" />
-                  <span>{isEditingText ? "Close" : "Edit"}</span>
-                </button>
-              )}
-            </div>
+            <h2 className="cc-title-gilded text-[20px] font-semibold tracking-[0.09em] leading-tight text-center">
+              Waypoint Case Compass
+            </h2>
           </div>
 
           <div className="w-full max-w-[330px] mx-auto aspect-square">
@@ -1820,27 +2015,61 @@ export default function CaseCompassCard({
             </svg>
           </div>
 
-          <div key={`mob-${activeSectionObj.key}`} className="cc-readout-animate space-y-2 text-left">
-            <p className="text-xs font-medium text-[#E7E0CC]/90">{activeSectionObj.label}</p>
-            <h3
-              className="text-2xl font-bold text-[#FCF7EB] leading-tight"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-            >
-              {headline}
-            </h3>
-            {bodyLines.map((line, idx) => (
-              <p key={idx} className="text-sm text-[#E6EEF9]/90 leading-relaxed m-0">
-                <RichLine value={line} />
-              </p>
-            ))}
-            <div
-              className="h-[2.5px] w-full rounded-full mt-3"
-              style={{
-                background: `linear-gradient(90deg, ${activeSectionObj.colorHex} 0%, ${activeSectionObj.glowHex} 70%, transparent 100%)`,
-                boxShadow: `0 0 12px ${activeSectionObj.glowHex}`,
-              }}
-            />
-          </div>
+          {isSessionCardsView ? (
+            <div key="mob-nextMeeting" className="cc-readout-animate space-y-3 text-left">
+              <div className="w-fit">
+                <h3 className="cc-sessions-heading text-xl font-bold tracking-[0.015em] leading-tight">
+                  Scheduled sessions
+                </h3>
+                <span aria-hidden="true" className="cc-sessions-heading-rule" />
+              </div>
+              {scheduledSessions.length > 0 ? (
+                <div className="space-y-3">
+                  {scheduledSessions.map((item, idx) => (
+                    <CompassScheduledSessionCard
+                      key={item.id}
+                      item={item}
+                      index={idx}
+                      glowHex={activeSectionObj.glowHex}
+                      onSelect={(picked) => setSelectedSessionDetail(picked)}
+                      onRequestLink={(picked) => setLinkEditSession(picked)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-[#E6EEF9]/85">
+                  Your Waypoint advocate will confirm your upcoming meetings here.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div key={`mob-${activeSectionObj.key}`} className="cc-readout-animate space-y-2 text-left">
+              <div className="w-fit mb-1">
+                <p className="cc-sessions-heading text-xl font-bold tracking-[0.015em] leading-tight">
+                  {activeSectionObj.label}
+                </p>
+                <span aria-hidden="true" className="cc-sessions-heading-rule" />
+              </div>
+              <h3
+                className="text-2xl font-bold text-[#FCF7EB] leading-tight"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                {headline}
+              </h3>
+              {bodyLines.map((line, idx) => (
+                <p key={idx} className="text-sm text-[#E6EEF9]/90 leading-relaxed m-0">
+                  <RichLine value={line} />
+                </p>
+              ))}
+              <div
+                className="h-[2.5px] w-full rounded-full mt-3"
+                style={{
+                  background: `linear-gradient(90deg, ${activeSectionObj.colorHex} 0%, ${activeSectionObj.glowHex} 70%, transparent 100%)`,
+                  boxShadow: `0 0 12px ${activeSectionObj.glowHex}`,
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Admin-Only Background Crop Editor */}
@@ -1928,6 +2157,21 @@ export default function CaseCompassCard({
           transcripts={transcriptsData?.sessions || []}
         />
       )}
+
+      <CompassSessionDetailDialog
+        session={selectedSessionDetail}
+        onClose={() => setSelectedSessionDetail(null)}
+        onEditLink={(target) => setLinkEditSession(target)}
+      />
+
+      <CompassSessionLinkDialog
+        session={linkEditSession}
+        studentContactId={resolvedStudentId}
+        onClose={() => setLinkEditSession(null)}
+        onLinkSaved={(sessionId, url) =>
+          setCustomSessionLinks((prev) => ({ ...prev, [sessionId]: url }))
+        }
+      />
     </div>
   );
 }

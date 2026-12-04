@@ -2124,6 +2124,41 @@
   background-attachment: fixed;
 }
 
+/* Lock scrollport width across short & long cards (zero Windows 15px scrollbar layout jump!) */
+.adm-portal-scroller {
+  scrollbar-gutter: stable;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .adm-portal-scroller {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(214, 180, 108, 0.28) transparent;
+  }
+}
+
+.adm-portal-scroller::-webkit-scrollbar {
+  width: 6px;
+}
+
+.adm-portal-scroller::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.adm-portal-scroller::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.adm-portal-scroller::-webkit-scrollbar-thumb {
+  background: rgba(214, 180, 108, 0.24);
+  border-radius: 9999px;
+}
+
+.adm-portal-scroller::-webkit-scrollbar-thumb:hover {
+  background: rgba(236, 202, 128, 0.48);
+}
+
 .adm-portal-header-bg {
   background-color: #112945;
   background-image:
@@ -2140,8 +2175,11 @@
 
 /* Client Portal Admiralty Top Header Controls */
 .adm-header-bar {
-  border-bottom: 1px solid rgba(114, 152, 198, 0.28);
-  box-shadow: 0 1px 0 rgba(2, 8, 18, 0.52);
+  border-bottom: 2px solid rgba(86, 128, 178, 0.56);
+  box-shadow:
+    inset 0 -1px 0 rgba(148, 190, 238, 0.22),
+    0 1.5px 0 rgba(2, 8, 18, 0.88),
+    0 3px 6px rgba(2, 8, 18, 0.42);
 }
 
 .adm-header-btn {

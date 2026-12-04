@@ -341,6 +341,30 @@
   animation: cc-trace-pulse 2.8s linear 520ms infinite;
 }
 
+@keyframes cc-drop-pulse-flow {
+  0% {
+    stroke-dashoffset: 138;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    stroke-dashoffset: -42;
+    opacity: 1;
+  }
+  84%, 100% {
+    stroke-dashoffset: -42;
+    opacity: 0;
+  }
+}
+
+.cc-drop-wire-pulse {
+  stroke-dasharray: 34 140;
+  stroke-dashoffset: 138;
+  animation: cc-drop-pulse-flow 2.8s linear 950ms infinite;
+}
+
 .cc-readout-animate {
   animation: cc-readout-reveal 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -368,10 +392,498 @@
 
 .cc-seamless-overlay {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 1160 / 540;
+  min-height: 440px;
   pointer-events: none;
   z-index: 0;
   mix-blend-mode: lighten;
+}
+
+.cc-boxed-bg-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 1160 / 540;
+  min-height: 440px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Engraved Brushed-Brass Admiralty Centerpiece Title ("Waypoint Case Compass") */
+.cc-title-gilded {
+  font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+  background: linear-gradient(
+    180deg,
+    #fffdf5 0%,
+    #faecc2 30%,
+    #e2b968 68%,
+    #b78736 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 2px 1.5px rgba(2, 8, 18, 0.96))
+    drop-shadow(0 5px 14px rgba(2, 8, 18, 0.84))
+    drop-shadow(0 0 22px rgba(238, 196, 108, 0.28));
+}
+
+.cc-title-flank-left {
+  width: clamp(24px, 4vw, 56px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(218, 178, 98, 0.45) 45%,
+    rgba(255, 232, 166, 0.88) 100%
+  );
+}
+
+.cc-title-flank-right {
+  width: clamp(24px, 4vw, 56px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 232, 166, 0.88) 0%,
+    rgba(218, 178, 98, 0.45) 55%,
+    transparent 100%
+  );
+}
+
+/* Sculpted 3D Engraved Admiralty Section Title ("Scheduled sessions") */
+.cc-sessions-heading {
+  font-family: 'Playfair Display', Georgia, serif;
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #fff7e2 36%,
+    #ead3a1 74%,
+    #bd9b5a 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 1.5px 0px rgba(1, 5, 13, 0.98))
+    drop-shadow(0 4px 8px rgba(0, 3, 10, 0.94))
+    drop-shadow(0 10px 20px rgba(0, 2, 8, 0.82))
+    drop-shadow(0 0 18px rgba(240, 202, 118, 0.22));
+}
+
+.cc-sessions-heading-rule {
+  display: block;
+  height: 2px;
+  width: 100%;
+  margin-top: 7px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #d4a54c 0%,
+    #ffe6a0 28%,
+    #e2b862 68%,
+    #f6d688 100%
+  );
+  box-shadow:
+    0 1.5px 0 rgba(1, 5, 12, 0.96),
+    0 3px 10px rgba(0, 3, 10, 0.85),
+    0 0 10px rgba(242, 200, 112, 0.28);
+}
+
+/* ── APPOINTMENTS COMPASS ADMIRALTY SESSION CARDS (PG-023-APT) ── */
+/* Uses exact photographed weathered antique-brass + mottled velvet-navy plate with built-in left U-notch port */
+.adm-appt-card {
+  position: relative;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(ellipse 92% 62% at 50% 24%, rgba(36, 68, 108, 0.16) 0%, transparent 74%) padding-box,
+    radial-gradient(ellipse 88% 54% at 50% 100%, rgba(1, 5, 13, 0.72) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #C8A870 0%,
+      #9E7C44 18%,
+      #6C4E22 38%,
+      #C4A36A 56%,
+      #5B3F19 76%,
+      #BFA068 92%,
+      #D2B37A 100%
+    ) border-box;
+  box-shadow:
+    0 12px 26px -4px rgba(0, 2, 10, 0.88),
+    0 3px 8px rgba(0, 2, 10, 0.78),
+    inset 0 0 0 1.5px rgba(2, 7, 16, 0.86),
+    inset 0 12px 24px -10px rgba(42, 76, 120, 0.22),
+    inset 0 -14px 22px rgba(1, 5, 13, 0.84),
+    inset 4px 0 10px rgba(1, 5, 13, 0.56),
+    inset -4px 0 10px rgba(1, 5, 13, 0.56);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
+}
+
+@media (min-width: 900px) {
+  .adm-appt-card {
+    border: none;
+    border-radius: 0;
+    background: url('/images/compass-session-card-plate.png') 0 0 / 100% 100% no-repeat;
+    box-shadow: none;
+    filter:
+      drop-shadow(0 12px 22px rgba(0, 2, 10, 0.86))
+      drop-shadow(0 3px 6px rgba(0, 2, 10, 0.72));
+  }
+
+  .adm-appt-card:hover {
+    transform: translateY(-2px);
+    box-shadow: none;
+    filter:
+      brightness(1.07)
+      drop-shadow(0 16px 28px rgba(0, 2, 10, 0.90))
+      drop-shadow(0 0 18px var(--adm-appt-glow, rgba(42, 217, 255, 0.22)));
+  }
+}
+
+.adm-appt-card:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+}
+
+.adm-appt-card:active {
+  transform: translateY(0px) scale(0.992);
+}
+
+/* 3D Turned Solid-Brass Vertical Divider Rod */
+.adm-appt-divider {
+  width: 2px;
+  align-self: stretch;
+  min-height: 58px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #9C7A42 8%,
+    #DFC289 24%,
+    #B08C50 42%,
+    #6B4D20 56%,
+    #D6B87E 74%,
+    #9E7C44 88%,
+    #523814 95%,
+    transparent 100%
+  );
+  box-shadow:
+    -1.5px 0 2px rgba(1, 4, 12, 0.95),
+    1.5px 0 3px rgba(1, 4, 12, 0.86);
+}
+
+/* Scheduled Session Right-Column Status & Action Pills (Link Needed / Link Received / Join Meeting) */
+@keyframes cc-red-led-flash {
+  0%, 100% {
+    opacity: 0.34;
+    transform: scale(0.92);
+    box-shadow:
+      0 0 2px rgba(255, 52, 72, 0.4),
+      inset 0 1px 1px rgba(255, 200, 206, 0.4);
+  }
+  45%, 55% {
+    opacity: 1;
+    transform: scale(1.08);
+    box-shadow:
+      0 0 8px rgba(255, 42, 66, 0.96),
+      0 0 16px rgba(255, 42, 66, 0.56),
+      inset 0 1px 1.5px rgba(255, 232, 236, 0.95);
+  }
+}
+
+@keyframes cc-mesh-led-lens-pulse {
+  0%, 100% {
+    opacity: 0.60;
+    filter: brightness(0.95) saturate(1.05);
+  }
+  38%, 62% {
+    opacity: 1;
+    filter: brightness(1.48) saturate(1.26) drop-shadow(0 0 6px rgba(255, 36, 22, 0.96));
+  }
+}
+
+@keyframes cc-mesh-led-halo-pulse {
+  0%, 100% {
+    opacity: 0.34;
+    transform: scale(0.92);
+  }
+  38%, 62% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+
+.cc-mesh-led-lens {
+  animation: cc-mesh-led-lens-pulse 1.35s ease-in-out infinite;
+  will-change: opacity, filter;
+}
+
+.cc-mesh-led-halo {
+  transform-origin: center;
+  animation: cc-mesh-led-halo-pulse 1.35s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+@keyframes cc-gold-glimmer-sweep {
+  0%, 62% {
+    transform: translateX(-135%) skewX(-20deg);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.95;
+  }
+  92% {
+    transform: translateX(220%) skewX(-20deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.adm-session-pill-received {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6.5px;
+  height: 31px;
+  min-width: 132px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1.4px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(44, 82, 128, 0.22) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #C9A970 0%,
+      #9B7942 26%,
+      #684B20 54%,
+      #C2A066 84%,
+      #D4B57B 100%
+    ) border-box;
+  color: #F7F9FC;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 0 0 1px rgba(1, 5, 14, 0.84),
+    inset 0 1.5px 2px rgba(176, 212, 248, 0.14),
+    inset 0 -3px 6px rgba(1, 4, 12, 0.84),
+    0 3px 10px rgba(0, 0, 0, 0.72);
+  transition: filter 150ms ease, transform 140ms ease;
+}
+
+.adm-session-pill-received:hover {
+  filter: brightness(1.12);
+}
+
+.adm-session-pill-needed {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 31px;
+  min-width: 132px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1.4px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(62, 54, 84, 0.20) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #CCA46A 0%,
+      #A26E44 26%,
+      #783D3A 54%,
+      #B99156 84%,
+      #D2AD72 100%
+    ) border-box;
+  color: #FFF3F5;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 0 0 1px rgba(1, 5, 14, 0.84),
+    inset 0 1.5px 2px rgba(255, 212, 186, 0.14),
+    inset 0 -3px 6px rgba(1, 4, 12, 0.84),
+    0 3px 10px rgba(0, 0, 0, 0.74),
+    0 0 12px rgba(255, 42, 66, 0.16);
+  transition: filter 150ms ease, transform 140ms ease, box-shadow 160ms ease;
+}
+
+.adm-session-pill-needed:hover {
+  filter: brightness(1.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(1, 5, 14, 0.80),
+    inset 0 1.5px 2px rgba(255, 224, 198, 0.26),
+    inset 0 -3px 6px rgba(1, 4, 12, 0.84),
+    0 4px 14px rgba(0, 0, 0, 0.76),
+    0 0 16px rgba(255, 48, 72, 0.30);
+}
+
+.adm-session-red-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 30%, #FFD4DA 0%, #FF334B 44%, #9E0818 100%);
+  animation: cc-red-led-flash 1.35s ease-in-out infinite;
+  will-change: opacity, transform, box-shadow;
+}
+
+.adm-session-pill-join {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6.5px;
+  height: 31px;
+  min-width: 132px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1.45px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(255, 226, 138, 0.18) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #F6DA92 0%,
+      #CFA352 24%,
+      #8A6224 52%,
+      #E4BD6C 82%,
+      #FAEAAC 100%
+    ) border-box;
+  color: #F8DF9C;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 0 0 1px rgba(1, 5, 14, 0.82),
+    inset 0 1.5px 2px rgba(255, 240, 182, 0.32),
+    inset 0 -3px 6px rgba(1, 4, 12, 0.86),
+    0 4px 12px rgba(0, 0, 0, 0.70),
+    0 0 14px rgba(244, 198, 92, 0.24);
+  transition: filter 150ms ease, transform 140ms ease, box-shadow 160ms ease;
+}
+
+.adm-session-pill-join::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+  width: 52%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 232, 152, 0.18) 32%,
+    rgba(255, 250, 224, 0.62) 50%,
+    rgba(255, 232, 152, 0.18) 68%,
+    transparent 100%
+  );
+  animation: cc-gold-glimmer-sweep 3.2s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+}
+
+.adm-session-pill-join:hover {
+  filter: brightness(1.14);
+  transform: translateY(-0.5px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 244, 192, 0.85),
+    0 6px 16px rgba(0, 0, 0, 0.68),
+    0 0 20px rgba(248, 204, 98, 0.40);
+}
+
+/* Wired "Meeting Link Needed" Callout Box Beneath IEP Session Cards — exact mottled navy velvet patina + aged brass bevel */
+.adm-link-needed-callout {
+  position: relative;
+  border-radius: 15px;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(ellipse 88% 54% at 50% 20%, rgba(36, 70, 114, 0.18) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 86% 52% at 50% 100%, rgba(1, 5, 13, 0.74) 0%, transparent 74%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #C8A870 0%,
+      #9E7C44 18%,
+      #6C4E22 38%,
+      #C4A36A 56%,
+      #5B3F19 76%,
+      #BFA068 92%,
+      #D2B37A 100%
+    ) border-box;
+  box-shadow:
+    0 14px 28px -4px rgba(0, 2, 10, 0.90),
+    0 3px 8px rgba(0, 2, 10, 0.78),
+    inset 0 0 0 1.5px rgba(2, 7, 16, 0.88),
+    inset 0 12px 24px -10px rgba(42, 78, 124, 0.22),
+    inset 0 -14px 24px rgba(1, 5, 13, 0.86),
+    inset 4px 0 10px rgba(1, 5, 13, 0.56),
+    inset -4px 0 10px rgba(1, 5, 13, 0.56);
+}
+
+.adm-link-needed-led-lg {
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 34% 28%, #FFE0E4 0%, #FF334B 44%, #940615 100%);
+  animation: cc-red-led-flash 1.35s ease-in-out infinite;
+  will-change: opacity, transform, box-shadow;
+}
+
+.adm-provide-link-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  height: 48px;
+  padding: 0 28px;
+  border-radius: 10px;
+  border: 1.6px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(214, 180, 114, 0.14) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #CFAF74 0%,
+      #A27F46 24%,
+      #6C4E22 50%,
+      #C8A66A 78%,
+      #D6B87E 100%
+    ) border-box;
+  color: #FCF7EB;
+  box-shadow:
+    inset 0 0 0 1.2px rgba(2, 7, 16, 0.84),
+    inset 0 1.5px 2px rgba(255, 238, 180, 0.22),
+    inset 0 -5px 10px rgba(1, 5, 14, 0.86),
+    0 8px 20px rgba(0, 2, 10, 0.78);
+  transition: transform 140ms ease, filter 150ms ease, box-shadow 160ms ease;
+}
+
+.adm-provide-link-btn:hover {
+  filter: brightness(1.13);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 1.2px rgba(2, 7, 16, 0.80),
+    inset 0 1.5px 2px rgba(255, 244, 196, 0.36),
+    inset 0 -5px 10px rgba(1, 5, 14, 0.82),
+    0 11px 24px rgba(0, 2, 10, 0.82),
+    0 0 18px rgba(214, 178, 106, 0.26);
+}
+
+.adm-provide-link-btn:active {
+  transform: translateY(0.5px) scale(0.985);
 }
 
 .cc-desktop-stage {
