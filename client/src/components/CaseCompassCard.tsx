@@ -384,6 +384,7 @@ export interface CompassUpcomingDeadline {
 interface CaseCompassCardProps {
   caseId?: string;
   isAdminView?: boolean;
+  seamlessPortal?: boolean;
   upcomingAppointments?: CompassUpcomingAppointment[];
   upcomingDeadline?: CompassUpcomingDeadline | null;
 }
@@ -391,6 +392,7 @@ interface CaseCompassCardProps {
 export default function CaseCompassCard({
   caseId,
   isAdminView = false,
+  seamlessPortal = false,
   upcomingAppointments,
   upcomingDeadline,
 }: CaseCompassCardProps) {
@@ -425,11 +427,18 @@ export default function CaseCompassCard({
     canScroll: false,
     thumbPct: 100,
     topPct: 0,
+    progress: 0,
+    elevatorVisible: false,
   });
+  const [isElevatorRiding, setIsElevatorRiding] = useState(false);
   const desktopStageRef = useRef<HTMLDivElement>(null);
   const col2MirrorRef = useRef<HTMLDivElement>(null);
   const lowerContentRef = useRef<HTMLDivElement>(null);
   const scrollTrackRef = useRef<HTMLDivElement>(null);
+  const elevatorLatchedRef = useRef(false);
+  const elevatorRideRafRef = useRef<number | null>(null);
+  const elevatorEdgeGlintRef = useRef<HTMLSpanElement>(null);
+  const elevatorShimmerRef = useRef<HTMLSpanElement>(null);
   const scrollBoundsRef = useRef<{
     scroller: HTMLElement | Window;
     scrollMin: number;
@@ -711,8 +720,11 @@ export default function CaseCompassCard({
     const stageEl = desktopStageRef.current;
     if (!stageEl || desktopExitMode !== "7oclock") {
       scrollBoundsRef.current = null;
+      elevatorLatchedRef.current = false;
       setScrollState((prev) =>
-        !prev.canScroll ? prev : { canScroll: false, thumbPct: 100, topPct: 0 }
+        !prev.canScroll && !prev.elevatorVisible
+          ? prev
+          : { canScroll: false, thumbPct: 100, topPct: 0, progress: 0, elevatorVisible: false }
       );
       return;
     }
@@ -744,12 +756,27 @@ export default function CaseCompassCard({
       : 100;
     const topPct = canScroll ? progress * (100 - thumbPct) : 0;
 
+    // Latch elevator buttons ON as soon as the 7 o'clock bottom horizontal bar enters view,
+    // keep them following smoothly as the user travels upward, and fade them away upon reaching the top!
+    const bottomBarScreenY = cardRect.bottom - (SEVEN_BOTTOM_MARGIN / stageSvgH) * cardRect.height;
+    const bottomBarInView =
+      canScroll && bottomBarScreenY <= viewTop + viewH + 10 && bottomBarScreenY >= viewTop;
+    if (bottomBarInView) {
+      elevatorLatchedRef.current = true;
+    } else if (!canScroll || curScroll <= scrollMin + 28) {
+      elevatorLatchedRef.current = false;
+    }
+
+    const elevatorVisible = canScroll && elevatorLatchedRef.current;
+
     setScrollState((prev) =>
       prev.canScroll === canScroll &&
-      Math.abs(prev.thumbPct - thumbPct) < 0.4 &&
-      Math.abs(prev.topPct - topPct) < 0.4
+      prev.elevatorVisible === elevatorVisible &&
+      Math.abs(prev.progress - progress) < 0.005 &&
+      Math.abs(prev.thumbPct - thumbPct) < 0.3 &&
+      Math.abs(prev.topPct - topPct) < 0.3
         ? prev
-        : { canScroll, thumbPct, topPct }
+        : { canScroll, thumbPct, topPct, progress, elevatorVisible }
     );
   };
 
@@ -854,31 +881,68 @@ export default function CaseCompassCard({
 
     const stageScale = stageW / 1160;
     const lowerSvgH = lowerEl.offsetHeight / stageScale;
-    const neededSvgH = Math.ceil(LOWER_BAY_TOP_Y + lowerSvgH + 38);
+    const neededSvgH = Math.ceil(LOWER_BAY_TOP_Y + lowerSvgH + 46);
     const clampedSvgH = Math.max(SEVEN_MIN_STAGE_H, Math.min(SEVEN_MAX_STAGE_H, neededSvgH));
     setStageSvgH((prev) => (Math.abs(prev - clampedSvgH) <= 2 ? prev : clampedSvgH));
     const raf = requestAnimationFrame(syncCardScrollMetrics);
     return () => cancelAnimationFrame(raf);
   }, [desktopExitMode, sevenSplit, activeSectionObj.key, scrollState.canScroll, isLoading]);
 
-  // Listen to the portal page scroll container so the full-card right-side optical scrollbar tracks live!
+  // Listen to the portal page scroll container so the full-card right-side optical scrollbar & elevator buttons track live!
   useEffect(() => {
     const stageEl = desktopStageRef.current;
     if (!stageEl) return;
+    elevatorLatchedRef.current = false;
     const scroller = getScrollParent(stageEl);
     const onScroll = () => syncCardScrollMetrics();
     const onResize = () => syncCardScrollMetrics();
+    const cancelRide = () => {
+      if (elevatorRideRafRef.current !== null) {
+        cancelAnimationFrame(elevatorRideRafRef.current);
+        elevatorRideRafRef.current = null;
+        setIsElevatorRiding(false);
+      }
+    };
 
     scroller.addEventListener("scroll", onScroll, { passive: true });
+    scroller.addEventListener("wheel", cancelRide, { passive: true });
+    scroller.addEventListener("touchstart", cancelRide, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     const raf = requestAnimationFrame(syncCardScrollMetrics);
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelRide();
       scroller.removeEventListener("scroll", onScroll);
+      scroller.removeEventListener("wheel", cancelRide);
+      scroller.removeEventListener("touchstart", cancelRide);
       window.removeEventListener("resize", onResize);
     };
   }, [activeSectionObj.key, desktopExitMode, stageSvgH, isLoading]);
+
+  // Phase-lock the elevator button's tiny beam-arrival shimmer to the exact 0.00ms clock of .cc-optical-pulse
+  useEffect(() => {
+    if (desktopExitMode !== "7oclock" || !scrollState.canScroll) return;
+    const syncPhase = () => {
+      const stageEl = desktopStageRef.current;
+      if (!stageEl) return;
+      const pulseEl = stageEl.querySelector<SVGPathElement>('[data-optical-pulse="cc-desk"]');
+      const pulseAnim = pulseEl?.getAnimations?.()[0];
+      if (!pulseAnim || pulseAnim.startTime === null) return;
+      [elevatorEdgeGlintRef.current, elevatorShimmerRef.current].forEach((el) => {
+        const anim = el?.getAnimations?.()[0];
+        if (anim && anim.startTime !== pulseAnim.startTime) {
+          anim.startTime = pulseAnim.startTime;
+        }
+      });
+    };
+    const raf = requestAnimationFrame(syncPhase);
+    const t = window.setTimeout(syncPhase, 60);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
+  }, [activeSectionObj.key, desktopExitMode, scrollState.canScroll, scrollState.elevatorVisible, isLoading]);
 
   if (isLoading) {
     return (
@@ -909,17 +973,57 @@ export default function CaseCompassCard({
   const lowerBayBottomPct = ((SEVEN_BOTTOM_MARGIN + 14) / stageSvgH) * 100;
   const cardScrollRailBottomPct = ((SEVEN_BOTTOM_MARGIN + 10) / stageSvgH) * 100;
 
-  // Interactive full-card right-side optical scrollbar handlers (scrolls the entire portal card/page!)
-  const scrollPageToProgress = (progress: number, smooth = false) => {
+  // Interactive full-card right-side optical scrollbar & measured elevator ride handlers
+  const scrollPageToProgress = (progress: number, smooth = false, lockElevatorLamp = false) => {
     const bounds = scrollBoundsRef.current;
     if (!bounds || bounds.maxScroll <= 0) return;
+    if (elevatorRideRafRef.current !== null) {
+      cancelAnimationFrame(elevatorRideRafRef.current);
+      elevatorRideRafRef.current = null;
+    }
     const clamped = Math.max(0, Math.min(1, progress));
     const targetTop = bounds.scrollMin + clamped * bounds.maxScroll;
-    if (bounds.scroller === window) {
-      window.scrollTo({ top: targetTop, behavior: smooth ? "smooth" : "auto" });
-    } else {
-      (bounds.scroller as HTMLElement).scrollTo({ top: targetTop, behavior: smooth ? "smooth" : "auto" });
+    if (!smooth) {
+      setIsElevatorRiding(false);
+      if (bounds.scroller === window) {
+        window.scrollTo({ top: targetTop, behavior: "auto" });
+      } else {
+        (bounds.scroller as HTMLElement).scrollTop = targetTop;
+      }
+      return;
     }
+
+    // Smooth, measured elevator glide (cubic ease-in-out — never an abrupt jump!)
+    const startTop =
+      bounds.scroller === window ? window.scrollY : (bounds.scroller as HTMLElement).scrollTop;
+    const delta = targetTop - startTop;
+    if (Math.abs(delta) < 2) {
+      setIsElevatorRiding(false);
+      return;
+    }
+    if (lockElevatorLamp) setIsElevatorRiding(true);
+    const durationMs = Math.max(750, Math.min(1450, Math.abs(delta) * 1.05));
+    const t0 = performance.now();
+
+    const step = (now: number) => {
+      const elapsed = now - t0;
+      const t = Math.min(1, elapsed / durationMs);
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const nextTop = startTop + delta * eased;
+      if (bounds.scroller === window) {
+        window.scrollTo(0, nextTop);
+      } else {
+        (bounds.scroller as HTMLElement).scrollTop = nextTop;
+      }
+      syncCardScrollMetrics();
+      if (t < 1) {
+        elevatorRideRafRef.current = requestAnimationFrame(step);
+      } else {
+        elevatorRideRafRef.current = null;
+        setIsElevatorRiding(false);
+      }
+    };
+    elevatorRideRafRef.current = requestAnimationFrame(step);
   };
 
   const handleScrollTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -1171,6 +1275,7 @@ export default function CaseCompassCard({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 filter={`url(#${idPrefix}-neon-glow)`}
+                data-optical-pulse={idPrefix}
                 className="cc-optical-pulse"
               />
             </>
@@ -1295,52 +1400,90 @@ export default function CaseCompassCard({
     );
   };
 
+  const isExtendedSeven = desktopExitMode === "7oclock";
+  const isTallerThanPainting = isExtendedSeven && stageSvgH > SEVEN_PAINT_H;
+  const seamlessOverlayStyle: React.CSSProperties = (() => {
+    const overlayOpacity = Math.min(0.88, Math.max(0.35, 1.18 - bgOverlayAlpha));
+    if (isTallerThanPainting) {
+      const paintBottomPct = Math.min(100, (SEVEN_PAINT_H / stageSvgH) * 100);
+      const fadeStartPct = Math.max(12, paintBottomPct - 16);
+      const mask = `linear-gradient(180deg, rgba(0,0,0,0.92) 0%, black 12%, black ${fadeStartPct.toFixed(1)}%, transparent ${paintBottomPct.toFixed(1)}%)`;
+      return {
+        backgroundImage: "url('/compass-bg.jpg')",
+        backgroundPosition: `${bgSettings.xOffset}% 0%`,
+        backgroundSize: "100% auto",
+        backgroundRepeat: "no-repeat",
+        opacity: overlayOpacity,
+        WebkitMaskImage: mask,
+        maskImage: mask,
+      };
+    }
+    const mask = "linear-gradient(180deg, rgba(0,0,0,0.94) 0%, black 12%, black 82%, transparent 100%)";
+    return {
+      backgroundImage: "url('/compass-bg.jpg')",
+      backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
+      backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
+      backgroundRepeat: "no-repeat",
+      opacity: overlayOpacity,
+      WebkitMaskImage: mask,
+      maskImage: mask,
+    };
+  })();
+
+  const boxedCardStyle: React.CSSProperties = (() => {
+    if (isTallerThanPainting) {
+      const paintBottomPct = Math.min(100, (SEVEN_PAINT_H / stageSvgH) * 100);
+      const fadeStartPct = Math.max(10, paintBottomPct - 18);
+      const midPct = (fadeStartPct * 0.65).toFixed(1);
+      return {
+        backgroundColor: "#020916",
+        backgroundImage: `linear-gradient(180deg, rgba(4, 15, 32, 0.14) 0%, rgba(4, 15, 32, 0.24) ${midPct}%, rgba(3, 13, 29, 0.78) ${fadeStartPct.toFixed(1)}%, #030D1D ${paintBottomPct.toFixed(1)}%, #020916 100%), radial-gradient(ellipse 64% 48% at 64% 22%, rgba(4, 15, 32, ${Math.min(
+          0.80,
+          bgOverlayAlpha + 0.10
+        )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha * 0.78}) 58%, rgba(2, 9, 20, 0.45) 100%), url('/compass-bg.jpg')`,
+        backgroundPosition: `${bgSettings.xOffset}% 0%`,
+        backgroundSize: "100% auto",
+        backgroundRepeat: "no-repeat",
+      };
+    }
+    return {
+      backgroundColor: "#041020",
+      backgroundImage: isExtendedSeven
+        ? `linear-gradient(180deg, rgba(4, 15, 32, 0.14) 0%, rgba(4, 15, 32, 0.22) 52%, rgba(3, 12, 26, 0.66) 72%, rgba(2, 10, 22, 0.78) 100%), radial-gradient(ellipse 64% 78% at 64% 42%, rgba(4, 15, 32, ${Math.min(
+            0.82,
+            bgOverlayAlpha + 0.12
+          )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha * 0.85}) 58%, rgba(2, 9, 20, ${Math.min(
+            0.72,
+            bgOverlayAlpha + 0.04
+          )}) 100%), url('/compass-bg.jpg')`
+        : `radial-gradient(ellipse 64% 78% at 64% 48%, rgba(4, 15, 32, ${Math.min(
+            0.82,
+            bgOverlayAlpha + 0.14
+          )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha}) 56%, rgba(2, 9, 20, ${Math.min(
+            0.76,
+            bgOverlayAlpha + 0.06
+          )}) 100%), url('/compass-bg.jpg')`,
+      backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
+      backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
+      backgroundRepeat: "no-repeat",
+    };
+  })();
+
+  const HeroShell = seamlessPortal ? "div" : Card;
+
   return (
     <div className="w-full" data-testid="portal-case-compass-card">
-      <Card
-        className="cc-hero-card p-0 gap-0"
-        style={(() => {
-          const isExtendedSeven = desktopExitMode === "7oclock";
-          const isTallerThanPainting = isExtendedSeven && stageSvgH > SEVEN_PAINT_H;
-          if (isTallerThanPainting) {
-            const paintBottomPct = Math.min(100, (SEVEN_PAINT_H / stageSvgH) * 100);
-            const fadeStartPct = Math.max(10, paintBottomPct - 18);
-            const midPct = (fadeStartPct * 0.65).toFixed(1);
-            return {
-              backgroundColor: "#020916",
-              backgroundImage: `linear-gradient(180deg, rgba(4, 15, 32, 0.14) 0%, rgba(4, 15, 32, 0.24) ${midPct}%, rgba(3, 13, 29, 0.78) ${fadeStartPct.toFixed(1)}%, #030D1D ${paintBottomPct.toFixed(1)}%, #020916 100%), radial-gradient(ellipse 64% 48% at 64% 22%, rgba(4, 15, 32, ${Math.min(
-                0.80,
-                bgOverlayAlpha + 0.10
-              )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha * 0.78}) 58%, rgba(2, 9, 20, 0.45) 100%), url('/compass-bg.jpg')`,
-              backgroundPosition: `${bgSettings.xOffset}% 0%`,
-              backgroundSize: "100% auto",
-              backgroundRepeat: "no-repeat",
-            };
-          }
-          return {
-            backgroundColor: "#041020",
-            backgroundImage: isExtendedSeven
-              ? `linear-gradient(180deg, rgba(4, 15, 32, 0.14) 0%, rgba(4, 15, 32, 0.22) 52%, rgba(3, 12, 26, 0.66) 72%, rgba(2, 10, 22, 0.78) 100%), radial-gradient(ellipse 64% 78% at 64% 42%, rgba(4, 15, 32, ${Math.min(
-                  0.82,
-                  bgOverlayAlpha + 0.12
-                )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha * 0.85}) 58%, rgba(2, 9, 20, ${Math.min(
-                  0.72,
-                  bgOverlayAlpha + 0.04
-                )}) 100%), url('/compass-bg.jpg')`
-              : `radial-gradient(ellipse 64% 78% at 64% 48%, rgba(4, 15, 32, ${Math.min(
-                  0.82,
-                  bgOverlayAlpha + 0.14
-                )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha}) 56%, rgba(2, 9, 20, ${Math.min(
-                  0.76,
-                  bgOverlayAlpha + 0.06
-                )}) 100%), url('/compass-bg.jpg')`,
-            backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
-            backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
-            backgroundRepeat: "no-repeat",
-          };
-        })()}
+      <HeroShell
+        className={seamlessPortal ? "cc-hero-seamless" : "cc-hero-card p-0 gap-0"}
+        style={seamlessPortal ? undefined : boxedCardStyle}
       >
+        {/* Seamless Full-Bleed Mode: Existing compass-bg.jpg overlay composited directly onto the matte navy portal background */}
+        {seamlessPortal && (
+          <div aria-hidden="true" className="cc-seamless-overlay" style={seamlessOverlayStyle} />
+        )}
+
         {/* ═══ DESKTOP UNIFIED PHOTOREALISTIC STAGE ═══ */}
+        <div className={seamlessPortal ? "relative z-10 w-full max-w-[1480px] mx-auto" : "w-full"}>
         <div
           ref={desktopStageRef}
           className="cc-desktop-stage"
@@ -1563,6 +1706,79 @@ export default function CaseCompassCard({
               </div>
             </div>
           )}
+
+          {/* Art Deco Brushed Brass "Back to top" Elevator Call Button: GPU-sticky right rail — fades in when 7 o'clock
+              bottom bar appears, rests with its bottom-left corner aligned flush to the end of the horizontal light beam,
+              catches a synchronized shimmer, lights up when clicked to ride smoothly up, and fades away on arrival */}
+          {desktopExitMode === "7oclock" && scrollState.canScroll && (
+            <div
+              className="pointer-events-none absolute right-[1.4%] z-30"
+              style={{
+                top: `${(((READOUT_TOP_Y + 24) / stageSvgH) * 100).toFixed(3)}%`,
+                bottom: `${(((SEVEN_BOTTOM_MARGIN - 2) / stageSvgH) * 100).toFixed(3)}%`,
+              }}
+            >
+              <div
+                data-testid="compass-elevator-panel"
+                data-visible={scrollState.elevatorVisible ? "true" : "false"}
+                className="cc-brass-elevator-anchor select-none"
+                style={{
+                  opacity: scrollState.elevatorVisible ? 1 : 0,
+                  transform: scrollState.elevatorVisible ? "translateY(0) scale(1)" : "translateY(10px) scale(0.94)",
+                  pointerEvents: scrollState.elevatorVisible ? "auto" : "none",
+                }}
+              >
+                <button
+                  type="button"
+                  data-testid="compass-back-to-top-btn"
+                  data-riding={isElevatorRiding ? "true" : "false"}
+                  onClick={() => scrollPageToProgress(0, true, true)}
+                  disabled={!scrollState.elevatorVisible}
+                  className="cc-brass-elevator-btn focus:outline-none"
+                  style={
+                    {
+                      "--cc-beam-color": activeSectionObj.colorHex,
+                      "--cc-beam-core": activeSectionObj.coreHex,
+                      "--cc-beam-glow": activeSectionObj.glowHex,
+                    } as React.CSSProperties
+                  }
+                  aria-label="Back to top"
+                  title="Back to top"
+                >
+                  <img
+                    src="/images/compass-elevator-btn-unlit.png"
+                    alt="Back to top"
+                    className="cc-brass-elevator-img"
+                    draggable={false}
+                  />
+                  {/* Silhouette-clipped tiny beam-colored shimmer synced to exact arrival of .cc-optical-pulse */}
+                  <span
+                    key={`shimmer-${activeSectionObj.key}-${desktopExitMode}`}
+                    aria-hidden="true"
+                    className="cc-brass-elevator-shimmer-mask"
+                  >
+                    <span
+                      ref={elevatorEdgeGlintRef}
+                      data-testid="compass-elevator-edge-glint"
+                      className="cc-brass-elevator-edge-glint"
+                    />
+                    <span
+                      ref={elevatorShimmerRef}
+                      data-testid="compass-elevator-shimmer-sweep"
+                      className="cc-brass-elevator-shimmer-sweep"
+                    />
+                  </span>
+                  <img
+                    src="/images/compass-elevator-btn-lit.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="cc-brass-elevator-img-lit"
+                    draggable={false}
+                  />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ═══ MOBILE / NARROW VIEW (< 900px) ═══ */}
@@ -1669,36 +1885,39 @@ export default function CaseCompassCard({
             ))}
           </div>
         )}
-      </Card>
+        </div>
+      </HeroShell>
 
       {canEditText && isEditingText && (
-        <CompassTextEditorDrawer
-          activeSection={activeSectionObj.key}
-          sections={SECTIONS}
-          value={displayValue}
-          originalValue={savedSectionValue}
-          beamMode={desktopExitMode}
-          stageSvgH={stageSvgH}
-          hasScrollbar={scrollState.canScroll}
-          isSaving={saveCompassMutation.isPending}
-          canPersistToDb={!!(caseId || (compass as any)?.caseId) && (caseId || (compass as any)?.caseId) !== "demo-case"}
-          onSelectSection={(key) => setActiveSection(key)}
-          onChangeValue={(nextVal) =>
-            setLiveTextOverrides((prev) => ({
-              ...prev,
-              [activeSectionObj.key]: nextVal,
-            }))
-          }
-          onResetSection={() =>
-            setLiveTextOverrides((prev) => {
-              const next = { ...prev };
-              delete next[activeSectionObj.key];
-              return next;
-            })
-          }
-          onSave={handleSaveLiveText}
-          onClose={() => setIsEditingText(false)}
-        />
+        <div className={seamlessPortal ? "px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto" : "w-full"}>
+          <CompassTextEditorDrawer
+            activeSection={activeSectionObj.key}
+            sections={SECTIONS}
+            value={displayValue}
+            originalValue={savedSectionValue}
+            beamMode={desktopExitMode}
+            stageSvgH={stageSvgH}
+            hasScrollbar={scrollState.canScroll}
+            isSaving={saveCompassMutation.isPending}
+            canPersistToDb={!!(caseId || (compass as any)?.caseId) && (caseId || (compass as any)?.caseId) !== "demo-case"}
+            onSelectSection={(key) => setActiveSection(key)}
+            onChangeValue={(nextVal) =>
+              setLiveTextOverrides((prev) => ({
+                ...prev,
+                [activeSectionObj.key]: nextVal,
+              }))
+            }
+            onResetSection={() =>
+              setLiveTextOverrides((prev) => {
+                const next = { ...prev };
+                delete next[activeSectionObj.key];
+                return next;
+              })
+            }
+            onSave={handleSaveLiveText}
+            onClose={() => setIsEditingText(false)}
+          />
+        </div>
       )}
 
       {resolvedStudentId && (

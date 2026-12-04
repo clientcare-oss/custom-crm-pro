@@ -316,24 +316,27 @@ export default function ClientPortalDashboard({
   };
 
   return (
-    <div className={`p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto font-sans transition-colors duration-[3000ms] ease-in-out ${
+    <div className={`w-full font-sans transition-colors duration-[3000ms] ease-in-out ${
       isLight ? "text-slate-800" : "text-slate-100"
     }`}>
       
       {/* ── RECOMMENDED SUPPORT OFFER (IF ACTIVE) ────────────────── */}
       {student1?.id && (
-        <ParentOfferCard
-          studentId={student1.id}
-          studentName={student1.firstName || student1.name || "Student"}
-          isLight={isLight}
-        />
+        <div className="px-4 sm:px-6 lg:px-8 pt-4 max-w-7xl mx-auto">
+          <ParentOfferCard
+            studentId={student1.id}
+            studentName={student1.firstName || student1.name || "Student"}
+            isLight={isLight}
+          />
+        </div>
       )}
 
-      {/* ── CASE COMPASS HERO (FULL WIDTH) & UNREAD MESSAGES ───────── */}
-      <div className="space-y-6">
+      {/* ── SEAMLESS FULL-BLEED CASE COMPASS HERO ───────── */}
+      <div className={isLight ? "px-4 sm:px-6 lg:px-8 pt-6 max-w-7xl mx-auto" : "w-full"}>
         <CaseCompassCard
           caseId={effectiveStudent?.caseId ?? undefined}
           isAdminView={isAdminView}
+          seamlessPortal={!isLight}
           upcomingAppointments={
             (() => {
               const sourceList = (allMyAppointments.length > 0 ? allMyAppointments : studentAppointments) || [];
@@ -345,14 +348,17 @@ export default function ClientPortalDashboard({
           }
           upcomingDeadline={pendingTask ? { title: pendingTask.title, dueDate: pendingTask.dueDate } : null}
         />
+      </div>
 
-        {/* Messages Block (positioned below Case Compass Card) */}
+      {/* ── LOWER DASHBOARD SECTIONS (PADDED OVER SEAMLESS NAVY CANVAS) ───────── */}
+      <div className="px-4 sm:px-6 lg:px-8 pb-8 pt-5 space-y-6 max-w-7xl mx-auto">
+        {/* Messages Block (positioned below Case Compass Hero) */}
         <div 
           onClick={() => onNavigateTab("communication")}
           className={`border rounded-2xl p-5 flex items-center justify-between gap-4 shadow-xl backdrop-blur-sm transition-all duration-300 cursor-pointer group ${
             isLight 
               ? "bg-white border-slate-200 hover:border-amber-400/40 hover:shadow-md" 
-              : "bg-[#06172F] border-blue-900/40 hover:border-amber-400/40 hover:bg-[#081B36]"
+              : "bg-[#06172F]/90 border-blue-900/40 hover:border-amber-400/40 hover:bg-[#081B36]"
           }`}
         >
           <div className="flex items-center gap-4 min-w-0">
@@ -374,7 +380,6 @@ export default function ClientPortalDashboard({
             View Messages <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
-      </div>
 
       {/* ── ROW 3: THREE COLUMNS (UPCOMING, LATEST ACTIVITY, QUICK ACTIONS) ── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -721,6 +726,7 @@ export default function ClientPortalDashboard({
         </div>
       </footer>
 
+      </div>
     </div>
   );
 }

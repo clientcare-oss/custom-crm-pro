@@ -1,17 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
-import { 
-  Sun, 
-  Moon, 
-  Link2, 
-  Calendar, 
-  LogOut, 
-  ArrowLeftRight, 
-  ChevronDown, 
-  Check, 
+import {
+  Calendar,
+  LogOut,
+  ChevronDown,
+  Check,
   Plus,
   UploadCloud,
   Camera,
-  HardDrive
+  HardDrive,
 } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -53,8 +49,6 @@ export function ClientPortalHeader({
   onAddStudent,
   parentContactId,
   theme,
-  onToggleTheme,
-  onOpenIepLinkDialog,
   onOpenScheduler,
   onUploadDocs,
   onScanWithCamera,
@@ -65,6 +59,8 @@ export function ClientPortalHeader({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const uploadMenuRef = useRef<HTMLDivElement>(null);
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const avatarMenuRef = useRef<HTMLDivElement>(null);
 
   // Dynamically resolve available students from props without Liam Jenkins fallback
   const availableStudents: StudentOption[] = React.useMemo(() => {
@@ -116,14 +112,18 @@ export function ClientPortalHeader({
     };
   }, [availableStudents, internalSelectedId, studentName, studentIdNumber]);
 
-  // Close dropdown on outside click
+  // Close popovers on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
         setDropdownOpen(false);
       }
-      if (uploadMenuRef.current && !uploadMenuRef.current.contains(event.target as Node)) {
+      if (uploadMenuRef.current && !uploadMenuRef.current.contains(target)) {
         setUploadMenuOpen(false);
+      }
+      if (avatarMenuRef.current && !avatarMenuRef.current.contains(target)) {
+        setAvatarMenuOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -147,30 +147,30 @@ export function ClientPortalHeader({
     : "BH";
 
   const isLight = theme === "blue";
-
-  const studentInitials = `${(currentStudent.firstName?.[0] || "S")}${(currentStudent.lastName?.[0] || "")}`.toUpperCase();
+  const currentStudentFullName =
+    `${currentStudent.firstName} ${currentStudent.lastName}`.trim() ||
+    studentName ||
+    "Student";
+  const resolvedStudentId =
+    currentStudent.studentIdNumber ||
+    (currentStudent.id && String(currentStudent.id) !== "student"
+      ? String(currentStudent.id)
+      : "");
 
   return (
-    <div
-      className={`relative z-40 shrink-0 overflow-visible border-b transition-colors duration-[300ms] ease-in-out ${
-        isLight ? "border-slate-200" : "border-white/10"
+    <header
+      className={`relative z-40 shrink-0 overflow-visible transition-colors duration-[300ms] ease-in-out ${
+        isLight ? "border-b border-slate-200" : "adm-header-bar"
       }`}
-      style={{ minHeight: "64px" }}
+      style={{ minHeight: "76px" }}
     >
-      {/* Dark background panel with Navigational Sextant Artwork */}
-      <div 
-        className="absolute inset-0 transition-opacity duration-[300ms] ease-in-out pointer-events-none overflow-hidden bg-[#06172F]"
+      {/* Seamless Admiralty Matte Navy Textured Header Backdrop */}
+      <div
+        className="adm-portal-header-bg absolute inset-0 transition-opacity duration-[300ms] ease-in-out pointer-events-none overflow-hidden"
         style={{ opacity: isLight ? 0 : 1 }}
-      >
-        <img
-          src="/sextant-header-bg.png"
-          alt="Navigational Sextant & Chart"
-          className="w-full h-full object-cover object-[right_bottom] sm:object-[center_bottom]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#06172F]/80 via-[#06172F]/30 to-transparent" />
-      </div>
+      />
       {/* Light background panel */}
-      <div 
+      <div
         className="absolute inset-0 transition-opacity duration-[300ms] ease-in-out pointer-events-none"
         style={{
           background: `linear-gradient(to right, #f8fafc 0%, #e2e8f0 40%, rgba(226,232,240,0.7) 70%, rgba(226,232,240,0.4) 100%), url('/compass-bg.jpg') center/cover no-repeat`,
@@ -178,63 +178,85 @@ export function ClientPortalHeader({
         }}
       />
 
-      <div className="relative z-40 flex items-center justify-between px-5 py-2.5 gap-4 overflow-visible">
-        {/* Left: Student Name (Top) + Welcome Parent (Below) */}
-        <div className="min-w-0 shrink-0">
-          <h1 
-            className={`text-sm sm:text-base font-bold tracking-wide truncate transition-colors duration-[300ms] ease-in-out ${isLight ? "text-slate-800" : "text-white"}`}
-            style={{ fontFamily: "'Libre Baskerville', serif" }}
+      <div className="relative z-40 flex items-center justify-between px-6 lg:px-7 py-2.5 gap-4 overflow-visible">
+        {/* Left: Unified Welcome + Interactive Student Switcher + Student ID */}
+        <div className="relative z-50 min-w-0 shrink-0 overflow-visible" ref={dropdownRef}>
+          {/* Line 1: Welcome Family */}
+          <p
+            className={`text-[12px] font-medium leading-tight tracking-[0.01em] transition-colors duration-[300ms] ease-in-out ${
+              isLight ? "text-amber-700" : "text-[#DFC482]"
+            }`}
           >
-            {`${currentStudent.firstName} ${currentStudent.lastName}`.trim() || studentName || "Student"}
-          </h1>
-          <p className={`text-[11px] font-medium mt-0.5 transition-colors duration-[300ms] ease-in-out ${isLight ? "text-amber-800" : "text-amber-400"}`}>
             Welcome,{" "}
             {parentContactId ? (
-              <Link href={`/contacts/${parentContactId}`} className="font-semibold underline hover:text-amber-500 transition-colors">
+              <Link
+                href={`/contacts/${parentContactId}`}
+                className={`transition-colors ${
+                  isLight
+                    ? "hover:text-amber-900 hover:underline"
+                    : "hover:text-[#F6DC9A] hover:underline"
+                }`}
+              >
                 {displayName}
               </Link>
             ) : (
-              <span className="font-semibold">{displayName}</span>
+              <span>{displayName}</span>
             )}
           </p>
-        </div>
 
-        {/* ── Middle: Interactive Student Switcher Dropdown ───────────────── */}
-        <div className="relative z-50 overflow-visible" ref={dropdownRef}>
-          {/* Trigger Pill */}
+          {/* Line 2: Clickable Student Name + Gold Chevron Switcher */}
           <button
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="rounded-xl border border-[#F5B544]/60 bg-[#07152B] hover:border-[#F5B544] px-2.5 py-1 flex items-center gap-2.5 transition-all shadow-md group cursor-pointer text-left"
+            type="button"
+            onClick={() => setDropdownOpen((prev) => !prev)}
+            aria-expanded={dropdownOpen}
+            aria-haspopup="listbox"
+            className="group flex items-center gap-2 mt-[1px] text-left cursor-pointer focus:outline-none"
+            title="Switch active student"
           >
-            {/* Student Avatar Circle */}
-            <div className="w-8 h-8 rounded-full border border-[#F5B544] bg-[#0C1F3D] text-[#F5B544] font-bold text-[11px] flex items-center justify-center shrink-0 shadow-inner">
-              {studentInitials}
-            </div>
-
-            {/* Student Details Stack */}
-            <div className="space-y-0 min-w-[85px]">
-              <p className="text-xs font-bold text-white leading-tight group-hover:text-amber-300 transition-colors">
-                {currentStudent.firstName} {currentStudent.lastName}
-              </p>
-              <p className="text-[10px] text-blue-200/70 leading-tight">
-                Student ID: {currentStudent.studentIdNumber || currentStudent.id}
-              </p>
-              <p className="text-[9px] text-blue-300/60 leading-tight font-medium">
-                Current Student
-              </p>
-            </div>
-
-            {/* Right Divider & Switch Icons */}
-            <div className="flex items-center gap-1 pl-1 border-l border-white/10 shrink-0">
-              <ArrowLeftRight className="h-3 w-3 text-[#F5B544]" />
-              <ChevronDown className={`h-3 w-3 text-[#F5B544]/80 transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`} />
-            </div>
+            <h1
+              className={`text-[22px] sm:text-[24px] font-semibold leading-[1.14] tracking-[0.01em] truncate transition-colors duration-200 ${
+                isLight
+                  ? "text-slate-900 group-hover:text-slate-700"
+                  : "text-[#FAF6EC] group-hover:text-white drop-shadow-[0_1px_2px_rgba(2,8,18,0.55)]"
+              }`}
+              style={{ fontFamily: "'Playfair Display', 'Libre Baskerville', Georgia, serif" }}
+            >
+              {currentStudentFullName}
+            </h1>
+            <ChevronDown
+              className={`h-[17px] w-[17px] mt-[3px] shrink-0 stroke-[1.9] transition-all duration-200 ${
+                isLight
+                  ? "text-amber-700 group-hover:text-amber-900"
+                  : "text-[#E0C178] group-hover:text-[#F8DE98]"
+              } ${dropdownOpen ? "rotate-180" : ""}`}
+            />
           </button>
 
-          {/* Dropdown Menu */}
+          {/* Line 3: Student ID */}
+          {resolvedStudentId && (
+            <p
+              className={`text-[11px] font-normal leading-tight mt-[2px] tracking-[0.015em] transition-colors duration-[300ms] ease-in-out ${
+                isLight ? "text-slate-500" : "text-[#96ACC4]"
+              }`}
+            >
+              Student ID: {resolvedStudentId}
+            </p>
+          )}
+
+          {/* Student Switcher Dropdown */}
           {dropdownOpen && (
-            <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 z-[999] w-72 rounded-2xl border border-[#18365D] bg-[#07152B] shadow-2xl p-2 space-y-1 backdrop-blur-xl animate-in fade-in-50 zoom-in-95">
-              <p className="text-[10px] font-extrabold tracking-widest text-blue-300/60 uppercase px-3 py-1.5">
+            <div
+              className={`absolute top-full mt-2.5 left-0 z-[999] w-72 rounded-2xl border shadow-2xl p-2 space-y-1 backdrop-blur-xl animate-in fade-in-50 zoom-in-95 ${
+                isLight
+                  ? "bg-white border-slate-200"
+                  : "bg-[#07152B]/98 border-[#C5A059]/35 shadow-[0_18px_40px_rgba(0,0,0,0.78)]"
+              }`}
+            >
+              <p
+                className={`text-[10px] font-extrabold tracking-widest uppercase px-3 py-1.5 ${
+                  isLight ? "text-slate-400" : "text-[#DFC482]/70"
+                }`}
+              >
                 SELECT STUDENT
               </p>
 
@@ -250,23 +272,47 @@ export function ClientPortalHeader({
                       onClick={() => handleStudentSelect(st)}
                       className={`rounded-xl p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all ${
                         isCurrent
-                          ? "border border-[#F5B544]/40 bg-white/[0.04]"
-                          : "border border-transparent hover:bg-white/[0.04]"
+                          ? isLight
+                            ? "border border-amber-500/40 bg-amber-50/70"
+                            : "border border-[#DFC078]/45 bg-white/[0.05]"
+                          : isLight
+                            ? "border border-transparent hover:bg-slate-100"
+                            : "border border-transparent hover:bg-white/[0.04]"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                          isCurrent
-                            ? "border border-[#F5B544] bg-[#0C1F3D] text-[#F5B544]"
-                            : "border border-blue-400/30 bg-[#0C1F3D] text-blue-300"
-                        }`}>
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                            isCurrent
+                              ? isLight
+                                ? "border border-amber-600 bg-amber-100 text-amber-800"
+                                : "border border-[#E5C67E] bg-[#0C1F3D] text-[#F2D58E]"
+                              : isLight
+                                ? "border border-slate-300 bg-slate-100 text-slate-600"
+                                : "border border-blue-400/30 bg-[#0C1F3D] text-blue-300"
+                          }`}
+                        >
                           {stInitials}
                         </div>
                         <div className="min-w-0">
-                          <p className={`text-xs font-bold truncate leading-tight ${isCurrent ? "text-[#F5B544]" : "text-white"}`}>
+                          <p
+                            className={`text-xs font-bold truncate leading-tight ${
+                              isCurrent
+                                ? isLight
+                                  ? "text-amber-800"
+                                  : "text-[#F2D58E]"
+                                : isLight
+                                  ? "text-slate-800"
+                                  : "text-white"
+                            }`}
+                          >
                             {st.firstName} {st.lastName}
                           </p>
-                          <p className="text-[10px] text-blue-200/60 leading-tight pt-0.5">
+                          <p
+                            className={`text-[10px] leading-tight pt-0.5 ${
+                              isLight ? "text-slate-500" : "text-blue-200/60"
+                            }`}
+                          >
                             ID: {st.studentIdNumber || st.id}
                           </p>
                         </div>
@@ -274,10 +320,20 @@ export function ClientPortalHeader({
 
                       {isCurrent && (
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-[#F5B544]/15 text-[#F5B544] border border-[#F5B544]/20">
+                          <span
+                            className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-md border ${
+                              isLight
+                                ? "bg-amber-100 text-amber-800 border-amber-300"
+                                : "bg-[#E5C67E]/15 text-[#F2D58E] border-[#E5C67E]/25"
+                            }`}
+                          >
                             Viewing
                           </span>
-                          <Check className="h-4 w-4 text-[#F5B544] stroke-[3]" />
+                          <Check
+                            className={`h-4 w-4 stroke-[3] ${
+                              isLight ? "text-amber-700" : "text-[#F2D58E]"
+                            }`}
+                          />
                         </div>
                       )}
                     </div>
@@ -286,8 +342,9 @@ export function ClientPortalHeader({
               </div>
 
               {/* Add Another Student Option */}
-              <div className="border-t border-white/5 pt-1 mt-1">
+              <div className={`border-t pt-1 mt-1 ${isLight ? "border-slate-200" : "border-white/5"}`}>
                 <button
+                  type="button"
                   onClick={() => {
                     setDropdownOpen(false);
                     if (onAddStudent) {
@@ -296,16 +353,32 @@ export function ClientPortalHeader({
                       toast.info("Add Student flow initiated. Contact advocate or submit enrollment form.");
                     }
                   }}
-                  className="w-full rounded-xl hover:bg-white/[0.04] p-2.5 flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                  className={`w-full rounded-xl p-2.5 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                    isLight ? "hover:bg-slate-100" : "hover:bg-white/[0.04]"
+                  }`}
                 >
-                  <div className="w-8 h-8 rounded-full border border-blue-400/30 bg-blue-500/10 text-blue-300 flex items-center justify-center shrink-0">
+                  <div
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 ${
+                      isLight
+                        ? "border-blue-300 bg-blue-50 text-blue-600"
+                        : "border-blue-400/30 bg-blue-500/10 text-blue-300"
+                    }`}
+                  >
                     <Plus className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-blue-300 leading-tight">
+                    <p
+                      className={`text-xs font-semibold leading-tight ${
+                        isLight ? "text-blue-700" : "text-blue-300"
+                      }`}
+                    >
                       Add Another Student
                     </p>
-                    <p className="text-[10px] text-blue-200/50 leading-tight pt-0.5">
+                    <p
+                      className={`text-[10px] leading-tight pt-0.5 ${
+                        isLight ? "text-slate-500" : "text-blue-200/50"
+                      }`}
+                    >
                       Add a new student profile
                     </p>
                   </div>
@@ -315,32 +388,8 @@ export function ClientPortalHeader({
           )}
         </div>
 
-        {/* Right: Actions */}
-        <div className="hidden md:flex items-center gap-3">
-          {/* Theme Toggle */}
-          <button
-            onClick={onToggleTheme}
-            className={`relative w-8 h-8 rounded-full border flex items-center justify-center overflow-hidden transition-all duration-[300ms] ease-in-out cursor-pointer shadow-md ${
-              isLight 
-                ? "border-amber-500/50 bg-white text-slate-700 hover:bg-slate-50 hover:border-amber-500" 
-                : "border-[#F5B544]/80 hover:border-[#F5B544] bg-[#07152B] hover:bg-[#0C1F3D] text-[#F5B544] shadow-amber-500/10"
-            }`}
-            title={isLight ? "Switch to dark mode" : "Switch to light mode"}
-          >
-            {/* Sun Icon (rises and rotates in light mode) */}
-            <Sun className={`absolute h-4 w-4 text-amber-500 transition-all duration-[300ms] ease-in-out transform ${
-              isLight 
-                ? "translate-y-0 rotate-0 scale-100 opacity-100" 
-                : "translate-y-6 -rotate-90 scale-50 opacity-0"
-            }`} />
-            {/* Moon Icon (sets and rotates in dark mode) */}
-            <Moon className={`absolute h-4 w-4 text-amber-300 transition-all duration-[300ms] ease-in-out transform ${
-              !isLight 
-                ? "translate-y-0 rotate-0 scale-100 opacity-100" 
-                : "-translate-y-6 rotate-90 scale-50 opacity-0"
-            }`} />
-          </button>
-
+        {/* Right: Machined Admiralty Header Actions */}
+        <div className="hidden md:flex items-center gap-3 shrink-0">
           {/* Upload Docs Button with 2 Choices Popover */}
           <div className="relative" ref={uploadMenuRef}>
             <button
@@ -349,26 +398,40 @@ export function ClientPortalHeader({
                 e.stopPropagation();
                 setUploadMenuOpen((prev) => !prev);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs shadow-md transition-all cursor-pointer border ${
-                isLight 
-                  ? "bg-white hover:bg-slate-100 text-slate-800 border-slate-300 hover:border-slate-400 shadow-sm" 
-                  : "bg-[#091D3E] hover:bg-[#0D2852] text-amber-300 border-amber-400/50 hover:border-amber-400 shadow-[0_0_12px_rgba(245,181,68,0.18)]"
-              }`}
+              className={
+                isLight
+                  ? "flex items-center gap-2 h-[38px] px-4 rounded-[9px] font-semibold text-[13px] transition-all cursor-pointer border bg-white hover:bg-slate-100 text-slate-800 border-slate-300 hover:border-slate-400 shadow-sm"
+                  : "adm-header-btn flex items-center gap-2 font-medium text-[13px] tracking-[0.01em] cursor-pointer"
+              }
               title="Add Documents to Secure Vault"
             >
-              <UploadCloud className="h-4 w-4 text-amber-400 shrink-0" />
+              <UploadCloud
+                className={`h-[17px] w-[17px] shrink-0 stroke-[1.85] ${
+                  isLight ? "text-amber-600" : "text-[#E6C57A]"
+                }`}
+              />
               <span>Upload Docs</span>
-              <ChevronDown className={`h-3 w-3 text-amber-400/80 transition-transform duration-200 ${uploadMenuOpen ? "rotate-180" : ""}`} />
+              <ChevronDown
+                className={`h-[14px] w-[14px] shrink-0 stroke-[2] transition-transform duration-200 ${
+                  isLight ? "text-slate-500" : "text-[#DEC07A]"
+                } ${uploadMenuOpen ? "rotate-180" : ""}`}
+              />
             </button>
 
             {/* Popup Menu: 2 Simple Choices */}
             {uploadMenuOpen && (
-              <div className={`absolute right-0 top-full mt-2 z-[999] w-72 rounded-2xl border shadow-2xl p-2 space-y-1 backdrop-blur-xl animate-in fade-in-50 zoom-in-95 ${
-                isLight ? "bg-white border-slate-200" : "bg-[#07152B] border-[#18365D]"
-              }`}>
-                <p className={`text-[10px] font-extrabold tracking-widest uppercase px-3 py-1.5 ${
-                  isLight ? "text-slate-400" : "text-blue-300/60"
-                }`}>
+              <div
+                className={`absolute right-0 top-full mt-2.5 z-[999] w-72 rounded-2xl border shadow-2xl p-2 space-y-1 backdrop-blur-xl animate-in fade-in-50 zoom-in-95 ${
+                  isLight
+                    ? "bg-white border-slate-200"
+                    : "bg-[#07152B]/98 border-[#C5A059]/35 shadow-[0_18px_40px_rgba(0,0,0,0.78)]"
+                }`}
+              >
+                <p
+                  className={`text-[10px] font-extrabold tracking-widest uppercase px-3 py-1.5 ${
+                    isLight ? "text-slate-400" : "text-[#DFC482]/70"
+                  }`}
+                >
                   ADD DOCUMENTS
                 </p>
 
@@ -380,23 +443,29 @@ export function ClientPortalHeader({
                     onScanWithCamera?.();
                   }}
                   className={`w-full rounded-xl p-2.5 flex items-center gap-3 text-left transition-all border border-transparent cursor-pointer group ${
-                    isLight 
-                      ? "hover:bg-slate-100 hover:border-amber-500/30" 
-                      : "hover:bg-white/[0.06] hover:border-amber-400/40"
+                    isLight
+                      ? "hover:bg-slate-100 hover:border-amber-500/30"
+                      : "hover:bg-white/[0.06] hover:border-[#DFC078]/40"
                   }`}
                 >
                   <div className="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-inner">
                     <Camera className="w-5 h-5 text-amber-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className={`text-xs font-bold transition-colors ${
-                      isLight ? "text-slate-800 group-hover:text-amber-600" : "text-white group-hover:text-amber-300"
-                    }`}>
+                    <p
+                      className={`text-xs font-bold transition-colors ${
+                        isLight
+                          ? "text-slate-800 group-hover:text-amber-600"
+                          : "text-white group-hover:text-[#F2D58E]"
+                      }`}
+                    >
                       Scan with Camera
                     </p>
-                    <p className={`text-[10px] leading-tight pt-0.5 ${
-                      isLight ? "text-slate-500" : "text-blue-200/60"
-                    }`}>
+                    <p
+                      className={`text-[10px] leading-tight pt-0.5 ${
+                        isLight ? "text-slate-500" : "text-blue-200/60"
+                      }`}
+                    >
                       Snap live photos of paper IEP pages
                     </p>
                   </div>
@@ -414,8 +483,8 @@ export function ClientPortalHeader({
                     }
                   }}
                   className={`w-full rounded-xl p-2.5 flex items-center gap-3 text-left transition-all border border-transparent cursor-pointer group ${
-                    isLight 
-                      ? "hover:bg-slate-100 hover:border-blue-500/30" 
+                    isLight
+                      ? "hover:bg-slate-100 hover:border-blue-500/30"
                       : "hover:bg-white/[0.06] hover:border-blue-400/40"
                   }`}
                 >
@@ -423,14 +492,20 @@ export function ClientPortalHeader({
                     <HardDrive className="w-5 h-5 text-blue-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className={`text-xs font-bold transition-colors ${
-                      isLight ? "text-slate-800 group-hover:text-blue-600" : "text-white group-hover:text-blue-300"
-                    }`}>
+                    <p
+                      className={`text-xs font-bold transition-colors ${
+                        isLight
+                          ? "text-slate-800 group-hover:text-blue-600"
+                          : "text-white group-hover:text-blue-300"
+                      }`}
+                    >
                       Upload from Device
                     </p>
-                    <p className={`text-[10px] leading-tight pt-0.5 ${
-                      isLight ? "text-slate-500" : "text-blue-200/60"
-                    }`}>
+                    <p
+                      className={`text-[10px] leading-tight pt-0.5 ${
+                        isLight ? "text-slate-500" : "text-blue-200/60"
+                      }`}
+                    >
                       Choose PDF, Word, or image files
                     </p>
                   </div>
@@ -441,37 +516,60 @@ export function ClientPortalHeader({
 
           {/* Schedule Meeting Button */}
           <button
+            type="button"
             onClick={onOpenScheduler}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg font-bold text-xs shadow-lg transition-all ${
-              isLight 
-                ? "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/10" 
-                : "bg-amber-500 hover:bg-amber-400 text-[#071422] shadow-amber-500/20"
-            }`}
+            className={
+              isLight
+                ? "flex items-center gap-2 h-[38px] px-4 rounded-[9px] font-semibold text-[13px] shadow-md transition-all cursor-pointer bg-amber-500 hover:bg-amber-600 text-white"
+                : "adm-header-btn-primary flex items-center gap-2.5 font-semibold text-[13px] tracking-[0.01em] cursor-pointer"
+            }
           >
-            <Calendar className="h-4 w-4" />
-            Schedule Meeting
+            <Calendar
+              className={`h-[16px] w-[16px] shrink-0 stroke-[1.9] ${
+                isLight ? "text-white" : "text-[#F5CC6E]"
+              }`}
+            />
+            <span>Schedule Meeting</span>
           </button>
 
           {/* User Avatar Circle */}
-          <div className="relative group">
-            <button className={`w-8 h-8 rounded-full border flex items-center justify-center font-bold text-xs transition-all shadow-md ${
-              isLight 
-                ? "bg-amber-500/10 border-amber-500 text-amber-700 hover:bg-amber-500/20" 
-                : "bg-amber-500/20 border-amber-400/50 text-amber-300 hover:bg-amber-500/30"
-            }`}>
+          <div className="relative group" ref={avatarMenuRef}>
+            <button
+              type="button"
+              onClick={() => setAvatarMenuOpen((prev) => !prev)}
+              aria-expanded={avatarMenuOpen}
+              className={
+                isLight
+                  ? "w-[38px] h-[38px] rounded-full border flex items-center justify-center font-semibold text-[13px] transition-all shadow-sm cursor-pointer bg-amber-500/10 border-amber-500 text-amber-700 hover:bg-amber-500/20"
+                  : "adm-header-avatar flex items-center justify-center font-semibold text-[13px] tracking-[0.03em] cursor-pointer"
+              }
+              title={displayName}
+            >
               {initials}
             </button>
 
-            {/* Dropdown Menu */}
-            <div className={`absolute right-0 top-full mt-1.5 w-44 border rounded-xl shadow-2xl opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all z-50 p-1 ${
-              isLight ? "bg-white border-slate-200" : "bg-[#0d1b2a] border-white/15"
-            }`}>
+            {/* Dropdown Menu (opens on hover or click) */}
+            <div
+              className={`absolute right-0 top-full mt-2 w-44 border rounded-xl shadow-2xl transition-all z-50 p-1 backdrop-blur-xl ${
+                avatarMenuOpen
+                  ? "opacity-100 pointer-events-auto"
+                  : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto"
+              } ${
+                isLight
+                  ? "bg-white border-slate-200"
+                  : "bg-[#07152B]/98 border-[#C5A059]/35 shadow-[0_18px_40px_rgba(0,0,0,0.78)]"
+              }`}
+            >
               <button
-                onClick={onLogout}
-                className={`w-full flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-all ${
-                  isLight 
-                    ? "text-slate-650 hover:text-slate-900 hover:bg-slate-50" 
-                    : "text-white/70 hover:text-white hover:bg-white/10"
+                type="button"
+                onClick={() => {
+                  setAvatarMenuOpen(false);
+                  onLogout();
+                }}
+                className={`w-full flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-all cursor-pointer ${
+                  isLight
+                    ? "text-slate-700 hover:text-slate-900 hover:bg-slate-50"
+                    : "text-white/75 hover:text-white hover:bg-white/10"
                 }`}
               >
                 <LogOut className="h-3.5 w-3.5 text-red-500" />
@@ -481,6 +579,6 @@ export function ClientPortalHeader({
           </div>
         </div>
       </div>
-    </div>
+    </header>
   );
 }

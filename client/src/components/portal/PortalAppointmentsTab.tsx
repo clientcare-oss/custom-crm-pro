@@ -172,17 +172,20 @@ export function PortalAppointmentsTab({
   };
 
   return (
-    <div className="relative min-h-screen bg-[#000821] text-white overflow-hidden selection:bg-[#F5B544]/30 selection:text-white">
-      {/* ── Background Panoramic Lighthouse Atmosphere (Full Width Left to Right) ── */}
-      <div className="absolute top-0 left-0 right-0 w-full h-[400px] sm:h-[430px] lg:h-[460px] pointer-events-none z-0 overflow-hidden">
+    <div className="relative min-h-full bg-transparent text-white overflow-x-clip selection:bg-[#F5B544]/30 selection:text-white">
+      {/* ── Background Panoramic Lighthouse Atmosphere (Seamlessly dissolves into Admiralty Navy Portal Canvas) ── */}
+      <div
+        className="absolute top-0 left-0 right-0 w-full h-[400px] sm:h-[430px] lg:h-[460px] pointer-events-none z-0 overflow-hidden"
+        style={{
+          maskImage: "linear-gradient(180deg, black 0%, black 58%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(180deg, black 0%, black 58%, transparent 100%)",
+        }}
+      >
         <img
           src="/lighthouse-night-bg.png"
           alt="Lighthouse Beacon"
-          className="w-full h-full object-cover object-right sm:object-[85%_top] lg:object-[right_top] opacity-95 filter brightness-105 contrast-105"
+          className="w-full h-full object-cover object-right sm:object-[85%_top] lg:object-[right_top] opacity-85 mix-blend-lighten filter brightness-105 contrast-105"
         />
-        {/* Subtle bottom fade into midnight blue */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#000821]/25 via-transparent to-[#000821]" />
-        <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-[#000821]/50 to-transparent" />
       </div>
 
       {/* ── Main Container ─────────────────────────────────────────────────── */}

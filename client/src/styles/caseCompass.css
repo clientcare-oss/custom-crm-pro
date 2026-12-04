@@ -18,17 +18,26 @@
 
 @keyframes cc-trace-pulse {
   0% {
-    stroke-dashoffset: 112;
+    stroke-dashoffset: 156;
     opacity: 0;
   }
-  15% {
+  7% {
     opacity: 0.95;
   }
-  85% {
-    opacity: 0.9;
+  74% {
+    stroke-dashoffset: 55.6;
+    opacity: 0.95;
+  }
+  79% {
+    stroke-dashoffset: 48.8;
+    opacity: 1;
+  }
+  84% {
+    stroke-dashoffset: 42;
+    opacity: 0;
   }
   100% {
-    stroke-dashoffset: -12;
+    stroke-dashoffset: 42;
     opacity: 0;
   }
 }
@@ -143,6 +152,174 @@
   animation: cc-scroll-cue-nudge 1350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Weathered Antique Patina-Bronze Art Deco "Back to top" Elevator Call Button:
+   - Stays OFF (unlit antique bronze) until clicked
+   - Catches a tiny beam-colored shimmer (synchronized 0ms with .cc-optical-pulse arriving at end of bar at 74%–84%)
+   - Clicking latches the warm incandescent lit button ON while riding smoothly up to the top, then fades out on arrival */
+@keyframes cc-elevator-beam-kiss {
+  0%, 73% {
+    opacity: 0;
+  }
+  78.5% {
+    opacity: 0.30;
+  }
+  84% {
+    opacity: 0.14;
+  }
+  91%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cc-elevator-beam-shimmer {
+  0%, 73% {
+    opacity: 0;
+    transform: translateX(-85%);
+  }
+  76.5% {
+    opacity: 0.24;
+  }
+  81% {
+    opacity: 0.30;
+    transform: translateX(6%);
+  }
+  86.5% {
+    opacity: 0.13;
+  }
+  91%, 100% {
+    opacity: 0;
+    transform: translateX(92%);
+  }
+}
+
+.cc-brass-elevator-anchor {
+  position: sticky;
+  top: calc(100vh - 234px);
+  transition:
+    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.cc-brass-elevator-btn {
+  position: relative;
+  display: block;
+  width: clamp(64px, 6.4vw, 80px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transform-origin: center center;
+  filter:
+    drop-shadow(0 12px 22px rgba(0, 0, 0, 0.80))
+    drop-shadow(0 3px 7px rgba(0, 0, 0, 0.58));
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+}
+
+.cc-brass-elevator-btn:hover:not(:disabled):not([data-riding="true"]) {
+  transform: translateY(-1.5px) scale(1.035);
+  filter:
+    drop-shadow(0 15px 26px rgba(0, 0, 0, 0.84))
+    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.60));
+}
+
+.cc-brass-elevator-btn[data-riding="true"] {
+  filter:
+    drop-shadow(0 15px 28px rgba(0, 0, 0, 0.86))
+    drop-shadow(0 3px 8px rgba(0, 0, 0, 0.62))
+    drop-shadow(0 0 22px rgba(255, 214, 84, 0.58));
+}
+
+.cc-brass-elevator-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.955);
+}
+
+.cc-brass-elevator-btn:disabled {
+  cursor: default;
+}
+
+.cc-brass-elevator-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Pixel-locked illuminated state: stays completely OFF (0) until clicked (data-riding="true") */
+.cc-brass-elevator-img-lit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: opacity 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+
+.cc-brass-elevator-btn[data-riding="true"] .cc-brass-elevator-img-lit {
+  opacity: 1;
+}
+
+/* Silhouette-clipped synchronized tiny beam shimmer (fires precisely as .cc-optical-pulse arrives at end of bar) */
+.cc-brass-elevator-shimmer-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: url('/images/compass-elevator-btn-unlit.png');
+  mask-image: url('/images/compass-elevator-btn-unlit.png');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transition: opacity 150ms ease;
+}
+
+.cc-brass-elevator-btn[data-riding="true"] .cc-brass-elevator-shimmer-mask {
+  opacity: 0;
+}
+
+.cc-brass-elevator-edge-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 46% 56% at 0% 68%,
+    var(--cc-beam-color, #22e58b) 0%,
+    var(--cc-beam-glow, rgba(34, 229, 139, 0.55)) 36%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: cc-elevator-beam-kiss 2.8s linear 520ms infinite;
+  will-change: opacity;
+}
+
+.cc-brass-elevator-shimmer-sweep {
+  position: absolute;
+  inset: -6% -22%;
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    transparent 0%,
+    transparent 42%,
+    var(--cc-beam-color, #22e58b) 48.5%,
+    var(--cc-beam-core, #d6ffea) 50%,
+    var(--cc-beam-color, #22e58b) 51.5%,
+    transparent 58%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: cc-elevator-beam-shimmer 2.8s linear 520ms infinite;
+  will-change: opacity, transform;
+}
+
 .cc-readout-scroll-area {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -159,9 +336,9 @@
 }
 
 .cc-optical-pulse {
-  stroke-dasharray: 14 100;
-  stroke-dashoffset: 112;
-  animation: cc-trace-pulse 2.8s cubic-bezier(0.35, 0, 0.25, 1) 520ms infinite;
+  stroke-dasharray: 14 128;
+  stroke-dashoffset: 156;
+  animation: cc-trace-pulse 2.8s linear 520ms infinite;
 }
 
 .cc-readout-animate {
@@ -176,6 +353,25 @@
   overflow: hidden;
   background-color: #041020;
   color: #f6f0e2;
+}
+
+.cc-hero-seamless {
+  position: relative;
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-x: clip;
+  color: #f6f0e2;
+}
+
+.cc-seamless-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: lighten;
 }
 
 .cc-desktop-stage {

@@ -1676,10 +1676,11 @@ export default function ClientPortal() {
 
       case "cases":
         return (
-          <div className="p-5 space-y-6">
+          <div className="space-y-6">
             <CaseCompassCard
               caseId={effectiveCaseId ?? undefined}
               isAdminView={isAdminView}
+              seamlessPortal={!isLight}
               upcomingAppointments={(allMyAppointments.length > 0 ? allMyAppointments : studentAppointments).filter(
                 (a: any) => (!effectiveStudent?.id || a.clientId === effectiveStudent.id) && a.status !== "Cancelled"
               )}
@@ -1692,10 +1693,11 @@ export default function ClientPortal() {
                   : null
               }
             />
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-foreground">Cases & Projects</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">Active cases and projects for {effectiveStudent.firstName}</p>
-            </div>
+            <div className="px-5 pb-6 space-y-6">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight text-foreground">Cases & Projects</h2>
+                <p className="text-sm text-muted-foreground mt-0.5">Active cases and projects for {effectiveStudent.firstName}</p>
+              </div>
             {studentProjects.length > 0 ? (
               <div className="space-y-3">
                 {studentProjects.map((proj: any) => (
@@ -1746,6 +1748,7 @@ export default function ClientPortal() {
                   ))}
                 </div>
               </div>
+            </div>
             </div>
           </div>
         );
@@ -2064,7 +2067,7 @@ export default function ClientPortal() {
 
     const isLight = theme === "blue";
     return (
-      <div className={`flex flex-col h-screen overflow-hidden transition-colors duration-[3000ms] ease-in-out ${isLight ? "bg-[#f0f4f8] text-slate-900" : "bg-[#000821] text-white"}`}>
+      <div className={`flex flex-col h-screen overflow-hidden transition-colors duration-[3000ms] ease-in-out ${isLight ? "bg-[#f0f4f8] text-slate-900" : "adm-portal-canvas text-white"}`}>
         {/* Workspace Admin Bar with downward yellow neon glow */}
         {isWorkspaceMode && (
           <div 
@@ -2195,7 +2198,7 @@ export default function ClientPortal() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile hamburger bar */}
-        <div className="md:hidden flex items-center gap-3 px-4 py-2 bg-[#161B22] shrink-0 border-b border-white/8">
+        <div className={`md:hidden flex items-center gap-3 px-4 py-2 shrink-0 border-b ${isLight ? "bg-white border-slate-200" : "adm-portal-header-bg border-[#C5A059]/20"}`}>
           <button onClick={() => setSidebarOpen(true)} className="text-white/60 hover:text-white">
             <Menu className="h-5 w-5" />
           </button>
@@ -2267,7 +2270,7 @@ export default function ClientPortal() {
         )}
 
         {/* Scrollable content area */}
-        <div ref={contentAreaRef} className={`flex-1 overflow-y-auto relative ${isLight ? "bg-[#f8fafc]" : "bg-[#000821] bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(14,35,64,0.35),rgba(0,8,33,1))]"}`}>
+        <div ref={contentAreaRef} className={`flex-1 overflow-y-auto relative ${isLight ? "bg-[#f8fafc]" : "adm-portal-canvas"}`}>
           <ScopedErrorBoundary moduleName={NAV_ITEMS.find(n => n.id === activeTab)?.label ?? "Portal Tab"}>
             {renderContent()}
           </ScopedErrorBoundary>

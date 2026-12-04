@@ -453,24 +453,28 @@ export default function PortalDocumentVaultTab({
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#000820] text-white font-sans selection:bg-amber-400 selection:text-slate-950 pb-16">
+    <div className="w-full min-h-full bg-transparent text-white font-sans selection:bg-amber-400 selection:text-slate-950 pb-16">
       
       {/* ── ZONE 1: CINEMATIC DOCUMENT VAULT HERO ───────────────────────── */}
-      <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#020B1D] via-[#000820] to-[#000820] border-b border-blue-900/30">
+      <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#081A32]/55 via-transparent to-transparent border-b border-[#C5A059]/18">
         
         {/* Background Bank Vault Artwork */}
-        <div className="absolute right-0 top-0 bottom-0 w-full md:w-[70%] lg:w-[62%] pointer-events-none select-none z-0">
+        <div
+          className="absolute right-0 top-0 bottom-0 w-full md:w-[70%] lg:w-[62%] pointer-events-none select-none z-0"
+          style={{
+            maskImage: "linear-gradient(180deg, black 0%, black 75%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(180deg, black 0%, black 75%, transparent 100%)",
+          }}
+        >
           <img 
             src="/assets/vault/vault_door_hero.png" 
             alt="Bank Vault Door" 
-            className="w-full h-full object-cover object-right"
+            className="w-full h-full object-cover object-right mix-blend-lighten opacity-90"
             style={{
               maskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.5) 15%, black 40%, black 100%)",
               WebkitMaskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.5) 15%, black 40%, black 100%)"
             }}
           />
-          {/* Subtle warm interior glow boost */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#000820] via-transparent to-transparent opacity-80" />
         </div>
 
         {/* Hero Content Area */}
