@@ -1,15 +1,26 @@
 import { trpc } from "@/lib/trpc";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
-import { Clock, Settings, MapPin, Target, Scale, Dribbble, Sliders, CalendarDays } from "lucide-react";
+import { Clock, Settings, MapPin, Target, Scale, Dribbble, Sliders, CalendarDays, Pencil } from "lucide-react";
+import { toast } from "sonner";
 import PageIdBadge from "@/components/PageIdBadge";
 import CompassSettingsModal from "@/components/students/compass/CompassSettingsModal";
+import CompassTextEditorDrawer from "@/components/compass/CompassTextEditorDrawer";
 import "@/styles/caseCompass.css";
 
 // ─── 6-Sector Compass Mapped to Exact Measured Spokes & 6 Outer Square Ports ───
 // Measured brass spokes in compass-housing-blank.png: 0.8°, 61.3°, 118.0°, 179.0°, 240.5°, 299.5°
-// Exact 6 machined square port centers: 330.1°, 31.0°, 89.7° (E), 148.5°, 209.8°, 270.0° (W)
+// Exact 6 machined square port centers: 330.1°, 31.0°, 89.7° (E), 148.5° (5 o'clock), 209.8° (7 o'clock), 270.0° (W)
 const EAST_PORT_ANGLE = 89.7;
+const FIVE_PORT_ANGLE = 148.5;
+const SEVEN_PORT_ANGLE = 209.8;
+
+type ExitPortMode = "3oclock" | "5oclock" | "7oclock";
+
+function getShortestGrooveSweep(startDeg: number, exitDeg: number): 0 | 1 {
+  const cwDelta = (((exitDeg - startDeg) % 360) + 360) % 360;
+  return cwDelta <= 180 ? 1 : 0;
+}
 
 const SECTIONS = [
   {
@@ -146,8 +157,45 @@ function getSectorPath(
 /**
  * Continuous fiber-optic beam aligned 1-to-1 with the 6 photographed machined outer square ports:
  * Active sector square port (rPort) -> radial feed into recessed groove (rGroove) -> shortest arc
- * around groove -> East (89.7°) square port -> crisp stub & 45° elbow -> horizontal background trace.
+ * around groove -> output square port:
+ *   - Tier 1 (3 o'clock, locked at 83px drop): short readouts above y = 368
+ *   - Tier 2 (5 o'clock, locked at 92px drop): medium readouts extending below 3 o'clock up to y = 532
+ *   - Tier 3 (7 o'clock, y = 532 under-compass sweep): long readouts past 5 o'clock max low + live optical scrollbar
  */
+const BASE_STAGE_H = 540;
+const SEVEN_MIN_STAGE_H = 680;
+const SEVEN_PAINT_H = 828; // Native 1024x731 -> 1160x828 artwork height of compass-bg.jpg
+const SEVEN_MAX_STAGE_H = 4200; // Full-card vertical extension so entire long-form text renders without inner mini-scrollbox
+const READOUT_TOP_Y = 83.7; // Locked 15.5% of 540px so eyebrow & title never bounce across 3/5/7 o'clock
+const COL2_FLOOR_Y = 500; // Column 2 bottom right beside the compass rim
+const LOWER_BAY_TOP_Y = 514; // Full-width under-compass continuation starting cleanly below compass
+const THREE_OCLOCK_DROP = 83;
+const FIVE_OCLOCK_DROP = 92;
+const BEAM_CLEARANCE_Y = 12;
+const THREE_OCLOCK_ELBOW_X = 562.6; // Exact left edge of readout text (48.5% of 1160)
+const FIVE_RAD = ((FIVE_PORT_ANGLE - 90) * Math.PI) / 180;
+const FIVE_DX_PER_DY = Math.cos(FIVE_RAD) / Math.sin(FIVE_RAD); // Exact radial slope straight out of 5 o'clock square face
+const SEVEN_RAD = ((SEVEN_PORT_ANGLE - 90) * Math.PI) / 180;
+const SEVEN_DIAG_LEN = 30; // Radial distance straight out the flat outer face of the 7 o'clock square
+const SEVEN_BOTTOM_MARGIN = 16; // Bottom horizontal laser line sits 16 SVG units above extended card bottom
+
+function getScrollParent(el: HTMLElement | null): HTMLElement | Window {
+  if (typeof window === "undefined") return undefined as unknown as Window;
+  let cur = el?.parentElement || null;
+  while (cur && cur !== document.body && cur !== document.documentElement) {
+    const oy = window.getComputedStyle(cur).overflowY;
+    if (oy === "auto" || oy === "scroll") return cur;
+    cur = cur.parentElement;
+  }
+  return window;
+}
+
+function getExitPortAngle(mode: ExitPortMode): number {
+  if (mode === "7oclock") return SEVEN_PORT_ANGLE;
+  if (mode === "5oclock") return FIVE_PORT_ANGLE;
+  return EAST_PORT_ANGLE;
+}
+
 function buildGrooveAndLeaderPath(
   cx: number,
   cy: number,
@@ -155,37 +203,50 @@ function buildGrooveAndLeaderPath(
   rGroove: number,
   rPort: number,
   startDeg: number,
-  sweepFlag: 0 | 1,
-  includeLeader: boolean
+  exitPortMode: ExitPortMode,
+  includeLeader: boolean,
+  sevenUnderY: number = SEVEN_PAINT_H - SEVEN_BOTTOM_MARGIN
 ) {
-  const eastGroove = polarPoint(cx, cy, rGroove, EAST_PORT_ANGLE);
-  const eastPort = polarPoint(cx, cy, rPort, EAST_PORT_ANGLE);
-  const isDirectEast = Math.abs(startDeg - EAST_PORT_ANGLE) < 1;
+  const exitAngle = getExitPortAngle(exitPortMode);
+  const exitGroove = polarPoint(cx, cy, rGroove, exitAngle);
+  const exitPort = polarPoint(cx, cy, rPort, exitAngle);
+  const isDirectExit = Math.abs(startDeg - exitAngle) < 1;
+  const sweepFlag = getShortestGrooveSweep(startDeg, exitAngle);
 
   let basePath: string;
-  if (isDirectEast) {
-    basePath = `M ${eastGroove.x.toFixed(2)} ${eastGroove.y.toFixed(2)} L ${eastPort.x.toFixed(2)} ${eastPort.y.toFixed(2)}`;
+  if (isDirectExit) {
+    if (!includeLeader) return "";
+    basePath = `M ${exitPort.x.toFixed(2)} ${exitPort.y.toFixed(2)}`;
   } else {
     const startPort = polarPoint(cx, cy, rPort, startDeg);
     const startGroove = polarPoint(cx, cy, rGroove, startDeg);
-    basePath = `M ${startPort.x.toFixed(2)} ${startPort.y.toFixed(2)} L ${startGroove.x.toFixed(2)} ${startGroove.y.toFixed(2)} A ${rGroove} ${rGroove} 0 0 ${sweepFlag} ${eastGroove.x.toFixed(2)} ${eastGroove.y.toFixed(2)} L ${eastPort.x.toFixed(2)} ${eastPort.y.toFixed(2)}`;
+    basePath = `M ${startPort.x.toFixed(2)} ${startPort.y.toFixed(2)} L ${startGroove.x.toFixed(2)} ${startGroove.y.toFixed(2)} A ${rGroove} ${rGroove} 0 0 ${sweepFlag} ${exitGroove.x.toFixed(2)} ${exitGroove.y.toFixed(2)} L ${exitPort.x.toFixed(2)} ${exitPort.y.toFixed(2)}`;
   }
 
   if (!includeLeader) return basePath;
 
-  const stubX = cx + R + 12;
-  const elbowDrop = 46;
-  const elbowX = stubX + elbowDrop;
-  const elbowY = eastPort.y + elbowDrop;
-  const endX = 984;
-  return `${basePath} L ${stubX.toFixed(2)} ${eastPort.y.toFixed(2)} L ${elbowX.toFixed(2)} ${elbowY.toFixed(2)} L ${endX} ${elbowY.toFixed(2)}`;
-}
+  if (exitPortMode === "7oclock") {
+    // 1. Diagonal straight perpendicular out the flat side of the 7 o'clock square
+    const diagX = exitPort.x + SEVEN_DIAG_LEN * Math.cos(SEVEN_RAD);
+    const diagY = exitPort.y + SEVEN_DIAG_LEN * Math.sin(SEVEN_RAD);
+    // 2. Crisp vertical line dropping far down along the extended card left edge
+    // 3. Long horizontal underline sweeping under the entire extended readout to meet the right optical rail
+    const endX = 1026;
+    return `${basePath} L ${diagX.toFixed(2)} ${diagY.toFixed(2)} L ${diagX.toFixed(2)} ${sevenUnderY.toFixed(2)} L ${endX} ${sevenUnderY.toFixed(2)}`;
+  }
 
-/** Symmetric groove arc right behind the East sector when Next meeting (3 o'clock) is active */
-function buildEastGrooveCollar(cx: number, cy: number, rGroove: number) {
-  const top = polarPoint(cx, cy, rGroove, 62.5);
-  const bot = polarPoint(cx, cy, rGroove, 116.8);
-  return `M ${top.x.toFixed(2)} ${top.y.toFixed(2)} A ${rGroove} ${rGroove} 0 0 1 ${bot.x.toFixed(2)} ${bot.y.toFixed(2)}`;
+  if (exitPortMode === "5oclock") {
+    const elbowX = exitPort.x + FIVE_OCLOCK_DROP * FIVE_DX_PER_DY;
+    const elbowY = exitPort.y + FIVE_OCLOCK_DROP;
+    const endX = 984;
+    return `${basePath} L ${elbowX.toFixed(2)} ${elbowY.toFixed(2)} L ${endX} ${elbowY.toFixed(2)}`;
+  }
+
+  const stubX = cx + R + 12;
+  const elbowX = THREE_OCLOCK_ELBOW_X;
+  const elbowY = exitPort.y + THREE_OCLOCK_DROP;
+  const endX = 984;
+  return `${basePath} L ${stubX.toFixed(2)} ${exitPort.y.toFixed(2)} L ${elbowX.toFixed(2)} ${elbowY.toFixed(2)} L ${endX} ${elbowY.toFixed(2)}`;
 }
 
 /** Splits live Case Compass field text into an editorial serif headline + concise supporting lines */
@@ -201,7 +262,7 @@ function splitCompassReadout(
     };
   }
 
-  if (key === "lastUpdated") {
+  if (key === "lastUpdated" && !clean.includes("\n")) {
     const [datePart] = clean.split(" at ");
     return {
       headline: datePart || clean,
@@ -274,6 +335,38 @@ function RichLine({ value }: { value: string }) {
   );
 }
 
+/** Splits a single long opening paragraph cleanly on a sentence or word boundary without breaking **bold** pairs */
+function splitLongParagraphForCol2(text: string, ratio: number): { topPart: string; bottomPart: string } | null {
+  const clean = text.trim();
+  if (clean.length < 90) return null;
+  const target = Math.floor(clean.length * Math.max(0.22, Math.min(0.86, ratio)));
+  const hasBalancedBold = (s: string) => ((s.match(/\*\*/g) || []).length % 2 === 0);
+
+  // 1) Prefer a clean sentence end (. / ! / ?) within 42%..100% of target
+  let bestSentence = -1;
+  const re = /[.!?]\s+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(clean)) !== null) {
+    const end = m.index + 1;
+    if (end <= target && end >= Math.floor(target * 0.42) && hasBalancedBold(clean.slice(0, end))) {
+      bestSentence = end;
+    }
+  }
+  if (bestSentence > 0 && bestSentence < clean.length - 18) {
+    return { topPart: clean.slice(0, bestSentence).trim(), bottomPart: clean.slice(bestSentence).trim() };
+  }
+
+  // 2) Fallback: clean word space <= target with balanced bold markers
+  let idx = clean.lastIndexOf(" ", target);
+  while (idx > 24 && !hasBalancedBold(clean.slice(0, idx))) {
+    idx = clean.lastIndexOf(" ", idx - 1);
+  }
+  if (idx > 24 && idx < clean.length - 18) {
+    return { topPart: clean.slice(0, idx).trim(), bottomPart: clean.slice(idx).trim() };
+  }
+  return null;
+}
+
 export interface CompassUpcomingAppointment {
   title?: string | null;
   startTime?: string | Date | null;
@@ -304,6 +397,49 @@ export default function CaseCompassCard({
   const [activeSection, setActiveSection] = useState<SectionKey>("lastUpdated");
   const [hoveredSection, setHoveredSection] = useState<SectionKey | null>(null);
   const [showSourcesModal, setShowSourcesModal] = useState(false);
+  const [isEditingText, setIsEditingText] = useState(false);
+  const [liveTextOverrides, setLiveTextOverrides] = useState<Partial<Record<SectionKey, string>>>({});
+  const [desktopExitMode, setDesktopExitMode] = useState<ExitPortMode>("3oclock");
+  const canEditText = isAdminView || import.meta.env.DEV;
+  const trpcUtils = trpc.useUtils();
+  const saveCompassMutation = trpc.caseCompass.upsert.useMutation({
+    onSuccess: () => {
+      toast.success("Case Compass text saved");
+      if (caseId) {
+        trpcUtils.portal.getStudentCompass.invalidate({ caseId });
+        trpcUtils.caseCompass.get.invalidate({ caseId });
+      }
+      trpcUtils.caseCompass.myCompass.invalidate();
+      setLiveTextOverrides({});
+    },
+    onError: (err) => {
+      toast.error(err.message || "Could not save to database — live preview remains active.");
+    },
+  });
+  const [stageSvgH, setStageSvgH] = useState<number>(BASE_STAGE_H);
+  const [sevenSplit, setSevenSplit] = useState<{ topLines: string[]; bottomLines: string[] }>({
+    topLines: [],
+    bottomLines: [],
+  });
+  const [scrollState, setScrollState] = useState({
+    canScroll: false,
+    thumbPct: 100,
+    topPct: 0,
+  });
+  const desktopStageRef = useRef<HTMLDivElement>(null);
+  const col2MirrorRef = useRef<HTMLDivElement>(null);
+  const lowerContentRef = useRef<HTMLDivElement>(null);
+  const scrollTrackRef = useRef<HTMLDivElement>(null);
+  const scrollBoundsRef = useRef<{
+    scroller: HTMLElement | Window;
+    scrollMin: number;
+    maxScroll: number;
+  } | null>(null);
+  const dragThumbRef = useRef<{
+    startClientY: number;
+    startProgress: number;
+    trackTravel: number;
+  } | null>(null);
 
   const [bgSettings, setBgSettings] = useState({
     yOffset: 44,
@@ -339,9 +475,9 @@ export default function CaseCompassCard({
     id: 1,
     caseId: caseId || "demo-case",
     currentStatus:
-      "IEP Annual Review Preparation.\n**Advocacy Focus:** Independent Evaluation Review & 1:1 paraprofessional support.\n**Waypoint:** Reviewing baseline data and speech-language therapy minutes ahead of the team meeting.",
+      "IEP Annual Review Preparation.\n**Advocacy Focus:** Independent Educational Evaluation (IEE) review, 1:1 paraprofessional support, and measurable reading fluency benchmarks.\n**Evaluation & Services:** Auditing current speech-language therapy minutes and assistive technology accommodations against baseline progress data.\n**Waypoint:** Finalizing your parent concerns letter ahead of the upcoming IEP conference.",
     nextStep:
-      "Confirm the IEP meeting window.\n**Next Milestone:** Submit formal written request for Independent Educational Evaluation (IEE).\n**Waypoint:** Schedule your pre-IEP strategy session with Byron Honea (Lead Special Education Advocate).",
+      "Complete the Comprehensive Pre-IEP Advocacy Action Plan.\n**Chapter 1 — Reading Fluency & Structured Literacy Benchmarks:** Review every proposed annual reading goal in the draft IEP to verify that Orton-Gillingham multisensory instruction (4x per week, 45 minutes per session) is explicitly written into the service delivery grid rather than buried in general classroom notes. Confirm baseline oral reading fluency words-correct-per-minute (WCPM), decoding accuracy percentiles, and quarterly mastery checkpoints.\n**Chapter 2 — Written Expression & Executive Function Supports:** Audit the written expression goals to confirm the district includes measurable targets for paragraph organization, editing mechanics, and independent initiation using visual checklists. Ensure graphic organizers and sentence starters are listed as required daily accommodations across ELA, social studies, and science.\n**Chapter 3 — Math Accommodations & Conceptual Mastery:** Verify that extended time (1.5x), chunked problem sets, multiplication reference charts, and step-by-step worked examples are embedded across both daily classroom assignments and district benchmark exams without reducing grade-level rigor.\n**Chapter 4 — Independent Educational Evaluation (IEE) at Public Expense:** Finalize and submit the signed written request for an IEE covering psychoeducational processing, speech-language pragmatics, and auditory processing. Track the district's statutory response clock so they either fund the independent evaluator without unnecessary delay or issue formal Prior Written Notice.\n**Chapter 5 — Speech-Language & OT Compensatory Minutes Audit:** Compare every delivered therapy session log from August through May against the active IEP service grid. Tally any missed sessions caused by provider vacancies, assemblies, or scheduling conflicts to calculate exact compensatory education hours owed.\n**Chapter 6 — Assistive Technology 30-Day Documented Trial:** Request a structured 30-day assistive technology trial pairing text-to-speech (for grade-level informational passages) with speech-to-text drafting tools. Require weekly fidelity data showing how often the tools were offered, used, and whether comprehension and written output improved.\n**Chapter 7 — Parent Concerns & Student Vision Statement:** Review and approve your polished Parent Concerns letter so the IEP team enters it verbatim into the official Present Levels of Academic Achievement and Functional Performance (PLAAFP). Highlight your child's strengths, learning profile, home-to-school observations, and non-negotiable priorities.\n**Chapter 8 — Prior Written Notice (PWN) Protection Protocol:** Prepare a targeted list of every placement, service-minute, evaluation, and accommodation proposal so that any district refusal or counter-proposal triggers a legally compliant PWN explaining the exact data relied upon and every alternative considered and rejected.\n**Chapter 9 — Classroom Observation & Work Sample Portfolio:** Assemble 6 to 8 dated classroom work samples showing the gap between unsupported independent work and scaffolded performance with accommodations. Include standardized reading screening graphs, report card narratives, and teacher email communications in chronological order.\n**Chapter 10 — Pre-IEP Strategy Rehearsal with Waypoint:** Join Byron Honea (Lead Special Education Advocate) 48 hours before the May 22nd conference to walk through our opening statement, finalize talking points for each agenda item, assign note-taking roles, and map out fallback negotiation paths if the district pushes back on service frequency.\n**Chapter 11 — Meeting Recording Notice & Agenda Lock:** Deliver written advance notice of our intent to audio-record the IEP meeting in accordance with district policy at least 72 hours beforehand. Send our prioritized parent agenda to the LEA representative so high-stakes items (reading intervention, accommodations matrix, and compensatory time) are addressed before time runs out.\n**Chapter 12 — Post-Meeting Compliance & 10-Day Review Window:** Do not sign consent on the spot if new language is introduced at the table. Take the finalized draft IEP and PWN home for a line-by-line review with Waypoint within 10 calendar days to verify every verbal agreement made in the room is accurately captured in writing.\n**Chapter 13 — Implementation Launch & 30-Day Check-In:** Once the finalized IEP takes effect, confirm that every general education teacher, paraprofessional, and related service provider receives a signed copy of the accommodations snapshot. Schedule a 30-day implementation check-in to confirm services are running smoothly from day one.",
     whoHasBall:
       "The school has the next move.\n**School/District:** Send three dates for the IEP meeting.\n**Waypoint:** Once the dates arrive, we'll check availability and follow up with you.",
     lastMeetingSummary:
@@ -383,21 +519,19 @@ export default function CaseCompassCard({
     return SECTIONS.find((s) => s.key === activeSection) || SECTIONS[0];
   }, [activeSection]);
 
-  if (isLoading) {
-    return (
-      <Card className="rounded-2xl border border-[#C5A059]/30 bg-[#051224] p-8 shadow-xl animate-pulse min-h-[440px]">
-        <div className="h-8 w-56 rounded bg-white/10 mb-6" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-          <div className="h-72 w-72 mx-auto rounded-full bg-white/10" />
-          <div className="space-y-4">
-            <div className="h-10 w-3/4 rounded bg-white/10" />
-            <div className="h-5 w-full rounded bg-white/10" />
-            <div className="h-5 w-5/6 rounded bg-white/10" />
-          </div>
-        </div>
-      </Card>
-    );
-  }
+  const needleTargetObj = useMemo(() => {
+    const targetKey = hoveredSection ?? activeSection;
+    return SECTIONS.find((s) => s.key === targetKey) || SECTIONS[0];
+  }, [hoveredSection, activeSection]);
+
+  // Cumulative shortest-path needle angle so sweeping across North (330° <-> 31°) never spins the long way
+  const [needleDeg, setNeedleDeg] = useState<number>(activeSectionObj.angle);
+  useEffect(() => {
+    setNeedleDeg((prev) => {
+      const delta = ((((needleTargetObj.angle - prev) % 360) + 540) % 360) - 180;
+      return prev + delta;
+    });
+  }, [needleTargetObj.angle]);
 
   const getSectionValue = (key: SectionKey) => {
     if (!compass) return "";
@@ -522,8 +656,314 @@ export default function CaseCompassCard({
     }
   };
 
-  const displayValue = getSectionValue(activeSectionObj.key);
+  const savedSectionValue = getSectionValue(activeSectionObj.key);
+  const displayValue =
+    liveTextOverrides[activeSectionObj.key] !== undefined
+      ? liveTextOverrides[activeSectionObj.key]!
+      : savedSectionValue;
   const { headline, bodyLines } = splitCompassReadout(activeSectionObj.key, displayValue);
+  const bodySignature = bodyLines.join("\n");
+
+  const handleSaveLiveText = () => {
+    const targetCaseId = caseId || (compass as any)?.caseId;
+    if (!targetCaseId || targetCaseId === "demo-case") {
+      toast.success("Updated live preview text");
+      return;
+    }
+    const nextCurrentStatus =
+      liveTextOverrides.currentStatus !== undefined
+        ? liveTextOverrides.currentStatus
+        : compass.currentStatus || "";
+    const nextNextStep =
+      liveTextOverrides.nextStep !== undefined
+        ? liveTextOverrides.nextStep
+        : compass.nextStep || "";
+    const nextWhoHasBall =
+      liveTextOverrides.whoHasBall !== undefined
+        ? liveTextOverrides.whoHasBall
+        : compass.whoHasBall || "";
+    const nextIdeaRiskLevel =
+      liveTextOverrides.ideaRiskLevel !== undefined
+        ? liveTextOverrides.ideaRiskLevel
+        : (compass as any).ideaRiskLevel || compass.lastMeetingSummary || "Moderate";
+
+    saveCompassMutation.mutate({
+      caseId: targetCaseId,
+      studentId: resolvedStudentId,
+      currentStatus: nextCurrentStatus,
+      nextStep: nextNextStep,
+      whoHasBall: nextWhoHasBall,
+      ideaRiskLevel: nextIdeaRiskLevel,
+    });
+  };
+
+  // 3-Tier Automatic Optical Routing:
+  // 1) Fits above locked 3 o'clock beam (83px drop) -> 3 o'clock exit (compact 1160x540 card)
+  // 2) Extends below 3 o'clock line, fits above locked 5 o'clock max low (92px drop) -> 5 o'clock exit (1160x540 card)
+  // 3) Extends below 5 o'clock max low -> 7 o'clock exit: ENTIRE card extends down to hold all text
+  //    (Column 2 beside compass -> full-width Column 1 under compass), and the right-side pulsing optical
+  //    scrollbar highlights & tracks scrolling down the entire card inside the viewport!
+  const desktopThreeY = polarPoint(310, 286, 192 * 0.943, EAST_PORT_ANGLE).y + THREE_OCLOCK_DROP;
+  const desktopFiveY = polarPoint(310, 286, 192 * 0.943, FIVE_PORT_ANGLE).y + FIVE_OCLOCK_DROP;
+  const desktopSevenY = stageSvgH - SEVEN_BOTTOM_MARGIN;
+
+  const syncCardScrollMetrics = () => {
+    const stageEl = desktopStageRef.current;
+    if (!stageEl || desktopExitMode !== "7oclock") {
+      scrollBoundsRef.current = null;
+      setScrollState((prev) =>
+        !prev.canScroll ? prev : { canScroll: false, thumbPct: 100, topPct: 0 }
+      );
+      return;
+    }
+
+    const scroller = getScrollParent(stageEl);
+    const cardRect = stageEl.getBoundingClientRect();
+    const isWin = scroller === window;
+    const viewTop = isWin ? 0 : (scroller as HTMLElement).getBoundingClientRect().top;
+    const viewH = isWin ? window.innerHeight : (scroller as HTMLElement).clientHeight;
+    const curScroll = isWin ? window.scrollY : (scroller as HTMLElement).scrollTop;
+    const totalScrollMax = isWin
+      ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      : Math.max(0, (scroller as HTMLElement).scrollHeight - (scroller as HTMLElement).clientHeight);
+
+    const cardTopInScroll = curScroll + (cardRect.top - viewTop);
+    const scrollMin = Math.max(0, Math.min(totalScrollMax, cardTopInScroll - 16));
+    const desiredScrollMax = cardTopInScroll + cardRect.height - viewH + 28;
+    const scrollMax = Math.max(scrollMin, Math.min(totalScrollMax, desiredScrollMax));
+    const maxScroll = Math.max(0, scrollMax - scrollMin);
+    const canScroll = maxScroll > 24 && cardRect.height > viewH * 0.85;
+
+    scrollBoundsRef.current = { scroller, scrollMin, maxScroll };
+
+    const progress = canScroll ? Math.max(0, Math.min(1, (curScroll - scrollMin) / maxScroll)) : 0;
+    const estRailH = Math.max(1, cardRect.height * 0.9);
+    const idealThumbPx = Math.min(210, Math.max(96, viewH * 0.26));
+    const thumbPct = canScroll
+      ? Math.max(8, Math.min(36, (idealThumbPx / estRailH) * 100))
+      : 100;
+    const topPct = canScroll ? progress * (100 - thumbPct) : 0;
+
+    setScrollState((prev) =>
+      prev.canScroll === canScroll &&
+      Math.abs(prev.thumbPct - thumbPct) < 0.4 &&
+      Math.abs(prev.topPct - topPct) < 0.4
+        ? prev
+        : { canScroll, thumbPct, topPct }
+    );
+  };
+
+  // Pass 1: Measure pure Column 2 text height from the invisible Column 2 mirror to decide 3oc / 5oc / 7oc
+  // and compute exact Column 2 -> under-compass Column 1 split point for 7oclock.
+  useLayoutEffect(() => {
+    const evaluateBeamSlot = () => {
+      const stageEl = desktopStageRef.current;
+      const mirrorEl = col2MirrorRef.current;
+      if (!stageEl || !mirrorEl) return;
+      const stageW = stageEl.clientWidth;
+      if (stageW <= 0) return;
+
+      const baseStageH = stageW * (BASE_STAGE_H / 1160);
+      const maxThreeOclockPx = baseStageH * ((desktopThreeY - BEAM_CLEARANCE_Y) / BASE_STAGE_H - 0.155) - 8;
+      const maxFiveOclockPx = baseStageH * ((desktopFiveY - BEAM_CLEARANCE_Y) / BASE_STAGE_H - 0.155) - 8;
+      const naturalCol2Px = mirrorEl.offsetHeight;
+
+      const nextMode: ExitPortMode =
+        naturalCol2Px <= maxThreeOclockPx
+          ? "3oclock"
+          : naturalCol2Px <= maxFiveOclockPx
+            ? "5oclock"
+            : "7oclock";
+
+      setDesktopExitMode((prev) => (prev === nextMode ? prev : nextMode));
+
+      if (nextMode !== "7oclock") {
+        setStageSvgH((prev) => (prev === BASE_STAGE_H ? prev : BASE_STAGE_H));
+        setSevenSplit((prev) =>
+          prev.topLines.length === 0 && prev.bottomLines.length === 0 ? prev : { topLines: [], bottomLines: [] }
+        );
+        return;
+      }
+
+      // Compute exact Column 2 -> Column 1 (under-compass) continuation split!
+      const col2MaxPx = baseStageH * ((COL2_FLOOR_Y - READOUT_TOP_Y) / BASE_STAGE_H);
+      const paraEls = Array.from(mirrorEl.querySelectorAll<HTMLElement>("[data-compass-para]"));
+      let splitIdx = bodyLines.length;
+      for (let i = 0; i < paraEls.length; i++) {
+        const p = paraEls[i];
+        if (p.offsetTop + p.offsetHeight > col2MaxPx) {
+          splitIdx = i;
+          break;
+        }
+      }
+
+      let topLines: string[];
+      let bottomLines: string[];
+      if (splitIdx === 0 && bodyLines.length > 0 && paraEls[0]) {
+        const firstP = paraEls[0];
+        const remainingPx = col2MaxPx - firstP.offsetTop;
+        if (remainingPx >= 52 && firstP.offsetHeight > 0) {
+          const split = splitLongParagraphForCol2(bodyLines[0], (remainingPx - 8) / firstP.offsetHeight);
+          if (split) {
+            topLines = [split.topPart];
+            bottomLines = [split.bottomPart, ...bodyLines.slice(1)];
+          } else {
+            topLines = [];
+            bottomLines = bodyLines;
+          }
+        } else {
+          topLines = [];
+          bottomLines = bodyLines;
+        }
+      } else {
+        topLines = bodyLines.slice(0, splitIdx);
+        bottomLines = bodyLines.slice(splitIdx);
+      }
+
+      setSevenSplit((prev) => {
+        if (
+          prev.topLines.length === topLines.length &&
+          prev.bottomLines.length === bottomLines.length &&
+          prev.topLines.every((l, idx) => l === topLines[idx]) &&
+          prev.bottomLines.every((l, idx) => l === bottomLines[idx])
+        ) {
+          return prev;
+        }
+        return { topLines, bottomLines };
+      });
+    };
+
+    evaluateBeamSlot();
+
+    const stageEl = desktopStageRef.current;
+    if (!stageEl || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(evaluateBeamSlot);
+    ro.observe(stageEl);
+    return () => ro.disconnect();
+  }, [activeSectionObj.key, headline, bodySignature, isLoading, desktopThreeY, desktopFiveY]);
+
+  // Pass 2: When in 7 o'clock mode, dynamically extend the ENTIRE card height so all under-compass text
+  // renders cleanly inside the 7 o'clock optical frame (no clipped inner scrollbox!).
+  useLayoutEffect(() => {
+    if (desktopExitMode !== "7oclock") return;
+    const stageEl = desktopStageRef.current;
+    const lowerEl = lowerContentRef.current;
+    if (!stageEl || !lowerEl) return;
+    const stageW = stageEl.clientWidth;
+    if (stageW <= 0) return;
+
+    const stageScale = stageW / 1160;
+    const lowerSvgH = lowerEl.offsetHeight / stageScale;
+    const neededSvgH = Math.ceil(LOWER_BAY_TOP_Y + lowerSvgH + 38);
+    const clampedSvgH = Math.max(SEVEN_MIN_STAGE_H, Math.min(SEVEN_MAX_STAGE_H, neededSvgH));
+    setStageSvgH((prev) => (Math.abs(prev - clampedSvgH) <= 2 ? prev : clampedSvgH));
+    const raf = requestAnimationFrame(syncCardScrollMetrics);
+    return () => cancelAnimationFrame(raf);
+  }, [desktopExitMode, sevenSplit, activeSectionObj.key, scrollState.canScroll, isLoading]);
+
+  // Listen to the portal page scroll container so the full-card right-side optical scrollbar tracks live!
+  useEffect(() => {
+    const stageEl = desktopStageRef.current;
+    if (!stageEl) return;
+    const scroller = getScrollParent(stageEl);
+    const onScroll = () => syncCardScrollMetrics();
+    const onResize = () => syncCardScrollMetrics();
+
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    const raf = requestAnimationFrame(syncCardScrollMetrics);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      scroller.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [activeSectionObj.key, desktopExitMode, stageSvgH, isLoading]);
+
+  if (isLoading) {
+    return (
+      <Card className="rounded-2xl border border-[#C5A059]/30 bg-[#051224] p-8 shadow-xl animate-pulse min-h-[440px]">
+        <div className="h-8 w-56 rounded bg-white/10 mb-6" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+          <div className="h-72 w-72 mx-auto rounded-full bg-white/10" />
+          <div className="space-y-4">
+            <div className="h-10 w-3/4 rounded bg-white/10" />
+            <div className="h-5 w-full rounded bg-white/10" />
+            <div className="h-5 w-5/6 rounded bg-white/10" />
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  const activeBeamY =
+    desktopExitMode === "7oclock"
+      ? desktopSevenY
+      : desktopExitMode === "5oclock"
+        ? desktopFiveY
+        : desktopThreeY;
+  const readoutTopPct = (READOUT_TOP_Y / stageSvgH) * 100;
+  const readoutBottomPct = Math.max(2, Math.min(55, 100 - ((activeBeamY - BEAM_CLEARANCE_Y) / stageSvgH) * 100));
+  const col2SevenBottomPct = 100 - (COL2_FLOOR_Y / stageSvgH) * 100;
+  const lowerBayTopPct = (LOWER_BAY_TOP_Y / stageSvgH) * 100;
+  const lowerBayBottomPct = ((SEVEN_BOTTOM_MARGIN + 14) / stageSvgH) * 100;
+  const cardScrollRailBottomPct = ((SEVEN_BOTTOM_MARGIN + 10) / stageSvgH) * 100;
+
+  // Interactive full-card right-side optical scrollbar handlers (scrolls the entire portal card/page!)
+  const scrollPageToProgress = (progress: number, smooth = false) => {
+    const bounds = scrollBoundsRef.current;
+    if (!bounds || bounds.maxScroll <= 0) return;
+    const clamped = Math.max(0, Math.min(1, progress));
+    const targetTop = bounds.scrollMin + clamped * bounds.maxScroll;
+    if (bounds.scroller === window) {
+      window.scrollTo({ top: targetTop, behavior: smooth ? "smooth" : "auto" });
+    } else {
+      (bounds.scroller as HTMLElement).scrollTo({ top: targetTop, behavior: smooth ? "smooth" : "auto" });
+    }
+  };
+
+  const handleScrollTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const track = scrollTrackRef.current;
+    if (!track || e.target !== track) return;
+    const rect = track.getBoundingClientRect();
+    const clickRatio = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    scrollPageToProgress(clickRatio, true);
+  };
+
+  const handleScrollThumbPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const track = scrollTrackRef.current;
+    const bounds = scrollBoundsRef.current;
+    if (!track || !bounds || bounds.maxScroll <= 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const trackRect = track.getBoundingClientRect();
+    const thumbPx = (scrollState.thumbPct / 100) * trackRect.height;
+    const curScroll =
+      bounds.scroller === window ? window.scrollY : (bounds.scroller as HTMLElement).scrollTop;
+    const startProgress = Math.max(0, Math.min(1, (curScroll - bounds.scrollMin) / bounds.maxScroll));
+    dragThumbRef.current = {
+      startClientY: e.clientY,
+      startProgress,
+      trackTravel: Math.max(1, trackRect.height - thumbPx),
+    };
+  };
+
+  const handleScrollThumbPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const sess = dragThumbRef.current;
+    if (!sess) return;
+    const deltaY = e.clientY - sess.startClientY;
+    scrollPageToProgress(sess.startProgress + deltaY / sess.trackTravel, false);
+    syncCardScrollMetrics();
+  };
+
+  const handleScrollThumbPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragThumbRef.current) return;
+    dragThumbRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
 
   const bgOverlayAlpha = Math.min(0.86, Math.max(0.30, (bgSettings.bgOpacity ?? 52) / 100));
 
@@ -538,7 +978,8 @@ export default function CaseCompassCard({
     centerY: number,
     R: number,
     includeLeader: boolean,
-    idPrefix: string
+    idPrefix: string,
+    exitPortMode: ExitPortMode = "3oclock"
   ) => {
     // Exact measured ratios from 6-sector compass-housing-blank.png
     const rInner = R * 0.159;
@@ -548,9 +989,10 @@ export default function CaseCompassCard({
     const labelDist = R * 0.458;
     const needleHalf = R * 0.715;
 
-    const isDirectEast = Math.abs(activeSectionObj.angle - EAST_PORT_ANGLE) < 1;
+    const exitAngle = getExitPortAngle(exitPortMode);
+    const isDirectExit = Math.abs(activeSectionObj.angle - exitAngle) < 1;
     const startPort = polarPoint(centerX, centerY, rPort, activeSectionObj.angle);
-    const eastPort = polarPoint(centerX, centerY, rPort, EAST_PORT_ANGLE);
+    const exitPort = polarPoint(centerX, centerY, rPort, exitAngle);
     const opticalPathD = buildGrooveAndLeaderPath(
       centerX,
       centerY,
@@ -558,10 +1000,24 @@ export default function CaseCompassCard({
       rGroove,
       rPort,
       activeSectionObj.angle,
-      activeSectionObj.grooveSweep,
-      includeLeader
+      exitPortMode,
+      includeLeader,
+      desktopSevenY
     );
-    const eastCollarD = isDirectEast ? buildEastGrooveCollar(centerX, centerY, rGroove) : null;
+    const glintCx = includeLeader
+      ? exitPortMode === "7oclock"
+        ? exitPort.x + 19 * Math.cos(SEVEN_RAD)
+        : exitPortMode === "5oclock"
+          ? exitPort.x + 19 * Math.cos(FIVE_RAD)
+          : centerX + R * 1.03
+      : centerX + R * 0.98;
+    const glintCy = includeLeader
+      ? exitPortMode === "7oclock"
+        ? exitPort.y + 19 * Math.sin(SEVEN_RAD)
+        : exitPortMode === "5oclock"
+          ? exitPort.y + 19 * Math.sin(FIVE_RAD)
+          : exitPort.y
+      : exitPort.y;
 
     return (
       <>
@@ -591,14 +1047,15 @@ export default function CaseCompassCard({
           </filter>
         </defs>
 
-        {/* Soft glint of light centered right on the 3 o'clock exit line next to the light square */}
+        {/* Soft glint of light at the active exit port: turns off cleanly and ignites on (never slides) */}
         <ellipse
-          cx={includeLeader ? centerX + R * 1.03 : centerX + R * 0.98}
-          cy={eastPort.y}
+          key={`${idPrefix}-glint-${activeSection}-${exitPortMode}`}
+          cx={glintCx}
+          cy={glintCy}
           rx={includeLeader ? R * 0.34 : R * 0.24}
           ry={includeLeader ? R * 0.22 : R * 0.18}
           fill={`url(#${idPrefix}-ocean-bloom)`}
-          className="pointer-events-none transition-all duration-500"
+          className="pointer-events-none cc-glint-ignite"
         />
 
         {/* 1. REAL STUDIO-LIT PHOTOREALISTIC GUNMETAL & ANTIQUE-BRASS COMPASS HOUSING */}
@@ -646,11 +1103,8 @@ export default function CaseCompassCard({
                 strokeWidth={isActive ? "1.6" : "0"}
                 className="cursor-pointer transition-all duration-200 ease-out outline-none"
                 onClick={() => setActiveSection(sec.key)}
-                onMouseEnter={() => {
-                  setHoveredSection(sec.key);
-                  setActiveSection(sec.key);
-                }}
-                onMouseLeave={() => setHoveredSection(null)}
+                onMouseEnter={() => setHoveredSection(sec.key)}
+                onMouseLeave={() => setHoveredSection((prev) => (prev === sec.key ? null : prev))}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -662,91 +1116,68 @@ export default function CaseCompassCard({
           })}
         </g>
 
-        {/* 3. ENERGIZED LIGHT BEAM FROM ACTIVE SQUARE PORT -> GROOVE -> EAST SQUARE PORT -> BACKGROUND TRACE */}
-        <g key={`${idPrefix}-beam-${activeSection}`} className="pointer-events-none">
-          {/* East groove collar flare when Next meeting (East 3 o'clock) is active */}
-          {eastCollarD && (
+        {/* 3. ENERGIZED LIGHT BEAM FROM ACTIVE SQUARE PORT -> GROOVE -> OUTPUT SQUARE PORT -> BACKGROUND TRACE */}
+        <g
+          key={`${idPrefix}-beam-${activeSection}-${exitPortMode}`}
+          data-exit-port={exitPortMode}
+          className="pointer-events-none"
+        >
+          {opticalPathD && (
             <>
+              {/* Controlled neon aura seated crisply inside the recessed gunmetal groove */}
               <path
-                d={eastCollarD}
+                d={opticalPathD}
+                pathLength={100}
                 fill="none"
                 stroke={activeSectionObj.colorHex}
-                strokeWidth="4.2"
+                strokeWidth="4.4"
                 strokeLinecap="round"
-                opacity="0.44"
+                strokeLinejoin="round"
+                opacity="0.42"
                 filter={`url(#${idPrefix}-neon-glow)`}
+                className="cc-optical-beam"
               />
+              {/* Razor-sharp colored optical fiber beam */}
               <path
-                d={eastCollarD}
+                d={opticalPathD}
+                pathLength={100}
                 fill="none"
                 stroke={activeSectionObj.colorHex}
-                strokeWidth="2.0"
+                strokeWidth="2.1"
                 strokeLinecap="round"
+                strokeLinejoin="round"
                 filter={`url(#${idPrefix}-neon-glow)`}
+                className="cc-optical-beam"
               />
+              {/* Bright hot inner fiber filament */}
               <path
-                d={eastCollarD}
+                d={opticalPathD}
+                pathLength={100}
                 fill="none"
                 stroke={activeSectionObj.coreHex}
-                strokeWidth="0.9"
+                strokeWidth="0.95"
                 strokeLinecap="round"
-                opacity="0.9"
+                strokeLinejoin="round"
+                opacity="0.92"
+                className="cc-optical-beam"
+              />
+              {/* Subtle continuous luminous pulse flowing around the energized circuit */}
+              <path
+                d={opticalPathD}
+                pathLength={100}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                filter={`url(#${idPrefix}-neon-glow)`}
+                className="cc-optical-pulse"
               />
             </>
           )}
 
-          {/* Controlled neon aura seated crisply inside the recessed gunmetal groove */}
-          <path
-            d={opticalPathD}
-            pathLength={100}
-            fill="none"
-            stroke={activeSectionObj.colorHex}
-            strokeWidth="4.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.42"
-            filter={`url(#${idPrefix}-neon-glow)`}
-            className="cc-optical-beam"
-          />
-          {/* Razor-sharp colored optical fiber beam */}
-          <path
-            d={opticalPathD}
-            pathLength={100}
-            fill="none"
-            stroke={activeSectionObj.colorHex}
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            filter={`url(#${idPrefix}-neon-glow)`}
-            className="cc-optical-beam"
-          />
-          {/* Bright hot inner fiber filament */}
-          <path
-            d={opticalPathD}
-            pathLength={100}
-            fill="none"
-            stroke={activeSectionObj.coreHex}
-            strokeWidth="0.95"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.92"
-            className="cc-optical-beam"
-          />
-          {/* Subtle continuous luminous pulse flowing around the energized circuit */}
-          <path
-            d={opticalPathD}
-            pathLength={100}
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            filter={`url(#${idPrefix}-neon-glow)`}
-            className="cc-optical-pulse"
-          />
-
           {/* Glowing Square Emitter Node seated dead-center inside the active photographed square port! */}
-          {!isDirectEast && (
+          {!isDirectExit && (
             <g
               transform={`translate(${startPort.x}, ${startPort.y}) rotate(${activeSectionObj.angle})`}
               filter={`url(#${idPrefix}-neon-glow)`}
@@ -770,9 +1201,9 @@ export default function CaseCompassCard({
             </g>
           )}
 
-          {/* Glowing Square Output Port seated dead-center inside the photographed East (3 o'clock) square port! */}
+          {/* Glowing Square Output Port seated dead-center inside the active 3 o'clock or 5 o'clock square port! */}
           <g
-            transform={`translate(${eastPort.x}, ${eastPort.y}) rotate(${EAST_PORT_ANGLE})`}
+            transform={`translate(${exitPort.x}, ${exitPort.y}) rotate(${exitAngle})`}
             filter={`url(#${idPrefix}-neon-glow)`}
           >
             <rect
@@ -794,13 +1225,13 @@ export default function CaseCompassCard({
           </g>
         </g>
 
-        {/* 4. REAL STUDIO-LIT 3D SOLID ANTIQUE-BRASS ROTATING NEEDLE */}
+        {/* 4. REAL STUDIO-LIT 3D SOLID ANTIQUE-BRASS ROTATING NEEDLE (Tracks mouse hover; results lock on click) */}
         <g
           className="pointer-events-none"
           style={{
-            transform: `rotate(${activeSectionObj.angle}deg)`,
+            transform: `rotate(${needleDeg}deg)`,
             transformOrigin: `${centerX}px ${centerY}px`,
-            transition: "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)",
+            transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
           <image
@@ -868,21 +1299,53 @@ export default function CaseCompassCard({
     <div className="w-full" data-testid="portal-case-compass-card">
       <Card
         className="cc-hero-card p-0 gap-0"
-        style={{
-          backgroundImage: `radial-gradient(ellipse 64% 78% at 64% 48%, rgba(4, 15, 32, ${Math.min(
-            0.82,
-            bgOverlayAlpha + 0.14
-          )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha}) 56%, rgba(2, 9, 20, ${Math.min(
-            0.76,
-            bgOverlayAlpha + 0.06
-          )}) 100%), url('/compass-bg.jpg')`,
-          backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
-          backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
-          backgroundRepeat: "no-repeat",
-        }}
+        style={(() => {
+          const isExtendedSeven = desktopExitMode === "7oclock";
+          const isTallerThanPainting = isExtendedSeven && stageSvgH > SEVEN_PAINT_H;
+          if (isTallerThanPainting) {
+            const paintBottomPct = Math.min(100, (SEVEN_PAINT_H / stageSvgH) * 100);
+            const fadeStartPct = Math.max(10, paintBottomPct - 18);
+            const midPct = (fadeStartPct * 0.65).toFixed(1);
+            return {
+              backgroundColor: "#020916",
+              backgroundImage: `linear-gradient(180deg, rgba(4, 15, 32, 0.14) 0%, rgba(4, 15, 32, 0.24) ${midPct}%, rgba(3, 13, 29, 0.78) ${fadeStartPct.toFixed(1)}%, #030D1D ${paintBottomPct.toFixed(1)}%, #020916 100%), radial-gradient(ellipse 64% 48% at 64% 22%, rgba(4, 15, 32, ${Math.min(
+                0.80,
+                bgOverlayAlpha + 0.10
+              )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha * 0.78}) 58%, rgba(2, 9, 20, 0.45) 100%), url('/compass-bg.jpg')`,
+              backgroundPosition: `${bgSettings.xOffset}% 0%`,
+              backgroundSize: "100% auto",
+              backgroundRepeat: "no-repeat",
+            };
+          }
+          return {
+            backgroundColor: "#041020",
+            backgroundImage: isExtendedSeven
+              ? `linear-gradient(180deg, rgba(4, 15, 32, 0.14) 0%, rgba(4, 15, 32, 0.22) 52%, rgba(3, 12, 26, 0.66) 72%, rgba(2, 10, 22, 0.78) 100%), radial-gradient(ellipse 64% 78% at 64% 42%, rgba(4, 15, 32, ${Math.min(
+                  0.82,
+                  bgOverlayAlpha + 0.12
+                )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha * 0.85}) 58%, rgba(2, 9, 20, ${Math.min(
+                  0.72,
+                  bgOverlayAlpha + 0.04
+                )}) 100%), url('/compass-bg.jpg')`
+              : `radial-gradient(ellipse 64% 78% at 64% 48%, rgba(4, 15, 32, ${Math.min(
+                  0.82,
+                  bgOverlayAlpha + 0.14
+                )}) 0%, rgba(4, 15, 32, ${bgOverlayAlpha}) 56%, rgba(2, 9, 20, ${Math.min(
+                  0.76,
+                  bgOverlayAlpha + 0.06
+                )}) 100%), url('/compass-bg.jpg')`,
+            backgroundPosition: `${bgSettings.xOffset}% ${bgSettings.yOffset}%`,
+            backgroundSize: bgSettings.zoom <= 105 ? "cover" : `${bgSettings.zoom}%`,
+            backgroundRepeat: "no-repeat",
+          };
+        })()}
       >
         {/* ═══ DESKTOP UNIFIED PHOTOREALISTIC STAGE ═══ */}
-        <div className="cc-desktop-stage">
+        <div
+          ref={desktopStageRef}
+          className="cc-desktop-stage"
+          style={{ aspectRatio: `1160 / ${stageSvgH}` }}
+        >
           {/* Top-Left Title + PG-023-CMP Badge & Top-Right Admin / Sample Indicator */}
           <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-8 lg:px-12 pt-5 lg:pt-7 pointer-events-none">
             <div className="flex items-center gap-3 pointer-events-auto">
@@ -900,6 +1363,23 @@ export default function CaseCompassCard({
                 <span className="text-xs lg:text-sm font-medium tracking-wide text-[#DDE6F4]/85">
                   Sample case
                 </span>
+              )}
+
+              {canEditText && (
+                <button
+                  type="button"
+                  data-testid="compass-edit-text-btn"
+                  onClick={() => setIsEditingText((v) => !v)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm cursor-pointer border ${
+                    isEditingText
+                      ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border-[#FFE394]/60 shadow-[0_3px_10px_rgba(0,0,0,0.75)]"
+                      : "bg-[#08172E]/85 hover:bg-[#0D2345] text-[#F5D98E] border-[#C5A059]/45 hover:border-[#FFE394]/65"
+                  }`}
+                  title="Edit text on this Case Compass live"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>{isEditingText ? "Close Editor" : "Edit Text"}</span>
+                </button>
               )}
 
               {isAdminView && resolvedStudentId && (
@@ -935,40 +1415,154 @@ export default function CaseCompassCard({
 
           {/* Unified Full-Stage SVG: Photorealistic Grooved Compass + Continuous Optical Beam */}
           <svg
-            viewBox="0 0 1160 540"
-            preserveAspectRatio="xMidYMid meet"
+            viewBox={`0 0 1160 ${stageSvgH}`}
+            preserveAspectRatio="xMidYMin meet"
             className="cc-desktop-svg"
             role="group"
             aria-label="Case Compass interactive 6-area dial"
           >
-            {renderPhotorealisticCompass(310, 286, 192, true, "cc-desk")}
+            {renderPhotorealisticCompass(310, 286, 192, true, "cc-desk", desktopExitMode)}
           </svg>
 
-          {/* Answer Typography Floating Directly on the Nautical Background Graphic (NO popup window!) */}
+          {/* Invisible Column-2 Width Measurement Mirror (keeps 3oc/5oc/7oc height detection & Col2->Col1 split 100% pure) */}
           <div
-            key={activeSectionObj.key}
-            className="cc-desktop-readout cc-readout-animate"
-            data-testid="compass-live-readout"
+            ref={col2MirrorRef}
+            aria-hidden="true"
+            className="pointer-events-none invisible absolute left-[48.5%] right-[14.8%] top-0 pr-1"
           >
-            <p className="text-sm lg:text-[17px] font-medium tracking-wide text-[#E7E0CC]/92 mb-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+            <p className="text-sm lg:text-[17px] font-medium tracking-wide mb-2">
               {activeSectionObj.label}
             </p>
             <h3
-              className="text-3xl lg:text-[46px] font-bold text-[#FCF7EB] leading-[1.08] tracking-tight mb-3.5 drop-shadow-[0_3px_14px_rgba(0,0,0,0.92)]"
+              className="text-3xl lg:text-[46px] font-bold leading-[1.08] tracking-tight mb-3.5"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
               {headline}
             </h3>
             {bodyLines.length > 0 && (
-              <div className="space-y-2.5 text-sm lg:text-[17px] leading-snug text-[#E6EEF9]/92 max-h-[120px] overflow-y-auto pr-1 drop-shadow-[0_2px_6px_rgba(0,0,0,0.92)]">
+              <div className="space-y-2.5 text-sm lg:text-[17px] leading-snug pb-3">
                 {bodyLines.map((line, idx) => (
-                  <p key={idx} className="m-0">
+                  <p key={idx} data-compass-para={idx} className="m-0">
                     <RichLine value={line} />
                   </p>
                 ))}
               </div>
             )}
           </div>
+
+          {/* Column 2 Readout (Beside Compass): Full text in 3oc/5oc; Opening section in 7oc before wrapping below compass */}
+          <div
+            key={activeSectionObj.key}
+            className={`cc-desktop-readout cc-readout-animate${desktopExitMode !== "3oclock" ? " cc-desktop-readout-extended" : ""}`}
+            style={{
+              top: `${readoutTopPct.toFixed(3)}%`,
+              bottom: `${(desktopExitMode === "7oclock" ? col2SevenBottomPct : readoutBottomPct).toFixed(3)}%`,
+            }}
+            data-testid="compass-live-readout"
+            data-beam-port={desktopExitMode}
+          >
+            <div className="flex-1 min-h-0 overflow-hidden pr-2">
+              <p className="text-sm lg:text-[17px] font-medium tracking-wide text-[#E7E0CC]/92 mb-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+                {activeSectionObj.label}
+              </p>
+              <h3
+                className="text-3xl lg:text-[46px] font-bold text-[#FCF7EB] leading-[1.08] tracking-tight mb-3.5 drop-shadow-[0_3px_14px_rgba(0,0,0,0.92)]"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                {headline}
+              </h3>
+              {(desktopExitMode === "7oclock" ? sevenSplit.topLines : bodyLines).length > 0 && (
+                <div className="space-y-2.5 text-sm lg:text-[17px] leading-snug text-[#E6EEF9]/92 pb-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.92)]">
+                  {(desktopExitMode === "7oclock" ? sevenSplit.topLines : bodyLines).map((line, idx) => (
+                    <p key={idx} className="m-0">
+                      <RichLine value={line} />
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 7 o'clock Full-Width Under-Compass Continuation Bay (Starts in Column 1 inside 7oc vertical beam, renders ALL text cleanly!) */}
+          {desktopExitMode === "7oclock" && sevenSplit.bottomLines.length > 0 && (
+            <div
+              key={`lower-${activeSectionObj.key}`}
+              className="cc-desktop-lower-bay cc-readout-animate"
+              style={{
+                top: `${lowerBayTopPct.toFixed(3)}%`,
+                bottom: `${lowerBayBottomPct.toFixed(3)}%`,
+              }}
+              data-testid="compass-lower-continuation"
+            >
+              <div
+                ref={lowerContentRef}
+                className="space-y-3 text-sm lg:text-[17px] leading-snug text-[#EAF1FB]/94 pb-3 pr-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
+              >
+                {sevenSplit.bottomLines.map((line, idx) => (
+                  <p key={idx} className="m-0">
+                    <RichLine value={line} />
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Full-Card Right-Side Live Optical Scrollbar (Highlights & tracks scrolling down the ENTIRE extended 7 o'clock card!) */}
+          {desktopExitMode === "7oclock" && scrollState.canScroll && (
+            <div
+              className="absolute right-[10.8%] z-20 flex flex-col items-center w-4 select-none"
+              style={{
+                top: `${((READOUT_TOP_Y + 6) / stageSvgH * 100).toFixed(3)}%`,
+                bottom: `${cardScrollRailBottomPct.toFixed(3)}%`,
+              }}
+              data-testid="compass-optical-scrollbar"
+            >
+              {/* First-second eye-catching "Scroll ↓" micro-cue right at the top-right (visible above the fold!) */}
+              <div
+                key={`cue-${activeSectionObj.key}`}
+                className="cc-scroll-cue-badge pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide"
+                style={{
+                  color: activeSectionObj.coreHex,
+                  background: "rgba(4, 15, 32, 0.90)",
+                  border: `1px solid ${activeSectionObj.colorHex}`,
+                  boxShadow: `0 0 12px ${activeSectionObj.glowHex}`,
+                }}
+              >
+                Scroll ↓
+              </div>
+
+              {/* Interactive Full-Card Optical Rail Track */}
+              <div
+                key={`rail-${activeSectionObj.key}`}
+                ref={scrollTrackRef}
+                onClick={handleScrollTrackClick}
+                className="cc-scroll-rail-intro relative w-[6px] h-full rounded-full cursor-pointer"
+                style={{
+                  color: activeSectionObj.glowHex,
+                  background: "rgba(255, 255, 255, 0.12)",
+                  boxShadow: `inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 8px rgba(0, 0, 0, 0.65)`,
+                }}
+                title="Scroll down to read full card"
+              >
+                {/* Live Glowing Draggable Thumb synced to page scroll */}
+                <div
+                  key={`thumb-${activeSectionObj.key}`}
+                  onPointerDown={handleScrollThumbPointerDown}
+                  onPointerMove={handleScrollThumbPointerMove}
+                  onPointerUp={handleScrollThumbPointerUp}
+                  onPointerCancel={handleScrollThumbPointerUp}
+                  className="cc-scroll-thumb-intro absolute inset-x-[-1px] rounded-full cursor-grab active:cursor-grabbing"
+                  style={{
+                    top: `${scrollState.topPct}%`,
+                    height: `${scrollState.thumbPct}%`,
+                    color: activeSectionObj.glowHex,
+                    background: `linear-gradient(180deg, ${activeSectionObj.coreHex} 0%, ${activeSectionObj.colorHex} 50%, ${activeSectionObj.coreHex} 100%)`,
+                    boxShadow: `0 0 12px ${activeSectionObj.glowHex}, 0 0 4px ${activeSectionObj.coreHex}`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ═══ MOBILE / NARROW VIEW (< 900px) ═══ */}
@@ -983,9 +1577,25 @@ export default function CaseCompassCard({
               </h2>
               <PageIdBadge id="PG-023-CMP" name="Case Compass" />
             </div>
-            {isSampleCase && !isAdminView && (
-              <span className="text-xs text-[#DDE6F4]/80">Sample case</span>
-            )}
+            <div className="flex items-center gap-2">
+              {isSampleCase && !isAdminView && (
+                <span className="text-xs text-[#DDE6F4]/80">Sample case</span>
+              )}
+              {canEditText && (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingText((v) => !v)}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer border ${
+                    isEditingText
+                      ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border-[#FFE394]/60"
+                      : "bg-[#08172E]/85 text-[#F5D98E] border-[#C5A059]/45"
+                  }`}
+                >
+                  <Pencil className="h-3 w-3" />
+                  <span>{isEditingText ? "Close" : "Edit"}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="w-full max-w-[330px] mx-auto aspect-square">
@@ -1060,6 +1670,36 @@ export default function CaseCompassCard({
           </div>
         )}
       </Card>
+
+      {canEditText && isEditingText && (
+        <CompassTextEditorDrawer
+          activeSection={activeSectionObj.key}
+          sections={SECTIONS}
+          value={displayValue}
+          originalValue={savedSectionValue}
+          beamMode={desktopExitMode}
+          stageSvgH={stageSvgH}
+          hasScrollbar={scrollState.canScroll}
+          isSaving={saveCompassMutation.isPending}
+          canPersistToDb={!!(caseId || (compass as any)?.caseId) && (caseId || (compass as any)?.caseId) !== "demo-case"}
+          onSelectSection={(key) => setActiveSection(key)}
+          onChangeValue={(nextVal) =>
+            setLiveTextOverrides((prev) => ({
+              ...prev,
+              [activeSectionObj.key]: nextVal,
+            }))
+          }
+          onResetSection={() =>
+            setLiveTextOverrides((prev) => {
+              const next = { ...prev };
+              delete next[activeSectionObj.key];
+              return next;
+            })
+          }
+          onSave={handleSaveLiveText}
+          onClose={() => setIsEditingText(false)}
+        />
+      )}
 
       {resolvedStudentId && (
         <CompassSettingsModal

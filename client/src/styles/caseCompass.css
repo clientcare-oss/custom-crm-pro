@@ -47,12 +47,109 @@
 @keyframes cc-readout-reveal {
   0% {
     opacity: 0;
-    transform: translateY(6px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
   }
+}
+
+@keyframes cc-glint-ignite {
+  0%, 28% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.cc-glint-ignite {
+  animation: cc-glint-ignite 480ms ease-out forwards;
+}
+
+/* Eye-catching first-second pulse on the live 7 o'clock optical scrollbar */
+@keyframes cc-scroll-intro-pulse {
+  0% {
+    opacity: 0.45;
+    transform: scaleX(1);
+    filter: brightness(1) drop-shadow(0 0 2px currentColor);
+  }
+  20% {
+    opacity: 1;
+    transform: scaleX(1.85);
+    filter: brightness(1.75) drop-shadow(0 0 10px currentColor);
+  }
+  44% {
+    opacity: 0.78;
+    transform: scaleX(1.1);
+    filter: brightness(1.15) drop-shadow(0 0 4px currentColor);
+  }
+  68% {
+    opacity: 1;
+    transform: scaleX(1.75);
+    filter: brightness(1.65) drop-shadow(0 0 9px currentColor);
+  }
+  100% {
+    opacity: 0.92;
+    transform: scaleX(1);
+    filter: brightness(1) drop-shadow(0 0 2px currentColor);
+  }
+}
+
+@keyframes cc-scroll-rail-intro {
+  0% {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 rgba(255, 255, 255, 0);
+  }
+  25%, 70% {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42), 0 0 14px currentColor;
+  }
+  100% {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 8px rgba(0, 0, 0, 0.65);
+  }
+}
+
+.cc-scroll-rail-intro {
+  animation: cc-scroll-rail-intro 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cc-scroll-cue-nudge {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(4px);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+.cc-scroll-thumb-intro {
+  transform-origin: center center;
+  animation: cc-scroll-intro-pulse 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cc-scroll-cue-badge {
+  animation: cc-scroll-cue-nudge 1350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cc-readout-scroll-area {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cc-readout-scroll-area::-webkit-scrollbar {
+  display: none;
 }
 
 .cc-optical-beam {
@@ -100,13 +197,28 @@
   position: absolute;
   left: 48.5%;
   right: 14.8%;
-  top: 18.5%;
-  bottom: 42.2%;
+  top: 15.5%;
+  bottom: 39.8%;
   z-index: 12;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding-bottom: 10px;
+  justify-content: flex-start;
+  padding-bottom: 8px;
+  pointer-events: auto;
+}
+
+.cc-desktop-readout-extended {
+  top: 15.5%;
+  bottom: 11.2%;
+}
+
+.cc-desktop-lower-bay {
+  position: absolute;
+  left: 19.6%;
+  right: 14.8%;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
   pointer-events: auto;
 }
 

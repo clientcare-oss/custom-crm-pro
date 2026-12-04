@@ -919,6 +919,206 @@
   color: #fff2cc;
 }
 
+/* ── CLIENT PORTAL MACHINED ADMIRALTY FOOTER DECK (Matches SidebarFooterDeck material & bevels) ── */
+.adm-portal-footer-deck {
+  position: relative;
+  padding: 9px 10px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: transparent;
+}
+
+/* Raised sculpted steel-navy full-width profile bar (matches top bar of sidebar-footer-deck.jpg) */
+.adm-portal-footer-bar {
+  position: relative;
+  width: 100%;
+  height: 31px;
+  border-radius: 6px;
+  border: 1px solid #040914;
+  border-top: 1px solid rgba(118, 158, 212, 0.44);
+  background:
+    linear-gradient(180deg, rgba(114, 156, 214, 0.16) 0%, transparent 32%),
+    linear-gradient(180deg, #1b3152 0%, #162946 48%, #112138 100%);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.78),
+    0 1px 2px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(2, 6, 14, 0.88),
+    inset 0 1px 0 rgba(168, 200, 240, 0.32),
+    inset 0 -1px 0 rgba(2, 6, 14, 0.78);
+  display: flex;
+  align-items: center;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background 150ms ease, box-shadow 150ms ease, transform 90ms ease;
+}
+
+.adm-portal-footer-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--adm-leather-tex);
+  background-size: 320px 320px;
+  mix-blend-mode: soft-light;
+  opacity: 0.24;
+}
+
+.adm-portal-footer-bar:hover {
+  background:
+    radial-gradient(ellipse 88% 85% at 50% 35%, rgba(246, 212, 134, 0.12) 0%, transparent 72%),
+    linear-gradient(180deg, #1f375b 0%, #182d4d 50%, #12243e 100%);
+  box-shadow:
+    0 5px 12px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(2, 6, 14, 0.9),
+    inset 0 1px 0 rgba(255, 242, 204, 0.34),
+    inset 0 -1px 0 rgba(2, 6, 14, 0.78);
+}
+
+.adm-portal-footer-bar:active {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, #101e34 0%, #142540 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.78),
+    0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+/* Recessed milled dark socket tray housing the bottom mechanical switch keys */
+.adm-portal-footer-tray {
+  position: relative;
+  display: grid;
+  gap: 2.5px;
+  padding: 2.5px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #050c18 0%, #081324 100%);
+  border: 1px solid rgba(2, 6, 14, 0.96);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.92),
+    inset 0 -1px 0 rgba(126, 162, 210, 0.16),
+    0 1px 0 rgba(114, 150, 198, 0.18);
+}
+
+/* Individual machined steel-navy mechanical switch keycap seated inside the recessed tray */
+.adm-portal-footer-key {
+  position: relative;
+  min-height: 41px;
+  padding: 4px 4px;
+  border-radius: 5px;
+  border: 1px solid #040914;
+  border-top: 1px solid rgba(118, 158, 212, 0.42);
+  background:
+    linear-gradient(180deg, rgba(114, 156, 214, 0.14) 0%, transparent 34%),
+    linear-gradient(180deg, #1b3152 0%, #152844 52%, #102036 100%);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(164, 196, 236, 0.28),
+    inset 0 -1px 0 rgba(2, 6, 14, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 140ms ease, box-shadow 140ms ease, transform 90ms ease;
+}
+
+.adm-portal-footer-key::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--adm-leather-tex);
+  background-size: 320px 320px;
+  mix-blend-mode: soft-light;
+  opacity: 0.22;
+}
+
+.adm-portal-footer-key:hover {
+  background:
+    radial-gradient(ellipse 88% 78% at 50% 40%, rgba(238, 198, 114, 0.15) 0%, rgba(238, 198, 114, 0.03) 70%, transparent 100%),
+    linear-gradient(180deg, #1f365a 0%, #172c4a 52%, #12233b 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.86),
+    inset 0 1px 0 rgba(255, 240, 200, 0.32),
+    inset 0 -1px 0 rgba(2, 6, 14, 0.8);
+}
+
+.adm-portal-footer-key:active {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, #0d192b 0%, #112036 100%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.86);
+}
+
+.adm-portal-footer-key:focus-visible,
+.adm-portal-footer-bar:focus-visible {
+  outline: 1.5px solid #e7c275;
+  outline-offset: -1.5px;
+}
+
+.adm-portal-footer-key-label {
+  position: relative;
+  z-index: 2;
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1;
+  color: #d6ba82;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.adm-portal-footer-key:hover .adm-portal-footer-key-label {
+  color: #fff2cc;
+}
+
+.adm-portal-footer-key-danger:hover {
+  background:
+    radial-gradient(ellipse 88% 78% at 50% 40%, rgba(232, 114, 126, 0.14) 0%, transparent 72%),
+    linear-gradient(180deg, #212b42 0%, #182338 55%, #121b2d 100%);
+}
+
+.adm-portal-footer-key-danger:hover .adm-portal-footer-key-label {
+  color: #f7b0b8;
+}
+
+/* Collapsed rail square machined keycap */
+.adm-portal-footer-key-collapsed {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  border: 1px solid #040914;
+  border-top: 1px solid rgba(118, 158, 212, 0.42);
+  background: linear-gradient(180deg, #1b3152 0%, #152844 52%, #102036 100%);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(164, 196, 236, 0.28),
+    inset 0 -1px 0 rgba(2, 6, 14, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 140ms ease, box-shadow 140ms ease, transform 90ms ease;
+}
+
+.adm-portal-footer-key-collapsed:hover {
+  background:
+    radial-gradient(ellipse 85% 85% at 50% 42%, rgba(238, 198, 114, 0.16) 0%, transparent 72%),
+    linear-gradient(180deg, #1f365a 0%, #172c4a 52%, #12233b 100%);
+  box-shadow:
+    0 3px 9px rgba(0, 0, 0, 0.86),
+    inset 0 1px 0 rgba(255, 240, 200, 0.34);
+}
+
+.adm-portal-footer-key-collapsed:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
 /* ── 2. HOME BRIDGE CANVAS & 3D BRUSHED-BRASS WINDOW MANTELPIECE SILL ── */
 .adm-bridge-canvas {
   position: relative;
@@ -1339,6 +1539,21 @@
 
 .adm-brass-icon-home {
   stroke-width: 1.95;
+}
+
+/* Instance-scoped variant for ClientPortalSidebar (avoids hidden desktop/mobile SVG ID collisions) */
+.adm-portal-brass-icon {
+  color: #e8c370;
+  stroke-width: 2.2;
+  overflow: visible !important;
+  transition: transform 150ms ease;
+}
+
+.adm-portal-brass-icon-active {
+  color: #fce090;
+  stroke-width: 2.25;
+  overflow: visible !important;
+  transition: transform 150ms ease;
 }
 
 /* ── 8. ADMIRALTY PIPELINE DECK, PILLS, GROUP BRACKETS & NEON-LIT LEATHER STAGE CARDS ── */
