@@ -450,18 +450,20 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
         )}
 
         {/* Two-Column Locked Stage (shares stacking context with conduit z-[21] so pipe passes OVER rim z-10 and INTO brass collar z-[22]!) */}
-        <div className="relative w-full grid grid-cols-1 lg:grid-cols-[minmax(320px,400px)_1fr] gap-6 lg:gap-4 items-center">
-          {/* LEFT COLUMN: Single-Line Heading, Lock Status & Compact Tactile Keypad */}
+        <div className="relative w-full grid grid-cols-1 lg:grid-cols-[minmax(360px,455px)_1fr] gap-6 lg:gap-4 items-center">
+          {/* LEFT COLUMN: Big Engraved Gold Single-Line Heading + Brass Rule, Lock Status & Compact Tactile Keypad */}
           <div className="relative z-[22] flex flex-col items-center lg:items-start text-center lg:text-left">
-            <h1
-              data-testid="vault-lock-heading"
-              className="text-[32px] sm:text-[38px] lg:text-[42px] xl:text-[46px] font-bold text-[#FBF8F1] tracking-[-0.015em] leading-[1.06] whitespace-nowrap drop-shadow-[0_4px_16px_rgba(0,0,0,0.88)]"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-            >
-              Document Vault
-            </h1>
+            <div className="inline-flex flex-col items-stretch">
+              <h1
+                data-testid="vault-lock-heading"
+                className="adm-vault-engraved-title text-[36px] sm:text-[44px] lg:text-[48px] xl:text-[52px] whitespace-nowrap"
+              >
+                Document Vault
+              </h1>
+              <span aria-hidden="true" className="adm-vault-engraved-rule" />
+            </div>
 
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="mt-3 flex items-center gap-2">
               <AdmiraltyGoldPadlockIcon />
               <span
                 className="text-[19px] sm:text-[21px] font-bold text-[#FAF6EC] tracking-[0.005em] leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"

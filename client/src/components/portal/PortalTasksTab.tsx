@@ -28,6 +28,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 import confetti from "canvas-confetti";
 import PageIdBadge from "@/components/PageIdBadge";
 
@@ -270,16 +271,13 @@ export default function PortalTasksTab({
               </Badge>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-serif font-normal text-white tracking-tight flex items-center gap-2.5">
-                <ListTodo className="h-6 w-6 text-[#F5B544]" />
-                Your Advocacy Action Items
-              </h1>
+            <div className="flex items-center gap-3 flex-wrap pt-0.5">
+              <AdmiraltyPageTitle size="md">Tasks</AdmiraltyPageTitle>
               <PageIdBadge id="PG-023-TSK" name="Portal Tasks" />
             </div>
 
-            <p className="text-xs sm:text-sm text-blue-200/75">
-              Simple, step-by-step preparation checklist to keep your child's IEP advocacy on schedule.
+            <p className="text-xs sm:text-sm text-blue-200/80 pt-0.5">
+              Your advocacy action items — simple, step-by-step preparation checklist to keep your child's IEP advocacy on schedule.
             </p>
           </div>
 

@@ -1,0 +1,48 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — SHARED ADMIRALTY ENGRAVED PAGE TITLE
+   Sculpted champagne-gold Playfair Display serif heading + beveled antique-
+   brass underline rule matching Document Vault (PG-023-VAULT).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-portal-engraved-title {
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+  background: linear-gradient(
+    180deg,
+    #FFFDF6 0%,
+    #FFF1CC 34%,
+    #E7C880 72%,
+    #C49A48 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 1.5px 0px rgba(1, 5, 13, 0.98))
+    drop-shadow(0 4px 8px rgba(0, 3, 10, 0.94))
+    drop-shadow(0 10px 20px rgba(0, 2, 8, 0.82))
+    drop-shadow(0 0 18px rgba(240, 202, 118, 0.24));
+}
+
+.adm-portal-engraved-rule {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #C7963E 0%,
+    #F3D586 24%,
+    #FFEAB0 48%,
+    #D6A74F 76%,
+    #F5D88B 100%
+  );
+  box-shadow:
+    0 2px 0 rgba(1, 5, 12, 0.96),
+    0 4px 10px rgba(0, 3, 10, 0.86),
+    0 0 12px rgba(242, 200, 112, 0.28);
+}

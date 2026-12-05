@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 import { 
   ShieldCheck, 
   Sparkles, 
@@ -332,12 +333,10 @@ export function PlanTransitionExperience({
 
         return (
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pt-1 pb-1">
-            {/* Left: Serif Headline */}
-            <div className="space-y-1">
-              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-serif font-normal text-white tracking-tight leading-tight">
-                Plan Transition
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-300/80 font-normal">
+            {/* Left: Engraved Gold Admiralty Headline */}
+            <div className="space-y-2">
+              <AdmiraltyPageTitle size="lg">Plan Renewal</AdmiraltyPageTitle>
+              <p className="text-xs sm:text-sm text-slate-300/85 font-normal">
                 Your tools. Your records. What's next — you choose below.
               </p>
             </div>

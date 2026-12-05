@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 
 export interface ReservedSessionRecord {
   id: string;
@@ -402,24 +403,17 @@ export function AppointmentRegisterCard({
       data-testid="portal-appointment-register"
       className="w-full max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 pt-4 lg:pt-5 pb-8"
     >
-      {/* Top Title Bar: "— Book a Session —" + Quick Jump Down to Scheduled Sessions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-3 flex-1 min-w-[260px]">
-          <span aria-hidden="true" className="adm-register-title-rule-short" />
-          <h1
-            data-testid="book-session-heading"
-            className="cc-sessions-heading text-[24px] sm:text-[28px] lg:text-[32px] font-semibold tracking-[0.015em] leading-none whitespace-nowrap"
-          >
-            Book a Session
-          </h1>
-          <span aria-hidden="true" className="adm-register-title-rule-flex hidden sm:block" />
-        </div>
+      {/* Top Title Bar: Engraved Gold "Book a Session" + Brass Rule | Quick Jump Down to Scheduled Sessions */}
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+        <AdmiraltyPageTitle testId="book-session-heading" size="lg" className="whitespace-nowrap">
+          Book a Session
+        </AdmiraltyPageTitle>
 
         <button
           type="button"
           data-testid="appt-see-scheduled-btn"
           onClick={onSeeScheduledAppointments}
-          className="adm-register-jump-btn shrink-0 cursor-pointer"
+          className="adm-register-jump-btn shrink-0 cursor-pointer mb-1"
         >
           <span>See Scheduled Appointments</span>
           <ArrowDown className="w-4 h-4 text-[#F3CC74] shrink-0" />

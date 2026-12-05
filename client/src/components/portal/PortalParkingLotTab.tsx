@@ -28,6 +28,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -520,12 +521,12 @@ export default function PortalParkingLotTab({
             <CircleParking className="h-6 w-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight">Marina Parking Lot</h1>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <AdmiraltyPageTitle size="md">Parking Lot</AdmiraltyPageTitle>
               <PageIdBadge id="PG-023-PRK" name="Parking Lot" />
             </div>
-            <p className="text-xs sm:text-sm text-white/60">
-              Parking lot for <span className="text-amber-300 font-semibold">{studentName}</span>
+            <p className="text-xs sm:text-sm text-white/70 mt-1.5">
+              Marina Parking Lot for <span className="text-amber-300 font-semibold">{studentName}</span>
             </p>
           </div>
         </div>

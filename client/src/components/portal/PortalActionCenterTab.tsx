@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import PageIdBadge from "@/components/PageIdBadge";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 
 export type ActionStatus = 
   | "DRAFT_IN_PROGRESS"
@@ -475,12 +476,10 @@ export default function PortalActionCenterTab({
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-                  Action Center
-                </h1>
+                <AdmiraltyPageTitle size="md">Action Center</AdmiraltyPageTitle>
                 <PageIdBadge id="PG-023-ACT" name="Action Center" />
               </div>
-              <p className="text-xs sm:text-sm text-white/60 mt-0.5">
+              <p className="text-xs sm:text-sm text-white/70 mt-1.5">
                 Documents, requests, and forms we're working on together for {effectiveStudent?.firstName || "your student"}.
               </p>
             </div>

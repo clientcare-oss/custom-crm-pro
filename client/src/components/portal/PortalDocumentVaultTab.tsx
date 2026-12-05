@@ -563,26 +563,41 @@ export default function PortalDocumentVaultTab({
           aria-hidden="true"
           className="pointer-events-none select-none absolute right-2 sm:right-6 lg:right-10 top-1 sm:top-2 w-[250px] sm:w-[360px] lg:w-[445px] z-10 overflow-visible"
         >
-          <img
-            src="/assets/vault/vault-door-open-admiralty.png"
-            alt=""
-            draggable={false}
-            className="w-full h-auto block drop-shadow-[0_18px_32px_rgba(0,2,10,0.82)]"
-          />
+          <div className="relative w-full">
+            <img
+              src="/assets/vault/vault-door-open-admiralty.png"
+              alt=""
+              draggable={false}
+              className="w-full h-auto block drop-shadow-[0_18px_32px_rgba(0,2,10,0.82)]"
+            />
+            {/* Very dim gently pulsing frosted Fresnel cyan standby lens seated inside the 9 o'clock steel square socket */}
+            <span
+              data-testid="vault-open-standby-led"
+              className="adm-vault-open-standby-led pointer-events-none absolute block"
+              style={{
+                left: "17.81%",
+                top: "45.29%",
+                width: "3.23%",
+                height: "4.36%",
+              }}
+            />
+          </div>
         </div>
 
-        {/* Hero Heading Left: "Document Vault" + "{Student}' records" + Quick Re-Lock Pill */}
-        <header className="relative z-20 min-h-[168px] sm:min-h-[218px] lg:min-h-[268px] pb-5 sm:pb-7 flex flex-col justify-center items-start max-w-[56%] sm:max-w-[54%]">
-          <h1
-            data-testid="vault-page-heading"
-            className="text-[38px] sm:text-[48px] lg:text-[56px] font-bold text-[#FBF8F1] tracking-[-0.012em] leading-[1.04] drop-shadow-[0_3px_14px_rgba(0,0,0,0.88)]"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
-            Document Vault
-          </h1>
+        {/* Hero Heading Left: Big Engraved Gold "Document Vault" + Brass Rule + "{Student}' records" + Quick Re-Lock Pill */}
+        <header className="relative z-20 min-h-[168px] sm:min-h-[218px] lg:min-h-[268px] pb-5 sm:pb-7 flex flex-col justify-center items-start max-w-[58%] sm:max-w-[56%]">
+          <div className="inline-flex flex-col items-stretch">
+            <h1
+              data-testid="vault-page-heading"
+              className="adm-vault-engraved-title text-[38px] sm:text-[48px] lg:text-[56px] whitespace-nowrap"
+            >
+              Document Vault
+            </h1>
+            <span aria-hidden="true" className="adm-vault-engraved-rule" />
+          </div>
           <p
             data-testid="vault-student-subtitle"
-            className="text-[17px] sm:text-[21px] text-[#DCE6F4]/90 font-normal mt-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
+            className="text-[17px] sm:text-[21px] text-[#DCE6F4]/90 font-normal mt-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
           >
             {studentPossessive} records
           </p>

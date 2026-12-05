@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import PageIdBadge from "@/components/PageIdBadge";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 import { cn } from "@/lib/utils";
 
 interface Recording {
@@ -435,9 +436,7 @@ export default function PortalVoyageLogTab({
                     <Video className="h-6 w-6 text-[#FAD77B] drop-shadow-[0_0_8px_rgba(250,215,123,0.6)]" />
                   </div>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#FFF4D4] tracking-tight drop-shadow-md">
-                  Voyage Meeting Logs
-                </h1>
+                <AdmiraltyPageTitle size="md">Voyage Log</AdmiraltyPageTitle>
                 <PageIdBadge id="PG-023-VOY" name="Voyage Log" />
               </div>
 

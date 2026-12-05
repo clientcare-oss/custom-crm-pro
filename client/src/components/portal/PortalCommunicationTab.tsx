@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 import { 
   MessageSquare, 
   Send, 
@@ -237,14 +238,12 @@ export function PortalCommunicationTab({
     <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto space-y-5 select-text">
       {/* ── TOP HEADER SECTION ── */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-sky-800/40 relative">
-        <div className="space-y-1 max-w-2xl">
+        <div className="space-y-2 max-w-2xl">
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl lg:text-[34px] font-serif font-normal text-white tracking-tight leading-tight">
-              Communication
-            </h1>
+            <AdmiraltyPageTitle size="lg">Communication</AdmiraltyPageTitle>
             <PageIdBadge id="PG-023-COM" name="Portal Communication" />
           </div>
-          <h2 className="text-sm sm:text-base font-serif text-sky-100/90 leading-snug">
+          <h2 className="text-sm sm:text-base font-serif text-sky-100/90 leading-snug pt-0.5">
             All communication with Waypoint in one place.
           </h2>
           <p className="text-xs sm:text-[13px] text-slate-300/85 leading-relaxed">

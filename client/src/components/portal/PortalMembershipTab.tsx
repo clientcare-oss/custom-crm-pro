@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 import { 
   CreditCard, 
   ShieldCheck, 
@@ -401,11 +402,8 @@ export function PortalMembershipTab({
               </Badge>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-serif font-normal text-white tracking-tight flex items-center gap-2.5">
-                <CreditCard className="h-7 w-7 text-[#F5B544]" />
-                Membership &amp; Billing Management
-              </h1>
+            <div className="flex items-center gap-3 flex-wrap pt-0.5">
+              <AdmiraltyPageTitle size="md">Billing &amp; Payments</AdmiraltyPageTitle>
               <PageIdBadge id="PG-023-MBR" name="Portal Membership" />
             </div>
 

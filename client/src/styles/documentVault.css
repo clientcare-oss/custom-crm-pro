@@ -5,6 +5,50 @@
    deposit drawer cabinet.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* ── Sculpted 3D Engraved Champagne-Gold Admiralty Title ("Document Vault") ── */
+.adm-vault-engraved-title {
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.005em;
+  background: linear-gradient(
+    180deg,
+    #FFFDF6 0%,
+    #FFF1CC 34%,
+    #E7C880 72%,
+    #C49A48 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 1.5px 0px rgba(1, 5, 13, 0.98))
+    drop-shadow(0 4px 8px rgba(0, 3, 10, 0.94))
+    drop-shadow(0 10px 20px rgba(0, 2, 8, 0.82))
+    drop-shadow(0 0 18px rgba(240, 202, 118, 0.24));
+}
+
+.adm-vault-engraved-rule {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #C7963E 0%,
+    #F3D586 24%,
+    #FFEAB0 48%,
+    #D6A74F 76%,
+    #F5D88B 100%
+  );
+  box-shadow:
+    0 2px 0 rgba(1, 5, 12, 0.96),
+    0 4px 10px rgba(0, 3, 10, 0.86),
+    0 0 12px rgba(242, 200, 112, 0.28);
+}
+
 /* ── Main Vault Console Panel (Two-Column Split) ── */
 .adm-vault-console {
   position: relative;
@@ -753,6 +797,63 @@
   filter:
     drop-shadow(0 12px 22px rgba(0, 2, 10, 0.85))
     drop-shadow(0 0 20px rgba(72, 232, 255, 0.42));
+}
+
+/* Unlocked Open Vault 9 O'Clock Standby Optical Square Lens (very dim gentle cyan breathing pulse) */
+@keyframes admVaultStandbyPulse {
+  0%, 100% {
+    opacity: 0.20;
+    filter: brightness(0.86) saturate(1.05);
+    box-shadow:
+      inset 0 1.5px 3px rgba(0, 6, 16, 0.90),
+      inset 0 0 4px rgba(0, 12, 26, 0.75),
+      0 0 3px rgba(31, 184, 255, 0.16);
+  }
+  50% {
+    opacity: 0.56;
+    filter: brightness(1.06) saturate(1.15);
+    box-shadow:
+      inset 0 1px 2.5px rgba(0, 10, 22, 0.72),
+      inset 0 0 4px rgba(88, 235, 255, 0.34),
+      0 0 8px rgba(88, 235, 255, 0.44),
+      0 0 15px rgba(31, 184, 255, 0.22);
+  }
+}
+
+.adm-vault-open-standby-led {
+  border-radius: 1.5px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(4, 24, 42, 0.26) 0px,
+      rgba(4, 24, 42, 0.26) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(4, 24, 42, 0.26) 0px,
+      rgba(4, 24, 42, 0.26) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      #B4F7FF 0%,
+      #58EBFF 38%,
+      #1FB8FF 72%,
+      #0B436B 100%
+    );
+  animation: admVaultStandbyPulse 4.2s ease-in-out infinite;
+  will-change: opacity, box-shadow, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-vault-open-standby-led {
+    animation: none;
+    opacity: 0.42;
+  }
 }
 
 /* Unlocked vault quick re-lock pill button */

@@ -65,6 +65,7 @@ import {
 } from "@/components/portal/PortalAppointmentsTab";
 import { PortalMembershipTab } from "@/components/portal/PortalMembershipTab";
 import { PortalReferralsTab } from "@/components/portal/PortalReferralsTab";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 import { ClientStage, getDefaultModuleForStage, TOUR_MODULES } from "@/components/portal/portalModuleRegistry";
 import { resolvePortalTabId, broadcastPageId, PORTAL_TAB_IDS } from "@/lib/pageIdRegistry";
 import { openWaypointScan } from "@/lib/waypointScanEvents";
@@ -1781,8 +1782,8 @@ export default function ClientPortal() {
             />
             <div className="px-5 pb-6 space-y-6">
               <div>
-                <h2 className="text-lg font-bold tracking-tight text-foreground">Cases & Projects</h2>
-                <p className="text-sm text-muted-foreground mt-0.5">Active cases and projects for {effectiveStudent.firstName}</p>
+                <AdmiraltyPageTitle as="h2" size="md">Cases</AdmiraltyPageTitle>
+                <p className="text-sm text-muted-foreground mt-2">Active cases and projects for {effectiveStudent.firstName}</p>
               </div>
             {studentProjects.length > 0 ? (
               <div className="space-y-3">
@@ -1841,7 +1842,13 @@ export default function ClientPortal() {
 
       case "notes":
         return (
-          <div className="p-5">
+          <div className="p-5 space-y-5">
+            <div>
+              <AdmiraltyPageTitle size="md">Notes</AdmiraltyPageTitle>
+              <p className="text-sm text-slate-300/80 mt-2">
+                Case notes and updates for {effectiveStudent?.firstName || "your student"}.
+              </p>
+            </div>
             {studentProjects.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-muted/20 py-12 text-center">
                 <StickyNote className="h-8 w-8 mx-auto mb-3 text-muted-foreground opacity-40" />
@@ -1891,11 +1898,8 @@ export default function ClientPortal() {
         return (
           <div className="p-5 space-y-6">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                <Scale className="h-6 w-6 text-red-500" />
-                Legal Representation (Attorney)
-              </h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
+              <AdmiraltyPageTitle as="h2" size="md">Legal Counsel</AdmiraltyPageTitle>
+              <p className="text-sm text-muted-foreground mt-2">
                 Assigned attorney and contact info for {effectiveStudent?.firstName || "the student"}'s case.
               </p>
             </div>

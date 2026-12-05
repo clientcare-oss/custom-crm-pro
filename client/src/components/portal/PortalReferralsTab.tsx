@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PageIdBadge from "@/components/PageIdBadge";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
 import { NextPaymentCreditCard } from "./NextPaymentCreditCard";
 import { ApplyReferralCreditModal } from "./ApplyReferralCreditModal";
 
@@ -165,11 +166,11 @@ export function PortalReferralsTab({
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F5B544]/15 border border-[#F5B544]/40 text-[#F5B544] text-xs font-bold tracking-wide">
               <span>🎁</span>
-              <span>SPECIAL REFERRAL OFFER</span>
+              <span>SPECIAL REFERRAL OFFER · GIVE $25. GET $25.</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Give $25. Get $25.
-            </h1>
+            <div>
+              <AdmiraltyPageTitle size="lg">Referrals</AdmiraltyPageTitle>
+            </div>
             <p className="text-blue-100/90 text-sm sm:text-base leading-relaxed">
               Share Waypoint with another family. When they sign up for an eligible advocacy service using your referral, they receive{" "}
               <strong className="text-white font-semibold">$25 off</strong> and you receive{" "}
