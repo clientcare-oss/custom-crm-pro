@@ -1,0 +1,333 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-TLS · 4K ADMIRALTY TOOLS
+   Raised champagne-gold serif heading, woven maritime slate-linen hero banner
+   with blind-debossed fanned document relief, machined brushed-gold buttons,
+   4K gold-rimmed squircle app icons, and clean open 2-column Browse apps grid.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-tls-page {
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  background-color: #07192E;
+  background-image:
+    radial-gradient(ellipse 76% 64% at 48% 36%, rgba(20, 50, 86, 0.14) 0%, rgba(4, 14, 28, 0.42) 100%),
+    url("/assets/portal-billing/billing-page-bg.jpg");
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.adm-tls-stage {
+  width: 100%;
+  max-width: 1120px;
+  min-height: calc(100dvh - 82px);
+  margin-inline: auto;
+  padding: clamp(16px, 2.5vh, 28px) clamp(22px, 3.5vw, 44px) clamp(18px, 2.8vh, 32px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(18px, 2.8vh, 28px);
+  box-sizing: border-box;
+}
+
+/* ── TOP HEADER: RAISED CHAMPAGNE-GOLD "TOOLS" + SUBTITLE ── */
+.adm-tls-header { display: flex; flex-direction: column; align-items: flex-start; }
+.adm-tls-title-wrap { display: inline-flex; flex-direction: column; align-items: stretch; max-width: 100%; }
+
+.adm-tls-title {
+  margin: 0;
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(34px, 3.9vw, 50px);
+  line-height: 1.05;
+  letter-spacing: -0.006em;
+  padding-bottom: 0.14em;
+  background: linear-gradient(180deg, #FFFDF5 0%, #F7DFA0 36%, #DFB562 72%, #AE7F2D 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1.5px 0 rgba(2, 8, 18, 0.96)) drop-shadow(0 5px 10px rgba(2, 8, 18, 0.88)) drop-shadow(0 0 14px rgba(242, 206, 124, 0.2));
+}
+
+.adm-tls-title-rule {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-top: 1px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #9F742C 0%, #EBC878 24%, #FFF0C4 52%, #D4A44B 80%, #9E722A 100%);
+  box-shadow: 0 1.5px 0 rgba(2, 8, 18, 0.95), 0 3px 8px rgba(2, 8, 18, 0.78);
+}
+
+.adm-tls-subtitle {
+  margin: 10px 0 0 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 400;
+  font-size: clamp(14.5px, 1.38vw, 17px);
+  color: #DCE5F0;
+  letter-spacing: 0.004em;
+  text-shadow: 0 1px 4px rgba(2, 8, 18, 0.72);
+}
+
+/* ── HERO WOVEN SLATE-LINEN FEATURE BANNER ("WAYPOINT SCAN") ── */
+.adm-tls-hero-banner {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(154, 188, 224, 0.34);
+  border-top-color: rgba(198, 224, 250, 0.5);
+  border-bottom-color: rgba(4, 14, 28, 0.9);
+  background-color: #163354;
+  background-image:
+    linear-gradient(90deg, rgba(10, 26, 48, 0.36) 0%, rgba(16, 38, 66, 0.14) 52%, rgba(10, 24, 46, 0.24) 100%),
+    url("/assets/portal-tools/tools-banner-linen-bg.jpg");
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  padding: clamp(24px, 3.8vh, 40px) clamp(26px, 4.2vw, 56px);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 32px;
+  box-shadow:
+    inset 0 1px 0 rgba(214, 234, 255, 0.26),
+    inset 0 -1px 0 rgba(3, 11, 22, 0.72),
+    0 18px 36px rgba(1, 6, 15, 0.8),
+    0 4px 12px rgba(1, 6, 15, 0.65);
+}
+
+.adm-tls-hero-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 480px;
+}
+
+.adm-tls-hero-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: clamp(34px, 4.1vw, 54px);
+  line-height: 1.06;
+  letter-spacing: -0.012em;
+  color: #F7F1E2;
+  text-shadow: 0 2px 12px rgba(2, 8, 18, 0.78);
+}
+
+.adm-tls-hero-desc {
+  margin: 10px 0 0 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 400;
+  font-size: clamp(15.5px, 1.58vw, 20px);
+  line-height: 1.4;
+  color: #DFE7F2;
+  text-shadow: 0 1px 6px rgba(2, 8, 18, 0.72);
+}
+
+/* Machined Solid Brushed Champagne-Gold Hardware CTA Button */
+.adm-tls-gold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  min-width: 172px;
+  padding: 0 26px;
+  margin-top: clamp(18px, 2.8vh, 28px);
+  border-radius: 8px;
+  border: 1px solid #8E6A2A;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 250, 232, 0.045) 0px, rgba(255, 250, 232, 0.045) 1px, transparent 1px, transparent 4px),
+    linear-gradient(180deg, #F1D99A 0%, #DAB66A 28%, #C49B4E 68%, #AA8135 100%);
+  color: #0B1B30;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: 15.5px;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 1.5px 0 rgba(255, 251, 232, 0.76), inset 0 -1.5px 0 rgba(94, 66, 20, 0.56), 0 8px 18px rgba(1, 6, 15, 0.78), 0 2px 4px rgba(0, 0, 0, 0.6);
+  transition: transform 130ms ease, filter 150ms ease, box-shadow 150ms ease;
+}
+
+.adm-tls-gold-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1.5px 0 rgba(255, 252, 238, 0.86), 0 10px 22px rgba(1, 6, 15, 0.85), 0 0 16px rgba(235, 198, 114, 0.24);
+}
+
+.adm-tls-gold-btn:active { transform: translateY(1px); }
+.adm-tls-gold-btn:focus-visible { outline: 2px solid #FFF0C4; outline-offset: 2px; }
+
+.adm-tls-gold-btn.is-compact {
+  margin-top: 12px;
+  height: 32px;
+  min-width: 82px;
+  padding: 0 20px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  box-shadow: inset 0 1px 0 rgba(255, 251, 232, 0.74), inset 0 -1px 0 rgba(94, 66, 20, 0.54), 0 6px 14px rgba(1, 6, 15, 0.76);
+}
+
+.adm-tls-hero-icon-wrap {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  margin-right: clamp(0px, 2vw, 24px);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adm-tls-hero-icon-wrap:hover { transform: scale(1.028) translateY(-2px); }
+
+.adm-tls-hero-icon {
+  display: block;
+  width: clamp(148px, 18.5vw, 204px);
+  height: clamp(148px, 18.5vw, 204px);
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 16px 26px rgba(1, 6, 15, 0.82)) drop-shadow(0 4px 8px rgba(1, 6, 15, 0.68));
+}
+
+/* ── BROWSE APPS SECTION (CLEAN OPEN TWO-COLUMN ROW, ZERO CARD BOXES) ── */
+.adm-tls-browse {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.4vh, 22px);
+}
+
+.adm-tls-browse-header { display: flex; flex-direction: column; gap: 10px; }
+
+.adm-tls-browse-heading {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 500;
+  font-size: clamp(20px, 2vw, 25px);
+  color: #E7C986;
+  letter-spacing: -0.005em;
+  text-shadow: 0 2px 6px rgba(1, 6, 15, 0.76);
+}
+
+.adm-tls-hdivider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(176, 204, 234, 0.32) 0%, rgba(176, 204, 234, 0.24) 78%, rgba(176, 204, 234, 0.08) 100%);
+}
+
+.adm-tls-apps-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.adm-tls-vdivider { display: none; }
+
+@media (min-width: 780px) {
+  .adm-tls-apps-row { grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); gap: clamp(24px, 3.6vw, 48px); }
+  .adm-tls-vdivider {
+    display: block;
+    width: 1px;
+    height: 88px;
+    background: linear-gradient(180deg, transparent 0%, rgba(176, 204, 234, 0.26) 18%, rgba(176, 204, 234, 0.26) 82%, transparent 100%);
+  }
+}
+
+.adm-tls-app-entry {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 24px);
+}
+
+.adm-tls-app-icon-btn {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 180ms ease;
+}
+
+.adm-tls-app-icon-btn:hover { transform: translateY(-2px) scale(1.03); }
+
+.adm-tls-app-icon {
+  display: block;
+  width: clamp(82px, 8.8vw, 102px);
+  height: clamp(82px, 8.8vw, 102px);
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 12px 20px rgba(1, 6, 15, 0.8)) drop-shadow(0 3px 6px rgba(1, 6, 15, 0.65));
+}
+
+.adm-tls-app-meta { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+
+.adm-tls-app-name {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: clamp(18px, 1.85vw, 22px);
+  line-height: 1.2;
+  color: #F6F9FD;
+  text-shadow: 0 1px 6px rgba(1, 6, 15, 0.72);
+}
+
+.adm-tls-app-desc {
+  margin: 4px 0 0 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 400;
+  font-size: clamp(13.5px, 1.28vw, 15.5px);
+  line-height: 1.38;
+  color: #BDCCE0;
+}
+
+/* ── QUIET BELOW-THE-FOLD ADDITIONAL PORTAL APPS ── */
+.adm-tls-below-fold {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: 18px clamp(22px, 3.5vw, 44px) 44px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.adm-tls-secondary-tile {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(214, 178, 104, 0.56);
+  background: linear-gradient(180deg, #102A4C 0%, #07172E 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #EBD192;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 214, 0.2), 0 8px 16px rgba(1, 6, 15, 0.7);
+}
+
+@media (max-height: 680px) and (min-width: 780px) {
+  .adm-tls-stage { padding-top: 12px; padding-bottom: 14px; gap: 14px; }
+  .adm-tls-hero-banner { padding: 20px 38px; }
+  .adm-tls-hero-icon { width: 152px; height: 152px; }
+  .adm-tls-app-icon { width: 82px; height: 82px; }
+}
+
+@media (max-width: 779px) {
+  .adm-tls-stage { min-height: auto; }
+  .adm-tls-hero-banner { justify-content: center; text-align: center; }
+  .adm-tls-hero-copy { align-items: center; }
+  .adm-tls-hero-icon-wrap { margin-right: 0; }
+}

@@ -67,6 +67,7 @@ const VAULT_CATEGORIES = [
   { id: "medical-therapy", name: "Medical & Therapy Records" },
   { id: "behavior-fba", name: "Behavior / FBA / BIP" },
   { id: "progress-reports", name: "Progress Reports" },
+  { id: "data-work-samples", name: "Data & Work Samples" },
 ];
 
 export function StatusAwareUploadModal({

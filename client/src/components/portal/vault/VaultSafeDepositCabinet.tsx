@@ -17,6 +17,7 @@ const DRAWER_DISPLAY_TITLES: Record<string, string> = {
   "medical-therapy": "Medical & Therapy",
   "behavior-fba": "Behavior / FBA / BIP",
   "progress-reports": "Progress Reports",
+  "data-work-samples": "Data & Work Samples",
 };
 
 export function VaultSafeDepositCabinet({
@@ -53,39 +54,39 @@ export function VaultSafeDepositCabinet({
 
       {/* Machined Navy-Steel Safe Deposit Cabinet Framing 2-Column Vault Drawers */}
       <div className="adm-vault-cabinet" data-testid="vault-safe-deposit-cabinet">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <div className="adm-vault-cabinet-grid">
           {visibleDrawers.map((folder) => {
             const plaqueTitle = DRAWER_DISPLAY_TITLES[folder.id] || folder.name;
+            const fileCountLabel = `${folder.fileCount} ${folder.fileCount === 1 ? "document" : "documents"}`;
             return (
               <button
                 key={folder.id}
                 type="button"
                 data-testid={`vault-drawer-${folder.id}`}
                 onClick={() => onOpenFolder(folder)}
-                title={`${plaqueTitle} (${folder.fileCount} ${folder.fileCount === 1 ? "document" : "documents"}) — ${folder.description}`}
+                aria-label={`${plaqueTitle} (${fileCountLabel})`}
+                title={`${plaqueTitle} (${fileCountLabel}) — ${folder.description}`}
                 className="adm-vault-drawer group"
               >
-                {/* Riveted Brushed-Brass Nameplate Plaque */}
+                {/* Riveted Satin Antique-Brass Nameplate Plaque (2 centered side rivets) */}
                 <span className="adm-vault-nameplate">
-                  <span aria-hidden="true" className="adm-vault-rivet top-[5px] left-[5px]" />
-                  <span aria-hidden="true" className="adm-vault-rivet top-[5px] right-[5px]" />
-                  <span aria-hidden="true" className="adm-vault-rivet bottom-[5px] left-[5px]" />
-                  <span aria-hidden="true" className="adm-vault-rivet bottom-[5px] right-[5px]" />
-                  <span className="truncate">{plaqueTitle}</span>
+                  <span aria-hidden="true" className="adm-vault-rivet adm-vault-rivet-left" />
+                  <span aria-hidden="true" className="adm-vault-rivet adm-vault-rivet-right" />
+                  <span className="adm-vault-nameplate-label">{plaqueTitle}</span>
                 </span>
 
-                {/* Right Side: Subtle Count Whisper on Hover + Machined Brushed-Brass Pull Handle */}
-                <span className="flex items-center gap-3 shrink-0">
-                  <span className="hidden sm:inline-block text-[11px] font-mono text-[#9CB4D4]/75 group-hover:text-[#F0CF82] transition-colors tabular-nums">
-                    {folder.fileCount} {folder.fileCount === 1 ? "file" : "files"}
-                  </span>
-                  <span aria-hidden="true" className="adm-vault-handle">
-                    <span className="adm-vault-handle-recess block" />
-                  </span>
+                {/* Recessed Machined Antique-Brass Finger-Pull Handle */}
+                <span aria-hidden="true" className="adm-vault-handle">
+                  <span className="adm-vault-handle-recess block" />
                 </span>
               </button>
             );
           })}
+
+          {/* Keep 2-column steel cabinet symmetrical when expanded to an odd drawer count */}
+          {visibleDrawers.length % 2 === 1 && (
+            <div aria-hidden="true" className="adm-vault-drawer adm-vault-drawer-reserve" />
+          )}
         </div>
       </div>
     </section>

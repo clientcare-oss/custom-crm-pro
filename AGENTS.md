@@ -159,6 +159,11 @@ Welcome! This repository contains **Waypoint Advocates — Custom CRM Pro**, an 
 - **Strict Prohibition**: NEVER use "Master Coach", "Master IEP Coach", "Master Coaching", or any variant thereof anywhere in the application, database, prompts, UI, email templates, tests, or documentation.
 - **Approved Terminology**: Always use "Lead Special Education Advocate", "Lead IEP Advocate", "Advocate", "Special Education Advocate", or "Waypoint Advocates".
 
+### 🎯 Rule G: Screenshot Fidelity
+- **Geometry & Inherited Styles**: When I give you a design screenshot to reproduce, match the geometry of each part. Square corners stay square. Angled cuts stay angled. Rounded corners use the radius shown. Check inherited CSS, component defaults, and rounded utility classes wherever they alter the reference.
+- **Fidelity, Revisions & Side-by-Side Verification**: Match proportions, spacing, alignment, edge thickness, materials, and shadows. For a specific revision, change only the detail I name. Before calling a UI change complete, render it at the reference viewport size, compare it side by side with my screenshot, and correct visible differences.
+- **Reference Images vs. Paint Mockups**: When Waypoint supplies an image as the desired result, reproduce its layout, proportions, corner shapes, materials, typography, lighting, and alignment. Use rounding only where the reference shows it. If Waypoint explicitly says an image is "from Paint," use it only for placement, relative size, and order, then apply the established Waypoint Realism finish.
+
 ---
 
 ## 6. Verification Checklist Before Committing

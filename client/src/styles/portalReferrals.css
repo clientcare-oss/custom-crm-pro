@@ -1,0 +1,431 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-REF · 4K ADMIRALTY REFERRALS
+   Raised champagne-gold serif heading, square-cornered archival cotton
+   letterpress card with blind-debossed frame & intaglio coastal lighthouse,
+   4K woven midnight-navy linen envelope sleeve with crisp 45° diagonal cuts,
+   brass-capped Copy referral link button, and single-row referral credit bar.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-ref-page {
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  background:
+    radial-gradient(ellipse 68% 54% at 54% 38%, rgba(28, 60, 98, 0.34) 0%, rgba(10, 29, 53, 0) 70%),
+    radial-gradient(ellipse 56% 58% at 12% 88%, rgba(4, 15, 30, 0.65) 0%, transparent 74%),
+    linear-gradient(180deg, #0B203B 0%, #081A31 54%, #051223 100%);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.adm-ref-stage {
+  width: 100%;
+  max-width: 1120px;
+  min-height: calc(100dvh - 82px);
+  margin-inline: auto;
+  padding: clamp(18px, 2.8vh, 32px) clamp(20px, 3.6vw, 44px) clamp(18px, 2.6vh, 30px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(16px, 2.6vh, 28px);
+  box-sizing: border-box;
+}
+
+/* ── RAISED CHAMPAGNE-GOLD PAGE HEADING ── */
+.adm-ref-title-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.adm-ref-title {
+  margin: 0;
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(32px, 3.6vw, 48px);
+  line-height: 1.06;
+  letter-spacing: -0.006em;
+  padding-bottom: 0.14em;
+  background: linear-gradient(180deg, #FFFDF6 0%, #FFF0C9 34%, #E6C479 72%, #BF9240 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 1.5px 0 rgba(2, 8, 18, 0.96))
+    drop-shadow(0 5px 10px rgba(2, 8, 18, 0.88))
+    drop-shadow(0 0 14px rgba(242, 206, 124, 0.2));
+}
+
+.adm-ref-title-rule {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-top: 1px;
+  border-radius: 0;
+  background: linear-gradient(90deg, #B6893A 0%, #F3D588 26%, #FFEBB6 52%, #D6A74F 78%, #E6C272 100%);
+  box-shadow: 0 1.5px 0 rgba(2, 8, 18, 0.95), 0 3px 8px rgba(2, 8, 18, 0.78);
+}
+
+/* ── CENTERPIECE: COTTON LETTERPRESS INVITATION INSIDE LINEN ENVELOPE SLEEVE ── */
+.adm-ref-envelope-assembly {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: auto;
+  isolation: isolate;
+}
+
+/* Heavyweight Archival Cotton Paper Card — STRICTLY 90° SQUARE CORNERS (Rule G) */
+.adm-ref-cotton-card {
+  position: relative;
+  z-index: 1;
+  width: 96.9%;
+  border-radius: 0;
+  background-color: #EBE0CC;
+  background-image:
+    linear-gradient(142deg, rgba(255, 250, 240, 0.34) 0%, rgba(241, 231, 212, 0.08) 44%, rgba(196, 175, 144, 0.28) 100%),
+    url("/assets/portal-referrals/referral-cotton-paper.jpg");
+  background-size: 100% 100%, cover;
+  background-position: center;
+  padding: clamp(24px, 3.8vh, 42px) clamp(26px, 4vw, 56px) clamp(58px, 7.8vh, 82px);
+  box-sizing: border-box;
+  box-shadow:
+    0 2px 0 rgba(255, 252, 244, 0.65) inset,
+    1px 0 0 rgba(255, 251, 242, 0.45) inset,
+    -1px 0 0 rgba(140, 122, 95, 0.32) inset,
+    0 12px 28px rgba(2, 8, 18, 0.62);
+}
+
+.adm-ref-cotton-deboss {
+  position: absolute;
+  inset: clamp(12px, 1.8vw, 18px) clamp(12px, 1.8vw, 18px) 0 clamp(12px, 1.8vw, 18px);
+  border-radius: 0;
+  pointer-events: none;
+  border-top: 1.5px solid rgba(154, 137, 111, 0.42);
+  border-left: 1.5px solid rgba(154, 137, 111, 0.38);
+  border-right: 1.5px solid rgba(255, 252, 244, 0.72);
+  box-shadow: inset 1px 1px 1px rgba(255, 252, 245, 0.72), -1px -1px 0 rgba(255, 252, 245, 0.48), 1px 0 1px rgba(145, 128, 102, 0.28);
+}
+
+.adm-ref-cotton-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(32px, 4.4vh, 48px);
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(25, 28, 36, 0) 0%, rgba(16, 22, 34, 0.14) 55%, rgba(8, 16, 30, 0.34) 100%);
+}
+
+.adm-ref-card-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+.adm-ref-etching-wrap { display: flex; align-items: center; justify-content: center; padding: 2px 4px; }
+
+.adm-ref-etching-img {
+  display: block;
+  width: clamp(138px, 16.5vw, 198px);
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.94;
+  mix-blend-mode: multiply;
+  user-select: none;
+  pointer-events: none;
+}
+
+.adm-ref-card-vrule { display: none; }
+
+@media (min-width: 720px) {
+  .adm-ref-card-inner { grid-template-columns: minmax(150px, 24.5%) 1px minmax(0, 1fr); gap: clamp(22px, 3vw, 38px); }
+  .adm-ref-card-vrule {
+    display: block;
+    width: 1px;
+    height: clamp(118px, 16vh, 152px);
+    background: linear-gradient(180deg, rgba(22, 42, 70, 0.04) 0%, rgba(22, 42, 70, 0.28) 18%, rgba(22, 42, 70, 0.28) 82%, rgba(22, 42, 70, 0.04) 100%);
+  }
+}
+
+.adm-ref-copy-col { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding-right: clamp(4px, 1.5vw, 20px); }
+
+.adm-ref-card-heading {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: clamp(28px, 3.6vw, 48px);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: #10243E;
+  text-shadow: 0 1px 0 rgba(255, 252, 245, 0.52);
+}
+
+.adm-ref-card-body {
+  margin: clamp(10px, 1.5vh, 16px) 0 0 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(15px, 1.62vw, 21px);
+  line-height: 1.46;
+  color: #1B304D;
+  max-width: 560px;
+}
+
+.adm-ref-card-body-line { display: block; }
+
+/* ── TEXTURED MIDNIGHT-NAVY LINEN ENVELOPE SLEEVE (CRISP 45° DIAGONAL CUTS) ── */
+.adm-ref-sleeve-wrap {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  margin-top: clamp(-66px, -7.8vh, -50px);
+  height: clamp(114px, 15.6vh, 142px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  box-sizing: border-box;
+}
+
+.adm-ref-sleeve-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 -2px 4px rgba(6, 14, 28, 0.42))
+    drop-shadow(0 12px 18px rgba(1, 6, 14, 0.84))
+    drop-shadow(0 3px 5px rgba(1, 5, 12, 0.72));
+}
+
+.adm-ref-sleeve-linen {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  clip-path: polygon(0% 0%, 5.6% 34.2%, 94.4% 34.2%, 100% 0%, 100% 100%, 0% 100%);
+  background-color: #0E2340;
+  background-image:
+    linear-gradient(180deg, rgba(56, 94, 142, 0.24) 0%, rgba(24, 51, 86, 0.08) 34%, rgba(10, 26, 49, 0.16) 66%, rgba(3, 10, 22, 0.46) 100%),
+    radial-gradient(ellipse 70% 90% at 50% 42%, rgba(44, 80, 126, 0.18) 0%, rgba(5, 14, 29, 0.24) 100%),
+    url("/assets/portal-referrals/referral-navy-linen.jpg");
+  background-size: 100% 100%, 100% 100%, 560px auto;
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-position: center;
+}
+
+.adm-ref-sleeve-linen::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(2, 8, 18, 0.42) 55%, rgba(130, 166, 210, 0.14) 100%);
+}
+
+.adm-ref-sleeve-bevel-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+
+.adm-ref-sleeve-content {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  height: 65.8%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: clamp(18px, 3.6%, 40px);
+  box-sizing: border-box;
+}
+
+/* ── COPY REFERRAL LINK BUTTON WITH VERTICAL BRUSHED CHAMPAGNE-GOLD CAP ── */
+.adm-ref-copy-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  justify-content: space-between;
+  min-width: clamp(238px, 28vw, 316px);
+  height: clamp(44px, 5.4vh, 52px);
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(209, 175, 108, 0.72);
+  background: linear-gradient(180deg, #102644 0%, #091930 56%, #051022 100%);
+  color: #F4EBDA;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 198, 0.24), inset 0 -1px 0 rgba(2, 8, 18, 0.75), 0 5px 14px rgba(1, 6, 15, 0.78), 0 1px 2px rgba(0, 0, 0, 0.65);
+  transition: transform 140ms ease, border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.adm-ref-copy-btn:hover {
+  border-color: rgba(238, 206, 138, 0.92);
+  background: linear-gradient(180deg, #163156 0%, #0D2240 56%, #08172D 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 242, 208, 0.34), inset 0 -1px 0 rgba(2, 8, 18, 0.78), 0 7px 18px rgba(1, 6, 15, 0.85), 0 0 16px rgba(215, 178, 104, 0.16);
+}
+
+.adm-ref-copy-btn:active { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(2, 8, 18, 0.82), 0 2px 6px rgba(1, 6, 15, 0.72); }
+.adm-ref-copy-btn:focus-visible { outline: 2px solid #ECCB7F; outline-offset: 2px; }
+
+.adm-ref-copy-btn-face {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 0 20px 0 22px;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(16px, 1.55vw, 20px);
+  letter-spacing: 0.005em;
+  color: #F4EBDA;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(2, 8, 18, 0.85);
+}
+
+.adm-ref-copy-btn-icon { width: 18px; height: 18px; color: #EFE3CA; flex-shrink: 0; }
+.adm-ref-copy-btn.is-copied .adm-ref-copy-btn-icon { color: #79E5B2; }
+
+.adm-ref-copy-btn-cap {
+  width: 18px;
+  flex-shrink: 0;
+  border-left: 1px solid rgba(25, 18, 8, 0.72);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 250, 232, 0.06) 0px, rgba(255, 250, 232, 0.06) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #F5DFA4 0%, #DFBE76 22%, #BA9248 54%, #D8B468 78%, #8E6A2E 100%);
+  box-shadow: inset 1px 0 0 rgba(255, 248, 224, 0.65), inset -1px 0 1px rgba(72, 48, 14, 0.55);
+}
+
+/* ── BOTTOM HORIZONTAL DIVIDER & SINGLE-ROW REFERRAL CREDIT BAR ── */
+.adm-ref-bottom-block { width: 100%; display: flex; flex-direction: column; gap: clamp(14px, 2.2vh, 22px); }
+
+.adm-ref-hdivider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(164, 196, 232, 0.06) 0%, rgba(182, 206, 234, 0.22) 12%, rgba(182, 206, 234, 0.22) 88%, rgba(164, 196, 232, 0.06) 100%);
+}
+
+.adm-ref-credit-bar { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
+.adm-ref-credit-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 10px clamp(14px, 2.2vw, 24px); }
+
+.adm-ref-credit-label {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: clamp(17px, 1.7vw, 22px);
+  color: #E7DEC9;
+  letter-spacing: 0.004em;
+  white-space: nowrap;
+}
+
+.adm-ref-credit-pipe { display: inline-block; width: 1px; height: clamp(20px, 2.4vh, 26px); background: rgba(190, 210, 235, 0.32); flex-shrink: 0; }
+
+.adm-ref-credit-amount {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(24px, 2.55vw, 33px);
+  line-height: 1;
+  color: #FAF3E3;
+  text-shadow: 0 2px 8px rgba(2, 8, 20, 0.72);
+  white-space: nowrap;
+}
+
+.adm-ref-credit-note {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(13.5px, 1.28vw, 16px);
+  color: #BAC7D8;
+  letter-spacing: 0.004em;
+}
+
+.adm-ref-apply-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(38px, 4.6vh, 44px);
+  padding: 0 clamp(18px, 2.2vw, 26px);
+  border-radius: 6px;
+  border: 1px solid rgba(196, 186, 160, 0.56);
+  background: linear-gradient(180deg, #112847 0%, #0A1C35 58%, #061326 100%);
+  color: #F2E8D5;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: clamp(14px, 1.32vw, 17px);
+  letter-spacing: 0.008em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.16), inset 0 -1px 0 rgba(2, 8, 18, 0.72), 0 5px 14px rgba(2, 8, 18, 0.68);
+  transition: border-color 160ms ease, background 160ms ease, transform 130ms ease, box-shadow 160ms ease;
+}
+
+.adm-ref-apply-btn:hover {
+  border-color: rgba(232, 202, 138, 0.85);
+  background: linear-gradient(180deg, #17345A 0%, #0E2442 58%, #091930 100%);
+  color: #FFF7E8;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 228, 0.24), 0 7px 18px rgba(2, 8, 18, 0.78);
+}
+
+.adm-ref-apply-btn:active { transform: translateY(1px); }
+.adm-ref-apply-btn:focus-visible { outline: 2px solid #ECCB7F; outline-offset: 2px; }
+
+/* ── QUIET BELOW-THE-FOLD LEDGER & SCHEDULED CREDIT MANAGEMENT ── */
+.adm-ref-below-fold { width: 100%; max-width: 1120px; margin-inline: auto; padding: 20px clamp(20px, 3.6vw, 44px) 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; }
+
+.adm-ref-ledger-panel {
+  border-radius: 10px;
+  border: 1px solid rgba(182, 151, 92, 0.24);
+  background: linear-gradient(180deg, rgba(9, 25, 48, 0.84) 0%, rgba(5, 16, 33, 0.92) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 242, 210, 0.06), 0 10px 24px rgba(2, 8, 18, 0.56);
+  padding: 20px 22px;
+}
+
+.adm-ref-ledger-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+@media (min-width: 820px) { .adm-ref-ledger-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+.adm-ref-ledger-title { margin: 0; font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 18px; color: #F4E9D2; }
+.adm-ref-ledger-meta { font-size: 12px; color: #9FB2C9; }
+.adm-ref-ledger-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(164, 196, 232, 0.1); }
+.adm-ref-ledger-row:last-child { border-bottom: none; padding-bottom: 0; }
+.adm-ref-code-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 8px; border: 1px solid rgba(182, 151, 92, 0.22); background: rgba(4, 14, 29, 0.72); }
+
+.adm-ref-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(209, 175, 108, 0.52);
+  background: linear-gradient(180deg, #132C4E 0%, #091B34 100%);
+  color: #F3E7CE;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.adm-ref-share-btn:hover { border-color: rgba(236, 204, 134, 0.85); background: linear-gradient(180deg, #193862 0%, #0E2444 100%); }
+
+@media (max-height: 700px) and (min-width: 720px) {
+  .adm-ref-stage { padding-top: 14px; padding-bottom: 14px; gap: 14px; }
+  .adm-ref-cotton-card { padding: 20px 38px 54px; }
+  .adm-ref-sleeve-wrap { margin-top: -50px; height: 108px; }
+}
+
+@media (max-width: 719px) {
+  .adm-ref-stage { min-height: auto; gap: 20px; }
+  .adm-ref-cotton-card { width: 97%; padding: 24px 20px 56px; }
+  .adm-ref-etching-img { width: 140px; }
+  .adm-ref-copy-col { align-items: center; text-align: center; padding-right: 0; }
+  .adm-ref-sleeve-wrap { margin-top: -38px; height: 108px; }
+  .adm-ref-sleeve-content { justify-content: center; padding-inline: 16px; }
+  .adm-ref-credit-pipe { display: none; }
+  .adm-ref-credit-metrics { flex-direction: column; align-items: flex-start; gap: 4px; }
+}

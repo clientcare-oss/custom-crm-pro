@@ -51,6 +51,7 @@ const VAULT_CATEGORIES = [
   { id: "medical-therapy", name: "Medical", iconSrc: "/assets/vault/folder_medical_3d.png", accent: "border-rose-400/50" },
   { id: "behavior-fba", name: "Behavior / BIP", iconSrc: "/assets/vault/folder_behavior_3d.png", accent: "border-orange-500/50" },
   { id: "progress-reports", name: "Progress", iconSrc: "/assets/vault/folder_progress_3d.png", accent: "border-indigo-400/50" },
+  { id: "data-work-samples", name: "Data & Samples", iconSrc: "/assets/vault/folder_all_3d.png", accent: "border-cyan-400/50" },
 ];
 
 export function StudentDocumentVaultMirror({

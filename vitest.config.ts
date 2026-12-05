@@ -14,6 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    globalSetup: ["./server/_core/vitestGlobalSetup.ts"],
     setupFiles: ["./server/_core/vitestSetup.ts"],
     include: ["server/**/*.test.ts", "server/**/*.spec.ts"],
     testTimeout: 45000,

@@ -1,12 +1,13 @@
 import { z } from "zod";
 import * as db from "../db";
-import { eq, and, asc, desc, inArray, or } from "drizzle-orm";
+import { eq, and, asc, desc, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { router, publicProcedure, protectedProcedure, adminProcedure, portalProcedure } from "../_core/trpc";
 import { ENV } from "../_core/env";
 import { storagePut } from "../storage";
 import { notifyOwner } from "../_core/notification";
 import { brainDumpItems, brainDumpImages } from "../../drizzle/schema";
+import { extractCallCommunicationInsights } from "../../shared/callCommunicationParser";
 
 export const portalRouter = router({
 
@@ -609,7 +610,7 @@ export const portalRouter = router({
     getCommunicationFeed: portalProcedure
       .input(z.object({
         studentContactId: z.number().optional().nullable(),
-        filterType: z.enum(["all", "email", "sms", "unread"]).default("all"),
+        filterType: z.enum(["all", "email", "sms", "portal_message", "call", "unread"]).default("all"),
         searchQuery: z.string().optional(),
         parentContactId: z.number().optional().nullable(),
       }).optional())
@@ -629,9 +630,9 @@ export const portalRouter = router({
             ownedStudentIds: ownedIds,
             filterStudentId: input?.studentContactId,
           });
-          let items: Array<{ id: string; type: "email" | "sms" | "portal_message"; direction: "inbound" | "outbound"; senderName: string; senderAvatar?: string | null; senderRole?: string | null; recipientName?: string; subject?: string | null; body: string; bodyPreview?: string; timestamp: string; dateSortKey: number; dateLabel: string; timeLabel: string; isRead: boolean; deliveryStatus?: string | null; studentId?: number | null; studentName?: string | null; hasAttachments: boolean; attachments?: Array<{ id: string; name: string; url: string; size?: string; mimeType?: string }>; rawThreadId?: string | null; }> = authorizedEmails.map((e) => ({
+          let items: Array<{ id: string; type: "email" | "sms" | "portal_message" | "call"; direction: "inbound" | "outbound"; senderName: string; senderAvatar?: string | null; senderRole?: string | null; recipientName?: string; subject?: string | null; body: string; bodyPreview?: string; timestamp: string; dateSortKey: number; dateLabel: string; timeLabel: string; isRead: boolean; deliveryStatus?: string | null; studentId?: number | null; studentName?: string | null; hasAttachments: boolean; attachments?: Array<{ id: string; name: string; url: string; size?: string; mimeType?: string }>; rawThreadId?: string | null; callDurationSeconds?: number | null; callDurationLabel?: string | null; callStatus?: "completed" | "missed" | "voicemail" | "callback_requested" | null; callDirectionLabel?: string | null; callPhoneNumber?: string | null; callTasks?: string[]; callPriorities?: string[]; recordingUrl?: string | null; callTranscript?: string | null; }> = authorizedEmails.map((e) => ({
             id: e.id,
-            type: "email" as "email" | "sms" | "portal_message",
+            type: "email" as "email" | "sms" | "portal_message" | "call",
             direction: e.direction,
             senderName: e.fromName || e.fromEmail,
             senderAvatar: null as string | null | undefined,
@@ -652,7 +653,7 @@ export const portalRouter = router({
             attachments: e.attachments.map((a) => ({ id: a.id, name: a.fileName, url: a.url || "#", mimeType: a.mimeType })),
             rawThreadId: (e.gmailThreadId || null) as string | null | undefined,
           }));
-          if (input?.filterType === "sms") items = [];
+          if (input?.filterType === "sms" || input?.filterType === "portal_message" || input?.filterType === "call") items = [];
           if (input?.filterType === "unread") items = items.filter((i) => !i.isRead);
           if (input?.searchQuery?.trim()) {
             const q = input.searchQuery.toLowerCase().trim();
@@ -777,7 +778,7 @@ export const portalRouter = router({
           staffUsers.map((u) => [u.id, u])
         );
 
-        // 6. Query CallLogs for SMS and Email records
+        // 6. Query CallLogs for SMS and Email records (associated IDs + unassigned family phone SMS)
         const allAssociatedIds = [parentContactId, ...studentIds];
         const rawCallLogs = await dbConn
           .select()
@@ -791,18 +792,82 @@ export const portalRouter = router({
           .orderBy(desc(callLogsTable.createdAt))
           .limit(200);
 
-        // 7. Query Messages for direct portal messages
-        const rawMessages = await dbConn
-          .select()
-          .from(messagesTable)
-          .where(
-            or(
-              eq(messagesTable.senderId, parentContactId),
-              eq(messagesTable.recipientId, parentContactId)
-            )
-          )
-          .orderBy(desc(messagesTable.createdAt))
-          .limit(100);
+        const normalizeDigits = (val?: string | null) => (val || "").replace(/\D/g, "").slice(-10);
+        const parentPhoneDigits = normalizeDigits(parentPhone);
+        if (parentPhoneDigits.length === 10) {
+          const existingLogIds = new Set(rawCallLogs.map((r) => r.id));
+          const unassignedSmsLogs = await dbConn
+            .select()
+            .from(callLogsTable)
+            .where(and(isNull(callLogsTable.contactId), isNull(callLogsTable.studentId)))
+            .orderBy(desc(callLogsTable.createdAt))
+            .limit(100);
+          for (const log of unassignedSmsLogs) {
+            if (existingLogIds.has(log.id)) continue;
+            const looksSmsOrCall =
+              Boolean(log.smsBody) ||
+              log.eventType?.startsWith("message") ||
+              log.eventType === "sms" ||
+              log.eventType?.startsWith("call") ||
+              log.eventType === "callback.requested" ||
+              Boolean(log.isVoicemail) ||
+              Boolean(log.isMissed) ||
+              Boolean(log.recordingUrl) ||
+              (Number(log.durationSeconds) || 0) > 0;
+            if (!looksSmsOrCall) continue;
+            if (
+              normalizeDigits(log.fromNumber) === parentPhoneDigits ||
+              normalizeDigits(log.toNumber) === parentPhoneDigits
+            ) {
+              rawCallLogs.push(log);
+            }
+          }
+        }
+
+        // 7. Query Messages for direct portal messages (matching parent's user account AND legacy contact ID safely)
+        const clientUserIdSet = new Set<number>();
+        const normalizedParentEmail = parentEmail?.trim().toLowerCase() || null;
+        if (normalizedParentEmail) {
+          for (const u of staffUsers) {
+            if (u.id === ownerUser?.id) continue;
+            if (u.role === "admin") continue;
+            if (u.email?.trim().toLowerCase() === normalizedParentEmail) {
+              clientUserIdSet.add(u.id);
+            }
+          }
+        }
+        const ctxUserId = !(ctx as any).isAdminPreview ? Number((ctx as any).user?.id) : NaN;
+        if (Number.isFinite(ctxUserId) && ctxUserId > 0 && ctxUserId !== ownerUser?.id) {
+          clientUserIdSet.add(ctxUserId);
+        }
+        const clientUserIds = Array.from(clientUserIdSet);
+        const messageConditions: Array<SQL | undefined> = [];
+        if (clientUserIds.length > 0) {
+          messageConditions.push(
+            inArray(messagesTable.senderId, clientUserIds),
+            inArray(messagesTable.recipientId, clientUserIds)
+          );
+        }
+        const parentIdMatchesStaff = staffMap.has(parentContactId) && staffMap.get(parentContactId)?.role !== "client";
+        if (!parentIdMatchesStaff) {
+          messageConditions.push(
+            eq(messagesTable.senderId, parentContactId),
+            eq(messagesTable.recipientId, parentContactId)
+          );
+        } else if (ownerUser?.id && parentContactId === ownerUser.id) {
+          messageConditions.push(
+            and(eq(messagesTable.senderId, parentContactId), eq(messagesTable.recipientId, ownerUser.id))
+          );
+        }
+
+        const rawMessages = messageConditions.length > 0
+          ? await dbConn
+              .select()
+              .from(messagesTable)
+              .where(or(...messageConditions))
+              .orderBy(desc(messagesTable.createdAt))
+              .limit(150)
+          : [];
 
         // Helper date formatters
         const now = new Date();
@@ -819,10 +884,13 @@ export const portalRouter = router({
           return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
         };
 
-        // 8. Normalize into unified timeline
+        const normalizeDedupText = (val: string | null | undefined): string =>
+          (val || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+
+        // 8. Normalize into unified timeline (Messages + Email + Text/SMS + Calls in one thread)
         const timelineItems: Array<{
           id: string;
-          type: "email" | "sms" | "portal_message";
+          type: "email" | "sms" | "portal_message" | "call";
           direction: "inbound" | "outbound";
           senderName: string;
           senderAvatar?: string | null;
@@ -842,19 +910,54 @@ export const portalRouter = router({
           hasAttachments: boolean;
           attachments?: Array<{ id: string; name: string; url: string; size?: string; mimeType?: string }>;
           rawThreadId?: string | null;
+          callDurationSeconds?: number | null;
+          callDurationLabel?: string | null;
+          callStatus?: "completed" | "missed" | "voicemail" | "callback_requested" | null;
+          callDirectionLabel?: string | null;
+          callPhoneNumber?: string | null;
+          callTasks?: string[];
+          callPriorities?: string[];
+          recordingUrl?: string | null;
+          callTranscript?: string | null;
         }> = [];
 
-        // Process callLogs (SMS & Email)
-        for (const log of rawCallLogs) {
-          const payload = (log.rawPayload as any) || {};
-          const isEmail = log.eventType?.startsWith("email") || payload?.channel === "email";
-          const isSms = !!log.smsBody || log.eventType?.startsWith("message") || payload?.channel === "sms";
+        const seenGmailMessageIds = new Set<string>();
+        const callLogSignatures: Array<{ normBody: string; normWithSubject: string; epochMs: number }> = [];
 
-          if (!isEmail && !isSms) continue;
+        // Process callLogs (Email, SMS/Text, Phone Calls, and any legacy portal_message logs)
+        for (const log of rawCallLogs) {
+          let payload: any = log.rawPayload || {};
+          if (typeof payload === "string" && payload.trim().startsWith("{")) {
+            try { payload = JSON.parse(payload); } catch { payload = {}; }
+          }
+          const isEmail = log.eventType?.startsWith("email") || payload?.channel === "email";
+          const isPortalMessageLog = !isEmail && payload?.channel === "portal_message";
+          const isSms =
+            !isEmail &&
+            !isPortalMessageLog &&
+            (Boolean(log.smsBody) || log.eventType?.startsWith("message") || log.eventType === "sms" || payload?.channel === "sms");
+          const isCall =
+            !isEmail &&
+            !isPortalMessageLog &&
+            !isSms &&
+            (Boolean(log.eventType?.startsWith("call")) ||
+              log.eventType === "callback.requested" ||
+              Boolean(log.isVoicemail) ||
+              Boolean(log.isMissed) ||
+              Boolean(log.recordingUrl) ||
+              Boolean(log.summary) ||
+              Boolean(log.transcript) ||
+              (Number(log.durationSeconds) || 0) > 0 ||
+              payload?.type === "callback_request" ||
+              payload?.channel === "call" ||
+              payload?.channel === "voice");
+
+          if (!isEmail && !isPortalMessageLog && !isSms && !isCall) continue;
 
           const createdAtDate = log.createdAt ? new Date(log.createdAt) : new Date();
           const direction = log.direction === "outbound" ? "outbound" : "inbound";
           const linkedStudent = log.studentId ? studentMap.get(log.studentId) : null;
+          const parentIsRead = direction === "inbound" ? true : (payload?.isRead ?? true);
 
           let senderName = direction === "inbound" ? parentName : (ownerUser?.name || "Waypoint Advocates");
           if (direction === "outbound" && payload?.senderEmployeeName) {
@@ -870,9 +973,19 @@ export const portalRouter = router({
             if (isGmailSynced && payload?.portalVisible !== true) {
               continue;
             }
+            if (payload?.gmailMessageId) seenGmailMessageIds.add(String(payload.gmailMessageId));
+            if (log.quoCallId && log.quoCallId.startsWith("gmail:")) {
+              seenGmailMessageIds.add(log.quoCallId.replace(/^gmail:/, ""));
+            }
             const subject = payload?.subject || log.summary || "Waypoint Update";
             const body = payload?.body || log.transcript || log.smsBody || "";
             const attachments = Array.isArray(payload?.attachments) ? payload.attachments : [];
+
+            callLogSignatures.push({
+              normBody: normalizeDedupText(body),
+              normWithSubject: normalizeDedupText(`[${subject}] ${body}`),
+              epochMs: createdAtDate.getTime(),
+            });
 
             timelineItems.push({
               id: `email-${log.id}`,
@@ -889,7 +1002,7 @@ export const portalRouter = router({
               dateSortKey: createdAtDate.getTime(),
               dateLabel: formatDateLabel(createdAtDate),
               timeLabel: formatTimeLabel(createdAtDate),
-              isRead: payload?.isRead ?? true,
+              isRead: parentIsRead,
               deliveryStatus: "Delivered",
               studentId: linkedStudent?.id || null,
               studentName: linkedStudent?.fullName || null,
@@ -897,8 +1010,43 @@ export const portalRouter = router({
               attachments,
               rawThreadId: payload?.threadId || String(log.id),
             });
+          } else if (isPortalMessageLog) {
+            const body = log.smsBody || payload?.body || "";
+            callLogSignatures.push({
+              normBody: normalizeDedupText(body),
+              normWithSubject: normalizeDedupText(body),
+              epochMs: createdAtDate.getTime(),
+            });
+            timelineItems.push({
+              id: `msg-log-${log.id}`,
+              type: "portal_message",
+              direction,
+              senderName,
+              senderAvatar: null,
+              senderRole: direction === "outbound" ? "Advocate" : "Parent",
+              recipientName: direction === "outbound" ? parentName : (ownerUser?.name || "Waypoint Advocates"),
+              subject: null,
+              body,
+              bodyPreview: body,
+              timestamp: createdAtDate.toISOString(),
+              dateSortKey: createdAtDate.getTime(),
+              dateLabel: formatDateLabel(createdAtDate),
+              timeLabel: formatTimeLabel(createdAtDate),
+              isRead: parentIsRead,
+              deliveryStatus: direction === "inbound" ? "Delivered" : null,
+              studentId: linkedStudent?.id || null,
+              studentName: linkedStudent?.fullName || null,
+              hasAttachments: false,
+              attachments: [],
+              rawThreadId: String(log.id),
+            });
           } else if (isSms) {
             const body = log.smsBody || payload?.body || "";
+            callLogSignatures.push({
+              normBody: normalizeDedupText(body),
+              normWithSubject: normalizeDedupText(body),
+              epochMs: createdAtDate.getTime(),
+            });
             timelineItems.push({
               id: `sms-${log.id}`,
               type: "sms",
@@ -914,7 +1062,7 @@ export const portalRouter = router({
               dateSortKey: createdAtDate.getTime(),
               dateLabel: formatDateLabel(createdAtDate),
               timeLabel: formatTimeLabel(createdAtDate),
-              isRead: true,
+              isRead: parentIsRead,
               deliveryStatus: direction === "inbound" ? "Delivered" : null,
               studentId: linkedStudent?.id || null,
               studentName: linkedStudent?.fullName || null,
@@ -922,15 +1070,175 @@ export const portalRouter = router({
               attachments: [],
               rawThreadId: String(log.id),
             });
+          } else if (isCall) {
+            const callData =
+              payload?.data?.resource ||
+              payload?.data?.object ||
+              payload?.data ||
+              payload?.call ||
+              {};
+            const voicemailData = callData?.voicemail || payload?.voicemail;
+            const isCallbackRequest =
+              log.eventType === "callback.requested" || payload?.type === "callback_request";
+            const isVoicemailCall = Boolean(
+              log.isVoicemail || voicemailData || callData?.isVoicemail || payload?.isVoicemail || log.voicemailTranscript
+            );
+            const isMissedCall = Boolean(
+              log.isMissed ||
+                log.eventType === "call.missed" ||
+                ["missed", "no-answer", "unanswered", "busy", "canceled"].includes(callData?.status) ||
+                callData?.answered === false
+            );
+
+            let durationSeconds = Number(log.durationSeconds) || 0;
+            if (durationSeconds === 0) {
+              if (typeof voicemailData?.duration === "number" && voicemailData.duration > 0) {
+                durationSeconds = Math.round(voicemailData.duration);
+              } else if (
+                Array.isArray(callData?.media) &&
+                typeof callData.media[0]?.duration === "number" &&
+                callData.media[0].duration > 0
+              ) {
+                durationSeconds = Math.round(callData.media[0].duration);
+              } else if (callData?.answeredAt && callData?.completedAt) {
+                const diff = Math.round(
+                  (new Date(callData.completedAt).getTime() - new Date(callData.answeredAt).getTime()) / 1000
+                );
+                if (diff > 0 && !Number.isNaN(diff)) durationSeconds = diff;
+              }
+            }
+
+            let recordingUrl: string | null = log.recordingUrl || null;
+            if (!recordingUrl && typeof voicemailData?.url === "string" && voicemailData.url) {
+              recordingUrl = voicemailData.url;
+            } else if (!recordingUrl && Array.isArray(callData?.media) && callData.media[0]?.url) {
+              recordingUrl = String(callData.media[0].url);
+            }
+
+            const insights = extractCallCommunicationInsights({
+              summary: log.summary,
+              transcript: log.transcript,
+              voicemailTranscript: log.voicemailTranscript,
+              rawPayload: payload,
+              isMissed: isMissedCall,
+              isVoicemail: isVoicemailCall,
+              isCallbackRequest,
+              callbackStatus: log.callbackStatus,
+              durationSeconds,
+              direction,
+            });
+
+            const fullBody = (log.summary || log.voicemailTranscript || insights.shortSummary || "").trim();
+            const phoneDisplay =
+              direction === "inbound"
+                ? log.fromNumber || parentPhone || null
+                : log.toNumber || parentPhone || null;
+
+            timelineItems.push({
+              id: `call-${log.id}`,
+              type: "call",
+              direction,
+              senderName,
+              senderAvatar: null,
+              senderRole: direction === "outbound" ? "Advocate" : "Parent",
+              recipientName: direction === "outbound" ? parentName : (ownerUser?.name || "Waypoint Advocates"),
+              subject: insights.callDirectionLabel,
+              body: fullBody || insights.shortSummary,
+              bodyPreview: insights.shortSummary,
+              timestamp: createdAtDate.toISOString(),
+              dateSortKey: createdAtDate.getTime(),
+              dateLabel: formatDateLabel(createdAtDate),
+              timeLabel: formatTimeLabel(createdAtDate),
+              isRead: parentIsRead,
+              deliveryStatus: insights.callDirectionLabel,
+              studentId: linkedStudent?.id || null,
+              studentName: linkedStudent?.fullName || null,
+              hasAttachments: false,
+              attachments: [],
+              rawThreadId: log.quoCallId || String(log.id),
+              callDurationSeconds: durationSeconds > 0 ? durationSeconds : null,
+              callDurationLabel: insights.durationLabel,
+              callStatus: insights.callStatus,
+              callDirectionLabel: insights.callDirectionLabel,
+              callPhoneNumber: phoneDisplay,
+              callTasks: insights.tasksNeeded,
+              callPriorities: insights.priorityItems,
+              recordingUrl,
+              callTranscript: log.transcript || log.voicemailTranscript || null,
+            });
           }
         }
 
-        // Process messages (direct portal messages)
+        // Merge portal-authorized emails from Gmail Communication Hub (deduped against callLogs)
+        try {
+          const { getPortalAuthorizedEmails } = await import("../services/gmailCommunicationHub");
+          const hubEmails = await getPortalAuthorizedEmails({
+            parentContactId,
+            ownedStudentIds: studentIds,
+            filterStudentId: null,
+          });
+          for (const e of hubEmails) {
+            if (seenGmailMessageIds.has(e.gmailMessageId) || seenGmailMessageIds.has(e.id)) continue;
+            const normHubBody = normalizeDedupText(e.bodyText || e.bodyHtml || e.snippet);
+            const alreadyInLogs = callLogSignatures.some(
+              (sig) =>
+                Math.abs(sig.epochMs - e.epochMs) <= 15_000 &&
+                sig.normBody.length > 0 &&
+                (sig.normBody === normHubBody || normHubBody.startsWith(sig.normBody.slice(0, 80)))
+            );
+            if (alreadyInLogs) continue;
+            seenGmailMessageIds.add(e.gmailMessageId);
+            const emailDate = new Date(e.timestamp);
+            timelineItems.push({
+              id: `gmail-${e.gmailMessageId || e.id}`,
+              type: "email",
+              direction: e.direction,
+              senderName: e.fromName || e.fromEmail,
+              senderAvatar: null,
+              senderRole: e.direction === "outbound" ? "Advocate" : "Parent",
+              recipientName: e.toEmails.join(", "),
+              subject: e.subject || "Waypoint Update",
+              body: e.bodyHtml || e.bodyText,
+              bodyPreview: e.snippet,
+              timestamp: emailDate.toISOString(),
+              dateSortKey: e.epochMs,
+              dateLabel: formatDateLabel(emailDate),
+              timeLabel: formatTimeLabel(emailDate),
+              isRead: e.direction === "inbound" ? true : e.isRead,
+              deliveryStatus: "Delivered",
+              studentId: e.studentContactId,
+              studentName: e.studentName,
+              hasAttachments: e.hasAttachments,
+              attachments: e.attachments.map((a) => ({ id: a.id, name: a.fileName, url: a.url || "#", mimeType: a.mimeType })),
+              rawThreadId: e.gmailThreadId || e.id,
+            });
+          }
+        } catch (hubErr) {
+          console.warn("[Communication] Gmail hub merge warning:", hubErr);
+        }
+
+        // Process messages (direct portal messages, deduplicating legacy mirrored callLog writes)
         for (const msg of rawMessages) {
           const createdAtDate = msg.createdAt ? new Date(msg.createdAt) : new Date();
-          const isOutbound = msg.senderId === ownerUser?.id;
+          const epochMs = createdAtDate.getTime();
+          const normMsg = normalizeDedupText(msg.content);
+
+          const isLegacyMirroredCopy = callLogSignatures.some(
+            (sig) =>
+              Math.abs(sig.epochMs - epochMs) <= 15_000 &&
+              normMsg.length > 0 &&
+              (normMsg === sig.normBody || normMsg === sig.normWithSubject)
+          );
+          if (isLegacyMirroredCopy) continue;
+
+          const isFromClientUser = clientUserIdSet.has(msg.senderId);
+          const senderStaff = staffMap.get(msg.senderId);
+          const isOutbound =
+            !isFromClientUser &&
+            ((Boolean(ownerUser?.id) && msg.senderId === ownerUser!.id && msg.recipientId !== ownerUser!.id) ||
+              (Boolean(senderStaff) && senderStaff!.role !== "client" && msg.senderId !== parentContactId));
           const direction = isOutbound ? "outbound" : "inbound";
-          const senderName = isOutbound ? (ownerUser?.name || "Waypoint Advocates") : parentName;
+          const senderName = isOutbound ? (senderStaff?.name || ownerUser?.name || "Waypoint Advocates") : parentName;
 
           timelineItems.push({
             id: `msg-${msg.id}`,
@@ -944,20 +1252,20 @@ export const portalRouter = router({
             body: msg.content,
             bodyPreview: msg.content,
             timestamp: createdAtDate.toISOString(),
-            dateSortKey: createdAtDate.getTime(),
+            dateSortKey: epochMs,
             dateLabel: formatDateLabel(createdAtDate),
             timeLabel: formatTimeLabel(createdAtDate),
-            isRead: msg.isRead,
+            isRead: isOutbound ? Boolean(msg.isRead) : true,
             deliveryStatus: !isOutbound ? "Delivered" : null,
-            studentId: linkedStudents[0]?.id || null,
-            studentName: linkedStudents[0]?.fullName || null,
+            studentId: null,
+            studentName: null,
             hasAttachments: false,
             attachments: [],
             rawThreadId: String(msg.id),
           });
         }
 
-        // Sort timeline items newest first or ascending based on view
+        // Sort timeline items newest first (client reverses into chronological chat thread)
         timelineItems.sort((a, b) => b.dateSortKey - a.dateSortKey);
 
         // 9. Query recent attachments across communication & student files
@@ -1023,17 +1331,23 @@ export const portalRouter = router({
           return true;
         }).slice(0, 8);
 
-        // 10. Filter timeline if filters applied
+        // 10. Filter timeline if filters applied (retaining family-wide items when viewing a student)
         let filteredTimeline = timelineItems;
 
         if (input?.studentContactId) {
-          filteredTimeline = filteredTimeline.filter((item) => item.studentId === input.studentContactId);
+          filteredTimeline = filteredTimeline.filter(
+            (item) => item.studentId === input.studentContactId || item.studentId == null
+          );
         }
 
         if (input?.filterType === "email") {
           filteredTimeline = filteredTimeline.filter((item) => item.type === "email");
         } else if (input?.filterType === "sms") {
-          filteredTimeline = filteredTimeline.filter((item) => item.type === "sms" || item.type === "portal_message");
+          filteredTimeline = filteredTimeline.filter((item) => item.type === "sms");
+        } else if (input?.filterType === "portal_message") {
+          filteredTimeline = filteredTimeline.filter((item) => item.type === "portal_message");
+        } else if (input?.filterType === "call") {
+          filteredTimeline = filteredTimeline.filter((item) => item.type === "call");
         } else if (input?.filterType === "unread") {
           filteredTimeline = filteredTimeline.filter((item) => !item.isRead);
         }
@@ -1041,10 +1355,22 @@ export const portalRouter = router({
         if (input?.searchQuery?.trim()) {
           const q = input.searchQuery.toLowerCase().trim();
           filteredTimeline = filteredTimeline.filter((item) => {
+            const channelText =
+              item.type === "email"
+                ? "email"
+                : item.type === "sms"
+                  ? "text sms"
+                  : item.type === "call"
+                    ? `call phone ${item.callDirectionLabel || ""}`.toLowerCase()
+                    : "portal message";
             return (
               item.body.toLowerCase().includes(q) ||
+              (item.bodyPreview && item.bodyPreview.toLowerCase().includes(q)) ||
               (item.subject && item.subject.toLowerCase().includes(q)) ||
               item.senderName.toLowerCase().includes(q) ||
+              channelText.includes(q) ||
+              (item.callTasks && item.callTasks.some((t) => t.toLowerCase().includes(q))) ||
+              (item.callPriorities && item.callPriorities.some((p) => p.toLowerCase().includes(q))) ||
               (item.studentName && item.studentName.toLowerCase().includes(q)) ||
               (item.attachments && item.attachments.some((a) => a.name.toLowerCase().includes(q)))
             );
@@ -1111,54 +1437,78 @@ export const portalRouter = router({
         const [ownerUser] = await dbConn.select().from(usersTable).where(eq(usersTable.role, "admin")).limit(1);
 
         const isEmail = input.type === "email";
-        const eventType = isEmail ? "email.received" : "message.received";
+        const isPortalMessage = input.type === "portal_message";
+        let createdRecordId = "ok";
 
-        // Insert into callLogs as canonical communication record
-        const [record] = await dbConn.insert(callLogsTable).values({
-          ownerId: ownerUser?.id || 1,
-          contactId: parentContactId,
-          studentId: input.studentContactId || undefined,
-          fromNumber: parent?.phone || undefined,
-          toNumber: ownerUser?.phone || undefined,
-          direction: "inbound",
-          eventType,
-          smsBody: input.body,
-          summary: input.subject || `Message from ${parentName}`,
-          status: "assigned",
-          rawPayload: {
-            channel: input.type,
-            subject: input.subject || null,
-            body: input.body,
-            fromName: parentName,
-            fromEmail: parent?.email || null,
-            fromPhone: parent?.phone || null,
-            isRead: false,
-            portalVisible: true,
-            sentAt: new Date().toISOString(),
-          },
-        }).returning();
+        if (isPortalMessage) {
+          // Canonical single write to messages table for direct portal messages (no duplicate SMS mirror)
+          let senderParticipantId = parentContactId;
+          const ctxUserId = !(ctx as any).isAdminPreview ? Number((ctx as any).user?.id) : NaN;
+          if (Number.isFinite(ctxUserId) && ctxUserId > 0 && ctxUserId !== ownerUser?.id) {
+            senderParticipantId = ctxUserId;
+          } else if (parent?.email) {
+            const [matchedUser] = await dbConn
+              .select({ id: usersTable.id, role: usersTable.role })
+              .from(usersTable)
+              .where(eq(usersTable.email, parent.email))
+              .limit(1);
+            if (matchedUser?.id && matchedUser.id !== ownerUser?.id && matchedUser.role !== "admin") {
+              senderParticipantId = matchedUser.id;
+            }
+          }
 
-        // Also insert into messages table for real-time notification compatibility
-        if (ownerUser?.id) {
-          await dbConn.insert(messagesTable).values({
-            senderId: parentContactId,
-            recipientId: ownerUser.id,
-            content: isEmail && input.subject ? `[${input.subject}]\n\n${input.body}` : input.body,
-            isRead: false,
-          });
+          const [msgRecord] = await dbConn
+            .insert(messagesTable)
+            .values({
+              senderId: senderParticipantId,
+              recipientId: ownerUser?.id || 1,
+              content: input.body,
+              isRead: false,
+            })
+            .returning();
+          if (msgRecord?.id) createdRecordId = `msg-${msgRecord.id}`;
+        } else {
+          // Canonical single write to callLogs for Email and Text (SMS) (no duplicate mirror in messages table)
+          const eventType = isEmail ? "email.received" : "message.received";
+          const [record] = await dbConn.insert(callLogsTable).values({
+            ownerId: ownerUser?.id || 1,
+            contactId: parentContactId,
+            studentId: input.studentContactId || undefined,
+            fromNumber: parent?.phone || undefined,
+            toNumber: ownerUser?.phone || undefined,
+            direction: "inbound",
+            eventType,
+            smsBody: input.body,
+            summary: input.subject || `${isEmail ? "Email" : "Text (SMS)"} from ${parentName}`,
+            status: "assigned",
+            rawPayload: {
+              channel: input.type,
+              subject: input.subject || null,
+              body: input.body,
+              fromName: parentName,
+              fromEmail: parent?.email || null,
+              fromPhone: parent?.phone || null,
+              isRead: false,
+              parentRead: true,
+              portalVisible: true,
+              sentAt: new Date().toISOString(),
+            },
+          }).returning();
+          if (record?.id) createdRecordId = `${isEmail ? "email" : "sms"}-${record.id}`;
         }
 
         // Notify owner
+        const channelTitle = isEmail ? "Email" : isPortalMessage ? "Portal Message" : "Text (SMS)";
         try {
           await notifyOwner({
-            title: `New ${isEmail ? "Email" : "Text"} from ${parentName}`,
+            title: `New ${channelTitle} from ${parentName}`,
             content: (input.subject ? `Subject: ${input.subject}\n` : "") + input.body.slice(0, 180),
           });
         } catch (err) {
           console.warn("[Communication] Notification to owner warning:", err);
         }
 
-        return { success: true, id: record?.id ? String(record.id) : "ok" };
+        return { success: true, id: createdRecordId };
       }),
 
     requestCallback: portalProcedure
@@ -1229,13 +1579,22 @@ export const portalRouter = router({
 
         const { callLogs: callLogsTable, messages: messagesTable } = await import("../../drizzle/schema");
 
-        if (input.id.startsWith("msg-")) {
+        if (input.id.startsWith("msg-log-")) {
+          const numId = parseInt(input.id.replace("msg-log-", ""), 10);
+          if (!isNaN(numId)) {
+            const [log] = await dbConn.select().from(callLogsTable).where(eq(callLogsTable.id, numId)).limit(1);
+            if (log) {
+              const payload = (log.rawPayload as any) || {};
+              await dbConn.update(callLogsTable).set({ rawPayload: { ...payload, isRead: true } }).where(eq(callLogsTable.id, numId));
+            }
+          }
+        } else if (input.id.startsWith("msg-")) {
           const numId = parseInt(input.id.replace("msg-", ""), 10);
           if (!isNaN(numId)) {
             await dbConn.update(messagesTable).set({ isRead: true }).where(eq(messagesTable.id, numId));
           }
-        } else if (input.id.startsWith("email-") || input.id.startsWith("sms-")) {
-          const numId = parseInt(input.id.replace("email-", "").replace("sms-", ""), 10);
+        } else if (input.id.startsWith("email-") || input.id.startsWith("sms-") || input.id.startsWith("call-")) {
+          const numId = parseInt(input.id.replace(/^(email|sms|call)-/, ""), 10);
           if (!isNaN(numId)) {
             // Updated rawPayload isRead
             const [log] = await dbConn.select().from(callLogsTable).where(eq(callLogsTable.id, numId)).limit(1);
@@ -1243,6 +1602,13 @@ export const portalRouter = router({
               const payload = (log.rawPayload as any) || {};
               await dbConn.update(callLogsTable).set({ rawPayload: { ...payload, isRead: true } }).where(eq(callLogsTable.id, numId));
             }
+          }
+        } else if (input.id.startsWith("gmail-")) {
+          try {
+            const { markEmailOrThreadRead } = await import("../services/gmailCommunicationHub");
+            await markEmailOrThreadRead({ gmailMessageId: input.id.replace("gmail-", ""), isRead: true });
+          } catch (err) {
+            console.warn("[Communication] Gmail mark read warning:", err);
           }
         }
         return { success: true };

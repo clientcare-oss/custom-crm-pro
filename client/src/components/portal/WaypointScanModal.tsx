@@ -65,6 +65,7 @@ const CATEGORY_MAP: Record<string, string> = {
   "medical-therapy": "Medical & Therapy",
   "behavior-fba": "Behavior / FBA / BIP",
   "progress-reports": "Progress Reports",
+  "data-work-samples": "Data & Work Samples",
 };
 
 export function WaypointScanModal({

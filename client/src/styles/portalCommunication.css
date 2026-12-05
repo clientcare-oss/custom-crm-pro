@@ -1,0 +1,447 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-COM · 4K ADMIRALTY COMMUNICATION
+   Raised champagne-gold serif heading, machined brushed-gold New Message &
+   Send buttons, sleek dark-navy filter dropdowns, 4K realistic envelope &
+   teal speech-bubble hardware icons, metallic left/right message bubbles,
+   and full-width recessed bottom reply composer dock.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-com-page {
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  background: #061A34 url("/assets/portal-billing/billing-page-bg.jpg") center / cover no-repeat;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.adm-com-stage {
+  width: 100%;
+  max-width: 1120px;
+  height: calc(100dvh - 82px);
+  min-height: 520px;
+  margin-inline: auto;
+  padding: clamp(16px, 2.4vh, 26px) clamp(20px, 3.4vw, 40px) clamp(16px, 2.4vh, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.8vh, 18px);
+  box-sizing: border-box;
+}
+
+/* ── TOP HEADER ROW ── */
+.adm-com-header-row {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.adm-com-title-block { display: flex; flex-direction: column; align-items: flex-start; }
+.adm-com-title-wrap { display: inline-flex; flex-direction: column; align-items: stretch; max-width: 100%; }
+
+.adm-com-title {
+  margin: 0;
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(32px, 3.6vw, 46px);
+  line-height: 1.06;
+  letter-spacing: -0.006em;
+  padding-bottom: 0.14em;
+  background: linear-gradient(180deg, #FFFDF6 0%, #FFF0C9 34%, #E6C479 72%, #BF9240 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1.5px 0 rgba(2, 8, 18, 0.96)) drop-shadow(0 5px 10px rgba(2, 8, 18, 0.88)) drop-shadow(0 0 14px rgba(242, 206, 124, 0.2));
+}
+
+.adm-com-title-rule {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-top: 1px;
+  border-radius: 0;
+  background: linear-gradient(90deg, #B6893A 0%, #F3D588 26%, #FFEBB6 52%, #D6A74F 78%, #E6C272 100%);
+  box-shadow: 0 1.5px 0 rgba(2, 8, 18, 0.95), 0 3px 8px rgba(2, 8, 18, 0.78);
+}
+
+.adm-com-subtitle {
+  margin: 8px 0 0 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(14.5px, 1.38vw, 17.5px);
+  color: #E2DAC7;
+  text-shadow: 0 1px 4px rgba(2, 8, 18, 0.75);
+}
+
+/* Machined Solid Brushed Champagne-Gold Hardware Button (New Message & Send) */
+.adm-com-gold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 7px;
+  border: 1px solid #967231;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 250, 232, 0.045) 0px, rgba(255, 250, 232, 0.045) 1px, transparent 1px, transparent 4px),
+    linear-gradient(180deg, #F4DD9D 0%, #DFBC70 28%, #C9A052 68%, #B2883B 100%);
+  color: #0B1B30;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: 13.5px;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 251, 232, 0.75), inset 0 -1px 0 rgba(94, 66, 20, 0.55), 0 5px 14px rgba(1, 6, 15, 0.76);
+  transition: transform 130ms ease, filter 150ms ease, box-shadow 150ms ease;
+}
+
+.adm-com-gold-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 238, 0.85), 0 7px 18px rgba(1, 6, 15, 0.85), 0 0 14px rgba(235, 198, 114, 0.22);
+}
+
+.adm-com-gold-btn:active:not(:disabled) { transform: translateY(1px); }
+.adm-com-gold-btn:disabled { opacity: 0.52; cursor: not-allowed; }
+.adm-com-gold-btn:focus-visible { outline: 2px solid #FFF0C4; outline-offset: 2px; }
+
+.adm-com-gold-btn.is-send { min-width: 102px; height: 38px; padding: 0 22px; font-size: 14px; }
+
+/* ── FILTER & UTILITY TOOLBAR ROW ── */
+.adm-com-toolbar {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.adm-com-toolbar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.adm-com-toolbar-right { display: flex; align-items: center; gap: 10px; }
+
+.adm-com-select-wrap { position: relative; display: inline-flex; align-items: center; }
+
+.adm-com-select {
+  appearance: none;
+  height: 34px;
+  min-width: 132px;
+  padding: 0 32px 0 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(146, 180, 218, 0.32);
+  background: linear-gradient(180deg, #102746 0%, #091B34 60%, #061428 100%);
+  color: #EDF3FA;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(206, 226, 248, 0.12), 0 4px 12px rgba(1, 6, 14, 0.56);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.adm-com-select:hover { border-color: rgba(214, 180, 108, 0.56); }
+.adm-com-select:focus { outline: none; border-color: #DFBE76; }
+.adm-com-select option { background: #07172E; color: #F0F4FA; }
+
+.adm-com-select-chevron {
+  position: absolute;
+  right: 11px;
+  width: 14px;
+  height: 14px;
+  color: #B8CBE0;
+  pointer-events: none;
+}
+
+.adm-com-unread-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #D7E2EE;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.adm-com-unread-pill:hover,
+.adm-com-unread-pill.is-active {
+  color: #FCE7B2;
+  border-color: rgba(218, 178, 98, 0.4);
+  background: rgba(10, 28, 52, 0.72);
+}
+
+.adm-com-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #FFE38F 0%, #DF9E2C 70%, #9E6914 100%);
+  box-shadow: 0 0 8px rgba(235, 174, 58, 0.65);
+  flex-shrink: 0;
+}
+
+.adm-com-unread-dot.is-zero { background: #4E6682; box-shadow: none; }
+
+.adm-com-search-inline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 210px;
+}
+
+.adm-com-search-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 28px 0 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(206, 172, 102, 0.45);
+  background: rgba(4, 15, 31, 0.85);
+  color: #F0F4FA;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.adm-com-search-input::placeholder { color: #8BA2BD; }
+
+.adm-com-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #DFBE76;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.adm-com-icon-btn:hover,
+.adm-com-icon-btn.is-active {
+  background: rgba(11, 30, 56, 0.75);
+  border-color: rgba(214, 178, 104, 0.42);
+  color: #FFE7A6;
+}
+
+/* ── SCROLLABLE CONVERSATION TIMELINE ── */
+.adm-com-feed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 2px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(176, 148, 92, 0.35) transparent;
+}
+
+.adm-com-date-group { display: flex; flex-direction: column; gap: 16px; }
+
+.adm-com-date-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 2px auto;
+  width: min(74%, 640px);
+}
+
+.adm-com-date-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(172, 200, 232, 0.38) 50%, rgba(172, 200, 232, 0.38) 100%);
+}
+
+.adm-com-date-line.is-right {
+  background: linear-gradient(90deg, rgba(172, 200, 232, 0.38) 0%, rgba(172, 200, 232, 0.38) 50%, transparent 100%);
+}
+
+.adm-com-date-label {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: #D2DFEE;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* ── 4K METALLIC ANODIZED MESSAGE BUBBLES ── */
+.adm-com-bubble-row { display: flex; width: 100%; }
+.adm-com-bubble-row.is-waypoint { justify-content: flex-start; }
+.adm-com-bubble-row.is-family { justify-content: flex-end; }
+
+.adm-com-bubble {
+  max-width: min(68%, 610px);
+  min-width: min(360px, 92%);
+  border-radius: 10px;
+  padding: 13px 20px 15px;
+  box-sizing: border-box;
+  border: 1px solid rgba(132, 168, 206, 0.36);
+  background: linear-gradient(180deg, #132C4C 0%, #0E233E 56%, #0A1B32 100%);
+  box-shadow: inset 0 1px 0 rgba(196, 222, 248, 0.16), 0 8px 20px rgba(1, 6, 15, 0.62);
+  transition: border-color 150ms ease, transform 130ms ease;
+}
+
+.adm-com-bubble.is-family {
+  max-width: min(58%, 540px);
+  border-color: rgba(154, 192, 232, 0.42);
+  background: linear-gradient(180deg, #1A3C62 0%, #143154 56%, #0F2745 100%);
+  box-shadow: inset 0 1px 0 rgba(212, 234, 255, 0.2), 0 8px 20px rgba(1, 6, 15, 0.64);
+}
+
+.adm-com-bubble.is-clickable { cursor: pointer; }
+.adm-com-bubble.is-clickable:hover { border-color: rgba(224, 190, 118, 0.56); }
+
+.adm-com-bubble-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.adm-com-bubble-icon { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; user-select: none; }
+.adm-com-bubble-pipe { width: 1px; height: 15px; background: rgba(182, 208, 236, 0.36); flex-shrink: 0; }
+.adm-com-bubble-sender { font-weight: 700; color: #F4F7FB; letter-spacing: 0.004em; }
+.adm-com-bubble-dot { color: #8FA8C6; font-size: 11px; }
+.adm-com-bubble-channel { color: #C5D5E8; font-weight: 500; }
+.adm-com-bubble-channel.is-email { color: #E4D0A0; }
+.adm-com-bubble-channel.is-sms { color: #9BD4D0; }
+.adm-com-bubble-channel.is-portal { color: #D8C79B; }
+.adm-com-bubble-channel.is-call { color: #F2CD72; font-weight: 600; }
+.adm-com-bubble.is-call { border-color: rgba(214, 178, 106, 0.44); }
+.adm-com-call-duration { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 9999px; border: 1px solid rgba(218, 182, 108, 0.36); background: rgba(6, 18, 36, 0.72); color: #EBD193; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.adm-com-call-section { margin-top: 10px; padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(164, 192, 224, 0.22); background: rgba(5, 16, 33, 0.74); }
+.adm-com-call-section.is-priority { border-color: rgba(236, 184, 82, 0.44); background: linear-gradient(180deg, rgba(46, 32, 12, 0.56) 0%, rgba(24, 17, 7, 0.68) 100%); }
+.adm-com-call-section.is-tasks { border-color: rgba(196, 162, 94, 0.36); background: linear-gradient(180deg, rgba(10, 28, 52, 0.72) 0%, rgba(5, 16, 32, 0.84) 100%); }
+.adm-com-call-section-head { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #DFBE76; }
+.adm-com-call-section.is-priority .adm-com-call-section-head { color: #F5CE72; }
+.adm-com-call-tasks-link { margin-left: auto; border: 0; padding: 0; background: transparent; color: #F4D384; font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0.01em; cursor: pointer; }
+.adm-com-call-tasks-link:hover { text-decoration: underline; }
+.adm-com-call-list { margin: 6px 0 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.4; color: #E7EEF8; }
+.adm-com-call-section.is-priority .adm-com-call-list { color: #FBEFD2; }
+.adm-com-bubble-time { color: #C5D5E8; font-weight: 400; font-variant-numeric: tabular-nums; }
+.adm-com-bubble-unread { color: #EBC35E; font-weight: 600; }
+
+.adm-com-bubble-body {
+  margin: 8px 0 0 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(14.5px, 1.38vw, 16px);
+  line-height: 1.48;
+  color: #EEF3FA;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.adm-com-bubble-subject {
+  margin: 7px 0 0 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #D7C69C;
+}
+
+.adm-com-empty {
+  margin: auto;
+  text-align: center;
+  max-width: 400px;
+  padding: 28px 24px;
+  border-radius: 10px;
+  border: 1px solid rgba(154, 186, 220, 0.24);
+  background: rgba(6, 20, 40, 0.65);
+}
+
+/* ── BOTTOM PINNED UNIFIED REPLY COMPOSER DOCK ── */
+.adm-com-dock {
+  width: 100%;
+  flex-shrink: 0;
+  height: 54px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(138, 174, 214, 0.36);
+  background: linear-gradient(180deg, #07162B 0%, #0A1E38 60%, #0C2340 100%);
+  box-shadow: inset 0 2px 8px rgba(1, 6, 15, 0.8), inset 0 1px 0 rgba(188, 214, 242, 0.14), 0 8px 20px rgba(1, 5, 13, 0.68);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.adm-com-channel-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(206, 172, 104, 0.52);
+  background: linear-gradient(180deg, #102644 0%, #081930 100%);
+  color: #F2E9D6;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.14), 0 3px 8px rgba(1, 6, 14, 0.56);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.adm-com-channel-btn:hover { border-color: rgba(235, 202, 132, 0.82); background: linear-gradient(180deg, #163156 0%, #0C213E 100%); }
+.adm-com-channel-btn:focus-within { border-color: #DFBE76; }
+.adm-com-channel-icon { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
+.adm-com-channel-select {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #F2E9D6;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  padding-right: 2px;
+}
+.adm-com-channel-select option { background: #07172E; color: #F0F4FA; }
+.adm-com-dock-pipe { width: 1px; height: 24px; background: rgba(176, 204, 234, 0.28); flex-shrink: 0; }
+
+.adm-com-reply-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: #F2F6FC;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14.5px;
+  outline: none;
+}
+
+.adm-com-reply-input::placeholder {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  color: #B4C5DA;
+  font-size: 15px;
+}
+
+@media (max-width: 719px) {
+  .adm-com-stage { height: calc(100dvh - 76px); padding: 14px 14px 16px; }
+  .adm-com-bubble, .adm-com-bubble.is-family { max-width: 92%; min-width: 0; }
+  .adm-com-date-divider { width: 92%; }
+  .adm-com-gold-btn.is-send { min-width: 78px; padding: 0 14px; }
+}

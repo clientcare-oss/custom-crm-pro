@@ -1,58 +1,34 @@
-import React, { useState } from "react";
-import { 
-  CheckCircle2, 
-  Circle,
-  Clock, 
-  Calendar, 
-  Plus, 
-  Trash2, 
-  AlertCircle, 
-  Link2, 
-  Sparkles, 
-  Upload, 
-  Video, 
-  Mail, 
-  FileText, 
-  Copy, 
-  ExternalLink, 
-  ChevronRight, 
-  ChevronDown,
-  ShieldCheck, 
-  Check,
-  Send,
-  Paperclip,
-  ArrowRight,
-  ListTodo
-} from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
+import { toast } from "sonner";
 import PageIdBadge from "@/components/PageIdBadge";
+import ScopedErrorBoundary from "@/components/ScopedErrorBoundary";
+import { AdmiraltyPageTitle } from "@/components/portal/AdmiraltyPageTitle";
+import { broadcastPageId, PORTAL_TAB_IDS } from "@/lib/pageIdRegistry";
+import { trpc } from "@/lib/trpc";
+import {
+  AdmiraltyTaskDeck,
+  type TaskDeckDisplayMode,
+} from "@/components/portal/tasks/AdmiraltyTaskDeck";
+import { CompletedSheetsTray } from "@/components/portal/tasks/CompletedSheetsTray";
+import { TaskActionDrawerModal } from "@/components/portal/tasks/TaskActionDrawerModal";
+import {
+  buildDefaultPortalTasks,
+  getStudentFirstName,
+  mapRawPortalTasks,
+  type ClientTaskItem,
+  type RawPortalTaskRecord,
+} from "@/components/portal/tasks/portalTaskTypes";
+import {
+  computeDocketLayoutMetrics,
+  type DocketViewportMetrics,
+} from "@/components/portal/tasks/docketViewportFit";
+import "@/styles/portalTasksDeck.css";
 
-export type TaskType = "upload" | "meeting_link" | "email" | "general";
-
-export interface ClientTaskItem {
-  id: string;
-  title: string;
-  subtitle?: string;
-  category: "Intake & Review" | "Meeting Prep" | "School Coordination" | "Post-Meeting";
-  type: TaskType;
-  dueDate: string;
-  isCompleted: boolean;
-  completedAt?: string;
-  payload?: {
-    uploadedFileName?: string;
-    meetingUrl?: string;
-    emailSubject?: string;
-    emailBody?: string;
-  };
-}
+export type { ClientTaskItem, TaskType } from "@/components/portal/tasks/portalTaskTypes";
 
 interface PortalTasksTabProps {
-  tasks?: any[];
+  tasks?: RawPortalTaskRecord[];
   studentContactId?: number;
   projectId?: number;
   isAdminView?: boolean;
@@ -60,499 +36,529 @@ interface PortalTasksTabProps {
   studentName?: string;
 }
 
+const SLIDER_LATCH_DELAY_MS = 230;
+const PAPER_TEAR_OFF_DURATION_MS = 460;
+
 export default function PortalTasksTab({
   tasks = [],
   studentContactId,
-  projectId,
-  isAdminView = false,
-  studentName = "Student"
+  refetchTasks,
+  studentName = "Student",
 }: PortalTasksTabProps) {
-  // referencehbptl / Monday style streamlined tasks
-  const [taskList, setTaskList] = useState<ClientTaskItem[]>([
-    {
-      id: "t-1",
-      title: "Upload current IEP / 504 Plan & Evaluation Reports",
-      subtitle: "Attach your child's most recent school documents for Waypoint's initial compliance audit.",
-      category: "Intake & Review",
-      type: "upload",
-      dueDate: "May 15, 2026",
-      isCompleted: false,
-    },
-    {
-      id: "t-2",
-      title: "Provide School Virtual Meeting Link (Zoom / Teams / Meet)",
-      subtitle: "Paste the video conference invitation from your case manager so Waypoint can attend with you.",
-      category: "Meeting Prep",
-      type: "meeting_link",
-      dueDate: "May 18, 2026",
-      isCompleted: false,
-    },
-    {
-      id: "t-3",
-      title: "Send Formal Notice of Advocate Attendance to School",
-      subtitle: "Send our pre-drafted notice to the school case manager at least 5 business days prior.",
-      category: "School Coordination",
-      type: "email",
-      dueDate: "May 20, 2026",
-      isCompleted: false,
-      payload: {
-        emailSubject: `Notice of Parent Advocate Attendance - ${studentName}`,
-        emailBody: `Dear IEP Case Manager & Team,\n\nPlease note that Waypoint Advocates (Lead Special Education Advocates) will be attending ${studentName}'s upcoming IEP meeting with us as our advocate. Please ensure the meeting link and all draft goals/evaluations are sent to our family at least 3 business days prior.\n\nThank you,\nParent`
-      }
-    },
-    {
-      id: "t-4",
-      title: "Review & approve Waypoint's 48-Hour Parent Talking Points",
-      subtitle: "Check the customized priority strategy roadmap prepared for your upcoming school conference.",
-      category: "Meeting Prep",
-      type: "general",
-      dueDate: "May 22, 2026",
-      isCompleted: false,
-    },
-    {
-      id: "t-5",
-      title: "Upload Finalized IEP & Meeting Minutes Post-Conference",
-      subtitle: "Upload the official document once provided by the district after the meeting is complete.",
-      category: "Post-Meeting",
-      type: "upload",
-      dueDate: "June 5, 2026",
-      isCompleted: false,
-    }
-  ]);
+  const hasLiveTasks = Array.isArray(tasks) && tasks.length > 0;
+  const liveTasksSignature = useMemo(
+    () =>
+      hasLiveTasks
+        ? `${studentContactId ?? ""}:${studentName}:` +
+          tasks.map((t) => `${t.id ?? ""}:${t.status ?? ""}:${t.title ?? ""}`).join("|")
+        : `default:${studentContactId ?? ""}:${studentName}`,
+    [hasLiveTasks, studentContactId, studentName, tasks]
+  );
 
-  // Expanded task row for inline actions
-  const [expandedTaskId, setExpandedTaskId] = useState<string | null>("t-1");
+  const [taskList, setTaskList] = useState<ClientTaskItem[]>(() =>
+    hasLiveTasks ? mapRawPortalTasks(tasks, studentName) : buildDefaultPortalTasks(studentName)
+  );
+  const [pendingIndex, setPendingIndex] = useState<number>(0);
+  const [paperViewMode, setPaperViewMode] = useState<"list" | "detail">("list");
+  const [reviewingTaskId, setReviewingTaskId] = useState<string | null>(null);
+  const [reviewPullNonce, setReviewPullNonce] = useState<number>(0);
 
-  // In-line inputs
-  const [meetingUrlInput, setMeetingUrlInput] = useState("");
-  const [customTaskTitle, setCustomTaskTitle] = useState("");
-  const [isAddingPersonalTask, setIsAddingPersonalTask] = useState(false);
+  // Tear-off completion animation states (latch brass slider right -> tear sheet down into tray)
+  const [latchingTaskId, setLatchingTaskId] = useState<string | null>(null);
+  const [tearingTaskId, setTearingTaskId] = useState<string | null>(null);
 
-  // Confetti trigger
-  const triggerConfetti = () => {
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.7 },
-      colors: ["#F5B544", "#fbbf24", "#3b82f6", "#10b981", "#ffffff"]
-    });
-  };
+  const [actionModalTaskId, setActionModalTaskId] = useState<string | null>(null);
 
-  // Toggle complete
-  const toggleTask = (taskId: string) => {
-    setTaskList((prev) =>
-      prev.map((t) => {
-        if (t.id === taskId) {
-          const nextState = !t.isCompleted;
-          if (nextState) {
-            triggerConfetti();
-            toast.success("Task completed!", {
-              description: `"${t.title}" is marked complete.`
-            });
-          }
-          return {
-            ...t,
-            isCompleted: nextState,
-            completedAt: nextState ? new Date().toLocaleDateString() : undefined
-          };
-        }
-        return t;
-      })
-    );
-  };
+  const pageRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const docketColRef = useRef<HTMLDivElement>(null);
+  const deckAnchorRef = useRef<HTMLDivElement>(null);
+  const lastSignatureRef = useRef(liveTasksSignature);
+  const timersRef = useRef<number[]>([]);
+  const [docketMetrics, setDocketMetrics] = useState<DocketViewportMetrics | null>(null);
 
-  // File upload handler
-  const handleFileUpload = (taskId: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Measure live portal viewport height & docket column width so the Task Docket stays as large
+  // as possible at its exact 999:506 studio ratio, showing its full bottom edge + breathing room
+  // above the fold while keeping the Completed tasks tray strictly below the fold.
+  useLayoutEffect(() => {
+    const pageEl = pageRef.current;
+    if (!pageEl || typeof window === "undefined") return;
 
-    setTaskList((prev) =>
-      prev.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            isCompleted: true,
-            completedAt: new Date().toLocaleDateString(),
-            payload: { ...t.payload, uploadedFileName: file.name }
-          };
-        }
-        return t;
-      })
-    );
+    const scroller = pageEl.closest(".adm-portal-scroller") as HTMLElement | null;
 
-    triggerConfetti();
-    toast.success(`"${file.name}" uploaded successfully!`, {
-      description: "Archived to your Document Vault and shared with Waypoint."
-    });
-  };
+    const recompute = () => {
+      const headerEl = headerRef.current;
+      const docketColEl = docketColRef.current;
+      const viewportHeight = scroller ? scroller.clientHeight : window.innerHeight - 76;
+      const pageStyle = window.getComputedStyle(pageEl);
+      const padLeft = parseFloat(pageStyle.paddingLeft) || 0;
+      const padRight = parseFloat(pageStyle.paddingRight) || 0;
+      const padTop = parseFloat(pageStyle.paddingTop) || 16;
+      const pageContentWidth = pageEl.clientWidth - padLeft - padRight;
+      const isSideBySide = pageContentWidth >= 760;
 
-  // Save Meeting Link
-  const handleSaveLink = (taskId: string) => {
-    if (!meetingUrlInput.trim()) {
-      toast.error("Please enter a meeting URL");
-      return;
-    }
+      const availableWidth = docketColEl
+        ? Math.max(280, docketColEl.clientWidth)
+        : Math.max(280, pageEl.clientWidth - padLeft - padRight);
+      const stackedHeaderHeight = isSideBySide
+        ? 0
+        : headerEl
+          ? headerEl.getBoundingClientRect().height
+          : 72;
 
-    setTaskList((prev) =>
-      prev.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            isCompleted: true,
-            completedAt: new Date().toLocaleDateString(),
-            payload: { ...t.payload, meetingUrl: meetingUrlInput }
-          };
-        }
-        return t;
-      })
-    );
+      const next = computeDocketLayoutMetrics({
+        viewportHeight,
+        availableWidth,
+        headerHeight: stackedHeaderHeight,
+        topPadding: padTop,
+        headerToDocketGap: isSideBySide ? 0 : 14,
+        bottomBreathingRoom: 26,
+        maxWidthCap: 1080,
+      });
 
-    setMeetingUrlInput("");
-    triggerConfetti();
-    toast.success("Meeting link saved!", {
-      description: "Waypoint has been updated with the video conference link."
-    });
-  };
-
-  // Copy Email Template
-  const handleCopyEmail = (taskId: string, subject?: string, body?: string) => {
-    const text = `Subject: ${subject || ""}\n\n${body || ""}`;
-    navigator.clipboard.writeText(text);
-    toast.success("Email template copied to clipboard!", {
-      description: "Paste it directly into your email client to send to the school."
-    });
-  };
-
-  // Add personal client task
-  const handleAddPersonalTask = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customTaskTitle.trim()) return;
-
-    const newTask: ClientTaskItem = {
-      id: `custom-${Date.now()}`,
-      title: customTaskTitle.trim(),
-      subtitle: "Personal parent reminder",
-      category: "Meeting Prep",
-      type: "general",
-      dueDate: "Upcoming",
-      isCompleted: false
+      setDocketMetrics((prev) =>
+        prev &&
+        prev.docketWidth === next.docketWidth &&
+        prev.docketHeight === next.docketHeight &&
+        prev.firstViewStageMinHeight === next.firstViewStageMinHeight
+          ? prev
+          : next
+      );
     };
 
-    setTaskList((prev) => [newTask, ...prev]);
-    setCustomTaskTitle("");
-    setIsAddingPersonalTask(false);
-    toast.success("Reminder added to your checklist!");
+    recompute();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(recompute) : null;
+    if (ro) {
+      ro.observe(pageEl);
+      if (scroller) ro.observe(scroller);
+      if (headerRef.current) ro.observe(headerRef.current);
+      if (docketColRef.current) ro.observe(docketColRef.current);
+    }
+    window.addEventListener("resize", recompute);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", recompute);
+    };
+  }, []);
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => window.clearTimeout(t));
+    timersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => clearTimers();
+  }, [clearTimers]);
+
+  // Register PG-023-TSK Page ID
+  useEffect(() => {
+    broadcastPageId(
+      PORTAL_TAB_IDS.tasks || {
+        id: "PG-023-TSK",
+        name: "Portal Tasks",
+        category: "Portal",
+      }
+    );
+  }, []);
+
+  // Re-sync cleanly whenever the parent switches selected student or backend tasks refresh
+  useEffect(() => {
+    if (lastSignatureRef.current === liveTasksSignature) return;
+    lastSignatureRef.current = liveTasksSignature;
+    clearTimers();
+    const nextTasks = hasLiveTasks
+      ? mapRawPortalTasks(tasks, studentName)
+      : buildDefaultPortalTasks(studentName);
+    setTaskList(nextTasks);
+    setPendingIndex(0);
+    setPaperViewMode("list");
+    setReviewingTaskId(null);
+    setLatchingTaskId(null);
+    setTearingTaskId(null);
+  }, [clearTimers, hasLiveTasks, liveTasksSignature, studentName, tasks]);
+
+  const updateStatusMutation = trpc.portal.updateTaskStatus.useMutation({
+    onSuccess: () => {
+      refetchTasks?.();
+    },
+    onError: (err) => {
+      toast.error(err.message || "Could not sync task status");
+    },
+  });
+
+  const triggerConfetti = useCallback(() => {
+    try {
+      confetti({
+        particleCount: 68,
+        spread: 66,
+        origin: { y: 0.62 },
+        colors: ["#F2D38B", "#C5A059", "#34D399", "#E2ECFA"],
+      });
+    } catch {
+      // Ignore in headless/non-canvas environments
+    }
+  }, []);
+
+  const pendingTasks = useMemo(() => taskList.filter((t) => !t.isCompleted), [taskList]);
+  const completedTasks = useMemo(() => taskList.filter((t) => t.isCompleted), [taskList]);
+
+  const commitTaskCompletion = useCallback(
+    (
+      taskId: string,
+      nextDone: boolean,
+      extraPayload?: Partial<NonNullable<ClientTaskItem["payload"]>>,
+      customToast?: { title: string; description: string }
+    ) => {
+      let targetItem: ClientTaskItem | null = null;
+
+      setTaskList((prev) =>
+        prev.map((t) => {
+          if (t.id !== taskId) return t;
+          targetItem = t;
+          return {
+            ...t,
+            isCompleted: nextDone,
+            completedAt: nextDone ? new Date().toLocaleDateString() : undefined,
+            payload: extraPayload ? { ...t.payload, ...extraPayload } : t.payload,
+          };
+        })
+      );
+
+      const resolved = targetItem as ClientTaskItem | null;
+      if (!resolved) return;
+
+      if (nextDone) {
+        if (customToast) {
+          toast.success(customToast.title, { description: customToast.description });
+        } else {
+          toast.success("Task marked complete", {
+            description: `"${resolved.title}" moved to your Completed tasks tray.`,
+          });
+        }
+      } else {
+        setReviewingTaskId(null);
+        // Focus the reopened sheet directly on the active pad
+        const nextPendingList = taskList.filter((t) => !t.isCompleted || t.id === taskId);
+        const reopenedIdx = nextPendingList.findIndex((t) => t.id === taskId);
+        if (reopenedIdx >= 0) setPendingIndex(reopenedIdx);
+        toast.info("Task reopened", {
+          description: `"${resolved.title}" returned to your active task pad.`,
+        });
+      }
+
+      if (resolved.dbTaskId && studentContactId) {
+        updateStatusMutation.mutate({
+          taskId: resolved.dbTaskId,
+          status: nextDone ? "Done" : "In Progress",
+          studentContactId,
+        });
+      }
+    },
+    [studentContactId, taskList, updateStatusMutation]
+  );
+
+  // Full tactile sequence when marking an active sheet complete:
+  // 1) Brass knob latches right + reveals 3D gold slot checkmark + confetti
+  // 2) Perforated sheet physically tears off downward into the Completed tasks tray
+  // 3) Task transfers cleanly into completedTasks (exposing next sheet or "All tasks complete" backing plate!)
+  const completeWithTearOff = useCallback(
+    (
+      taskId: string,
+      extraPayload?: Partial<NonNullable<ClientTaskItem["payload"]>>,
+      customToast?: { title: string; description: string }
+    ) => {
+      if (latchingTaskId || tearingTaskId) return;
+      clearTimers();
+      setLatchingTaskId(taskId);
+      triggerConfetti();
+
+      const tTear = window.setTimeout(() => {
+        setTearingTaskId(taskId);
+      }, SLIDER_LATCH_DELAY_MS);
+
+      const tCommit = window.setTimeout(() => {
+        setLatchingTaskId(null);
+        setTearingTaskId(null);
+        commitTaskCompletion(taskId, true, extraPayload, customToast);
+      }, SLIDER_LATCH_DELAY_MS + PAPER_TEAR_OFF_DURATION_MS);
+
+      timersRef.current.push(tTear, tCommit);
+    },
+    [clearTimers, commitTaskCompletion, latchingTaskId, tearingTaskId, triggerConfetti]
+  );
+
+  const toggleTask = useCallback(
+    (taskId: string) => {
+      const target = taskList.find((t) => t.id === taskId);
+      if (!target) return;
+      if (!target.isCompleted) {
+        completeWithTearOff(taskId);
+      } else {
+        commitTaskCompletion(taskId, false);
+      }
+    },
+    [commitTaskCompletion, completeWithTearOff, taskList]
+  );
+
+  const handleUploadFile = useCallback(
+    (taskId: string, file: File) => {
+      const target = taskList.find((t) => t.id === taskId);
+      const uploadToast = {
+        title: `"${file.name}" uploaded`,
+        description: "Archived to your Document Vault and shared with your Waypoint advocate.",
+      };
+      if (target && !target.isCompleted) {
+        completeWithTearOff(taskId, { uploadedFileName: file.name }, uploadToast);
+      } else {
+        commitTaskCompletion(taskId, true, { uploadedFileName: file.name }, uploadToast);
+      }
+    },
+    [commitTaskCompletion, completeWithTearOff, taskList]
+  );
+
+  const handleSaveMeetingLink = useCallback(
+    (taskId: string, url: string) => {
+      const trimmed = url.trim();
+      if (!trimmed) {
+        toast.error("Please enter a meeting URL");
+        return;
+      }
+      const target = taskList.find((t) => t.id === taskId);
+      const linkToast = {
+        title: "Meeting link saved",
+        description: "Your Waypoint advocate now has the conference link.",
+      };
+      if (target && !target.isCompleted) {
+        completeWithTearOff(taskId, { meetingUrl: trimmed }, linkToast);
+      } else {
+        commitTaskCompletion(taskId, true, { meetingUrl: trimmed }, linkToast);
+      }
+    },
+    [commitTaskCompletion, completeWithTearOff, taskList]
+  );
+
+  const handleCopyEmail = useCallback((subject?: string, body?: string) => {
+    const text = `Subject: ${subject || ""}\n\n${body || ""}`;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    toast.success("Email template copied", {
+      description: "Paste directly into your email client to send to the school.",
+    });
+  }, []);
+
+  const studentFirstName = getStudentFirstName(studentName);
+  const hasNamedStudent = studentFirstName !== "your child";
+  const cleanedStudentName = studentName.trim();
+
+  // Clamp pendingIndex cleanly whenever tasks tear off
+  const safePendingIndex =
+    pendingTasks.length > 0 ? Math.min(Math.max(pendingIndex, 0), pendingTasks.length - 1) : 0;
+
+  const reviewingIndex = reviewingTaskId
+    ? completedTasks.findIndex((t) => t.id === reviewingTaskId)
+    : -1;
+  const isReviewingValid = reviewingIndex >= 0;
+
+  // Determine the exact deck mode & active card
+  let deckMode: TaskDeckDisplayMode;
+  let activeCard: ClientTaskItem | null = null;
+  let activeDeckIndex = 0;
+  let activeDeckCount = 0;
+
+  if (taskList.length === 0) {
+    deckMode = "no-tasks";
+  } else if (isReviewingValid) {
+    deckMode = "reviewing";
+    activeCard = completedTasks[reviewingIndex];
+    activeDeckIndex = reviewingIndex;
+    activeDeckCount = completedTasks.length;
+  } else if (pendingTasks.length === 0 && completedTasks.length > 0) {
+    deckMode = "all-complete";
+  } else if (paperViewMode === "list" && !latchingTaskId && !tearingTaskId) {
+    deckMode = "list";
+  } else if (pendingTasks.length > 0) {
+    deckMode = "pending";
+    activeCard = pendingTasks[safePendingIndex];
+    activeDeckIndex = safePendingIndex;
+    activeDeckCount = pendingTasks.length;
+  } else {
+    deckMode = "no-tasks";
+  }
+
+  const handleSelectFromList = (taskId: string) => {
+    const target = taskList.find((t) => t.id === taskId);
+    if (!target) return;
+    if (target.isCompleted) {
+      setReviewingTaskId(target.id);
+      setReviewPullNonce((n) => n + 1);
+    } else {
+      setReviewingTaskId(null);
+      const nextIdx = pendingTasks.findIndex((t) => t.id === target.id);
+      if (nextIdx >= 0) setPendingIndex(nextIdx);
+    }
+    setPaperViewMode("detail");
   };
 
-  // Progress metrics
-  const completedCount = taskList.filter((t) => t.isCompleted).length;
-  const totalCount = taskList.length;
-  const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 100;
+  const handleReturnToList = () => {
+    setReviewingTaskId(null);
+    setPaperViewMode("list");
+  };
 
-  const pendingTasks = taskList.filter((t) => !t.isCompleted);
-  const completedTasks = taskList.filter((t) => t.isCompleted);
+  const handleDeckPrev = () => {
+    if (deckMode === "reviewing" && reviewingIndex > 0) {
+      setReviewingTaskId(completedTasks[reviewingIndex - 1].id);
+    } else if (deckMode === "pending" && safePendingIndex > 0) {
+      setPendingIndex(safePendingIndex - 1);
+    }
+  };
+
+  const handleDeckNext = () => {
+    if (deckMode === "reviewing" && reviewingIndex < completedTasks.length - 1) {
+      setReviewingTaskId(completedTasks[reviewingIndex + 1].id);
+    } else if (deckMode === "pending" && safePendingIndex < pendingTasks.length - 1) {
+      setPendingIndex(safePendingIndex + 1);
+    }
+  };
+
+  const handleSelectCompletedSheet = (taskId: string) => {
+    // Clicking the already-open completed sheet returns cleanly to the list
+    if (paperViewMode === "detail" && reviewingTaskId === taskId) {
+      setReviewingTaskId(null);
+      setPaperViewMode("list");
+      return;
+    }
+    setReviewingTaskId(taskId);
+    setPaperViewMode("detail");
+    setReviewPullNonce((n) => n + 1);
+    deckAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const completedCount = completedTasks.length;
+  const totalCount = taskList.length;
+
+  const activeModalTask = useMemo(
+    () => (actionModalTaskId ? taskList.find((t) => t.id === actionModalTaskId) ?? null : null),
+    [actionModalTaskId, taskList]
+  );
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 text-white animate-in fade-in duration-300">
-      
-      {/* ── Top Header Banner with PageIdBadge ── */}
-      <div className="bg-gradient-to-br from-[#0B3767] via-[#0A254D] to-[#071C3C] p-6 rounded-3xl border border-[#0D4B84] shadow-2xl relative overflow-hidden">
-        {/* Top subtle golden accent line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#F5B544]/70 to-transparent" />
+    <div
+      ref={pageRef}
+      data-testid="portal-tasks-page"
+      data-page-id="PG-023-TSK"
+      className="adm-tasks-page w-full px-5 sm:px-6 lg:px-7 pt-4 sm:pt-5 pb-14 text-white animate-in fade-in duration-300"
+    >
+      {/* Hidden Page ID registration hook (global badge reads broadcastPageId PG-023-TSK) */}
+      <div className="sr-only">
+        <PageIdBadge id="PG-023-TSK" name="Portal Tasks" />
+      </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 relative z-10">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge className="bg-[#F5B544] text-[#07152B] font-bold text-[10px] tracking-wider uppercase px-2.5 py-0.5 shadow-sm font-mono">
-                Parent Action Checklist
-              </Badge>
-              <Badge variant="outline" className="text-xs font-mono border-[#0D4B84] text-blue-200/90 bg-[#071C3C]/80">
-                Student: <strong className="text-white font-semibold ml-1">{studentName}</strong>
-              </Badge>
-            </div>
+      {/* ── FIRST-VIEW STAGE: LEFT TITLE RAIL + FULL TASK DOCKET ABOVE THE FOLD; COMPLETED TRAY BELOW THE FOLD ── */}
+      <div
+        data-testid="tasks-first-view-stage"
+        className="adm-tasks-first-view"
+        style={
+          docketMetrics
+            ? { minHeight: `${docketMetrics.firstViewStageMinHeight}px` }
+            : undefined
+        }
+      >
+        <div className="adm-tasks-side-layout">
+          {/* LEFT RAIL: Engraved Champagne-Gold "Tasks" Heading + Student Subtitle */}
+          <header ref={headerRef} className="adm-tasks-title-rail">
+            <AdmiraltyPageTitle
+              testId="tasks-page-heading"
+              size="lg"
+              className="whitespace-nowrap"
+              wrapperClassName="shrink-0"
+            >
+              Tasks
+            </AdmiraltyPageTitle>
 
-            <div className="flex items-center gap-3 flex-wrap pt-0.5">
-              <AdmiraltyPageTitle size="md">Tasks</AdmiraltyPageTitle>
-              <PageIdBadge id="PG-023-TSK" name="Portal Tasks" />
-            </div>
-
-            <p className="text-xs sm:text-sm text-blue-200/80 pt-0.5">
-              Your advocacy action items — simple, step-by-step preparation checklist to keep your child's IEP advocacy on schedule.
+            <p
+              data-testid="tasks-student-subtitle"
+              className="mt-2.5 text-[13px] sm:text-[13.5px] text-[#B8CBE2]/90 leading-snug"
+            >
+              {hasNamedStudent ? (
+                <>
+                  <span className="block">Your parent tasks for</span>
+                  <span className="block mt-0.5 text-[#FFF4D4] font-semibold">
+                    {cleanedStudentName}
+                  </span>
+                </>
+              ) : (
+                "Your parent tasks for your selected student"
+              )}
             </p>
+          </header>
+
+          {/* CENTER COLUMN: Full-Size Photorealistic Admiralty Task Docket Centered Across Portal Canvas */}
+          <div ref={docketColRef} className="adm-tasks-docket-col">
+            <div ref={deckAnchorRef} className="w-full flex justify-center pb-5">
+              <ScopedErrorBoundary moduleName="Admiralty Task Deck">
+                <AdmiraltyTaskDeck
+                  mode={deckMode}
+                  pendingTasks={pendingTasks}
+                  activeTask={activeCard}
+                  deckIndex={activeDeckIndex}
+                  deckCount={activeDeckCount}
+                  pendingSheetCount={pendingTasks.length}
+                  isTearingOff={Boolean(tearingTaskId && activeCard?.id === tearingTaskId)}
+                  isSliderLatchedComplete={Boolean(latchingTaskId && activeCard?.id === latchingTaskId)}
+                  reviewPullNonce={reviewPullNonce}
+                  completedCount={completedCount}
+                  totalCount={totalCount}
+                  fittedWidthPx={docketMetrics?.docketWidth ?? null}
+                  onPrev={handleDeckPrev}
+                  onNext={handleDeckNext}
+                  onToggleComplete={toggleTask}
+                  onOpenAction={(task) => setActionModalTaskId(task.id)}
+                  onSelectFromList={handleSelectFromList}
+                  onReturnToList={handleReturnToList}
+                  onExitReview={handleReturnToList}
+                />
+              </ScopedErrorBoundary>
+            </div>
           </div>
 
-          {/* Progress widget */}
-          <div className="bg-[#071C3C]/80 border border-[#0D4B84]/70 p-3.5 rounded-2xl shrink-0 min-w-[170px] shadow-xl">
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-white/60 font-medium">Checklist Progress</span>
-              <span className="font-bold text-amber-300 font-mono">{progressPercent}%</span>
-            </div>
-            <div className="w-full bg-[#0A254D] h-2 rounded-full overflow-hidden border border-[#0D4B84]/60">
-              <div 
-                className="bg-gradient-to-r from-amber-400 to-emerald-400 h-full rounded-full transition-all duration-500" 
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <span className="text-[10px] text-white/50 block mt-1 font-mono text-right">
-              {completedCount} of {totalCount} completed
-            </span>
-          </div>
+          {/* RIGHT SYMMETRIC BALANCE RAIL: Mirrors the left Tasks rail so the docket sits dead-center */}
+          <div aria-hidden="true" className="adm-tasks-balance-rail" />
         </div>
       </div>
 
-      {/* ── referencehbptl / Monday Streamlined Task Checklist Container ── */}
-      <div className="space-y-4">
-        
-        {/* Section: Pending Action Items */}
-        <div className="bg-gradient-to-br from-[#0B3767] via-[#0A254D] to-[#071C3C] border border-[#0D4B84] rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3 relative overflow-hidden">
-          {/* Top subtle golden accent line */}
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#F5B544]/60 to-transparent pointer-events-none" />
-
-          <div className="flex items-center justify-between border-b border-[#0E3E75]/80 pb-3 relative z-10">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-amber-300 font-mono flex items-center gap-2">
-              <Clock className="h-3.5 w-3.5 text-amber-400" />
-              To Do ({pendingTasks.length})
-            </h2>
-
-            {!isAddingPersonalTask && (
-              <button
-                onClick={() => setIsAddingPersonalTask(true)}
-                className="text-xs text-blue-300 hover:text-amber-300 flex items-center gap-1 font-semibold transition-colors cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Note or Reminder</span>
-              </button>
-            )}
-          </div>
-
-          {/* Inline Add Personal Task Form */}
-          {isAddingPersonalTask && (
-            <form onSubmit={handleAddPersonalTask} className="p-3 bg-[#071C3C]/85 border border-[#0D4B84]/70 rounded-2xl flex items-center gap-2 relative z-10 shadow-lg">
-              <input
-                type="text"
-                autoFocus
-                value={customTaskTitle}
-                onChange={(e) => setCustomTaskTitle(e.target.value)}
-                placeholder="Type a reminder (e.g. Call pediatrician for speech therapy notes)..."
-                className="flex-1 bg-transparent text-xs text-white placeholder:text-white/40 outline-none"
+      {/* ── ZONE 3: PHOTOREALISTIC MACHINED NAVY "COMPLETED TASKS" STACKED-SHEETS TRAY (BELOW THE FOLD, CENTERED UNDER DOCKET) ── */}
+      <div className="adm-tasks-side-layout pt-4">
+        <div aria-hidden="true" className="adm-tasks-title-rail-spacer" />
+        <div className="adm-tasks-docket-col">
+          <div
+            className="w-full mx-auto"
+            style={docketMetrics ? { maxWidth: `${docketMetrics.docketWidth}px` } : undefined}
+          >
+            <ScopedErrorBoundary moduleName="Completed Tasks Tray">
+              <CompletedSheetsTray
+                completedTasks={completedTasks}
+                reviewingTaskId={isReviewingValid ? reviewingTaskId : null}
+                onSelectSheet={handleSelectCompletedSheet}
               />
-              <Button type="submit" size="sm" className="bg-[#F5B544] hover:bg-[#F5B544]/90 text-slate-950 font-bold text-xs h-7 px-3 rounded-lg">
-                Add
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingPersonalTask(false)} className="text-white/60 hover:text-white text-xs h-7 px-2">
-                Cancel
-              </Button>
-            </form>
-          )}
-
-          {/* Pending Tasks List */}
-          {pendingTasks.length === 0 ? (
-            <div className="py-8 text-center text-xs text-blue-200/60 space-y-1 relative z-10">
-              <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto opacity-80" />
-              <p className="font-bold text-white text-sm">You are all caught up!</p>
-              <p>All advocacy action items for {studentName} have been completed.</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-[#0E3E75]/60 relative z-10">
-              {pendingTasks.map((task) => {
-                const isExpanded = expandedTaskId === task.id;
-
-                return (
-                  <div 
-                    key={task.id}
-                    className="py-3 sm:py-3.5 space-y-2 group transition-colors"
-                  >
-                    {/* Main Row */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0">
-                        {/* Interactive Checkbox Circle */}
-                        <button
-                          onClick={() => toggleTask(task.id)}
-                          className="w-5 h-5 rounded-full border border-[#0D4B84] hover:border-[#F5B544] bg-[#071C3C] hover:bg-[#F5B544]/10 flex items-center justify-center shrink-0 mt-0.5 transition-all cursor-pointer group-hover:scale-105 shadow-sm"
-                          title="Mark complete"
-                        >
-                          <Check className="h-3 w-3 text-transparent group-hover:text-[#F5B544] transition-colors" />
-                        </button>
-
-                        <div 
-                          onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
-                          className="space-y-0.5 cursor-pointer min-w-0"
-                        >
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs sm:text-sm font-semibold text-white group-hover:text-amber-200 transition-colors">
-                              {task.title}
-                            </span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#071C3C]/80 border border-[#0D4B84]/60 text-blue-300 font-mono">
-                              {task.category}
-                            </span>
-                          </div>
-                          {task.subtitle && (
-                            <p className="text-[11px] text-blue-200/70 line-clamp-1">
-                              {task.subtitle}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Right Action / Due Date */}
-                      <div className="flex items-center gap-2 shrink-0 self-center">
-                        <span className="text-[11px] text-white/50 font-mono hidden sm:inline-block">
-                          {task.dueDate}
-                        </span>
-
-                        <button
-                          onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
-                          className="p-1 rounded-lg hover:bg-[#071C3C] text-white/60 hover:text-white transition-colors cursor-pointer"
-                        >
-                          {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Expandable Action Helper (Clean & Compact) */}
-                    {isExpanded && (
-                      <div className="ml-8 p-3.5 rounded-2xl bg-[#071C3C]/90 border border-[#0D4B84]/70 text-xs space-y-3 animate-in fade-in-50 duration-200 shadow-lg">
-                        {task.subtitle && (
-                          <p className="text-blue-200/80 leading-relaxed">
-                            {task.subtitle}
-                          </p>
-                        )}
-
-                        {/* Action: Upload File */}
-                        {task.type === "upload" && (
-                          <div className="flex flex-wrap items-center gap-3 pt-1">
-                            <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs cursor-pointer shadow-sm transition-all">
-                              <Upload className="h-3.5 w-3.5" />
-                              <span>Select Document to Upload</span>
-                              <input 
-                                type="file" 
-                                accept=".pdf,.doc,.docx,.png,.jpg" 
-                                className="hidden" 
-                                onChange={(e) => handleFileUpload(task.id, e)} 
-                              />
-                            </label>
-                            <span className="text-[11px] text-white/50 font-mono">PDF, DOCX, or scanned pages</span>
-                          </div>
-                        )}
-
-                        {/* Action: Video Link */}
-                        {task.type === "meeting_link" && (
-                          <div className="space-y-2 pt-1">
-                            <div className="flex gap-2">
-                              <input
-                                type="url"
-                                value={meetingUrlInput}
-                                onChange={(e) => setMeetingUrlInput(e.target.value)}
-                                placeholder="Paste Google Meet or Zoom URL here..."
-                                className="flex-1 bg-[#0A254D] border border-[#0D4B84] focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none"
-                              />
-                              <Button
-                                size="sm"
-                                onClick={() => handleSaveLink(task.id)}
-                                className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs rounded-xl px-3"
-                              >
-                                Save Link
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Action: Email School */}
-                        {task.type === "email" && (
-                          <div className="space-y-2.5 pt-1">
-                            <div className="p-2.5 rounded-xl bg-[#0A254D] border border-[#0D4B84] text-[11px] font-mono space-y-1 text-white/80">
-                              <div className="text-amber-300 font-bold">Subject: {task.payload?.emailSubject}</div>
-                              <div className="whitespace-pre-wrap text-white/70">{task.payload?.emailBody}</div>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleCopyEmail(task.id, task.payload?.emailSubject, task.payload?.emailBody)}
-                                className="border-[#0D4B84] bg-[#0A254D] hover:bg-[#0B3767] text-white text-xs h-8 rounded-xl gap-1.5"
-                              >
-                                <Copy className="h-3 w-3 text-amber-400" />
-                                <span>Copy Email Template</span>
-                              </Button>
-                              <Button
-                                size="sm"
-                                onClick={() => toggleTask(task.id)}
-                                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs h-8 rounded-xl gap-1"
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                                <span>Mark as Sent</span>
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Action: General Checklist */}
-                        {task.type === "general" && (
-                          <div className="flex justify-end pt-1">
-                            <Button
-                              size="sm"
-                              onClick={() => toggleTask(task.id)}
-                              className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs rounded-xl px-3"
-                            >
-                              <Check className="h-3 w-3 mr-1" />
-                              Mark Completed
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Section: Completed Items */}
-        {completedTasks.length > 0 && (
-          <div className="bg-gradient-to-br from-[#0B3767]/80 via-[#0A254D]/80 to-[#071C3C]/80 border border-[#0D4B84]/70 rounded-3xl p-4 sm:p-5 shadow-xl space-y-2 relative overflow-hidden">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-white/60 font-mono flex items-center gap-2 border-b border-[#0E3E75]/70 pb-2">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              Completed ({completedTasks.length})
-            </h2>
-
-            <div className="divide-y divide-[#0E3E75]/40">
-              {completedTasks.map((task) => (
-                <div 
-                  key={task.id}
-                  className="py-2.5 flex items-center justify-between gap-3 text-xs"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <button
-                      onClick={() => toggleTask(task.id)}
-                      className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0 cursor-pointer"
-                      title="Click to unmark"
-                    >
-                      <Check className="h-3 w-3" />
-                    </button>
-                    <span className="line-through text-white/50 truncate font-medium">
-                      {task.title}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {task.payload?.uploadedFileName && (
-                      <span className="text-[10px] font-mono text-amber-300 flex items-center gap-1">
-                        <Paperclip className="h-3 w-3" /> {task.payload.uploadedFileName}
-                      </span>
-                    )}
-                    <span className="text-[10px] text-emerald-400/80 font-mono">
-                      ✓ Done
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            </ScopedErrorBoundary>
           </div>
-        )}
-
+        </div>
+        <div aria-hidden="true" className="adm-tasks-balance-rail" />
       </div>
+
+      {/* ── INTERACTIVE ACTION MODAL (EMAIL TEMPLATE / UPLOAD / MEETING LINK / TALKING POINTS) ── */}
+      <TaskActionDrawerModal
+        task={activeModalTask}
+        open={Boolean(activeModalTask)}
+        onOpenChange={(open) => {
+          if (!open) setActionModalTaskId(null);
+        }}
+        onToggleComplete={toggleTask}
+        onUploadFile={handleUploadFile}
+        onSaveMeetingLink={handleSaveMeetingLink}
+        onCopyEmail={handleCopyEmail}
+      />
     </div>
   );
 }

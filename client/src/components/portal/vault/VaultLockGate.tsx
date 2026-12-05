@@ -18,6 +18,7 @@ interface VaultLockControllerProps {
   onErrorPulse: () => void;
   onUnlockComplete: () => void;
   onLockVault: () => void;
+  isSealingPending?: boolean;
 }
 
 interface ConduitCoords {
@@ -54,6 +55,7 @@ export function VaultLockGate({
   onErrorPulse,
   onUnlockComplete,
   onLockVault,
+  isSealingPending = false,
 }: VaultLockControllerProps) {
   const expectedCode = getActiveDocumentVaultCode();
   const codeLength = expectedCode.length;
@@ -68,6 +70,11 @@ export function VaultLockGate({
   const collarRef = useRef<HTMLDivElement>(null);
   const timersRef = useRef<number[]>([]);
 
+  const clearPendingTimers = useCallback(() => {
+    timersRef.current.forEach((t) => window.clearTimeout(t));
+    timersRef.current = [];
+  }, []);
+
   // Synchronize external open/re-lock phases ("open" / "closing" -> "engage" -> "locked")
   useEffect(() => {
     if (isUnlocked && externalMode === "open") {
@@ -75,6 +82,7 @@ export function VaultLockGate({
       return;
     }
     if (externalMode === "closing" || externalMode === "engage") {
+      clearPendingTimers();
       setPhase(externalMode);
       return;
     }
@@ -82,7 +90,7 @@ export function VaultLockGate({
       setPhase("locked");
       setEnteredCode("");
     }
-  }, [externalMode, isUnlocked, phase]);
+  }, [clearPendingTimers, externalMode, isUnlocked, phase]);
 
   const isRelocking = phase === "closing" || phase === "engage";
   const isUnlocking =
@@ -103,11 +111,6 @@ export function VaultLockGate({
     },
     [onModeChange]
   );
-
-  const clearPendingTimers = useCallback(() => {
-    timersRef.current.forEach((t) => window.clearTimeout(t));
-    timersRef.current = [];
-  }, []);
 
   useEffect(() => {
     return () => clearPendingTimers();
@@ -198,14 +201,14 @@ export function VaultLockGate({
         // Stage 4: Smooth 60fps 3D green-line cylindrical door swings slowly open (7.45s -> 10.15s)
         const tSwing = window.setTimeout(() => applyPhase("swing"), 7450);
 
-        // Stage 5: Overhead ceiling dome light inside THE ONE VAULT flickers on (10.15s -> 12.15s)
+        // Stage 5: Overhead ceiling dome light inside THE ONE VAULT flickers on (10.15s -> 11.20s)
         const tFlicker = window.setTimeout(() => applyPhase("flicker"), 10150);
 
-        // Stage 6: Interior light steady ON -> release items below to float smoothly up into place (12.15s)
+        // Stage 6: Interior light steady ON -> release items below to float smoothly up into place (11.20s)
         const tDone = window.setTimeout(() => {
           applyPhase("open");
           onUnlockComplete();
-        }, 12150);
+        }, 11200);
 
         timersRef.current.push(tRing, tRetract, tSwing, tFlicker, tDone);
       } else {
@@ -308,13 +311,14 @@ export function VaultLockGate({
     ].join(" ");
   })();
 
-  const sealBtnLabel = isOpenActive
-    ? "Seal the Vault"
-    : phase === "closing" || phase === "engage"
+  const sealBtnLabel =
+    isSealingPending || phase === "closing" || phase === "engage"
       ? "Sealing Vault…"
-      : isUnlocking
-        ? "Unsealing…"
-        : "Vault Sealed";
+      : isOpenActive
+        ? "Seal the Vault"
+        : isUnlocking
+          ? "Unsealing…"
+          : "Vault Sealed";
 
   return (
     <>
@@ -352,19 +356,30 @@ export function VaultLockGate({
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
+            <filter
+              id="vault-conduit-soft-shadow"
+              filterUnits="userSpaceOnUse"
+              x="-20"
+              y="-20"
+              width={conduit.w + 40}
+              height={conduit.h + 40}
+            >
+              <feGaussianBlur stdDeviation="2.2" />
+            </filter>
           </defs>
 
           {/* Grounded shadow directly under horizontal brushed-steel tube (strokeLinecap="butt" -> zero brass collar overhang!) */}
           <path
             d={conduitPathD}
             fill="none"
-            stroke="rgba(0, 4, 12, 0.88)"
-            strokeWidth="12.5"
+            stroke="rgba(0, 4, 12, 0.38)"
+            strokeWidth="9"
             strokeLinecap="butt"
             strokeLinejoin="round"
-            transform="translate(0, 5)"
+            transform="translate(0, 2.5)"
+            filter="url(#vault-conduit-soft-shadow)"
           />
-          <path d={conduitPathD} fill="none" stroke="#101A28" strokeWidth="9.4" strokeLinecap="butt" strokeLinejoin="round" />
+          <path d={conduitPathD} fill="none" stroke="#1A2738" strokeWidth="8.4" strokeLinecap="butt" strokeLinejoin="round" />
           <path d={conduitPathD} fill="none" stroke="#4D5C6E" strokeWidth="7.0" strokeLinecap="butt" strokeLinejoin="round" />
           <path d={conduitPathD} fill="none" stroke="#9EAAB8" strokeWidth="3.3" strokeLinecap="butt" strokeLinejoin="round" opacity="0.88" />
           <path d={conduitPathD} fill="none" stroke="#E4ECF5" strokeWidth="1.25" strokeLinecap="butt" strokeLinejoin="round" opacity="0.86" />
@@ -542,10 +557,16 @@ export function VaultLockGate({
           <button
             type="button"
             data-testid="vault-relock-btn"
-            disabled={!isOpenActive}
-            onClick={isOpenActive ? onLockVault : undefined}
-            title={isOpenActive ? "Seal the Vault (requires vault code to re-enter)" : "Vault is currently sealed"}
-            className={`adm-vault-seal-btn z-[21] ${!isOpenActive ? "adm-vault-seal-btn-sealed" : ""}`}
+            disabled={!isOpenActive || isSealingPending}
+            onClick={isOpenActive && !isSealingPending ? onLockVault : undefined}
+            title={
+              isSealingPending
+                ? "Scrolling to top to seal the vault…"
+                : isOpenActive
+                  ? "Seal the Vault (requires vault code to re-enter)"
+                  : "Vault is currently sealed"
+            }
+            className={`adm-vault-seal-btn z-[21] ${!isOpenActive || isSealingPending ? "adm-vault-seal-btn-sealed" : ""}`}
           >
             <span className="inline-flex items-center gap-2 min-w-0">
               <Lock className="w-[16px] h-[16px] shrink-0 stroke-[2.4]" />
@@ -554,10 +575,10 @@ export function VaultLockGate({
             <span
               aria-hidden="true"
               className={`adm-vault-seal-led ${
-                isOpenActive
-                  ? "adm-vault-seal-led-open"
-                  : isBusy
-                    ? "adm-vault-seal-led-busy animate-pulse"
+                isSealingPending || isBusy
+                  ? "adm-vault-seal-led-busy animate-pulse"
+                  : isOpenActive
+                    ? "adm-vault-seal-led-open"
                     : "adm-vault-seal-led-sealed"
               }`}
             />

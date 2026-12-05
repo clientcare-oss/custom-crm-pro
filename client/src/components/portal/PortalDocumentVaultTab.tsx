@@ -46,6 +46,11 @@ import {
   isDocumentVaultSessionUnlocked,
   setDocumentVaultSessionUnlocked,
 } from "@/components/portal/vault/vaultLockConfig";
+import { gentleScrollToPageTop } from "@/components/portal/vault/vaultScrollUtils";
+import {
+  VAULT_EXIT_POST_LOCK_HOLD_MS,
+  type VaultExitController,
+} from "@/components/portal/vault/vaultExitTransition";
 import { broadcastPageId, PORTAL_TAB_IDS } from "@/lib/pageIdRegistry";
 import "@/styles/documentVault.css";
 
@@ -54,6 +59,7 @@ interface PortalDocumentVaultTabProps {
   displayName?: string;
   onNavigateTab?: (tabId: string) => void;
   isLight?: boolean;
+  vaultExitControllerRef?: React.MutableRefObject<VaultExitController | null>;
 }
 
 export interface VaultWorkspace {
@@ -159,7 +165,25 @@ const INITIAL_WORKSPACES: VaultWorkspace[] = [
     accentGlow: "hover:shadow-[0_0_24px_rgba(129,140,248,0.35)]",
     accentText: "text-indigo-400"
   },
+  {
+    id: "data-work-samples",
+    name: "Data & Work Samples",
+    fileCount: 4,
+    description: "Classroom work samples, data sheets, assessments, and benchmark logs",
+    iconSrc: "/assets/vault/folder_all_3d.png",
+    accentBorder: "border-cyan-400/50 hover:border-cyan-300",
+    accentGlow: "hover:shadow-[0_0_24px_rgba(34,211,238,0.35)]",
+    accentText: "text-cyan-400"
+  },
 ];
+
+function mergeDefaultWorkspaces(saved: unknown): VaultWorkspace[] {
+  if (!Array.isArray(saved) || saved.length === 0) return INITIAL_WORKSPACES;
+  const parsed = saved as VaultWorkspace[];
+  const existingIds = new Set(parsed.map((ws) => ws.id));
+  const missingDefaults = INITIAL_WORKSPACES.filter((ws) => !existingIds.has(ws.id));
+  return missingDefaults.length > 0 ? [...parsed, ...missingDefaults] : parsed;
+}
 
 const INITIAL_DOCUMENTS: VaultDocument[] = [
   {
@@ -235,6 +259,7 @@ export default function PortalDocumentVaultTab({
   displayName = "Client",
   onNavigateTab,
   isLight = false,
+  vaultExitControllerRef,
 }: PortalDocumentVaultTabProps) {
   const studentFullName = effectiveStudent 
     ? `${effectiveStudent.firstName || ""} ${effectiveStudent.lastName || ""}`.trim() 
@@ -248,7 +273,7 @@ export default function PortalDocumentVaultTab({
   const [workspaces, setWorkspaces] = useState<VaultWorkspace[]>(() => {
     try {
       const saved = localStorage.getItem(storageKeyWorkspaces);
-      return saved ? JSON.parse(saved) : INITIAL_WORKSPACES;
+      return saved ? mergeDefaultWorkspaces(JSON.parse(saved)) : INITIAL_WORKSPACES;
     } catch {
       return INITIAL_WORKSPACES;
     }
@@ -277,7 +302,7 @@ export default function PortalDocumentVaultTab({
   useEffect(() => {
     try {
       const savedWs = localStorage.getItem(storageKeyWorkspaces);
-      setWorkspaces(savedWs ? JSON.parse(savedWs) : INITIAL_WORKSPACES);
+      setWorkspaces(savedWs ? mergeDefaultWorkspaces(JSON.parse(savedWs)) : INITIAL_WORKSPACES);
     } catch {
       setWorkspaces(INITIAL_WORKSPACES);
     }
@@ -514,13 +539,26 @@ export default function PortalDocumentVaultTab({
   const [conduitRefreshTick, setConduitRefreshTick] = useState(0);
   // Triggers buoyant upward float-up release of items below right after live unlock light flicker completes
   const [justUnlocked, setJustUnlocked] = useState(false);
+  // True while gently scrolling back to the top of the page before starting the vault seal animation
+  const [isSealingPending, setIsSealingPending] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<HTMLSpanElement>(null);
   const unlockRevealTimersRef = useRef<number[]>([]);
+  const cancelSealScrollRef = useRef<(() => void) | null>(null);
+  const isSealingPendingRef = useRef(false);
+  const isVaultUnlockedRef = useRef(isVaultUnlocked);
+  const vaultDoorModeRef = useRef<VaultDoorMode>(vaultDoorMode);
+  const pendingExitOnLockedRef = useRef<(() => void) | null>(null);
+
+  isVaultUnlockedRef.current = isVaultUnlocked;
+  vaultDoorModeRef.current = vaultDoorMode;
 
   useEffect(() => {
     return () => {
+      cancelSealScrollRef.current?.();
+      cancelSealScrollRef.current = null;
+      pendingExitOnLockedRef.current = null;
       unlockRevealTimersRef.current.forEach((t) => window.clearTimeout(t));
       unlockRevealTimersRef.current = [];
     };
@@ -535,6 +573,11 @@ export default function PortalDocumentVaultTab({
   }, []);
 
   const handleUnlockVault = useCallback(() => {
+    cancelSealScrollRef.current?.();
+    cancelSealScrollRef.current = null;
+    isSealingPendingRef.current = false;
+    pendingExitOnLockedRef.current = null;
+    setIsSealingPending(false);
     unlockRevealTimersRef.current.forEach((t) => window.clearTimeout(t));
     unlockRevealTimersRef.current = [];
     setDocumentVaultSessionUnlocked(true);
@@ -559,7 +602,9 @@ export default function PortalDocumentVaultTab({
     unlockRevealTimersRef.current.push(tToast, tSettle);
   }, []);
 
-  const handleLockVault = useCallback(() => {
+  const beginSealVaultAnimation = useCallback(() => {
+    isSealingPendingRef.current = false;
+    setIsSealingPending(false);
     unlockRevealTimersRef.current.forEach((t) => window.clearTimeout(t));
     unlockRevealTimersRef.current = [];
     setJustUnlocked(false);
@@ -580,9 +625,74 @@ export default function PortalDocumentVaultTab({
     const tLocked = window.setTimeout(() => {
       setVaultDoorMode("locked");
       toast.info("Document Vault locked");
+      const onExitLocked = pendingExitOnLockedRef.current;
+      if (onExitLocked) {
+        pendingExitOnLockedRef.current = null;
+        const tExit = window.setTimeout(() => {
+          onExitLocked();
+        }, VAULT_EXIT_POST_LOCK_HOLD_MS);
+        unlockRevealTimersRef.current.push(tExit);
+      }
     }, 3830);
     unlockRevealTimersRef.current.push(tEngage, tLocked);
   }, []);
+
+  const handleLockVault = useCallback(() => {
+    if (isSealingPendingRef.current) return;
+    cancelSealScrollRef.current?.();
+    cancelSealScrollRef.current = null;
+
+    isSealingPendingRef.current = true;
+    setIsSealingPending(true);
+
+    // If the user has not scrolled all the way to the top of the page, gently glide up first, then run the seal animation
+    const { didScroll, cancel } = gentleScrollToPageTop(stageRef.current, () => {
+      cancelSealScrollRef.current = null;
+      beginSealVaultAnimation();
+    });
+    if (didScroll) {
+      cancelSealScrollRef.current = cancel;
+    }
+  }, [beginSealVaultAnimation]);
+
+  // Register imperative exit controller so ClientPortal can scroll-to-top + lock vault before fading to another sidebar tab
+  useEffect(() => {
+    if (!vaultExitControllerRef) return;
+
+    const canLockBeforeExit = (): boolean => {
+      if (isVaultUnlockedRef.current || isSealingPendingRef.current) return true;
+      const mode = vaultDoorModeRef.current;
+      return (
+        mode === "open" ||
+        mode === "swing" ||
+        mode === "flicker" ||
+        mode === "closing" ||
+        mode === "engage"
+      );
+    };
+
+    vaultExitControllerRef.current = {
+      canLockBeforeExit,
+      triggerLockForExit: (onLocked: () => void) => {
+        if (!canLockBeforeExit()) return false;
+        pendingExitOnLockedRef.current = onLocked;
+        const mode = vaultDoorModeRef.current;
+        // If already scrolling to seal or actively closing/engaging, let the running lock sequence invoke onLocked cleanly
+        if (isSealingPendingRef.current || mode === "closing" || mode === "engage") {
+          return true;
+        }
+        handleLockVault();
+        return true;
+      },
+      cancelExitCallback: () => {
+        pendingExitOnLockedRef.current = null;
+      },
+    };
+
+    return () => {
+      vaultExitControllerRef.current = null;
+    };
+  }, [handleLockVault, vaultExitControllerRef]);
 
   const hasAuthoritativePlan = Boolean(
     documentsSummary.hasCurrentIep || documentsSummary.hasCurrent504 || currentIepDoc
@@ -658,6 +768,7 @@ export default function PortalDocumentVaultTab({
             onErrorPulse={handleVaultErrorPulse}
             onUnlockComplete={handleUnlockVault}
             onLockVault={handleLockVault}
+            isSealingPending={isSealingPending}
           />
         </header>
 

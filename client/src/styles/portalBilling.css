@@ -1,0 +1,406 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-MBR · 4K ADMIRALTY BILLING & PAYMENTS
+   Raised champagne-gold serif heading, balanced Current Plan & 4K etched metal
+   lighthouse card perched on a machined antique-brass shelf, beveled matte
+   dark-navy hardware buttons, and full-width textured square-cornered Payment
+   Receipts drawer bar with flush 4K half-moon antique-brass cabinet cup pull.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-billing-page {
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  background-color: #07192E;
+  background-image:
+    radial-gradient(ellipse 76% 64% at 48% 36%, rgba(20, 50, 86, 0.14) 0%, rgba(4, 14, 28, 0.42) 100%),
+    url("/assets/portal-billing/billing-page-bg.jpg");
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.adm-billing-stage {
+  width: 100%;
+  max-width: 1120px;
+  min-height: calc(100dvh - 82px);
+  margin-inline: auto;
+  padding: clamp(18px, 2.8vh, 32px) clamp(22px, 3.6vw, 44px) clamp(18px, 2.6vh, 30px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(18px, 2.8vh, 32px);
+  box-sizing: border-box;
+}
+
+/* ── RAISED CHAMPAGNE-GOLD PAGE HEADING (Descenders g & y 100% clear) ── */
+.adm-billing-title-wrap { display: inline-flex; flex-direction: column; align-items: stretch; align-self: flex-start; max-width: 100%; }
+
+.adm-billing-title {
+  margin: 0;
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(34px, 4vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.006em;
+  padding-bottom: 0.14em;
+  background: linear-gradient(180deg, #FFFDF5 0%, #F7DFA0 36%, #DFB562 72%, #AE7F2D 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1.5px 0 rgba(2, 8, 18, 0.96)) drop-shadow(0 5px 10px rgba(2, 8, 18, 0.88)) drop-shadow(0 0 14px rgba(242, 206, 124, 0.2));
+}
+
+.adm-billing-title-rule {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-top: 1px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #9F742C 0%, #EBC878 24%, #FFF0C4 52%, #D4A44B 80%, #9E722A 100%);
+  box-shadow: 0 1.5px 0 rgba(2, 8, 18, 0.95), 0 3px 8px rgba(2, 8, 18, 0.78);
+}
+
+/* ── UPPER TWO-COLUMN SPLIT (CURRENT PLAN | SUBTLE HAIRLINE | SAVED PAYMENT METHOD) ── */
+.adm-billing-columns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 30px;
+  align-items: start;
+  margin-block: auto;
+}
+
+.adm-billing-vdivider { display: none; }
+
+@media (min-width: 860px) {
+  .adm-billing-columns {
+    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+    gap: clamp(28px, 4.2vw, 56px);
+    align-items: start;
+  }
+
+  .adm-billing-vdivider {
+    display: block;
+    width: 1px;
+    height: 100%;
+    min-height: 256px;
+    background: linear-gradient(180deg, transparent 0%, rgba(164, 196, 232, 0.14) 16%, rgba(164, 196, 232, 0.14) 84%, transparent 100%);
+  }
+}
+
+/* ── LEFT COLUMN: CURRENT PLAN ── */
+.adm-billing-plan-col { display: flex; flex-direction: column; align-items: flex-start; padding-top: 2px; }
+
+.adm-billing-eyebrow {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #D1C4A8;
+}
+
+.adm-billing-eyebrow.is-gold { color: #DFCCA0; }
+
+.adm-billing-plan-name {
+  margin: 10px 0 0 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 3.3vw, 42px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.012em;
+  color: #FAF4E6;
+  text-shadow: 0 2px 10px rgba(2, 8, 20, 0.78);
+}
+
+.adm-billing-price-row { margin-top: clamp(12px, 1.9vh, 20px); display: flex; align-items: baseline; gap: 10px; }
+
+.adm-billing-price-amount {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(54px, 5.6vw, 72px);
+  font-weight: 600;
+  line-height: 0.94;
+  letter-spacing: -0.025em;
+  color: #FAF4E6;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 14px rgba(2, 8, 20, 0.82);
+}
+
+.adm-billing-price-cadence {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(20px, 2.05vw, 25px);
+  font-weight: 400;
+  color: #E2EAF4;
+  letter-spacing: 0.005em;
+}
+
+.adm-billing-autopay-row { margin-top: clamp(14px, 2.1vh, 22px); display: inline-flex; align-items: center; gap: 9px; }
+
+.adm-billing-autopay-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 34% 32%, #CEFFD6 0%, #58EE7D 44%, #1EAD48 82%, #0F6328 100%);
+  box-shadow: 0 0 9px rgba(88, 238, 125, 0.85), 0 0 18px rgba(54, 210, 96, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+  flex-shrink: 0;
+}
+
+.adm-billing-autopay-text {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 16.5px;
+  font-weight: 500;
+  color: #72EC90;
+  text-shadow: 0 1px 4px rgba(2, 8, 20, 0.78);
+}
+
+.adm-billing-renews {
+  margin: 6px 0 0 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 15.5px;
+  font-weight: 400;
+  color: #E0E8F2;
+  line-height: 1.32;
+}
+
+.adm-billing-plan-actions { margin-top: clamp(18px, 2.8vh, 28px); display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+
+/* ── MATTE DARK-NAVY BEVELED HARDWARE BUTTONS (7px subtle radius, crisp top silver rim) ── */
+.adm-billing-navy-btn {
+  min-width: 142px;
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 7px;
+  border: 1px solid rgba(154, 184, 218, 0.36);
+  border-top-color: rgba(204, 226, 248, 0.54);
+  border-bottom-color: rgba(14, 28, 48, 0.92);
+  background: linear-gradient(180deg, #16304E 0%, #0D213B 46%, #071528 100%);
+  color: #F6F1E6;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.008em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  box-shadow:
+    0 9px 18px rgba(1, 5, 14, 0.86),
+    0 2px 5px rgba(1, 5, 14, 0.78),
+    inset 0 1px 0 rgba(218, 236, 255, 0.24),
+    inset 0 -1px 1px rgba(1, 5, 14, 0.88);
+  transition: transform 140ms ease, border-color 160ms ease, filter 160ms ease, box-shadow 180ms ease;
+}
+
+.adm-billing-navy-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(235, 202, 128, 0.68);
+  filter: brightness(1.1);
+  color: #FFF8E8;
+  box-shadow: 0 11px 22px rgba(1, 5, 14, 0.9), 0 0 14px rgba(226, 189, 111, 0.18), inset 0 1px 0 rgba(244, 234, 208, 0.32);
+}
+
+.adm-billing-navy-btn:active { transform: translateY(1px); filter: brightness(0.96); }
+.adm-billing-navy-btn:focus-visible { outline: 2px solid rgba(244, 210, 128, 0.9); outline-offset: 2px; }
+.adm-billing-navy-btn.is-highlighted { border-color: rgba(246, 212, 128, 0.92); box-shadow: 0 0 24px rgba(245, 188, 78, 0.45), 0 8px 18px rgba(1, 5, 14, 0.85), inset 0 1px 0 rgba(255, 242, 202, 0.45); }
+
+/* ── RIGHT COLUMN: SAVED PAYMENT METHOD + 4K METAL LIGHTHOUSE CARD + MACHINED BRASS SHELF ── */
+.adm-billing-card-col { display: flex; flex-direction: column; align-items: flex-start; padding-top: 2px; }
+
+@media (min-width: 860px) {
+  .adm-billing-card-col { align-items: center; }
+}
+
+.adm-billing-card-stack { width: 100%; max-width: 386px; display: flex; flex-direction: column; align-items: center; }
+.adm-billing-card-eyebrow-row { width: 100%; margin-bottom: 13px; display: flex; align-items: center; justify-content: flex-start; }
+
+.adm-billing-metal-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 85.6 / 53.98;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1px solid rgba(182, 210, 240, 0.36);
+  border-top-color: rgba(224, 238, 255, 0.64);
+  border-left-color: rgba(196, 220, 246, 0.44);
+  border-bottom-color: rgba(6, 16, 30, 0.95);
+  box-shadow: 0 16px 32px -4px rgba(1, 5, 14, 0.92), 0 5px 12px rgba(1, 5, 14, 0.82), inset 0 1px 0 rgba(232, 244, 255, 0.34);
+  background: #081A30;
+  container-type: inline-size;
+  user-select: none;
+  transition: box-shadow 320ms ease, border-color 320ms ease;
+}
+
+.adm-billing-metal-card.is-highlighted { border-color: rgba(246, 212, 128, 0.92); box-shadow: 0 0 36px rgba(245, 188, 78, 0.45), 0 18px 36px rgba(1, 5, 14, 0.92); }
+.adm-billing-metal-card-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+
+.adm-billing-metal-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(138deg, rgba(230, 244, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 28%, transparent 52%, rgba(0, 5, 14, 0.24) 100%);
+  pointer-events: none;
+}
+
+/* Embossed silver-white digits aligned flush with the EMV chip's left edge (10.8%) */
+.adm-billing-card-number {
+  position: absolute;
+  left: 10.8%;
+  top: 58.6%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 2.8cqw;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(14px, 5.4cqw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #F2F6FC;
+  text-shadow: 0 1.5px 2px rgba(1, 6, 16, 0.95), 0 -0.5px 0 rgba(255, 255, 255, 0.38);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-billing-card-dots { font-size: clamp(11px, 4.1cqw, 17px); letter-spacing: 0.12em; color: rgba(238, 244, 252, 0.95); }
+
+.adm-billing-card-brand {
+  position: absolute;
+  right: 6.8%;
+  bottom: 10.4%;
+  z-index: 4;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  font-size: clamp(16px, 6.6cqw, 27px);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  background: linear-gradient(180deg, #FFF5D4 0%, #ECCB80 46%, #C59540 84%, #9A6D24 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1.5px 2px rgba(1, 6, 16, 0.95));
+}
+
+/* Precision Machined Brushed-Brass Display Ledge (+4px each side, rounded brass lip) */
+.adm-billing-brass-shelf {
+  position: relative;
+  width: calc(100% + 8px);
+  height: 6.5px;
+  margin-top: -2px;
+  border-radius: 3px;
+  z-index: 6;
+  background: linear-gradient(180deg, #FFF8DC 0%, #EDD086 26%, #C49542 66%, #7C571E 100%);
+  border-top: 1px solid rgba(255, 253, 240, 0.92);
+  border-bottom: 1px solid rgba(52, 34, 10, 0.95);
+  box-shadow: 0 9px 18px rgba(1, 5, 14, 0.94), 0 3px 6px rgba(1, 5, 14, 0.88), 0 0 12px rgba(242, 206, 124, 0.24);
+}
+
+.adm-billing-update-wrap { margin-top: 17px; width: 100%; display: flex; justify-content: center; }
+.adm-billing-update-btn { min-width: 248px; padding: 0 28px; }
+
+/* ── BOTTOM FULL-WIDTH SQUARE-CORNERED TEXTURED "PAYMENT RECEIPTS" DRAWER BAR + FLUSH CUP PULL ── */
+.adm-billing-drawer-section { width: 100%; position: relative; padding-bottom: 4px; }
+
+.adm-billing-drawer-bar {
+  position: relative;
+  width: 100%;
+  height: 58px;
+  padding: 0 24px;
+  border-radius: 1.5px;
+  border: 1px solid rgba(154, 186, 220, 0.3);
+  border-top-color: rgba(206, 226, 248, 0.44);
+  border-bottom-color: rgba(3, 10, 22, 0.96);
+  background-color: #091B32;
+  background-image:
+    linear-gradient(180deg, rgba(24, 52, 88, 0.44) 0%, rgba(11, 28, 52, 0.56) 46%, rgba(5, 15, 30, 0.72) 100%),
+    url("/assets/portal-billing/billing-page-bg.jpg");
+  background-size: 100% 100%, cover;
+  background-position: center, center bottom;
+  box-shadow: 0 16px 32px rgba(1, 5, 14, 0.9), 0 4px 10px rgba(1, 5, 14, 0.8), inset 0 1px 0 rgba(218, 236, 255, 0.22), inset 0 -1px 0 rgba(1, 5, 14, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  outline: none;
+  text-align: left;
+  transition: border-color 160ms ease, filter 160ms ease;
+}
+
+.adm-billing-drawer-bar:hover { border-top-color: rgba(235, 204, 134, 0.58); filter: brightness(1.07); }
+.adm-billing-drawer-bar:focus-visible { outline: 2px solid rgba(244, 210, 128, 0.9); outline-offset: 2px; }
+
+.adm-billing-drawer-title {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(19px, 1.9vw, 22px);
+  font-weight: 500;
+  color: #F6F0E2;
+  letter-spacing: 0.005em;
+  text-shadow: 0 1px 3px rgba(1, 5, 14, 0.88);
+}
+
+.adm-billing-drawer-right { display: inline-flex; align-items: center; gap: 12px; }
+
+.adm-billing-due-pill {
+  padding: 2px 9px;
+  border-radius: 9999px;
+  font-family: "Inter", -apple-system, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #F6D88C;
+  background: rgba(218, 174, 88, 0.16);
+  border: 1px solid rgba(226, 189, 111, 0.45);
+}
+
+.adm-billing-drawer-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #E0EAF5;
+  transition: color 150ms ease;
+}
+
+.adm-billing-drawer-bar:hover .adm-billing-drawer-action { color: #FFF4D4; }
+
+/* Flush Low-Profile 4K Antique-Brass Half-Moon Cup Pull seated dead-center on bottom rim */
+.adm-billing-cup-pull {
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 22px;
+  pointer-events: none;
+  z-index: 8;
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.adm-billing-drawer-bar:hover .adm-billing-cup-pull { transform: translateX(-50%) translateY(1px); filter: brightness(1.08); }
+.adm-billing-cup-pull img { width: 100%; height: 100%; object-fit: fill; display: block; filter: drop-shadow(0 3px 6px rgba(1, 5, 14, 0.96)); }
+
+.adm-billing-drawer-well {
+  width: calc(100% - 8px);
+  margin-inline: auto;
+  border-radius: 0 0 6px 6px;
+  border: 1px solid rgba(154, 186, 222, 0.2);
+  border-top: 0;
+  background: linear-gradient(180deg, rgba(4, 14, 28, 0.96) 0%, rgba(6, 19, 36, 0.92) 100%);
+  box-shadow: inset 0 8px 18px rgba(1, 5, 14, 0.85), 0 14px 28px rgba(1, 5, 14, 0.78);
+  padding-top: 8px;
+  overflow: hidden;
+}
+
+@media (max-height: 640px) {
+  .adm-billing-stage { padding-top: 14px; padding-bottom: 14px; gap: 14px; }
+  .adm-billing-title { font-size: clamp(30px, 3.2vw, 40px); }
+  .adm-billing-card-stack { max-width: 348px; }
+  .adm-billing-drawer-bar { height: 54px; }
+}

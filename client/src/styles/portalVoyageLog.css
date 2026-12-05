@@ -1,0 +1,1306 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-VOY · 4K ADMIRALTY VOYAGE LOG CINEMA
+   Scoped strictly to Voyage Log: Communication-page blue (#122B47), 1/3 list +
+   2/3 cinema viewer fitting completely in the first desktop view, straight navy
+   screen bars with sharp angled old-gold end caps & continuous upper gold
+   hairline, centered recessed lower pull, tiny seated brass projector + visible
+   optical beam, 9-frame 35mm perforated filmstrip, and aligned controls.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-voyage-page {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse 68% 58% at 64% 30%, rgba(36, 76, 122, 0.36) 0%, rgba(18, 43, 71, 0) 68%),
+    radial-gradient(ellipse 52% 60% at 14% 84%, rgba(8, 25, 46, 0.5) 0%, transparent 72%),
+    #122B47;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* First-view stage: full meeting list + complete player from title through playback controls */
+.adm-voyage-first-view {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: calc(100dvh - 82px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 6px 18px 6px;
+}
+
+@media (min-width: 1200px) {
+  .adm-voyage-first-view {
+    padding: 12px 28px 12px;
+  }
+}
+
+.adm-voyage-grid {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.adm-voyage-grid.is-desktop-split {
+  gap: 28px;
+}
+
+@media (min-width: 1200px) {
+  .adm-voyage-grid.is-desktop-split {
+    gap: 40px;
+  }
+}
+
+/* ── LEFT 1/3 RAIL: Raised Champagne-Gold Title, Fine Rule, Snug Subtitle & 4 Meetings ── */
+.adm-voyage-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.adm-voyage-brand-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+/* Raised champagne-gold serif heading with generous descender clearance so y and g never clip */
+.adm-voyage-brand-title {
+  margin: 0;
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: clamp(42px, 4.3vw, 56px);
+  line-height: 1.06;
+  letter-spacing: -0.008em;
+  padding-bottom: 0.14em;
+  white-space: nowrap;
+  background: linear-gradient(
+    180deg,
+    #FFFDF6 0%,
+    #FFF1CB 34%,
+    #E6C478 72%,
+    #BF913F 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 1.5px 0 rgba(4, 12, 24, 0.96))
+    drop-shadow(0 4px 8px rgba(3, 10, 22, 0.88))
+    drop-shadow(0 0 14px rgba(242, 206, 124, 0.22));
+}
+
+.adm-voyage-page.is-compact .adm-voyage-brand-title {
+  font-size: clamp(38px, 3.8vw, 48px);
+}
+
+/* Fine champagne-gold underline rule that ends cleanly right with the text */
+.adm-voyage-brand-rule {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-top: 1px;
+  border-radius: 0;
+  background: linear-gradient(
+    90deg,
+    #B98C3B 0%,
+    #F3D588 26%,
+    #FFEBB5 52%,
+    #D6A74F 78%,
+    #E8C574 100%
+  );
+  box-shadow:
+    0 1.5px 0 rgba(3, 10, 22, 0.92),
+    0 3px 8px rgba(3, 10, 22, 0.72);
+}
+
+/* Snug subtitle directly below the fine underline */
+.adm-voyage-subtitle {
+  margin: 6px 0 0 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  color: #C2D4E8;
+  line-height: 1.25;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-subtitle {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+/* Minimalist hairline search bar */
+.adm-voyage-search-wrap {
+  position: relative;
+  margin-top: 18px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(206, 224, 244, 0.56);
+  padding-bottom: 6px;
+  transition: border-color 180ms ease;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-search-wrap {
+  margin-top: 13px;
+  margin-bottom: 2px;
+  padding-bottom: 5px;
+}
+
+.adm-voyage-search-wrap:focus-within {
+  border-bottom-color: rgba(244, 213, 140, 0.94);
+}
+
+.adm-voyage-search-icon {
+  width: 15px;
+  height: 15px;
+  color: #A7C0DC;
+  flex-shrink: 0;
+  margin-right: 9px;
+  transition: color 180ms ease;
+}
+
+.adm-voyage-search-wrap:focus-within .adm-voyage-search-icon {
+  color: #F2D38B;
+}
+
+.adm-voyage-search-input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #F4EFE4;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-search-input {
+  font-size: 12.5px;
+}
+
+.adm-voyage-search-input::placeholder {
+  color: rgba(186, 208, 232, 0.76);
+}
+
+/* Tightened editorial meeting rows so all 4 fit cleanly at Pic 1 desktop viewport */
+.adm-voyage-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.adm-voyage-row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 2px 13px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(170, 198, 228, 0.22);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 160ms ease;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-row {
+  padding: 9px 2px 9px 0;
+}
+
+.adm-voyage-row:last-child {
+  border-bottom-color: transparent;
+}
+
+.adm-voyage-row:focus-visible {
+  outline: 2px solid rgba(244, 210, 128, 0.85);
+  outline-offset: 2px;
+}
+
+.adm-voyage-row-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Slim vertical champagne-gold bar + crisp gold play triangle for active meeting */
+.adm-voyage-active-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 9px;
+  flex-shrink: 0;
+}
+
+.adm-voyage-active-bar {
+  width: 3px;
+  height: 24px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #FFF1C6 0%, #DFBA6F 48%, #9B7433 100%);
+  box-shadow:
+    0 0 8px rgba(242, 206, 122, 0.42),
+    inset 0 1px 0 rgba(255, 250, 232, 0.85);
+}
+
+.adm-voyage-active-arrow {
+  width: 9px;
+  height: 11px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(2, 8, 20, 0.88));
+}
+
+.adm-voyage-row-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.adm-voyage-row-title {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.005em;
+  color: #BCD2E9;
+  transition: color 160ms ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-row-title {
+  font-size: 15px;
+}
+
+.adm-voyage-row:hover .adm-voyage-row-title {
+  color: #EAF2FB;
+}
+
+.adm-voyage-row.is-active .adm-voyage-row-title {
+  color: #FAF2DB;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(2, 8, 20, 0.82);
+}
+
+.adm-voyage-row-date {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(176, 200, 226, 0.84);
+  line-height: 1.2;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-row-date {
+  font-size: 11px;
+}
+
+.adm-voyage-row.is-active .adm-voyage-row-date {
+  color: #D1E1F2;
+}
+
+.adm-voyage-row-duration {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: #B9CFE6;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-row-duration {
+  font-size: 12px;
+}
+
+.adm-voyage-row.is-active .adm-voyage-row-duration {
+  color: #F6EEDD;
+  font-weight: 500;
+}
+
+/* ── RIGHT 2/3 VIEWER STAGE: Edge-Aligned Title + Screen + Filmstrip + Playback Controls ── */
+.adm-voyage-stage {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Shared width unit so title left edge, screen edges, download icon, filmstrip, and playback controls align cleanly */
+.adm-voyage-viewer-unit {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.adm-voyage-active-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-active-header {
+  margin-bottom: 4px;
+}
+
+.adm-voyage-active-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #FAF4E6;
+  text-shadow:
+    0 1.5px 0 rgba(4, 12, 24, 0.85),
+    0 3px 8px rgba(3, 10, 22, 0.65);
+}
+
+.adm-voyage-page.is-compact .adm-voyage-active-title {
+  font-size: clamp(23px, 2.25vw, 28px);
+}
+
+.adm-voyage-active-date {
+  margin: 3px 0 0 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: #B4CAE2;
+  line-height: 1.2;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-active-date {
+  margin-top: 1px;
+  font-size: 11px;
+}
+
+/* Discreet champagne-gold download icon aligned just inside the screen's right edge on the title row */
+.adm-voyage-download-btn {
+  margin-top: 4px;
+  margin-right: 4px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #E2C686;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+  transition: color 150ms ease, transform 140ms ease, filter 150ms ease;
+}
+
+.adm-voyage-download-btn:hover {
+  color: #FFF4D4;
+  transform: translateY(-1px);
+  filter: drop-shadow(0 0 8px rgba(244, 210, 128, 0.45));
+}
+
+.adm-voyage-download-btn:focus-visible {
+  outline: 2px solid rgba(244, 210, 128, 0.88);
+  outline-offset: 2px;
+}
+
+/* ── PHOTOREALISTIC NAUTICAL PULL-DOWN PROJECTION SCREEN (STRAIGHT BARS + SHARP ANGLED GOLD CAPS) ── */
+.adm-voyage-screen-unit {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Top straight brushed-navy bar with continuous upper old-gold hairline & crisp angled old-gold end caps */
+.adm-voyage-roller-top {
+  position: relative;
+  width: calc(100% + 14px);
+  margin-inline: -7px;
+  height: 13px;
+  z-index: 6;
+  display: flex;
+  align-items: stretch;
+  filter: drop-shadow(0 5px 10px rgba(2, 8, 20, 0.72));
+}
+
+.adm-voyage-page.is-compact .adm-voyage-roller-top {
+  height: 9px;
+}
+
+/* Continuous unbroken old-gold hairline running along the full upper edge of the top bar */
+.adm-voyage-roller-top-hairline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #B08538 0%,
+    #F1D285 16%,
+    #FFEBB4 50%,
+    #DFBA6A 84%,
+    #B08538 100%
+  );
+}
+
+/* Crisp straight angled trapezoidal old-gold end caps (ZERO pill rounding!) */
+.adm-voyage-roller-cap {
+  width: 11px;
+  height: 100%;
+  flex-shrink: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    180deg,
+    #FFEEC0 0%,
+    #DFBA6D 28%,
+    #A88038 68%,
+    #6B4D1D 100%
+  );
+}
+
+.adm-voyage-roller-cap.is-left {
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 34% 100%, 0% 62%);
+}
+
+.adm-voyage-roller-cap.is-right {
+  clip-path: polygon(0% 0%, 100% 0%, 100% 62%, 66% 100%, 0% 100%);
+}
+
+/* Straight flat machined dark-navy face (ZERO rounded pill ends) */
+.adm-voyage-roller-tube {
+  position: relative;
+  flex: 1 1 auto;
+  height: 100%;
+  border-radius: 0;
+  background: linear-gradient(
+    180deg,
+    #254870 0%,
+    #112A4A 28%,
+    #07172D 72%,
+    #040D1B 100%
+  );
+  border-bottom: 1px solid rgba(2, 8, 18, 0.92);
+}
+
+/* Main projection screen canvas — sharp square architectural corners matching Pic 2 */
+.adm-voyage-screen-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.24 / 1;
+  border-radius: 0;
+  background: #071528;
+  border-left: 1.5px solid #040D1C;
+  border-right: 1.5px solid #040D1C;
+  box-shadow:
+    0 18px 36px -6px rgba(2, 8, 20, 0.85),
+    0 5px 14px rgba(2, 8, 20, 0.65);
+  overflow: hidden;
+  cursor: pointer;
+  container-type: inline-size;
+  user-select: none;
+}
+
+.adm-voyage-screen-roller-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(180deg, rgba(2, 9, 20, 0.36) 0%, rgba(2, 9, 20, 0.1) 48%, transparent 100%);
+  pointer-events: none;
+  z-index: 12;
+}
+
+.adm-voyage-screen-vignette {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 22px rgba(4, 14, 30, 0.18);
+  pointer-events: none;
+  z-index: 11;
+}
+
+/* Split-screen meeting presentation inside the projection canvas */
+.adm-voyage-meeting-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 71.5% 28.5%;
+  background: #E8F0FA;
+}
+
+.adm-voyage-slide-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #E2ECF7 0%, #D9E5F4 100%);
+  padding: 0 2.4% 2.4% 2.4%;
+  overflow: hidden;
+}
+
+.adm-voyage-slide-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.2% 0.5% 1%;
+  border-bottom: 1px solid rgba(114, 142, 178, 0.22);
+  margin-bottom: 1.5%;
+}
+
+.adm-voyage-chrome-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+}
+
+.adm-voyage-chrome-dot {
+  width: clamp(4.5px, 0.82cqw, 7.5px);
+  height: clamp(4.5px, 0.82cqw, 7.5px);
+  border-radius: 9999px;
+}
+
+.adm-voyage-chrome-meta {
+  font-family: "Inter", -apple-system, sans-serif;
+  font-size: clamp(6.5px, 0.98cqw, 10px);
+  font-weight: 500;
+  color: rgba(66, 94, 128, 0.72);
+  letter-spacing: 0.02em;
+}
+
+/* Crisp square archival slide page inside viewer */
+.adm-voyage-slide-sheet {
+  flex: 1 1 auto;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FAFE 100%);
+  border-radius: 0;
+  border: 1px solid rgba(142, 168, 200, 0.34);
+  box-shadow: 0 2px 8px rgba(10, 28, 56, 0.08);
+  padding: 3.6% 5.2%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.adm-voyage-slide-deck-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(14px, 3.25cqw, 30px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.012em;
+  color: #162E58;
+}
+
+.adm-voyage-slide-divider {
+  width: 100%;
+  height: 1.5px;
+  margin-top: 1.5%;
+  margin-bottom: 2.2%;
+  background: linear-gradient(90deg, rgba(114, 174, 232, 0.75) 0%, rgba(162, 204, 245, 0.35) 100%);
+}
+
+.adm-voyage-slide-section-banner {
+  background: linear-gradient(90deg, #9AC8F7 0%, #B3D8FB 100%);
+  padding: 1.1% 2.1%;
+  border-radius: 0;
+  margin-bottom: 2.2%;
+}
+
+.adm-voyage-slide-section-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(11px, 2.08cqw, 19px);
+  font-weight: 700;
+  line-height: 1.14;
+  color: #10254A;
+}
+
+.adm-voyage-slide-bullets {
+  margin: 0;
+  padding: 0 0 0 0.8%;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5%;
+}
+
+.adm-voyage-slide-bullet {
+  display: flex;
+  align-items: flex-start;
+  gap: 1cqw;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(9.5px, 1.56cqw, 15.5px);
+  font-weight: 600;
+  line-height: 1.26;
+  color: #12264A;
+}
+
+.adm-voyage-slide-bullet-dot {
+  width: clamp(3.5px, 0.52cqw, 5.5px);
+  height: clamp(3.5px, 0.52cqw, 5.5px);
+  border-radius: 9999px;
+  background: #17305C;
+  margin-top: 0.58cqw;
+  flex-shrink: 0;
+}
+
+/* Right ~28.5%: 3 stacked 4K video-call participant tiles (square edges matching Pic 2) */
+.adm-voyage-participants-col {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  background: #0A182D;
+  border-left: 1px solid rgba(10, 24, 45, 0.85);
+}
+
+.adm-voyage-participant-tile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(6, 15, 29, 0.9);
+}
+
+.adm-voyage-participant-tile:last-child {
+  border-bottom: 0;
+}
+
+.adm-voyage-participant-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+.adm-voyage-participant-tile.is-speaking::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(242, 208, 128, 0.72);
+  box-shadow: inset 0 0 12px rgba(242, 208, 128, 0.22);
+  pointer-events: none;
+}
+
+.adm-voyage-screen-play-hover {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 12, 26, 0.16);
+  opacity: 0;
+  transition: opacity 200ms ease;
+  pointer-events: none;
+}
+
+.adm-voyage-screen-frame:hover .adm-voyage-screen-play-hover {
+  opacity: 1;
+}
+
+.adm-voyage-screen-play-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  background: rgba(6, 18, 36, 0.82);
+  border: 1.5px solid rgba(235, 200, 122, 0.78);
+  box-shadow: 0 8px 22px rgba(0, 2, 10, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Bottom straight navy bar + crisp angled old-gold end caps + small recessed centered pull */
+.adm-voyage-hem-bottom {
+  position: relative;
+  width: calc(100% + 10px);
+  margin-inline: -5px;
+  height: 11px;
+  z-index: 7;
+  display: flex;
+  align-items: stretch;
+  filter: drop-shadow(0 5px 10px rgba(2, 8, 20, 0.78));
+}
+
+.adm-voyage-page.is-compact .adm-voyage-hem-bottom {
+  height: 8px;
+}
+
+.adm-voyage-hem-cap {
+  width: 9px;
+  height: 100%;
+  flex-shrink: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    180deg,
+    #F3D589 0%,
+    #C79B48 36%,
+    #8F6A2B 78%,
+    #6C4E1C 100%
+  );
+}
+
+.adm-voyage-hem-cap.is-left {
+  clip-path: polygon(30% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 34%);
+}
+
+.adm-voyage-hem-cap.is-right {
+  clip-path: polygon(0% 0%, 70% 0%, 100% 34%, 100% 100%, 0% 100%);
+}
+
+.adm-voyage-hem-bar {
+  position: relative;
+  flex: 1 1 auto;
+  height: 100%;
+  border-radius: 0;
+  background: linear-gradient(
+    180deg,
+    #224166 0%,
+    #0C203B 42%,
+    #051020 84%,
+    #183254 100%
+  );
+  border-top: 1px solid rgba(212, 174, 98, 0.56);
+  border-bottom: 1px solid rgba(2, 8, 18, 0.92);
+}
+
+/* Small recessed pull centered dead-center on the lower screen bar */
+.adm-voyage-pull-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #030A15;
+  border: 1.25px solid #D9B66B;
+  box-shadow:
+    inset 0 1px 1.5px rgba(0, 0, 0, 0.96),
+    0 1px 3px rgba(0, 2, 10, 0.85);
+}
+
+/* ── ILLUMINATED 35MM FILMSTRIP SCRUBBER + DRAGGABLE CHAMPAGNE-BRASS PROJECTOR & SCREEN-ANCHORED BEAM ── */
+.adm-voyage-filmstrip-zone {
+  position: relative;
+  width: 100%;
+  padding-top: var(--voyage-beam-h, 30px);
+  user-select: none;
+}
+
+/* Full-width translucent SVG beam anchored to lower-left (0%) and lower-right (100%) screen corners */
+.adm-voyage-beam-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--voyage-beam-h, 30px) - 7px);
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+}
+
+/* Horizontal coordinate track matching the exact 8-frame grid bounds inside the 6px filmstrip padding */
+.adm-voyage-projector-track {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  height: calc(var(--voyage-beam-h, 30px) + 12px);
+  pointer-events: none;
+  z-index: 22;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-projector-track {
+  left: 5px;
+  right: 5px;
+}
+
+/* Soft warm-white optical aperture bloom radiating directly above the champagne-gold turret */
+.adm-voyage-lens-bloom {
+  position: absolute;
+  top: calc(var(--voyage-beam-h, 30px) - 20px);
+  width: 48px;
+  height: 22px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 18;
+  background: radial-gradient(
+    ellipse 58% 68% at 50% 68%,
+    rgba(255, 253, 246, 0.96) 0%,
+    rgba(255, 244, 214, 0.6) 38%,
+    rgba(220, 236, 252, 0.18) 70%,
+    transparent 100%
+  );
+  filter: blur(2.5px);
+  transition: left 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adm-voyage-lens-bloom.is-dragging {
+  transition: none;
+}
+
+/* Directly Draggable One-Piece Brushed Champagne-Brass Projector Scrubber with Integrated Gold Pointer Tip */
+.adm-voyage-projector-carriage {
+  position: absolute;
+  top: calc(var(--voyage-beam-h, 30px) - 13px);
+  width: clamp(44px, 8.6%, 58px);
+  aspect-ratio: 540 / 253;
+  transform: translateX(-50%);
+  z-index: 24;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  transition: left 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease;
+}
+
+/* Generous invisible grab padding around the tiny projector so mouse & touch grabbing feel effortless */
+.adm-voyage-projector-carriage::after {
+  content: "";
+  position: absolute;
+  inset: -8px -10px -10px -10px;
+}
+
+.adm-voyage-projector-carriage:hover {
+  filter: brightness(1.06);
+}
+
+.adm-voyage-projector-carriage.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  filter: brightness(1.08);
+}
+
+.adm-voyage-projector-carriage:focus-visible {
+  outline: 2px solid rgba(255, 236, 174, 0.94);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.adm-voyage-projector-carriage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(2, 8, 20, 0.92));
+}
+
+/* Dark machined perforated 35mm filmstrip track (tight architectural corners matching reference) */
+.adm-voyage-filmstrip-rail {
+  position: relative;
+  width: 100%;
+  height: var(--voyage-filmstrip-h, 54px);
+  box-sizing: border-box;
+  border-radius: 3px;
+  padding: 8px 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 44, 76, 0.78) 0%,
+    rgba(6, 18, 36, 0.95) 14%,
+    rgba(4, 12, 26, 0.98) 86%,
+    rgba(16, 40, 70, 0.8) 100%
+  );
+  border: 1px solid rgba(164, 196, 232, 0.36);
+  border-top-color: rgba(204, 226, 250, 0.46);
+  box-shadow:
+    0 10px 24px rgba(2, 8, 20, 0.72),
+    inset 0 1px 0 rgba(214, 232, 252, 0.2),
+    inset 0 -1px 0 rgba(0, 2, 10, 0.92);
+  cursor: pointer;
+  touch-action: none;
+  display: flex;
+  align-items: stretch;
+}
+
+.adm-voyage-filmstrip-rail.is-dragging {
+  cursor: grabbing;
+}
+
+.adm-voyage-sprockets {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  height: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.adm-voyage-sprockets.is-top {
+  top: 2px;
+}
+
+.adm-voyage-sprockets.is-bottom {
+  bottom: 2px;
+}
+
+.adm-voyage-sprocket-hole {
+  width: 6px;
+  height: 3.5px;
+  border-radius: 1px;
+  background: rgba(2, 8, 18, 0.94);
+  border: 0.5px solid rgba(154, 188, 224, 0.34);
+}
+
+/* 8 crisp filmstrip frames matching the reference strip */
+.adm-voyage-frames-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  z-index: 6;
+}
+
+.adm-voyage-frame-cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 1.5px;
+  overflow: hidden;
+  border: 1px solid rgba(118, 152, 192, 0.28);
+  background: #07162B;
+  padding: 0;
+  pointer-events: none;
+  transition: border-color 140ms ease, box-shadow 180ms ease, filter 160ms ease;
+}
+
+.adm-voyage-frame-cell:not(.is-active) {
+  filter: brightness(0.7) saturate(0.86);
+}
+
+.adm-voyage-frame-cell.is-active {
+  z-index: 10;
+  border: 1.5px solid #F3D58E;
+  filter: brightness(1.06);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 245, 214, 0.65),
+    0 0 14px rgba(245, 210, 132, 0.42);
+}
+
+.adm-voyage-frame-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+  pointer-events: none;
+}
+
+.adm-voyage-mini-slide {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #F6FAFF 0%, #E7F0FA 100%);
+  padding: 7% 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5%;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.adm-voyage-mini-slide-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(5.5px, 0.64vw, 8.8px);
+  font-weight: 700;
+  line-height: 1.05;
+  color: #132C55;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-voyage-mini-slide-bar {
+  width: 82%;
+  height: 20%;
+  min-height: 4px;
+  border-radius: 0;
+  background: #9CC9F7;
+}
+
+.adm-voyage-mini-slide-line {
+  width: 72%;
+  height: 1.5px;
+  background: rgba(20, 44, 84, 0.45);
+}
+
+.adm-voyage-mini-slide-line.is-short {
+  width: 52%;
+}
+
+/* Live tracking champagne-gold timestamp aligned directly beneath the gold pointer tip */
+.adm-voyage-scrub-time-row {
+  position: relative;
+  margin-inline: 6px;
+  height: 18px;
+  margin-top: 4px;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-filmstrip-rail {
+  padding: 6px 5px;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-scrub-time-row {
+  margin-inline: 5px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.adm-voyage-scrub-time-readout {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #E4CA8E;
+  text-shadow: 0 1px 3px rgba(2, 8, 20, 0.9);
+  white-space: nowrap;
+  transition: left 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adm-voyage-page.is-compact .adm-voyage-scrub-time-readout {
+  font-size: 11px;
+}
+
+.adm-voyage-scrub-time-readout.is-dragging {
+  transition: none;
+  color: #FFF4D4;
+}
+
+/* ── BOTTOM PLAYBACK CONTROLS DIRECTLY BELOW TIMESTAMP (NO "OPEN TRANSCRIPT" LINE) ── */
+.adm-voyage-controls {
+  width: 100%;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-controls {
+  margin-top: 2px;
+}
+
+.adm-voyage-controls-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.adm-voyage-play-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  transition: transform 140ms ease, filter 160ms ease;
+}
+
+.adm-voyage-play-btn:hover {
+  transform: scale(1.08);
+  filter: brightness(1.12) drop-shadow(0 0 8px rgba(244, 206, 118, 0.45));
+}
+
+.adm-voyage-play-btn:active {
+  transform: scale(0.95);
+}
+
+.adm-voyage-play-btn:focus-visible {
+  outline: 2px solid rgba(244, 210, 128, 0.88);
+  outline-offset: 2px;
+}
+
+.adm-voyage-duration-label {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: #D2E0EF;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-duration-label {
+  font-size: 12.5px;
+}
+
+/* Center: Saved moment + 4K beveled gold ribbon bookmark + golden-underlined timestamp & label */
+.adm-voyage-moment-cluster {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.adm-voyage-moment-kicker {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: #BAD0E6;
+  white-space: nowrap;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-moment-kicker {
+  font-size: 12px;
+}
+
+.adm-voyage-bookmark-btn {
+  width: 15px;
+  height: 22px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+  transition: transform 150ms ease, filter 160ms ease;
+}
+
+.adm-voyage-bookmark-btn:hover {
+  transform: translateY(-1px) scale(1.06);
+  filter: brightness(1.12) drop-shadow(0 0 8px rgba(244, 206, 118, 0.48));
+}
+
+.adm-voyage-bookmark-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(2, 8, 20, 0.85));
+}
+
+.adm-voyage-moment-link {
+  border: 0;
+  border-bottom: 1.5px solid rgba(218, 180, 104, 0.8);
+  background: transparent;
+  padding: 1px 1px 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  outline: none;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  color: #DCE7F5;
+  white-space: nowrap;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.adm-voyage-page.is-compact .adm-voyage-moment-link {
+  font-size: 12px;
+  gap: 6px;
+}
+
+.adm-voyage-moment-link:hover {
+  color: #FFF4D4;
+  border-bottom-color: #FFE394;
+}
+
+.adm-voyage-moment-link-time {
+  font-variant-numeric: tabular-nums;
+  color: #E6F0FB;
+  font-weight: 500;
+}
+
+/* Far right: Volume & Fullscreen buttons */
+.adm-voyage-controls-right {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.adm-voyage-icon-btn {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #C7D8EB;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  transition: color 150ms ease, transform 140ms ease;
+}
+
+.adm-voyage-icon-btn:hover {
+  color: #FFF4D4;
+  transform: scale(1.06);
+}
+
+.adm-voyage-icon-btn:focus-visible {
+  outline: 2px solid rgba(244, 210, 128, 0.85);
+  outline-offset: 2px;
+}
+
+/* ── BELOW-THE-FOLD QUIET ADMIRALTY DOSSIER (Strictly Below the First Desktop View) ── */
+.adm-voyage-dossier {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px 22px 48px;
+  border-top: 1px solid rgba(164, 194, 228, 0.18);
+}
+
+@media (min-width: 1200px) {
+  .adm-voyage-dossier {
+    padding: 32px 32px 56px;
+  }
+}
+
+.adm-voyage-dossier-card {
+  border-radius: 10px;
+  border: 1px solid rgba(164, 194, 228, 0.22);
+  background: linear-gradient(180deg, rgba(12, 32, 58, 0.84) 0%, rgba(7, 21, 41, 0.94) 100%);
+  box-shadow:
+    0 16px 32px -8px rgba(2, 8, 20, 0.72),
+    inset 0 1px 0 rgba(214, 232, 252, 0.14);
+}

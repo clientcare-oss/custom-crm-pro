@@ -24,6 +24,13 @@ import PortalTasksTab from "@/components/portal/PortalTasksTab";
 import PortalVoyageLogTab from "@/components/portal/PortalVoyageLogTab";
 import PortalActionCenterTab from "@/components/portal/PortalActionCenterTab";
 import PortalDocumentVaultTab from "@/components/portal/PortalDocumentVaultTab";
+import {
+  decideVaultExitNavigation,
+  VAULT_EXIT_FADE_IN_MS,
+  VAULT_EXIT_FADE_OUT_MS,
+  type PortalVaultExitPhase,
+  type VaultExitController,
+} from "@/components/portal/vault/vaultExitTransition";
 import PortalParkingLotTab from "@/components/portal/PortalParkingLotTab";
 import { PortalStudentDetailsTab } from "@/components/portal/PortalStudentDetailsTab";
 import { CameraScannerModal } from "@/components/portal/CameraScannerModal";
@@ -707,6 +714,24 @@ export default function ClientPortal() {
   }, [activeTab]);
 
   const contentAreaRef = useRef<HTMLDivElement>(null);
+  const vaultExitControllerRef = useRef<VaultExitController | null>(null);
+  const pendingVaultExitTabRef = useRef<NavId | null>(null);
+  const vaultExitTimersRef = useRef<number[]>([]);
+  const skipNextSmoothScrollRef = useRef(false);
+
+  const [pendingVaultExitTab, setPendingVaultExitTab] = useState<NavId | null>(null);
+  const [vaultExitPhase, setVaultExitPhase] = useState<PortalVaultExitPhase>("idle");
+
+  const clearVaultExitTimers = () => {
+    vaultExitTimersRef.current.forEach((t) => window.clearTimeout(t));
+    vaultExitTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => {
+      clearVaultExitTimers();
+    };
+  }, []);
 
   const [bookingCompassScrollRequest, setBookingCompassScrollRequest] =
     useState<BookingCompassScrollRequest | null>(() => {
@@ -715,14 +740,25 @@ export default function ClientPortal() {
       return null;
     });
 
-  const handleSelectPortalTab = (nextTab: NavId) => {
+  const commitPortalTabSelection = (nextTab: NavId, options?: { instantScrollReset?: boolean }) => {
     const wasOnContinuous = activeTab === "appointments" || activeTab === "compass";
+    if (options?.instantScrollReset) {
+      skipNextSmoothScrollRef.current = true;
+      const scroller = contentAreaRef.current;
+      if (scroller) {
+        try {
+          scroller.scrollTo({ top: 0, behavior: "instant" });
+        } catch {
+          scroller.scrollTop = 0;
+        }
+      }
+    }
     if (nextTab === "appointments" || nextTab === "compass") {
       setActiveTab(nextTab);
       setBookingCompassScrollRequest((prev) => ({
         target: nextTab === "compass" ? "compass" : "book",
         nonce: (prev?.nonce || 0) + 1,
-        instant: !wasOnContinuous,
+        instant: !wasOnContinuous || Boolean(options?.instantScrollReset),
       }));
       return;
     }
@@ -732,8 +768,86 @@ export default function ClientPortal() {
     setActiveTab(nextTab);
   };
 
+  const handleSelectPortalTab = (nextTab: NavId) => {
+    const controller = vaultExitControllerRef.current;
+    const canLockBeforeExit = Boolean(controller?.canLockBeforeExit());
+    const decision = decideVaultExitNavigation({
+      activeTab,
+      nextTab,
+      vaultExitPhase,
+      canLockBeforeExit,
+    });
+
+    if (decision.action === "cancel-exit") {
+      clearVaultExitTimers();
+      controller?.cancelExitCallback();
+      pendingVaultExitTabRef.current = null;
+      setPendingVaultExitTab(null);
+      setVaultExitPhase("idle");
+      return;
+    }
+
+    if (decision.action === "redirect-pending") {
+      pendingVaultExitTabRef.current = nextTab;
+      setPendingVaultExitTab(nextTab);
+      return;
+    }
+
+    if (decision.action === "lock-and-exit" && controller) {
+      clearVaultExitTimers();
+      pendingVaultExitTabRef.current = nextTab;
+      setPendingVaultExitTab(nextTab);
+      setVaultExitPhase("sealing");
+
+      const started = controller.triggerLockForExit(() => {
+        const targetTab = pendingVaultExitTabRef.current;
+        if (!targetTab || targetTab === "smart-docs") {
+          pendingVaultExitTabRef.current = null;
+          setPendingVaultExitTab(null);
+          setVaultExitPhase("idle");
+          return;
+        }
+
+        // Smooth fade-out once the vault door & bolts have fully locked shut
+        setVaultExitPhase("fading-out");
+        const tSwitch = window.setTimeout(() => {
+          const finalTarget = pendingVaultExitTabRef.current;
+          pendingVaultExitTabRef.current = null;
+          setPendingVaultExitTab(null);
+          if (!finalTarget || finalTarget === "smart-docs") {
+            setVaultExitPhase("idle");
+            return;
+          }
+          commitPortalTabSelection(finalTarget, { instantScrollReset: true });
+          setVaultExitPhase("fading-in");
+          const tDone = window.setTimeout(() => {
+            setVaultExitPhase("idle");
+          }, VAULT_EXIT_FADE_IN_MS);
+          vaultExitTimersRef.current.push(tDone);
+        }, VAULT_EXIT_FADE_OUT_MS);
+        vaultExitTimersRef.current.push(tSwitch);
+      });
+
+      if (started) return;
+      // Fallback if vault finished locking right before click
+      pendingVaultExitTabRef.current = null;
+      setPendingVaultExitTab(null);
+      setVaultExitPhase("idle");
+    }
+
+    if (vaultExitPhase !== "idle") {
+      clearVaultExitTimers();
+      setVaultExitPhase("idle");
+    }
+    commitPortalTabSelection(nextTab);
+  };
+
   // Smoothly scroll content container to top for standalone tabs (booking + compass manages its own anchor scroll)
   useEffect(() => {
+    if (skipNextSmoothScrollRef.current) {
+      skipNextSmoothScrollRef.current = false;
+      return;
+    }
     if (activeTab !== "appointments" && activeTab !== "compass") {
       contentAreaRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -1112,6 +1226,7 @@ export default function ClientPortal() {
       "medical-therapy": "Medical & Therapy",
       "behavior-fba": "Behavior / FBA / BIP",
       "progress-reports": "Progress Reports",
+      "data-work-samples": "Data & Work Samples",
     };
 
     setIsUploadingDoc(true);
@@ -1722,6 +1837,7 @@ export default function ClientPortal() {
             displayName={displayName}
             onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             isLight={theme === "blue"}
+            vaultExitControllerRef={vaultExitControllerRef}
           />
         );
 
@@ -1889,8 +2005,17 @@ export default function ClientPortal() {
 
       case "voyage-log":
         return (
-          <ScopedErrorBoundary>
-            <PortalVoyageLogTab isAdminView={isAdminView} isLight={isLight} />
+          <ScopedErrorBoundary moduleName="Voyage Log">
+            <PortalVoyageLogTab
+              isAdminView={isAdminView}
+              isLight={isLight}
+              studentId={effectiveStudentContactId}
+              studentName={
+                effectiveStudent
+                  ? `${effectiveStudent.firstName} ${effectiveStudent.lastName || ""}`.trim()
+                  : "Student"
+              }
+            />
           </ScopedErrorBoundary>
         );
 
@@ -2092,20 +2217,19 @@ export default function ClientPortal() {
       case "plan-transition":
       case "transition":
         return (
-          <div className="p-4 sm:p-6 lg:p-8">
-            <PlanTransitionExperience
-              studentName={effectiveStudent ? `${effectiveStudent.firstName} ${effectiveStudent.lastName}`.trim() : "Student"}
-              studentGrade={effectiveStudent?.grade || "5th Grade → 6th Grade"}
-              currentTierName="Full IEP Representation (2025–2026)"
-              studentId={effectiveStudentContactId ? String(effectiveStudentContactId) : undefined}
-              effectiveStudent={effectiveStudent}
-              daysRemaining={48}
-              expirationDate="October 31, 2026"
-              onNavigateTab={(tab) => handleSelectPortalTab(tab)}
-              pageId="PG-023-RNW"
-              pageName="Plan Renewal"
-            />
-          </div>
+          <PlanTransitionExperience
+            studentName={effectiveStudent ? `${effectiveStudent.firstName} ${effectiveStudent.lastName}`.trim() : "Student"}
+            studentGrade={effectiveStudent?.grade || "5th Grade → 6th Grade"}
+            currentTierName="Full IEP Representation (2025–2026)"
+            studentId={effectiveStudentContactId ? String(effectiveStudentContactId) : undefined}
+            effectiveStudent={effectiveStudent}
+            daysRemaining={48}
+            expirationDate="October 31, 2026"
+            storedRecordsCount={studentFiles?.length || 47}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab)}
+            pageId="PG-023-RNW"
+            pageName="Plan Renewal"
+          />
         );
 
       case "referrals":
@@ -2202,7 +2326,7 @@ export default function ClientPortal() {
       {/* Desktop sidebar */}
       <div className="hidden md:flex flex-col h-full shrink-0">
         <ClientPortalSidebar
-          activeTab={activeTab}
+          activeTab={pendingVaultExitTab ?? activeTab}
           onSelectTab={(nextTab) => handleSelectPortalTab(nextTab)}
           displayName={displayName}
           theme={theme}
@@ -2231,7 +2355,7 @@ export default function ClientPortal() {
           <div className="absolute inset-0 bg-black/60" onClick={() => setSidebarOpen(false)} />
           <div className="relative z-10 flex flex-col h-full">
             <ClientPortalSidebar
-              activeTab={activeTab}
+              activeTab={pendingVaultExitTab ?? activeTab}
               onSelectTab={(nextTab) => handleSelectPortalTab(nextTab)}
               mobile
               onCloseMobile={() => setSidebarOpen(false)}
@@ -2335,9 +2459,21 @@ export default function ClientPortal() {
 
         {/* Scrollable content area */}
         <div ref={contentAreaRef} className={`flex-1 overflow-y-auto adm-portal-scroller relative ${isLight ? "bg-[#f8fafc]" : "adm-portal-canvas"}`}>
-          <ScopedErrorBoundary moduleName={NAV_ITEMS.find(n => n.id === activeTab)?.label ?? "Portal Tab"}>
-            {renderContent()}
-          </ScopedErrorBoundary>
+          <div
+            data-testid="portal-tab-transition-stage"
+            data-vault-transition={vaultExitPhase}
+            className={
+              vaultExitPhase === "fading-out"
+                ? "adm-portal-tab-fade-out"
+                : vaultExitPhase === "fading-in"
+                  ? "adm-portal-tab-fade-in"
+                  : "min-h-full"
+            }
+          >
+            <ScopedErrorBoundary moduleName={NAV_ITEMS.find(n => n.id === activeTab)?.label ?? "Portal Tab"}>
+              {renderContent()}
+            </ScopedErrorBoundary>
+          </div>
 
         </div>
       </div>
@@ -2979,6 +3115,7 @@ export default function ClientPortal() {
                 <option value="medical-therapy" className="bg-[#07152B]">Medical & Therapy (Clinic notes, Diagnoses)</option>
                 <option value="behavior-fba" className="bg-[#07152B]">Behavior / FBA / BIP (Behavior Plans)</option>
                 <option value="progress-reports" className="bg-[#07152B]">Progress Reports (Quarterly Goal Marks)</option>
+                <option value="data-work-samples" className="bg-[#07152B]">Data & Work Samples (Classroom Work & Logs)</option>
               </select>
             </div>
 

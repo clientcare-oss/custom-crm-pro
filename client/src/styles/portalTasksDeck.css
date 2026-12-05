@@ -1,0 +1,1443 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-TSK · PHOTOREALISTIC ADMIRALTY TASK DECK
+   & COMPLETED SHEETS TRAY
+   Studio-lit brushed midnight-navy steel chassis, live draggable 3D grooved
+   antique-brass completion slider with recessed 3D gold checkmark, perforated
+   archival cotton paper pad with physical tear-off animation, empty brushed-
+   navy "All tasks complete" backing plate, and machined perspective tray of
+   stacked torn-off cotton sheets.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Full-width container query root so Tasks rail + centered Task Docket adapt to the actual portal pane width */
+.adm-tasks-page {
+  container-name: adm-tasks-page;
+  container-type: inline-size;
+}
+
+/* First-view above-the-fold stage: left Tasks title rail + dead-centered Task Docket + symmetric right balance rail */
+.adm-tasks-first-view {
+  width: 100%;
+  min-height: calc(100dvh - 108px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.adm-tasks-first-view > .adm-tasks-side-layout {
+  flex: 1 1 auto;
+}
+
+.adm-tasks-side-layout {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adm-tasks-title-rail {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.adm-tasks-title-rail-spacer,
+.adm-tasks-balance-rail {
+  display: none;
+}
+
+.adm-tasks-docket-col {
+  width: 100%;
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.adm-tasks-first-view .adm-tasks-docket-col {
+  justify-content: center;
+}
+
+/* Medium portal panes (760px-919px content width): side-by-side with compact right balance so docket stays large and visually balanced */
+@container adm-tasks-page (min-width: 760px) {
+  .adm-tasks-side-layout {
+    display: grid;
+    grid-template-columns: 162px minmax(0, 1fr) 72px;
+    align-items: start;
+    column-gap: 14px;
+    row-gap: 0;
+  }
+
+  .adm-tasks-first-view > .adm-tasks-side-layout {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .adm-tasks-title-rail {
+    width: 100%;
+    padding-top: 2px;
+    align-self: start;
+  }
+
+  .adm-tasks-first-view .adm-tasks-docket-col {
+    align-self: center;
+  }
+
+  .adm-tasks-title-rail-spacer,
+  .adm-tasks-balance-rail {
+    display: block;
+  }
+}
+
+/* Standard desktop & laptop panes (920px-1159px content width): exact symmetric 3-column grid centering the docket at 50% of the canvas */
+@container adm-tasks-page (min-width: 920px) {
+  .adm-tasks-side-layout {
+    grid-template-columns: 162px minmax(0, 1fr) 162px;
+    column-gap: 14px;
+  }
+}
+
+/* Wide desktop & 4K panes (>= 1160px content width): roomy symmetric 3-column grid centering the docket dead-center at 50% of the canvas */
+@container adm-tasks-page (min-width: 1160px) {
+  .adm-tasks-side-layout {
+    grid-template-columns: 176px minmax(0, 1fr) 176px;
+    column-gap: 20px;
+  }
+}
+
+/* ── Photorealistic Hardware Deck Stage (Exact Native 999 × 506 Studio Proportions) ── */
+.adm-task-deck-outer {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  max-width: min(1080px, calc((100dvh - 130px) * 1.9743));
+  min-width: min(100%, 300px);
+}
+
+.adm-task-deck-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 999 / 506;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Base machined anodized navy chassis — drop shadow sits ONLY on the image layer so live serif text stays 100% Retina subpixel-sharp */
+.adm-task-chassis-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  filter:
+    drop-shadow(0 22px 38px rgba(0, 3, 12, 0.86))
+    drop-shadow(0 6px 14px rgba(0, 2, 10, 0.72));
+}
+
+/* ── Top-Left Photorealistic Weathered-Brass & Patina Navy "Back to list" Plaque (matches Appointment boxes) ── */
+.adm-task-top-left-back-btn {
+  position: absolute;
+  left: 2.25%;
+  top: 4.6%;
+  width: 16.6%;
+  aspect-ratio: 768 / 254;
+  z-index: 26;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  transform-origin: center;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adm-task-top-left-back-plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  filter:
+    drop-shadow(0 5px 10px rgba(0, 3, 12, 0.84))
+    drop-shadow(0 2px 3px rgba(0, 2, 8, 0.72));
+  transition: filter 170ms ease;
+}
+
+.adm-task-top-left-back-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55cqw;
+  padding: 0 1.2cqw;
+  white-space: nowrap;
+}
+
+.adm-task-top-left-back-label {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(9.5px, 1.5cqw, 14.5px);
+  font-weight: 600;
+  letter-spacing: 0.014em;
+  color: #FAF3E2;
+  text-shadow:
+    0 1px 2px rgba(1, 5, 14, 0.96),
+    0 0 8px rgba(0, 4, 12, 0.72);
+  transition: color 150ms ease;
+}
+
+.adm-task-top-left-back-icon {
+  width: clamp(10px, 1.48cqw, 14.5px);
+  height: clamp(10px, 1.48cqw, 14.5px);
+  color: #E8C97E;
+  stroke-width: 2.1;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(1, 5, 14, 0.95));
+  transition: transform 160ms ease, color 150ms ease;
+}
+
+.adm-task-top-left-back-btn:hover {
+  transform: translateY(-1px) scale(1.022);
+}
+
+.adm-task-top-left-back-btn:hover .adm-task-top-left-back-plate {
+  filter:
+    brightness(1.1)
+    drop-shadow(0 7px 14px rgba(0, 3, 12, 0.88))
+    drop-shadow(0 0 12px rgba(242, 202, 114, 0.24));
+}
+
+.adm-task-top-left-back-btn:hover .adm-task-top-left-back-label {
+  color: #FFF9EB;
+}
+
+.adm-task-top-left-back-btn:hover .adm-task-top-left-back-icon {
+  color: #FFE39A;
+  transform: translateX(-1.5px);
+}
+
+.adm-task-top-left-back-btn:active {
+  transform: translateY(0.5px) scale(0.992);
+}
+
+.adm-task-top-left-back-btn:active .adm-task-top-left-back-plate {
+  filter:
+    brightness(0.97)
+    drop-shadow(0 2px 5px rgba(0, 3, 12, 0.78));
+}
+
+.adm-task-top-left-back-btn:focus-visible {
+  outline: 2px solid #FFE8A6;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+/* ── Left Bay: "Is this task finished?" 4K Gold-Rimmed No | Yes Segmented Hardware Toggle ── */
+.adm-task-status-panel {
+  position: absolute;
+  left: 2.3%;
+  top: 21%;
+  width: 16.5%;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+
+.adm-task-status-question {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(11px, 2.28cqw, 22px);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  color: #F4F7FC;
+  text-shadow: 0 1px 3px rgba(0, 3, 12, 0.94);
+  margin-bottom: 1.85cqw;
+}
+
+.adm-task-toggle-shell {
+  position: relative;
+  width: 100%;
+  height: clamp(28px, 6.2cqw, 56px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: clamp(5px, 0.88cqw, 9px);
+  border: 1.5px solid rgba(218, 184, 114, 0.86);
+  background: linear-gradient(180deg, #061428 0%, #030C1B 100%);
+  box-shadow:
+    0 6px 16px rgba(0, 2, 10, 0.86),
+    inset 0 2px 5px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(0, 4, 12, 0.72);
+  overflow: visible;
+}
+
+.adm-task-toggle-option {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  margin: 0;
+  padding: 0 0.45cqw;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42cqw;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(10px, 1.82cqw, 17px);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: #EFF4FB;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background 200ms ease,
+    color 180ms ease,
+    box-shadow 220ms ease,
+    transform 130ms ease,
+    filter 160ms ease;
+}
+
+.adm-task-toggle-option.is-no {
+  border-radius: clamp(4px, 0.76cqw, 8px) 0 0 clamp(4px, 0.76cqw, 8px);
+}
+
+.adm-task-toggle-option.is-yes {
+  border-radius: 0 clamp(4px, 0.76cqw, 8px) clamp(4px, 0.76cqw, 8px) 0;
+}
+
+.adm-task-toggle-option:disabled {
+  cursor: default;
+}
+
+.adm-task-toggle-option:focus-visible {
+  z-index: 6;
+  outline: 2px solid rgba(255, 232, 166, 0.92);
+  outline-offset: 2px;
+}
+
+.adm-task-toggle-option.is-inactive:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  color: #FFFFFF;
+}
+
+/* Active "× No" glowing crimson-rust & brushed-gold 3D hardware keycap */
+.adm-task-toggle-option.is-active-no {
+  z-index: 3;
+  margin: -1.5px 0 -1.5px -1.5px;
+  height: calc(100% + 3px);
+  width: calc(100% + 1.5px);
+  border-radius: clamp(5px, 0.88cqw, 9px) clamp(3px, 0.45cqw, 5px) clamp(3px, 0.45cqw, 5px) clamp(5px, 0.88cqw, 9px);
+  border: 1.5px solid #F2D28B;
+  border-top-color: #FFF0C4;
+  border-bottom-color: #A47B34;
+  font-weight: 600;
+  color: #FFF7F0;
+  text-shadow: 0 1px 2px rgba(42, 6, 4, 0.9);
+  background:
+    linear-gradient(180deg, rgba(255, 234, 180, 0.28) 0%, rgba(255, 234, 180, 0.04) 24%, transparent 55%),
+    radial-gradient(ellipse 74% 68% at 50% 54%, #CF3628 0%, #9E261C 50%, #753019 80%, #9B6F31 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 242, 206, 0.72),
+    inset 0 -1px 2px rgba(68, 16, 10, 0.85),
+    0 0 14px rgba(235, 102, 70, 0.44),
+    0 3px 9px rgba(0, 2, 10, 0.82);
+}
+
+/* Active "✓ Yes" glowing emerald-green & brushed-gold 3D hardware keycap */
+.adm-task-toggle-option.is-active-yes {
+  z-index: 3;
+  margin: -1.5px -1.5px -1.5px 0;
+  height: calc(100% + 3px);
+  width: calc(100% + 1.5px);
+  border-radius: clamp(3px, 0.45cqw, 5px) clamp(5px, 0.88cqw, 9px) clamp(5px, 0.88cqw, 9px) clamp(3px, 0.45cqw, 5px);
+  border: 1.5px solid #F2D28B;
+  border-top-color: #FFF0C4;
+  border-bottom-color: #A47B34;
+  font-weight: 600;
+  color: #F4FFF8;
+  text-shadow: 0 1px 2px rgba(6, 36, 18, 0.9);
+  background:
+    linear-gradient(180deg, rgba(255, 240, 196, 0.26) 0%, rgba(255, 240, 196, 0.04) 24%, transparent 55%),
+    radial-gradient(ellipse 76% 68% at 50% 54%, #26B060 0%, #1F7E47 50%, #3E6230 80%, #9A7A37 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 244, 210, 0.76),
+    inset 0 -1px 2px rgba(10, 48, 24, 0.85),
+    0 0 14px rgba(68, 214, 126, 0.40),
+    0 3px 9px rgba(0, 2, 10, 0.82);
+}
+
+.adm-task-toggle-symbol {
+  width: clamp(8.5px, 1.3cqw, 12.5px);
+  height: clamp(8.5px, 1.3cqw, 12.5px);
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.65));
+}
+
+.adm-task-toggle-symbol.is-check {
+  width: clamp(10px, 1.5cqw, 14px);
+  height: clamp(9px, 1.35cqw, 13px);
+  color: #A8FFC8;
+}
+
+.adm-task-status-helper {
+  margin: 1.7cqw 0 0 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(8.5px, 1.32cqw, 13.5px);
+  font-weight: 400;
+  line-height: 1.36;
+  color: #DCE5F2;
+  text-shadow: 0 1px 2px rgba(0, 3, 12, 0.92);
+}
+
+/* ── Right Bay: Perforated Cotton Paper Card Deck & Physical Tear-Off Animation ── */
+.adm-task-paper-viewport {
+  position: absolute;
+  left: 21.4214%;
+  top: 3.3597%;
+  width: 75.5756%;
+  height: 78.8538%;
+  z-index: 12;
+  overflow: hidden;
+  border-radius: 1px;
+}
+
+.adm-task-paper-viewport.is-tearing {
+  overflow: visible;
+  z-index: 30;
+}
+
+.adm-task-paper-sheet {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.adm-task-paper-sheet-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+
+@keyframes admPaperSlideFromRight {
+  0% {
+    opacity: 0.25;
+    transform: translateX(7%) rotate(0.45deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes admPaperSlideFromLeft {
+  0% {
+    opacity: 0.25;
+    transform: translateX(-7%) rotate(-0.45deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes admPaperPullUpFromTray {
+  0% {
+    opacity: 0;
+    transform: translateY(18%) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Tactile downward tear-off into the Completed Tasks tray below */
+@keyframes admPaperTearOffToTray {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    filter: drop-shadow(0 4px 8px rgba(0, 4, 14, 0.35));
+  }
+  26% {
+    opacity: 1;
+    transform: translate(1.8%, -1.6%) rotate(0.9deg) scale(1.008);
+    filter: drop-shadow(0 14px 22px rgba(0, 4, 14, 0.58));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-1.5%, 64%) rotate(-2.4deg) scale(0.94);
+    filter: drop-shadow(0 20px 28px rgba(0, 4, 14, 0.42));
+  }
+}
+
+.adm-task-paper-enter-next {
+  will-change: transform, opacity;
+  animation: admPaperSlideFromRight 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.adm-task-paper-enter-prev {
+  will-change: transform, opacity;
+  animation: admPaperSlideFromLeft 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.adm-task-paper-enter-tray {
+  will-change: transform, opacity;
+  animation: admPaperPullUpFromTray 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.adm-task-paper-tear-off {
+  will-change: transform, opacity;
+  pointer-events: none;
+  animation: admPaperTearOffToTray 470ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* ── Empty Brushed-Navy Backing Plate ("All tasks complete") ── */
+@keyframes admEmptyDeckReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.adm-task-empty-plate {
+  position: absolute;
+  left: 21.6%;
+  top: 3.4%;
+  width: 76.6%;
+  height: 78.8%;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4% 7% 6%;
+  animation: admEmptyDeckReveal 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.adm-task-empty-gold-check {
+  width: clamp(26px, 5.2cqw, 48px);
+  height: auto;
+  margin-bottom: 2.2cqw;
+  pointer-events: none;
+  user-select: none;
+  filter:
+    drop-shadow(0 4px 10px rgba(0, 2, 10, 0.85))
+    drop-shadow(0 0 18px rgba(242, 198, 108, 0.28));
+}
+
+.adm-task-empty-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(22px, 5.45cqw, 50px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: #EAEFF7;
+  text-shadow:
+    0 2px 6px rgba(0, 3, 12, 0.92),
+    0 6px 18px rgba(0, 2, 10, 0.72);
+}
+
+.adm-task-empty-subtitle {
+  margin: 1.8cqw 0 0 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(12px, 2.55cqw, 23.5px);
+  line-height: 1.3;
+  color: #C7D4E6;
+  text-shadow: 0 1px 4px rgba(0, 3, 12, 0.9);
+}
+
+/* Typography & CTA content sitting cleanly inside the perforated cotton paper (native 999:506 padding) */
+.adm-task-paper-content {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 4.6% 6.2% 7.6% 7.8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.adm-task-paper-eyebrow-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 1.2%;
+}
+
+.adm-task-paper-eyebrow {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(11px, 2.2cqw, 20px);
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+  color: #162B47;
+}
+
+.adm-task-paper-eyebrow.is-complete {
+  color: #0F4D3A;
+}
+
+/* Subtle return-to-tray button shown only while reviewing a completed sheet pulled from the tray */
+.adm-task-return-tray-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5cqw;
+  padding: 0.45cqw 1.2cqw;
+  border-radius: 9999px;
+  border: 1px solid rgba(11, 27, 48, 0.28);
+  background: rgba(10, 26, 48, 0.09);
+  color: #0F2644;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(9.5px, 1.45cqw, 13.5px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.adm-task-return-tray-btn:hover {
+  background: rgba(10, 26, 48, 0.17);
+  border-color: rgba(11, 27, 48, 0.5);
+  transform: translateY(-0.5px);
+}
+
+.adm-task-paper-title {
+  margin: 0;
+  max-width: 96%;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: clamp(18px, 5.1cqw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.014em;
+  color: #0A1A30;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 220ms ease, text-decoration-color 220ms ease, opacity 220ms ease;
+}
+
+/* Soft graphite pencil-grey tone + continuous pencil strikethrough on completed task titles */
+.adm-task-paper-title.is-complete {
+  color: rgba(70, 77, 87, 0.72);
+  text-decoration-line: line-through;
+  text-decoration-color: rgba(58, 65, 75, 0.8);
+  text-decoration-thickness: clamp(1.75px, 0.28cqw, 3px);
+  text-decoration-skip-ink: none;
+  text-shadow:
+    0.4px 0.4px 0.6px rgba(72, 80, 92, 0.22),
+    -0.3px 0 0.5px rgba(255, 255, 255, 0.18);
+}
+
+.adm-task-paper-subtitle {
+  margin: 2% 0 0 0;
+  max-width: 95%;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: clamp(11px, 2.32cqw, 22px);
+  line-height: 1.28;
+  color: #1D324E;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Photorealistic Matte Obsidian-Navy Embossed CTA Button Plate on Paper (Zero filter on parent so serif CTA text stays razor-sharp!) */
+.adm-task-cta-btn {
+  position: relative;
+  margin-top: auto;
+  min-width: 38.2cqw;
+  max-width: 62cqw;
+  height: 5.9cqw;
+  min-height: 30px;
+  padding: 0 3.2cqw 0 3.3cqw;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1.75cqw;
+  cursor: pointer;
+  outline: none;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adm-task-cta-btn:hover {
+  transform: translateY(-1.5px);
+}
+
+.adm-task-cta-btn:hover .adm-task-cta-plate-img {
+  filter:
+    drop-shadow(0 7px 12px rgba(7, 17, 34, 0.52))
+    drop-shadow(0 0 10px rgba(226, 189, 111, 0.22))
+    brightness(1.1);
+}
+
+.adm-task-cta-btn:active {
+  transform: translateY(1px) scale(0.992);
+}
+
+.adm-task-cta-btn:active .adm-task-cta-plate-img {
+  filter: drop-shadow(0 2px 4px rgba(7, 17, 34, 0.42)) brightness(0.98);
+}
+
+.adm-task-cta-btn:focus-visible {
+  outline: 2px solid #0B2548;
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.adm-task-cta-plate-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  border-radius: 8px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  filter: drop-shadow(0 5px 8px rgba(7, 17, 34, 0.44)) drop-shadow(0 2px 3px rgba(4, 10, 22, 0.35));
+  transition: filter 150ms ease;
+}
+
+.adm-task-cta-icon {
+  position: relative;
+  z-index: 2;
+  width: clamp(14px, 2.7cqw, 24px);
+  height: clamp(14px, 2.7cqw, 24px);
+  color: #E8C57B;
+  stroke-width: 1.7;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.72));
+}
+
+.adm-task-cta-label {
+  position: relative;
+  z-index: 2;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: clamp(11px, 2.38cqw, 22px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #F4EFE6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 2, 10, 0.85);
+}
+
+/* ── Bottom Rail: 4K 3D Beveled Brass Arrow Buttons (exact native 999:506 coords matching 432:472 1:1) & Task Counter ── */
+.adm-task-arrow-btn {
+  position: absolute;
+  top: 85.5731%;
+  width: 5.4054%;
+  height: 11.6601%;
+  z-index: 24;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, opacity 150ms ease;
+}
+
+.adm-task-arrow-btn-left {
+  left: 31.8318%;
+}
+
+.adm-task-arrow-btn-right {
+  left: 60.7608%;
+}
+
+.adm-task-arrow-btn img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.adm-task-arrow-btn:hover:not(:disabled) {
+  filter: brightness(1.14) drop-shadow(0 0 8px rgba(245, 206, 118, 0.42));
+  transform: scale(1.04);
+}
+
+.adm-task-arrow-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.95);
+  filter: brightness(0.96);
+}
+
+.adm-task-arrow-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: saturate(0.65);
+}
+
+.adm-task-arrow-btn:focus-visible {
+  outline: 2px solid rgba(244, 210, 128, 0.88);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.adm-task-counter {
+  position: absolute;
+  left: 37.2372%;
+  top: 84.3874%;
+  width: 23.5235%;
+  height: 14.8221%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(11px, 2.3cqw, 21px);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: #D8E1EE;
+  text-shadow: 0 1px 2px rgba(0, 3, 12, 0.94);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PHOTOREALISTIC MACHINED NAVY "COMPLETED TASKS" STACKED-SHEETS TRAY
+   ═══════════════════════════════════════════════════════════════════════════ */
+.adm-completed-tray-outer {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  container-type: inline-size;
+}
+
+/* Sculpted anodized midnight-navy open metal inbox tray */
+.adm-completed-tray-shell {
+  position: relative;
+  border-radius: 18px 18px 15px 15px;
+  padding: 12px 14px 0 14px;
+  background:
+    linear-gradient(180deg, rgba(212, 229, 248, 0.24) 0%, rgba(16, 36, 66, 0.14) 5%, rgba(4, 12, 26, 0.92) 100%),
+    url("/assets/portal-tasks/task-tray-navy-texture.png?v=3") center / 256px 256px repeat;
+  border: 1.5px solid rgba(154, 186, 224, 0.36);
+  border-top-color: rgba(214, 232, 252, 0.68);
+  border-bottom-color: rgba(58, 86, 124, 0.42);
+  box-shadow:
+    0 24px 44px -8px rgba(0, 3, 12, 0.92),
+    0 6px 16px rgba(0, 2, 10, 0.78),
+    inset 0 2px 1px rgba(226, 240, 255, 0.42),
+    inset 0 -2px 4px rgba(0, 2, 10, 0.92),
+    inset 14px 0 18px -12px rgba(0, 2, 10, 0.88),
+    inset -14px 0 18px -12px rgba(0, 2, 10, 0.88);
+  overflow: hidden;
+}
+
+/* Deep recessed interior tray well where torn-off cotton sheets rest */
+.adm-completed-tray-well {
+  position: relative;
+  border-radius: 11px 11px 5px 5px;
+  padding: 10px 10px 6px 10px;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(4, 12, 26, 0.86) 0%, rgba(2, 7, 18, 0.98) 100%);
+  box-shadow:
+    inset 0 10px 22px rgba(0, 1, 8, 0.95),
+    inset 8px 0 16px rgba(0, 1, 8, 0.82),
+    inset -8px 0 16px rgba(0, 1, 8, 0.82),
+    0 1px 0 rgba(164, 196, 232, 0.24);
+}
+
+.adm-completed-tray-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+/* Individual torn-off perforated cotton paper sheet inside the tray */
+@keyframes admSheetDropIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Zero CSS filter on button wrapper so serif text on torn cotton sheets stays 100% native subpixel-sharp */
+.adm-completed-sheet {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(98px, 21%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  height: clamp(46px, 6.4cqw, 60px);
+  padding: 0 3.2% 0 4.4%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  -webkit-font-smoothing: antialiased;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: admSheetDropIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.adm-completed-sheet + .adm-completed-sheet {
+  margin-top: clamp(-8px, -1.05cqw, -6px);
+}
+
+.adm-completed-sheet:hover {
+  transform: translateY(-4px) scale(1.005);
+}
+
+.adm-completed-sheet:hover .adm-completed-sheet-bg {
+  filter:
+    drop-shadow(0 -3px 5px rgba(2, 8, 22, 0.42))
+    drop-shadow(0 9px 14px rgba(0, 3, 12, 0.72))
+    brightness(1.03);
+}
+
+.adm-completed-sheet.is-reviewing {
+  transform: translateY(-4px);
+}
+
+.adm-completed-sheet.is-reviewing .adm-completed-sheet-bg {
+  filter:
+    drop-shadow(0 0 10px rgba(242, 204, 118, 0.45))
+    drop-shadow(0 8px 14px rgba(0, 3, 12, 0.72))
+    brightness(1.05);
+}
+
+.adm-completed-sheet:focus-visible {
+  outline: 2px solid #F3D589;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.adm-completed-sheet-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  filter:
+    drop-shadow(0 -2px 3px rgba(2, 8, 22, 0.34))
+    drop-shadow(0 5px 9px rgba(0, 3, 12, 0.56));
+  transition: filter 170ms ease;
+}
+
+.adm-completed-sheet-tag {
+  position: relative;
+  z-index: 2;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(11px, 1.8cqw, 16.5px);
+  line-height: 1.1;
+  color: #162B47;
+  white-space: nowrap;
+}
+
+.adm-completed-sheet-title {
+  position: relative;
+  z-index: 2;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: clamp(13px, 2.38cqw, 22px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: rgba(70, 77, 87, 0.74);
+  text-decoration-line: line-through;
+  text-decoration-color: rgba(58, 65, 75, 0.78);
+  text-decoration-thickness: clamp(1.4px, 0.18cqw, 2.2px);
+  text-decoration-skip-ink: none;
+  text-shadow:
+    0.35px 0.35px 0.5px rgba(72, 80, 92, 0.2),
+    -0.25px 0 0.4px rgba(255, 255, 255, 0.16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-completed-sheet-pill {
+  position: relative;
+  z-index: 2;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(10px, 1.3cqw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #163052;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 160ms ease, transform 160ms ease;
+  white-space: nowrap;
+}
+
+.adm-completed-sheet:hover .adm-completed-sheet-pill,
+.adm-completed-sheet.is-reviewing .adm-completed-sheet-pill {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Machined bottom front rim of the Completed Tasks Tray */
+.adm-completed-tray-lip {
+  position: relative;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  border-top: 1px solid rgba(164, 198, 236, 0.28);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 46, 80, 0.56) 0%,
+    rgba(9, 22, 42, 0.92) 48%,
+    rgba(4, 12, 26, 0.98) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(214, 232, 252, 0.24);
+}
+
+.adm-completed-tray-label {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(13px, 1.95cqw, 18px);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: #CFDCEE;
+  text-shadow: 0 1px 2px rgba(0, 2, 10, 0.95);
+}
+
+.adm-completed-tray-empty {
+  padding: 20px 16px;
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 13.5px;
+  color: rgba(184, 203, 226, 0.62);
+}
+
+/* ── Supporting Admiralty Machined Plates (Header Progress Plaque & Inline Reminder Bar) ── */
+.adm-tasks-panel {
+  position: relative;
+  border-radius: 16px;
+  border: 1.25px solid rgba(128, 164, 206, 0.24);
+  background:
+    radial-gradient(ellipse 68% 58% at 22% 0%, rgba(44, 86, 138, 0.20) 0%, transparent 72%),
+    radial-gradient(ellipse 62% 52% at 80% 100%, rgba(2, 8, 18, 0.76) 0%, transparent 74%),
+    linear-gradient(180deg, #0C203B 0%, #07162C 52%, #040E1F 100%);
+  box-shadow:
+    0 18px 38px -8px rgba(0, 3, 12, 0.82),
+    inset 0 1px 0 rgba(196, 224, 255, 0.20),
+    inset 0 -1px 0 rgba(0, 4, 12, 0.92),
+    inset 0 0 0 1px rgba(4, 12, 26, 0.82);
+}
+
+/* ── Photorealistic Backlit Segmented Progress Plaque (Embedded Inside Docket Bottom-Right Rail) ── */
+.adm-seg-progress-embedded {
+  position: absolute;
+  left: 68.6%;
+  top: 85.55%;
+  width: 28.8%;
+  height: 11.8%;
+  z-index: 24;
+  padding: 0.55cqw 1.45cqw 0.72cqw;
+  border-radius: clamp(6px, 1.1cqw, 11px);
+  background:
+    linear-gradient(180deg, rgba(212, 229, 248, 0.16) 0%, rgba(16, 36, 66, 0.12) 14%, rgba(4, 12, 26, 0.92) 100%),
+    url("/assets/portal-tasks/task-tray-navy-texture.png?v=3") center / 256px 256px repeat;
+  border: 1px solid rgba(168, 196, 228, 0.44);
+  border-top-color: rgba(224, 238, 254, 0.76);
+  border-bottom-color: rgba(118, 148, 184, 0.42);
+  box-shadow:
+    0 3px 10px rgba(0, 2, 10, 0.85),
+    inset 0 1px 0 rgba(232, 244, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 2, 10, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45cqw;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.adm-seg-progress-embedded .adm-seg-progress-label {
+  font-size: clamp(8px, 1.48cqw, 14px);
+  line-height: 1;
+}
+
+.adm-seg-progress-embedded .adm-seg-progress-track {
+  height: clamp(6.5px, 1.4cqw, 13.5px);
+  padding: clamp(1px, 0.18cqw, 2px);
+  gap: clamp(1px, 0.2cqw, 2px);
+  border-radius: 3px;
+}
+
+/* Standalone variant (fallback if rendered outside docket) */
+.adm-seg-progress-plaque {
+  position: relative;
+  width: 236px;
+  max-width: 100%;
+  padding: 7px 13px 10px;
+  border-radius: 13px;
+  background:
+    linear-gradient(180deg, rgba(212, 229, 248, 0.16) 0%, rgba(16, 36, 66, 0.12) 12%, rgba(4, 12, 26, 0.92) 100%),
+    url("/assets/portal-tasks/task-tray-navy-texture.png?v=3") center / 256px 256px repeat;
+  border: 1.25px solid rgba(168, 196, 228, 0.42);
+  border-top-color: rgba(224, 238, 254, 0.76);
+  border-bottom-color: rgba(126, 156, 192, 0.44);
+  box-shadow:
+    0 12px 26px rgba(0, 3, 12, 0.82),
+    inset 0 1px 0 rgba(232, 244, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 2, 10, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 640px) {
+  .adm-seg-progress-plaque {
+    width: 256px;
+  }
+}
+
+.adm-seg-progress-label {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: #F4E9D2;
+  text-shadow: 0 1px 3px rgba(0, 2, 10, 0.92);
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fixed-width recessed slot trough divided into N equal-width cells */
+.adm-seg-progress-track {
+  width: 100%;
+  height: 14px;
+  display: grid;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 4px;
+  background: #020812;
+  border: 1px solid rgba(2, 6, 14, 0.96);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.96),
+    0 1px 0 rgba(168, 198, 234, 0.24);
+  overflow: visible;
+}
+
+.adm-seg-progress-slot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  transition:
+    background 320ms ease,
+    box-shadow 360ms ease,
+    border-color 280ms ease;
+}
+
+.adm-seg-progress-slot.is-unlit {
+  background: linear-gradient(180deg, #102442 0%, #09172E 58%, #050F20 100%);
+  border: 0.5px solid rgba(8, 20, 38, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(176, 206, 240, 0.28),
+    inset 0 -1.5px 2px rgba(0, 2, 10, 0.92);
+}
+
+.adm-seg-progress-slot.is-lit {
+  z-index: 2;
+  background: radial-gradient(
+    ellipse 86% 74% at 50% 48%,
+    #FFFDF4 0%,
+    #FFF3CE 48%,
+    #F3CE84 84%,
+    #D6A550 100%
+  );
+  border: 0.5px solid rgba(196, 146, 68, 0.85);
+  box-shadow:
+    inset 0 0 3px rgba(255, 253, 242, 0.94),
+    inset 0 -1px 2px rgba(172, 118, 40, 0.42),
+    0 0 9px rgba(255, 224, 152, 0.68),
+    0 0 18px rgba(240, 188, 96, 0.34);
+}
+
+.adm-tasks-brass-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9999px;
+  border: 1px solid rgba(226, 189, 111, 0.45);
+  background:
+    linear-gradient(180deg, #112B4E 0%, #07172D 100%);
+  color: #F4E6C3;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 206, 0.20),
+    0 4px 12px rgba(0, 3, 12, 0.6);
+  transition: transform 140ms ease, filter 140ms ease, border-color 140ms ease;
+}
+
+.adm-tasks-brass-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(244, 210, 128, 0.78);
+  filter: brightness(1.12);
+}
+
+/* ── Cotton-Paper Task List View (inside Admiralty Task Docket) ── */
+.adm-task-list-standby {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 2cqw;
+}
+
+.adm-task-list-standby-rule {
+  display: block;
+  width: 100%;
+  height: 2px;
+  margin-top: -0.4cqw;
+  margin-bottom: 0.4cqw;
+  background: linear-gradient(
+    90deg,
+    #F2D890 0%,
+    #E8CA82 28%,
+    #C79B4B 68%,
+    rgba(180, 137, 60, 0.35) 88%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 1px 3px rgba(0, 3, 12, 0.88));
+}
+
+.adm-task-list-sheet {
+  padding: 4% 5.4% 5.2% 6.8%;
+  gap: 1.1cqw;
+}
+
+.adm-task-list-header {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.2cqw;
+  padding-bottom: 1cqw;
+  border-bottom: 1.25px solid rgba(16, 36, 62, 0.22);
+}
+
+.adm-task-list-summary {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(9.5px, 1.55cqw, 14.5px);
+  color: rgba(24, 46, 74, 0.78);
+}
+
+.adm-task-list-scroll {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-right: 0.4cqw;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 36, 62, 0.24) transparent;
+}
+
+.adm-task-list-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1.35cqw;
+  padding: 1.18cqw 1cqw;
+  border: 0;
+  border-bottom: 1px solid rgba(16, 36, 62, 0.14);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.adm-task-list-row:last-child {
+  border-bottom: 0;
+}
+
+.adm-task-list-row:hover {
+  background: rgba(12, 30, 56, 0.085);
+}
+
+.adm-task-list-row:focus-visible {
+  outline: 2px solid #0B2548;
+  outline-offset: -2px;
+}
+
+.adm-task-list-check {
+  width: clamp(16px, 2.55cqw, 24px);
+  height: clamp(16px, 2.55cqw, 24px);
+  border-radius: 9999px;
+  border: 1.35px solid rgba(16, 38, 66, 0.42);
+  background: rgba(255, 252, 245, 0.65);
+  color: #102642;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.adm-task-list-check.is-complete {
+  border-color: rgba(70, 77, 87, 0.48);
+  background: rgba(70, 77, 87, 0.14);
+  color: rgba(66, 73, 83, 0.85);
+}
+
+.adm-task-list-num {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(9px, 1.35cqw, 12.5px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.adm-task-list-check-icon {
+  width: clamp(9px, 1.45cqw, 13.5px);
+  height: clamp(9px, 1.45cqw, 13.5px);
+}
+
+.adm-task-list-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.adm-task-list-row-title {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: clamp(11.5px, 2.08cqw, 20px);
+  line-height: 1.2;
+  color: #0A1A30;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Soft graphite pencil-grey + continuous pencil strikethrough on completed list rows */
+.adm-task-list-row-title.is-complete {
+  color: rgba(70, 77, 87, 0.72);
+  text-decoration-line: line-through;
+  text-decoration-color: rgba(58, 65, 75, 0.8);
+  text-decoration-thickness: clamp(1.35px, 0.2cqw, 2.2px);
+  text-decoration-skip-ink: none;
+}
+
+.adm-task-list-row-tag {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(9px, 1.38cqw, 13px);
+  color: rgba(22, 43, 71, 0.72);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.adm-task-list-row-tag.is-complete {
+  color: rgba(70, 77, 87, 0.72);
+}
+
+.adm-task-list-chevron {
+  width: clamp(12px, 1.75cqw, 17px);
+  height: clamp(12px, 1.75cqw, 17px);
+  color: rgba(16, 38, 66, 0.55);
+  flex-shrink: 0;
+  transition: transform 140ms ease, color 140ms ease;
+}
+
+.adm-task-list-row:hover .adm-task-list-chevron {
+  transform: translateX(2px);
+  color: #0A1A30;
+}
+
+.adm-task-empty-list-btn {
+  margin-top: 2cqw;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(226, 189, 111, 0.45);
+  background: rgba(8, 22, 42, 0.82);
+  color: #F4E6C3;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(11px, 1.55cqw, 14px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.adm-task-empty-list-btn:hover {
+  border-color: rgba(244, 210, 128, 0.85);
+  background: rgba(15, 36, 66, 0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-task-paper-tear-off,
+  .adm-task-paper-enter-next,
+  .adm-task-paper-enter-prev,
+  .adm-task-paper-enter-tray,
+  .adm-task-empty-plate,
+  .adm-completed-sheet {
+    animation-duration: 100ms;
+  }
+}
