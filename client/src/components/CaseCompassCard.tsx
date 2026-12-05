@@ -1,7 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
-import { Clock, Settings, MapPin, Target, Scale, Dribbble, Sliders, CalendarDays, Pencil } from "lucide-react";
+import { Clock, Settings, MapPin, Target, Scale, Dribbble, Sliders, CalendarDays, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import PageIdBadge from "@/components/PageIdBadge";
 import CompassSettingsModal from "@/components/students/compass/CompassSettingsModal";
@@ -135,7 +135,7 @@ const SECTIONS = [
   },
 ] as const;
 
-type SectionKey = (typeof SECTIONS)[number]["key"];
+export type SectionKey = (typeof SECTIONS)[number]["key"];
 
 function polarPoint(cx: number, cy: number, radius: number, degFromNorth: number) {
   const rad = ((degFromNorth - 90) * Math.PI) / 180;
@@ -376,11 +376,16 @@ function splitLongParagraphForCol2(text: string, ratio: number): { topPart: stri
 }
 
 export interface CompassUpcomingAppointment {
+  id?: string | number | null;
+  clientId?: number | null;
   title?: string | null;
   startTime?: string | Date | null;
   location?: string | null;
   meetingType?: string | null;
+  status?: string | null;
   videoLink?: string | null;
+  clientMeetingLink?: string | null;
+  description?: string | null;
   dateStr?: string | null;
 }
 
@@ -391,20 +396,40 @@ export interface CompassUpcomingDeadline {
 
 interface CaseCompassCardProps {
   caseId?: string;
+  studentContactId?: number;
   isAdminView?: boolean;
   seamlessPortal?: boolean;
   upcomingAppointments?: CompassUpcomingAppointment[];
   upcomingDeadline?: CompassUpcomingDeadline | null;
+  defaultSection?: SectionKey;
+  sectionTrigger?: { section: SectionKey; nonce: number } | null;
+  onAddMeeting?: () => void;
+  onLinkUpdated?: () => void;
+  addMeetingLabel?: string;
+  sessionsHeading?: string;
 }
 
 export default function CaseCompassCard({
   caseId,
+  studentContactId,
   isAdminView = false,
   seamlessPortal = false,
   upcomingAppointments,
   upcomingDeadline,
+  defaultSection = "lastUpdated",
+  sectionTrigger = null,
+  onAddMeeting,
+  onLinkUpdated,
+  addMeetingLabel = "Add Meeting",
+  sessionsHeading = "Scheduled sessions",
 }: CaseCompassCardProps) {
-  const [activeSection, setActiveSection] = useState<SectionKey>("lastUpdated");
+  const [activeSection, setActiveSection] = useState<SectionKey>(defaultSection);
+
+  useEffect(() => {
+    if (sectionTrigger?.section) {
+      setActiveSection(sectionTrigger.section);
+    }
+  }, [sectionTrigger?.nonce, sectionTrigger?.section]);
   const [hoveredSection, setHoveredSection] = useState<SectionKey | null>(null);
   const [showSourcesModal, setShowSourcesModal] = useState(false);
   const [isEditingText, setIsEditingText] = useState(false);
@@ -1626,7 +1651,10 @@ export default function CaseCompassCard({
               <div className="absolute left-1/2 -translate-x-1/2 top-1 flex flex-col items-center text-center whitespace-nowrap">
                 <div className="flex items-center gap-3">
                   <span aria-hidden="true" className="cc-title-flank-left hidden sm:block" />
-                  <h2 className="cc-title-gilded text-[22px] sm:text-[26px] lg:text-[31px] font-semibold tracking-[0.1em] leading-none">
+                  <h2
+                    data-testid="case-compass-heading"
+                    className="cc-title-gilded text-[22px] sm:text-[26px] lg:text-[31px] font-semibold tracking-[0.1em] leading-none"
+                  >
                     Waypoint Case Compass
                   </h2>
                   <span aria-hidden="true" className="cc-title-flank-right hidden sm:block" />
@@ -1743,11 +1771,29 @@ export default function CaseCompassCard({
               style={{ top: `${((sessionsTopSvg / stageSvgH) * 100).toFixed(3)}%` }}
               data-testid="compass-scheduled-sessions"
             >
-              <div data-compass-sessions-heading className="mb-4 w-fit">
-                <h3 className="cc-sessions-heading text-[25px] lg:text-[29px] font-bold tracking-[0.015em] leading-tight">
-                  Scheduled sessions
-                </h3>
-                <span aria-hidden="true" className="cc-sessions-heading-rule" />
+              <div
+                data-compass-sessions-heading
+                className="mb-4 flex items-end justify-between gap-3"
+              >
+                <div className="w-fit min-w-0">
+                  <h3 className="cc-sessions-heading text-[25px] lg:text-[29px] font-bold tracking-[0.015em] leading-tight">
+                    {sessionsHeading}
+                  </h3>
+                  <span aria-hidden="true" className="cc-sessions-heading-rule" />
+                </div>
+
+                {onAddMeeting && (
+                  <button
+                    type="button"
+                    data-testid="compass-add-meeting-btn"
+                    onClick={onAddMeeting}
+                    className="adm-add-meeting-btn shrink-0 mb-0.5 cursor-pointer"
+                    title="Schedule a new appointment"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#F5D27B] stroke-[2.6] shrink-0" />
+                    <span>{addMeetingLabel}</span>
+                  </button>
+                )}
               </div>
 
               <div data-compass-sessions-list>
@@ -2017,11 +2063,23 @@ export default function CaseCompassCard({
 
           {isSessionCardsView ? (
             <div key="mob-nextMeeting" className="cc-readout-animate space-y-3 text-left">
-              <div className="w-fit">
-                <h3 className="cc-sessions-heading text-xl font-bold tracking-[0.015em] leading-tight">
-                  Scheduled sessions
-                </h3>
-                <span aria-hidden="true" className="cc-sessions-heading-rule" />
+              <div className="flex items-end justify-between gap-3">
+                <div className="w-fit">
+                  <h3 className="cc-sessions-heading text-xl font-bold tracking-[0.015em] leading-tight">
+                    {sessionsHeading}
+                  </h3>
+                  <span aria-hidden="true" className="cc-sessions-heading-rule" />
+                </div>
+                {onAddMeeting && (
+                  <button
+                    type="button"
+                    onClick={onAddMeeting}
+                    className="adm-add-meeting-btn shrink-0 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#F5D27B] stroke-[2.6] shrink-0" />
+                    <span>{addMeetingLabel}</span>
+                  </button>
+                )}
               </div>
               {scheduledSessions.length > 0 ? (
                 <div className="space-y-3">
@@ -2166,11 +2224,12 @@ export default function CaseCompassCard({
 
       <CompassSessionLinkDialog
         session={linkEditSession}
-        studentContactId={resolvedStudentId}
+        studentContactId={studentContactId || resolvedStudentId}
         onClose={() => setLinkEditSession(null)}
-        onLinkSaved={(sessionId, url) =>
-          setCustomSessionLinks((prev) => ({ ...prev, [sessionId]: url }))
-        }
+        onLinkSaved={(sessionId, url) => {
+          setCustomSessionLinks((prev) => ({ ...prev, [sessionId]: url }));
+          onLinkUpdated?.();
+        }}
       />
     </div>
   );

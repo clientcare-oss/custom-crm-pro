@@ -26,6 +26,7 @@ export default function ClientPortalDashboard({
   effectiveStudent,
   studentAppointments = [],
   studentTasks = [],
+  onNavigateTab,
   portalStudents = [],
   allMyAppointments = [],
   isAdminView = false,
@@ -132,6 +133,8 @@ export default function ClientPortalDashboard({
           seamlessPortal={!isLight}
           upcomingAppointments={upcomingAppointments}
           upcomingDeadline={pendingTask ? { title: pendingTask.title, dueDate: pendingTask.dueDate } : null}
+          onAddMeeting={() => onNavigateTab("appointments")}
+          addMeetingLabel="Add Meeting"
         />
       </div>
     </div>

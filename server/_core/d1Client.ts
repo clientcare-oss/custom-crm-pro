@@ -17,8 +17,12 @@ async function ensureLocalTaskColumns(client: any): Promise<void> {
     { table: 'projectTasks', column: 'assignmentSource', ddl: "ALTER TABLE projectTasks ADD COLUMN assignmentSource TEXT DEFAULT 'manager'" },
     { table: 'projectTasks', column: 'assignedByUserId', ddl: 'ALTER TABLE projectTasks ADD COLUMN assignedByUserId INTEGER' },
     { table: 'projectTasks', column: 'assignedByName', ddl: 'ALTER TABLE projectTasks ADD COLUMN assignedByName TEXT' },
+    { table: 'appointments', column: 'proposedMeetingId', ddl: 'ALTER TABLE appointments ADD COLUMN proposedMeetingId INTEGER' },
+    { table: 'appointments', column: 'candidateSlotId', ddl: 'ALTER TABLE appointments ADD COLUMN candidateSlotId INTEGER' },
+    { table: 'appointments', column: 'confirmedBy', ddl: 'ALTER TABLE appointments ADD COLUMN confirmedBy TEXT' },
+    { table: 'appointments', column: 'confirmedAt', ddl: 'ALTER TABLE appointments ADD COLUMN confirmedAt TEXT' },
   ];
-  for (const tbl of ['internalTasks', 'projectTasks']) {
+  for (const tbl of ['internalTasks', 'projectTasks', 'appointments']) {
     try {
       const info = await client.execute({ sql: `PRAGMA table_info(${tbl})`, args: [] });
       const existing = new Set((info.rows || []).map((r: any) => String(r.name ?? r[1] ?? '')));

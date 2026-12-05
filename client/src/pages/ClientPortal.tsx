@@ -59,7 +59,10 @@ import { TourDiscoveryCard } from "@/components/portal/onboarding/TourDiscoveryC
 import { LockedModulePreview } from "@/components/portal/onboarding/LockedModulePreview";
 import { RenewalListingExperience } from "@/components/portal/onboarding/RenewalListingExperience";
 import { PlanTransitionExperience } from "@/components/portal/PlanTransitionExperience";
-import { PortalAppointmentsTab } from "@/components/portal/PortalAppointmentsTab";
+import {
+  PortalAppointmentsTab,
+  type BookingCompassScrollRequest,
+} from "@/components/portal/PortalAppointmentsTab";
 import { PortalMembershipTab } from "@/components/portal/PortalMembershipTab";
 import { PortalReferralsTab } from "@/components/portal/PortalReferralsTab";
 import { ClientStage, getDefaultModuleForStage, TOUR_MODULES } from "@/components/portal/portalModuleRegistry";
@@ -548,8 +551,8 @@ function ContractsTabContent({ contracts, isPreview }: { contracts: any[]; isPre
 // ── Nav items config ─────────────────────────────────────────────────────────
 const NAV_ITEMS = [
   { id: "details",       icon: GraduationCap,  label: "My Students" },
-  { id: "appointments",  icon: Calendar,       label: "Appointments" },
-  { id: "compass",       icon: Compass,        label: "Compass" },
+  { id: "appointments",  icon: Calendar,       label: "Book a Session" },
+  { id: "compass",       icon: Compass,        label: "Case Compass" },
   { id: "communication", icon: MessageSquare,  label: "Communication" },
   { id: "tasks",         icon: CheckSquare,    label: "Tasks" },
   { id: "parking-lot",   icon: CircleParking,  label: "Parking Lot" },
@@ -704,9 +707,35 @@ export default function ClientPortal() {
 
   const contentAreaRef = useRef<HTMLDivElement>(null);
 
-  // Smoothly scroll content container to top whenever active tab changes
+  const [bookingCompassScrollRequest, setBookingCompassScrollRequest] =
+    useState<BookingCompassScrollRequest | null>(() => {
+      if (activeTab === "compass") return { target: "compass", nonce: 1, instant: true };
+      if (activeTab === "appointments") return { target: "book", nonce: 1, instant: true };
+      return null;
+    });
+
+  const handleSelectPortalTab = (nextTab: NavId) => {
+    const wasOnContinuous = activeTab === "appointments" || activeTab === "compass";
+    if (nextTab === "appointments" || nextTab === "compass") {
+      setActiveTab(nextTab);
+      setBookingCompassScrollRequest((prev) => ({
+        target: nextTab === "compass" ? "compass" : "book",
+        nonce: (prev?.nonce || 0) + 1,
+        instant: !wasOnContinuous,
+      }));
+      return;
+    }
+    if (nextTab === activeTab) {
+      contentAreaRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    setActiveTab(nextTab);
+  };
+
+  // Smoothly scroll content container to top for standalone tabs (booking + compass manages its own anchor scroll)
   useEffect(() => {
-    contentAreaRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    if (activeTab !== "appointments" && activeTab !== "compass") {
+      contentAreaRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }, [activeTab]);
 
   const handleDismissTourIntro = (moduleId: string) => {
@@ -814,21 +843,68 @@ export default function ClientPortal() {
     enabled: isAdmin || isPreviewMode,
   });
 
-  const fallbackStudent = useMemo(() => ({
-    id: 101,
-    firstName: "Liam",
-    lastName: "Jenkins",
-    gradeLevel: "4th Grade",
-    caseId: "WP-2026-0001",
-    parentContactId: 1,
-    parentName: "Jennifer Jenkins",
-    parentFirstName: "Jennifer",
-    schoolName: "Bentonville High School",
-    previousSchool: "The Lovett School",
-    planType: "IEP (Full Representation)",
-    dateOfBirth: "2012-05-14",
-    phone: "404-555-0144",
-  }), []);
+  const fallbackStudents = useMemo(() => [
+    {
+      id: 101,
+      firstName: "Liam",
+      lastName: "Jenkins",
+      gradeLevel: "4th Grade",
+      caseId: "WP-2026-0001",
+      parentContactId: 1,
+      parentName: "Jennifer Jenkins",
+      parentFirstName: "Jennifer",
+      state: "GA",
+      countyDistrict: "Paulding County School District",
+      schoolName: "Bentonville High School",
+      previousSchool: "The Lovett School",
+      planType: "IEP (Full Representation)",
+      iepEligibility: "Assessment Pending",
+      medicalDiagnoses: "Advocacy Client",
+      dateOfBirth: "2012-05-14",
+      phone: "404-555-0144",
+    },
+    {
+      id: 999002,
+      firstName: "Nora",
+      lastName: "Jenkins",
+      gradeLevel: "6th Grade",
+      caseId: "WP-2026-0002",
+      parentContactId: 1,
+      parentName: "Jennifer Jenkins",
+      parentFirstName: "Jennifer",
+      state: "GA",
+      countyDistrict: "Paulding County School District",
+      schoolName: "Paulding Middle School",
+      previousSchool: "Lincoln Elementary",
+      planType: "504 Plan",
+      iepEligibility: "Other Health Impairment (OHI)",
+      medicalDiagnoses: "ADHD & Auditory Processing",
+      dateOfBirth: "2015-03-18",
+      phone: "404-555-0144",
+    },
+    {
+      id: 999003,
+      firstName: "Owen",
+      lastName: "Jenkins",
+      gradeLevel: "3rd Grade",
+      caseId: "WP-2026-0003",
+      parentContactId: 1,
+      parentName: "Jennifer Jenkins",
+      parentFirstName: "Jennifer",
+      state: "GA",
+      countyDistrict: "Paulding County School District",
+      schoolName: "Lincoln Elementary",
+      previousSchool: "Lincoln Elementary",
+      planType: "IEP (Evaluation & Support)",
+      iepEligibility: "Specific Learning Disability (SLD)",
+      medicalDiagnoses: "Dyslexia & Reading Fluency",
+      dateOfBirth: "2018-08-22",
+      phone: "404-555-0144",
+    },
+  ], []);
+
+  const fallbackStudent = fallbackStudents[0];
+  const DEMO_FALLBACK_STUDENT_IDS = useMemo(() => new Set([101, 999002, 999003]), []);
 
   const previewStudentContactId = routeStudentId || (() => {
     if (typeof window === "undefined") return null;
@@ -874,7 +950,12 @@ export default function ClientPortal() {
 
   const { data: studentDetail } = trpc.contacts.detail.useQuery(
     { id: targetStudentIdForDetail! },
-    { enabled: (isPreviewMode || isAdmin) && !!targetStudentIdForDetail && targetStudentIdForDetail !== 101 }
+    {
+      enabled:
+        (isPreviewMode || isAdmin) &&
+        !!targetStudentIdForDetail &&
+        !DEMO_FALLBACK_STUDENT_IDS.has(targetStudentIdForDetail),
+    }
   );
 
   // Resolve the active family's parentContactId (from URL, from a selected parent record, or from the student's parentContactId)
@@ -953,8 +1034,8 @@ export default function ClientPortal() {
   const portalStudents = useMemo(() => {
     if (myStudents.length > 0) return myStudents.filter((s: any) => !isParentContactRecord(s));
     if (familyScopedStudents.length > 0) return familyScopedStudents;
-    return [fallbackStudent];
-  }, [myStudents, familyScopedStudents, fallbackStudent]);
+    return fallbackStudents;
+  }, [myStudents, familyScopedStudents, fallbackStudents]);
 
   const headerStudents: StudentOption[] = useMemo(() => {
     return portalStudents.map((s: any) => ({
@@ -1400,7 +1481,7 @@ export default function ClientPortal() {
         <LockedModulePreview
           moduleId={activeTab}
           moduleName={activeTab}
-          onNavigateTab={(tab) => setActiveTab(tab as any)}
+          onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
         />
       );
     }
@@ -1412,7 +1493,7 @@ export default function ClientPortal() {
           <DiscoveryCallExperience
             displayName={displayName}
             upcomingAppointment={allMyAppointments?.[0] || studentAppointments?.[0]}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             onOpenScheduler={() => setShowMeetingScheduler(true)}
           />
         );
@@ -1420,7 +1501,7 @@ export default function ClientPortal() {
       case "your-journey":
         return (
           <YourJourneyExperience
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             effectiveStudent={effectiveStudent}
             displayName={displayName}
           />
@@ -1436,7 +1517,7 @@ export default function ClientPortal() {
               addCompletedStep("choose-support");
               setActiveTab("agreements");
             }}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
           />
         );
 
@@ -1448,7 +1529,7 @@ export default function ClientPortal() {
               addCompletedStep("agreements");
               setActiveTab("student-setup");
             }}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
           />
         );
 
@@ -1459,7 +1540,7 @@ export default function ClientPortal() {
               addCompletedStep("student-setup");
               setActiveTab("upload-records");
             }}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
           />
         );
 
@@ -1470,7 +1551,7 @@ export default function ClientPortal() {
               addCompletedStep("upload-records");
               setActiveTab("advocacy-intake");
             }}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
           />
         );
 
@@ -1481,7 +1562,7 @@ export default function ClientPortal() {
               addCompletedStep("advocacy-intake");
               setClientStage("ACTIVE");
             }}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
           />
         );
 
@@ -1496,104 +1577,109 @@ export default function ClientPortal() {
               localStorage.setItem("waypoint_portal_exploration_active", "false");
               toast.info("Exploration mode ended.");
             }}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             exploredModuleIds={exploredTourIds}
           />
         );
 
+      case "appointments":
       case "compass":
         return (
-          <div className="space-y-6">
-            <ClientPortalDashboard
-              displayName={displayName}
-              effectiveStudent={effectiveStudent}
-              isAdminView={isAdminView}
-              studentAppointments={studentAppointments}
-              messages={messages}
-              studentTasks={studentTasks}
-              studentFiles={studentFiles}
-              studentCompass={studentCompass}
-              onNavigateTab={(tab) => setActiveTab(tab as any)}
-              onOpenScheduler={() => setShowMeetingScheduler(true)}
-              onUploadClick={() => fileInputRef.current?.click()}
-              portalStudents={portalStudents}
-              selectedStudentId={selectedStudentId}
-              onSelectStudent={setSelectedStudentId}
-              onOpenIepLinkDialog={(studentId, studentName) => {
-                setIepLinkStudentId(studentId);
-                setIepLinkStudentName(studentName);
-                setConfirmStudent(false);
-                setShowIepLinkDialog(true);
-              }}
-              allMyAppointments={allMyAppointments}
-            />
+          <PortalAppointmentsTab
+            key="portal-booking-compass-continuous"
+            displayName={displayName}
+            effectiveStudent={effectiveStudent}
+            caseId={effectiveCaseId ?? undefined}
+            studentAppointments={studentAppointments}
+            allMyAppointments={allMyAppointments}
+            studentTasks={studentTasks}
+            phoneNumber={effectiveStudent?.phone || "(404) 555-0198"}
+            scrollRequest={bookingCompassScrollRequest}
+            scrollContainerRef={contentAreaRef}
+            onSelectContinuousSection={(section) => handleSelectPortalTab(section)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
+            onOpenScheduler={() => setShowMeetingScheduler(true)}
+            onUpdatePhone={(newPhone) => {
+              if (effectiveStudentContactId) {
+                updateContactMutation.mutate({
+                  id: effectiveStudentContactId,
+                  phone: newPhone,
+                });
+              }
+            }}
+            refetchAppointments={async () => {
+              await Promise.all([refetchStudentAppointments(), refetchAllMyAppointments()]);
+            }}
+            isAdminView={isAdminView}
+            isLight={isLight}
+            showOfferCard
+            adminCompassFooter={
+              isWorkspaceMode && isAdminView ? (
+                <div className="px-5 pb-6 pt-4 max-w-[1360px] mx-auto">
+                  <Card className="rounded-2xl border border-blue-900/40 p-6 bg-[#06172F] text-white shadow-xl space-y-4 max-w-4xl">
+                    <div className="flex items-center justify-between border-b border-blue-900/40 pb-3">
+                      <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                        <Compass className="h-5 w-5 text-amber-400" />
+                        Edit Case Compass (Advocate Controls)
+                      </h3>
+                    </div>
 
-            {/* Admin Compass Edit Form */}
-            {isWorkspaceMode && isAdminView && (
-              <div className="px-5 pb-6">
-                <Card className="rounded-2xl border border-blue-900/40 p-6 bg-[#06172F] text-white shadow-xl space-y-4 max-w-4xl">
-                  <div className="flex items-center justify-between border-b border-blue-900/40 pb-3">
-                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                      <Compass className="h-5 w-5 text-amber-400" />
-                      Edit Case Compass (Advocate Controls)
-                    </h3>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-xs font-semibold text-white/80">Current Status / Phase</Label>
+                        <Input
+                          value={compassForm.currentStatus}
+                          onChange={(e) => setCompassForm({ ...compassForm, currentStatus: e.target.value })}
+                          placeholder="e.g. Preparing for IEP Review"
+                          className="bg-[#030C22] border-blue-900/40 text-white rounded-xl focus:border-amber-400/60"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs font-semibold text-white/80">Who Has the Ball?</Label>
+                        <Input
+                          value={compassForm.whoHasBall}
+                          onChange={(e) => setCompassForm({ ...compassForm, whoHasBall: e.target.value })}
+                          placeholder="e.g. Waypoint Advocates"
+                          className="bg-[#030C22] border-blue-900/40 text-white rounded-xl focus:border-amber-400/60"
+                        />
+                      </div>
+                    </div>
                     <div className="space-y-2">
-                      <Label className="text-xs font-semibold text-white/80">Current Status / Phase</Label>
+                      <Label className="text-xs font-semibold text-white/80">Next Action / Step</Label>
                       <Input
-                        value={compassForm.currentStatus}
-                        onChange={(e) => setCompassForm({ ...compassForm, currentStatus: e.target.value })}
-                        placeholder="e.g. Preparing for IEP Review"
+                        value={compassForm.nextStep}
+                        onChange={(e) => setCompassForm({ ...compassForm, nextStep: e.target.value })}
+                        placeholder="e.g. Schedule IEP meeting with school"
                         className="bg-[#030C22] border-blue-900/40 text-white rounded-xl focus:border-amber-400/60"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs font-semibold text-white/80">Who Has the Ball?</Label>
-                      <Input
-                        value={compassForm.whoHasBall}
-                        onChange={(e) => setCompassForm({ ...compassForm, whoHasBall: e.target.value })}
-                        placeholder="e.g. Waypoint Advocates"
+                      <Label className="text-xs font-semibold text-white/80">Meeting Summary Notes</Label>
+                      <Textarea
+                        value={compassForm.lastMeetingSummary}
+                        onChange={(e) => setCompassForm({ ...compassForm, lastMeetingSummary: e.target.value })}
+                        placeholder="Enter a brief summary of the last meeting or status updates for the client portal..."
+                        rows={3}
                         className="bg-[#030C22] border-blue-900/40 text-white rounded-xl focus:border-amber-400/60"
                       />
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs font-semibold text-white/80">Next Action / Step</Label>
-                    <Input
-                      value={compassForm.nextStep}
-                      onChange={(e) => setCompassForm({ ...compassForm, nextStep: e.target.value })}
-                      placeholder="e.g. Schedule IEP meeting with school"
-                      className="bg-[#030C22] border-blue-900/40 text-white rounded-xl focus:border-amber-400/60"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs font-semibold text-white/80">Meeting Summary Notes</Label>
-                    <Textarea
-                      value={compassForm.lastMeetingSummary}
-                      onChange={(e) => setCompassForm({ ...compassForm, lastMeetingSummary: e.target.value })}
-                      placeholder="Enter a brief summary of the last meeting or status updates for the client portal..."
-                      rows={3}
-                      className="bg-[#030C22] border-blue-900/40 text-white rounded-xl focus:border-amber-400/60"
-                    />
-                  </div>
 
-                  <div className="flex justify-end gap-2 pt-2">
-                    <Button
-                      size="sm"
-                      onClick={handleSaveCompass}
-                      disabled={compassUpsert.isPending}
-                      className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold rounded-xl px-5 py-2 shadow-[0_0_12px_rgba(245,181,68,0.25)]"
-                    >
-                      {compassUpsert.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                      Update Compass
-                    </Button>
-                  </div>
-                </Card>
-              </div>
-            )}
-          </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Button
+                        size="sm"
+                        onClick={handleSaveCompass}
+                        disabled={compassUpsert.isPending}
+                        className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold rounded-xl px-5 py-2 shadow-[0_0_12px_rgba(245,181,68,0.25)]"
+                      >
+                        {compassUpsert.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                        Update Compass
+                      </Button>
+                    </div>
+                  </Card>
+                </div>
+              ) : null
+            }
+          />
         );
 
       case "communication":
@@ -1605,7 +1691,7 @@ export default function ClientPortal() {
             portalStudents={portalStudents}
             selectedStudentId={selectedStudentId}
             onSelectStudent={setSelectedStudentId}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             onOpenScheduler={() => setShowMeetingScheduler(true)}
             messages={messages}
             currentUserId={user?.id ? Number(user.id) : undefined}
@@ -1633,7 +1719,7 @@ export default function ClientPortal() {
           <PortalDocumentVaultTab
             effectiveStudent={effectiveStudent}
             displayName={displayName}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             isLight={theme === "blue"}
           />
         );
@@ -1643,7 +1729,7 @@ export default function ClientPortal() {
           <PortalActionCenterTab
             effectiveStudent={effectiveStudent}
             displayName={displayName}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             isLight={theme === "blue"}
           />
         );
@@ -1656,7 +1742,7 @@ export default function ClientPortal() {
               studentName={effectiveStudent ? `${effectiveStudent.firstName} ${effectiveStudent.lastName || ""}`.trim() : "Student"}
               isAdminView={isAdminView}
               isLight={theme === "blue"}
-              onNavigateTab={(tab) => setActiveTab(tab as any)}
+              onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             />
           </ScopedErrorBoundary>
         );
@@ -1669,7 +1755,7 @@ export default function ClientPortal() {
               studentName={effectiveStudent ? `${effectiveStudent.firstName} ${effectiveStudent.lastName || ""}`.trim() : "Student"}
               isAdminView={isAdminView}
               isLight={theme === "blue"}
-              onNavigateTab={(tab) => setActiveTab(tab as any)}
+              onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             />
           </ScopedErrorBoundary>
         );
@@ -1790,33 +1876,7 @@ export default function ClientPortal() {
             displayName={displayName}
             effectiveStudent={effectiveStudent}
             parentContactId={previewParentContactId || portalUser?.contactId || effectiveStudent?.parentContactId}
-            onNavigateTab={(tab) => setActiveTab(tab)}
-          />
-        );
-
-      case "appointments":
-        return (
-          <PortalAppointmentsTab
-            displayName={displayName}
-            effectiveStudent={effectiveStudent}
-            studentAppointments={studentAppointments}
-            allMyAppointments={allMyAppointments}
-            phoneNumber={effectiveStudent?.phone || "(404) 555-0198"}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
-            onOpenScheduler={() => setShowMeetingScheduler(true)}
-            onUpdatePhone={(newPhone) => {
-              if (effectiveStudentContactId) {
-                updateContactMutation.mutate({
-                  id: effectiveStudentContactId,
-                  phone: newPhone,
-                });
-              }
-            }}
-            refetchAppointments={() => {
-              refetchStudentAppointments();
-              refetchAllMyAppointments();
-            }}
-            isAdminView={isAdminView}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab)}
           />
         );
 
@@ -2015,7 +2075,7 @@ export default function ClientPortal() {
               appointments={studentAppointments}
               files={studentFiles}
               tasks={studentTasks}
-              onNavigateTab={(tab) => setActiveTab(tab as any)}
+              onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
               onOpenScheduler={() => setShowMeetingScheduler(true)}
               onOpenUploadModal={() => setShowUploadDocsModal(true)}
               onOpenScanModal={() => setShowCameraScannerModal(true)}
@@ -2037,7 +2097,7 @@ export default function ClientPortal() {
               effectiveStudent={effectiveStudent}
               daysRemaining={48}
               expirationDate="October 31, 2026"
-              onNavigateTab={(tab) => setActiveTab(tab)}
+              onNavigateTab={(tab) => handleSelectPortalTab(tab)}
               pageId="PG-023-RNW"
               pageName="Plan Renewal"
             />
@@ -2050,7 +2110,7 @@ export default function ClientPortal() {
           <PortalReferralsTab
             studentContactId={effectiveStudentContactId}
             effectiveStudent={effectiveStudent}
-            onNavigateTab={(tab) => setActiveTab(tab as any)}
+            onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             isAdminView={isAdminView}
           />
         );
@@ -2139,7 +2199,7 @@ export default function ClientPortal() {
       <div className="hidden md:flex flex-col h-full shrink-0">
         <ClientPortalSidebar
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={(nextTab) => handleSelectPortalTab(nextTab)}
           displayName={displayName}
           theme={theme}
           onToggleTheme={toggleTheme}
@@ -2168,7 +2228,7 @@ export default function ClientPortal() {
           <div className="relative z-10 flex flex-col h-full">
             <ClientPortalSidebar
               activeTab={activeTab}
-              onSelectTab={setActiveTab}
+              onSelectTab={(nextTab) => handleSelectPortalTab(nextTab)}
               mobile
               onCloseMobile={() => setSidebarOpen(false)}
               displayName={displayName}

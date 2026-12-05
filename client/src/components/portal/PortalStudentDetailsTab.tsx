@@ -49,8 +49,9 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { WaypointCompassRose } from "@/components/portal/PlanTransitionExperience";
-import { FolioCornerBrackets } from "@/components/students/FolioCornerBrackets";
+import { StudentBookTabs } from "@/components/portal/StudentBookTabs";
 import { trpc } from "@/lib/trpc";
+import "@/styles/studentBook.css";
 
 interface PortalStudentDetailsTabProps {
   effectiveStudent?: any;
@@ -388,37 +389,14 @@ export function PortalStudentDetailsTab({
     ? `${displayAppointments[2].date} · ${displayAppointments[2].time}`
     : "Sept. 17 · 10:00 AM";
 
+  const familyTabStudents = React.useMemo(() => {
+    if (portalStudents && portalStudents.length > 0) return portalStudents;
+    if (effectiveStudent) return [effectiveStudent];
+    return [];
+  }, [portalStudents, effectiveStudent]);
+
   return (
     <div className="max-w-7xl mx-auto space-y-5 text-white animate-in fade-in duration-300 pb-16">
-
-
-      {/* ── SIBLING / MULTI-STUDENT SWITCHER (If parent has multiple students on record) ── */}
-      {portalStudents.length > 1 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="text-xs text-sky-300/70 font-serif italic shrink-0">
-            Switch Student:
-          </span>
-          <div className="flex items-center gap-2">
-            {portalStudents.map((st: any) => {
-              const isActive = (selectedStudentId ? st.id === selectedStudentId : st.id === effectiveStudent?.id);
-              return (
-                <button
-                  key={st.id}
-                  onClick={() => onSelectStudent?.(st.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 ${
-                    isActive
-                      ? "bg-amber-400 text-slate-950 font-bold shadow-sm"
-                      : "bg-[#061833] text-sky-200 border border-sky-700/40 hover:bg-[#0c2a5c]"
-                  }`}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-slate-950" : "bg-sky-400"}`} />
-                  <span>{st.firstName} {st.lastName || ""}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* ── PG-023-STU Contextual Invoice Alert (Two-State: Ready vs Overdue) ── */}
       {balanceData && balanceData.count > 0 && (() => {
@@ -621,258 +599,222 @@ export function PortalStudentDetailsTab({
         );
       })()}
 
-      {/* ── HERO GREETING BANNER WITH TWILIGHT LIGHTHOUSE ── */}
-      <div className="relative overflow-hidden rounded-2xl border border-sky-600/35 bg-gradient-to-r from-[#031124] via-[#041735] to-[#020b18] p-6 sm:p-7 shadow-2xl min-h-[140px] flex items-center justify-between">
-        
-        {/* Right Twilight Lighthouse Artwork (Pure Background Layer) */}
-        <div 
-          className="absolute right-0 top-0 bottom-0 w-full sm:w-[58%] lg:w-[50%] overflow-hidden pointer-events-none select-none z-0"
+      {/* ── SEAMLESS TWILIGHT LIGHTHOUSE GREETING + GOLDEN-TABBED ANTIQUE NAVY LEATHER BOOK ── */}
+      <div className="relative pt-1">
+        {/* Seamless Twilight Lighthouse Atmosphere (Feathered on All 4 Edges Directly Behind Greeting & Golden Tabs) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute right-0 -top-4 h-[196px] w-full sm:w-[66%] lg:w-[58%] overflow-hidden z-0"
           style={{
-            maskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 25%, black 65%)",
-            WebkitMaskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.3) 25%, black 65%)",
+            maskImage:
+              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 26%, black 66%, black 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 20%, black 68%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 26%, black 66%, black 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 20%, black 68%, transparent 100%)",
+            maskComposite: "intersect",
+            WebkitMaskComposite: "source-in",
           }}
         >
           <img
             src="/plan-transition-lighthouse.jpg"
-            alt="Waypoint Lighthouse in twilight"
-            className="w-full h-full object-cover opacity-95"
-            style={{ objectPosition: "82% 0%" }}
+            alt=""
+            className="w-full h-full object-cover opacity-90"
+            style={{ objectPosition: "80% 10%" }}
           />
-          {/* Subtle bottom grounding gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#020b18]/90 via-transparent to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#031124]/30 via-transparent to-transparent pointer-events-none" />
         </div>
 
-        {/* Center-Right Cursive Accent: Different Learners. Brighter Futures. */}
-        <div className="hidden sm:block absolute left-[45%] md:left-[48%] lg:left-[51%] top-5 lg:top-6 z-20 pointer-events-none select-none -rotate-2">
-          <p className="font-serif italic font-normal text-sky-200 text-sm sm:text-base lg:text-[17px] leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
-            Different<br />
-            Learners.<br />
-            <span className="text-sky-100 font-medium">Brighter Futures.</span>
-          </p>
+        <div className="relative z-10 px-2 sm:px-3 pt-2 pb-5 sm:pb-6 min-h-[120px] flex items-end justify-between">
+          {/* Far-Right Tagline */}
+          <div className="hidden md:block absolute right-3 sm:right-4 top-2.5 z-20 text-right pointer-events-none select-none">
+            <span className="text-[9.5px] font-mono tracking-[0.16em] text-sky-100/85 uppercase block leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+              MORE THAN ADVOCACY.<br />A BRIGHTER PATH FOR WHAT'S AHEAD.
+            </span>
+          </div>
+
+          {/* Left Greeting Content */}
+          <div className="relative z-20 space-y-1.5 max-w-xl lg:max-w-2xl">
+            <h1
+              className="text-3xl sm:text-4xl lg:text-[40px] font-normal text-[#F7F5EE] tracking-tight leading-[1.12] drop-shadow-[0_3px_12px_rgba(0,0,0,0.75)]"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
+              {greeting},{" "}
+              <span className="text-[#F1CA72] font-semibold">{parentFirstName}.</span>
+            </h1>
+            <p className="text-sm sm:text-base lg:text-[17px] text-[#DCE6F5]/90 leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+              {familyTabStudents.length > 1
+                ? "Select a student in your family to view their information throughout the portal."
+                : `Here's where things stand with ${studentFullName}.`}
+            </p>
+          </div>
         </div>
 
-        {/* Far-Right Tagline: MORE THAN ADVOCACY. */}
-        <div className="hidden md:block absolute right-6 sm:right-7 top-5 sm:top-6 z-20 text-right pointer-events-none select-none">
-          <span className="text-[8.5px] font-mono tracking-widest text-sky-200/90 uppercase block leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
-            MORE THAN ADVOCACY.<br />A BRIGHTER PATH FOR WHAT'S AHEAD.
-          </span>
-        </div>
+        {/* ── MASTER STUDENT PROFILE LEATHER BOOK WITH GOLDEN FAMILY TABS ── */}
+        <div className="adm-student-book-wrap" data-testid="student-dossier-book">
+          {/* Dynamic Golden Index Tabs for ALL Students in the Family */}
+          <StudentBookTabs
+            students={familyTabStudents}
+            activeStudentId={selectedStudentId ?? effectiveStudent?.id}
+            onSelectStudent={onSelectStudent}
+          />
 
-        {/* Left Greeting Content */}
-        <div className="relative z-20 space-y-1 max-w-md lg:max-w-lg">
-          <h1 className="text-2xl sm:text-3xl lg:text-[34px] font-serif font-normal text-white tracking-tight leading-snug">
-            {greeting}, <span className="text-amber-300 font-semibold">{parentFirstName}</span>.
-          </h1>
-          <p className="text-sm sm:text-base font-serif text-sky-100/90 leading-relaxed">
-            Here's where things stand with <span className="text-white font-medium">{studentFullName}</span>.
-          </p>
-          <span className="inline-block text-xs font-serif italic text-sky-300/80 pt-0.5">
-            Parent Portal
-          </span>
-        </div>
-      </div>
+          {/* Photorealistic Antique-Navy Bound Leather Book Cover (Left Spine + Double Gold Gilt Bands + Weathered Trim) */}
+          <div className="adm-student-book-cover">
+            {/* Preserved Debossed Inner Gold Foil Crease Framing (Tucked Cleanly Inside Left Spine) */}
+            <div aria-hidden="true" className="adm-student-book-inner-frame" />
+            <div aria-hidden="true" className="adm-student-book-inner-piping" />
 
-      {/* ── MASTER STUDENT PROFILE DOSSIER FOLIO (Admiralty Navy & Brass Desk Pad) ── */}
-      <div className="relative w-full rounded-2xl overflow-visible bg-[#02132d] border-2 border-[#c59e45]/75 shadow-[0_16px_40px_rgba(0,0,0,0.85),0_4px_12px_rgba(0,0,0,0.65),inset_0_1.5px_0.5px_rgba(255,235,175,0.45),inset_1px_0_0_rgba(255,235,175,0.2),inset_0_-2.5px_2px_rgba(0,0,0,0.95)]">
-        {/* ─── Saddle Band 1: Fixed Top Cap (120px locked at top: 0, zero gap) ─── */}
-        <div 
-          className="absolute top-0 left-0 right-0 h-[120px] pointer-events-none select-none z-0 rounded-t-2xl overflow-hidden"
-          style={{
-            backgroundImage: "url('/decor/folio-band-top.png?v=20261002-pure')",
-            backgroundSize: "100% 120px",
-            backgroundPosition: "top center",
-            backgroundRepeat: "no-repeat",
-          }}
-        />
-
-        {/* ─── Saddle Band 2: Flexible Middle Body (Pure continuous grain) ─── */}
-        <div 
-          className="absolute left-0 right-0 top-[119px] bottom-[99px] pointer-events-none select-none z-0"
-          style={{
-            backgroundImage: "url('/decor/folio-band-middle.png?v=20261002-pure')",
-            backgroundSize: "100% 100%",
-            backgroundPosition: "center center",
-            backgroundRepeat: "no-repeat",
-          }}
-        />
-
-        {/* ─── Saddle Band 3: Fixed Bottom Cap (100px locked at bottom: 0) ─── */}
-        <div 
-          className="absolute bottom-0 left-0 right-0 h-[100px] pointer-events-none select-none z-0 rounded-b-2xl overflow-hidden"
-          style={{
-            backgroundImage: "url('/decor/folio-band-bottom.png?v=20261002-pure')",
-            backgroundSize: "100% 100px",
-            backgroundPosition: "bottom center",
-            backgroundRepeat: "no-repeat",
-          }}
-        />
-
-        {/* Ambient Lighting & Saddle Dye Vignette Overlay */}
-        <div 
-          className="absolute inset-0 rounded-2xl pointer-events-none select-none z-0" 
-          style={{
-            background: "radial-gradient(ellipse at 50% 20%, rgba(255,255,255,0.05) 0%, transparent 65%), linear-gradient(180deg, rgba(3,19,45,0.15) 0%, rgba(2,11,24,0.55) 100%)",
-          }}
-        />
-
-        {/* Outer Precision Gold Foil Perimeter Inlay (16px from edge) */}
-        <div className="absolute inset-3 sm:inset-4 md:inset-[16px] rounded-xl border border-[#D4AF37]/50 pointer-events-none select-none shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_1px_3px_rgba(0,0,0,0.6)] z-10" />
-
-        {/* Inner Fine Hairline Gold Piping (22px from edge) */}
-        <div className="absolute inset-4 sm:inset-5 md:inset-[22px] rounded-lg border border-[#D4AF37]/20 pointer-events-none select-none z-10" />
-
-        {/* Rigid Photorealistic Brass Corner Brackets — Floating at z-30 Above All Layers */}
-        <FolioCornerBrackets />
-
-        {/* Inner Content Grid with Zero-Gap Folio Spine Architecture */}
-        <div className="relative z-20 p-5 sm:p-7 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch w-full">
+            {/* Inner Content Grid with Preserved Center Leather Folio Spine / Vertical Crease Architecture */}
+            <div className="relative z-20 pl-9 sm:pl-14 lg:pl-[74px] pr-5 sm:pr-7 lg:pr-9 py-6 sm:py-7 lg:py-8 grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch w-full">
           
-          {/* ─── LEFT PANEL: Student Profile Dossier (~42% width) ─── */}
-          <div className="lg:col-span-5 relative pt-2 pb-2 px-3 sm:px-5 lg:px-6 flex flex-col justify-start items-center">
-            <div className="w-full max-w-[268px] sm:max-w-[276px] mx-auto flex flex-col justify-start relative text-left">
-              {/* Golden Glowing Avatar Badge Centered on Top */}
-              <div className="flex flex-col items-center text-center mb-2.5">
-                <div className="relative mb-1.5 mt-0">
-                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full border-2 border-[#D4AF37] bg-gradient-to-br from-[#122847] to-[#081628] flex items-center justify-center text-[#F4D068] font-bold text-xl sm:text-2xl shadow-[0_0_20px_rgba(212,175,55,0.4)] ring-4 ring-[#081b35]/50">
+          {/* ─── LEFT PANEL: Student Profile Dossier (~42% width — fills full left page cleanly) ─── */}
+          <div className="lg:col-span-5 relative pt-1 pb-1 pl-1 pr-2 sm:pl-2 sm:pr-4 lg:pl-2 lg:pr-8 flex flex-col justify-between">
+            <div className="w-full h-full flex flex-col justify-between relative text-left">
+              {/* Golden Glowing Avatar Badge + Name + Plan Badges */}
+              <div className="flex flex-col items-center text-center mb-3.5">
+                <div className="relative mb-2 mt-0">
+                  <div className="w-[68px] h-[68px] sm:w-[74px] sm:h-[74px] rounded-full border-2 border-[#D4AF37] bg-gradient-to-br from-[#122847] to-[#081628] flex items-center justify-center text-[#F4D068] font-bold text-2xl sm:text-[26px] shadow-[0_0_22px_rgba(212,175,55,0.42)] ring-4 ring-[#081b35]/55">
                     {studentInitials}
                   </div>
                 </div>
 
                 {/* Student Full Name */}
                 <h2 
-                  className="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
+                  className="text-2xl sm:text-[28px] font-bold tracking-tight text-white leading-tight drop-shadow-[0_2px_5px_rgba(0,0,0,0.85)]"
                   style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
                 >
                   {studentFullName}
                 </h2>
 
                 {/* Badges */}
-                <div className="flex items-center gap-1.5 mt-1.5">
-                  <Badge className="bg-[#123159]/85 text-sky-200 border border-sky-400/40 text-[9px] font-bold tracking-wider px-2.5 py-0.5 rounded-full uppercase shadow-sm">
+                <div className="flex items-center justify-center flex-wrap gap-2 mt-2">
+                  <Badge className="bg-[#123159]/85 text-sky-200 border border-sky-400/40 text-[10px] font-bold tracking-wider px-3 py-0.5 rounded-full uppercase shadow-sm">
                     {planType}
                   </Badge>
-                  <Badge className="bg-[#093527]/85 text-emerald-300 border border-emerald-500/40 text-[9px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+                  <Badge className="bg-[#093527]/85 text-emerald-300 border border-emerald-500/40 text-[10px] font-medium px-3 py-0.5 rounded-full flex items-center gap-1.5 shadow-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     <span>Active</span>
                   </Badge>
                 </div>
               </div>
 
-              {/* ── STUDENT PROFILE Info (Transparent on Leather Desk Pad) ── */}
-              <div className="w-full space-y-1.5 px-0.5 bg-transparent border-0 shadow-none text-[11px]">
+              {/* ── STUDENT PROFILE Info (Full-Width Executive Ledger on Left Book Page) ── */}
+              <div className="w-full flex-1 flex flex-col justify-between bg-transparent border-0 shadow-none text-[12.5px] sm:text-[13px]">
                 {/* Section Header */}
-                <div className="flex items-center justify-between pb-1 border-b border-white/15">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1">
-                    <User className="h-3 w-3 text-[#38BDF8]" />
+                <div className="flex items-center justify-between pb-1.5 mb-1 border-b border-[#D4AF37]/25">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.11em] text-sky-300 flex items-center gap-1.5">
+                    <User className="h-3.5 w-3.5 text-[#38BDF8]" />
                     <span>STUDENT PROFILE</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-300/90">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300/95">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
                     <span>Case Connected</span>
                   </span>
                 </div>
 
-                {/* Age */}
-                <div className="flex items-center justify-between gap-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
-                    <User className="h-3 w-3 text-[#38BDF8]" />
-                    <span>Age:</span>
+                {/* Structured Profile Rows Filling Full Page Width */}
+                <div className="flex-1 flex flex-col justify-evenly divide-y divide-white/[0.06]">
+                  {/* Age */}
+                  <div className="flex items-center justify-between gap-3 py-1.5">
+                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
+                      <User className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                      <span>Age:</span>
+                    </div>
+                    <span className="font-semibold text-white text-right">{studentAge}</span>
                   </div>
-                  <span className="font-bold text-white text-right">{studentAge}</span>
-                </div>
 
-                {/* Grade */}
-                <div className="flex items-center justify-between gap-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
-                    <GraduationCap className="h-3 w-3 text-[#38BDF8] shrink-0" />
-                    <span>Grade:</span>
+                  {/* Grade */}
+                  <div className="flex items-center justify-between gap-3 py-1.5">
+                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
+                      <GraduationCap className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                      <span>Grade:</span>
+                    </div>
+                    <span className="font-semibold text-white text-right">{cleanGrade}</span>
                   </div>
-                  <span className="font-bold text-white text-right">{cleanGrade}</span>
-                </div>
 
-                {/* State */}
-                <div className="flex items-center justify-between gap-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
-                    <Globe className="h-3 w-3 text-[#38BDF8]" />
-                    <span>State:</span>
+                  {/* State */}
+                  <div className="flex items-center justify-between gap-3 py-1.5">
+                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
+                      <Globe className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                      <span>State:</span>
+                    </div>
+                    <span className="font-semibold text-white text-right">{displayState}</span>
                   </div>
-                  <span className="font-bold text-white text-right">{displayState}</span>
-                </div>
 
-                {/* District */}
-                <div className="flex items-center justify-between gap-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
-                    <Landmark className="h-3 w-3 text-[#38BDF8] shrink-0" />
-                    <span>District:</span>
+                  {/* District */}
+                  <div className="flex items-center justify-between gap-3 py-1.5">
+                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
+                      <Landmark className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                      <span>District:</span>
+                    </div>
+                    <span className="font-semibold text-white truncate text-right min-w-0" title={displayDistrict}>
+                      {displayDistrict}
+                    </span>
                   </div>
-                  <span className="font-bold text-white truncate max-w-[130px] text-right" title={displayDistrict}>
-                    {displayDistrict}
-                  </span>
-                </div>
 
-                {/* Current School */}
-                <div className="flex items-center justify-between gap-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
-                    <School className="h-3 w-3 text-[#38BDF8] shrink-0" />
-                    <span>Current School:</span>
+                  {/* Current School */}
+                  <div className="flex items-center justify-between gap-3 py-1.5">
+                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
+                      <School className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                      <span>Current School:</span>
+                    </div>
+                    <span className="font-semibold text-white truncate text-right min-w-0" title={studentSchool}>
+                      {studentSchool}
+                    </span>
                   </div>
-                  <span className="font-bold text-white truncate max-w-[130px] text-right" title={studentSchool}>
-                    {studentSchool}
-                  </span>
-                </div>
 
-                {/* Original School */}
-                <div className="flex items-center justify-between gap-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
-                    <ArrowRight className="h-3 w-3 text-[#38BDF8] shrink-0" />
-                    <span>Original School:</span>
+                  {/* Original School */}
+                  <div className="flex items-center justify-between gap-3 py-1.5">
+                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
+                      <ArrowRight className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                      <span>Original School:</span>
+                    </div>
+                    <span className="font-semibold text-white truncate text-right min-w-0" title={transferSchool}>
+                      {transferSchool}
+                    </span>
                   </div>
-                  <span className="font-bold text-white truncate max-w-[125px] text-right" title={transferSchool}>
-                    {transferSchool}
-                  </span>
-                </div>
 
-                {/* GTID */}
-                <div className="flex items-center justify-between gap-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
-                    <ShieldCheck className="h-3 w-3 text-[#38BDF8] shrink-0" />
-                    <span>GTID:</span>
+                  {/* GTID */}
+                  <div className="flex items-center justify-between gap-3 py-1.5">
+                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                      <span>GTID:</span>
+                    </div>
+                    <span className="font-semibold text-white font-mono text-right">{studentGtid}</span>
                   </div>
-                  <span className="font-bold text-white font-mono text-right">{studentGtid}</span>
-                </div>
 
-                {/* Eligibility */}
-                <div className="flex items-center justify-between gap-1.5 py-0.5">
-                  <div className="flex items-center gap-1.5 text-slate-300 shrink-0">
-                    <Award className="h-3 w-3 text-[#38BDF8]" />
-                    <span>Eligibility:</span>
+                  {/* Eligibility */}
+                  <div className="flex items-center justify-between gap-3 py-1.5">
+                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
+                      <Award className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                      <span>Eligibility:</span>
+                    </div>
+                    <span className="font-semibold text-white text-right truncate min-w-0" title={displayEligibility}>
+                      {displayEligibility}
+                    </span>
                   </div>
-                  <span className="font-bold text-white text-right truncate max-w-[125px]" title={displayEligibility}>
-                    {displayEligibility}
-                  </span>
                 </div>
 
                 {/* Medical Diagnoses */}
-                <div className="pt-1.5 border-t border-white/10">
-                  <div className="flex items-center gap-1.5 text-slate-300 mb-0.5">
-                    <Activity className="h-3 w-3 text-[#38BDF8] shrink-0" />
+                <div className="pt-2 pb-1.5 mt-1 border-t border-white/12">
+                  <div className="flex items-center gap-2 text-slate-300 mb-0.5">
+                    <Activity className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
                     <span>Medical Diagnoses:</span>
                   </div>
-                  <div className="pl-4">
-                    <span className="font-bold text-white text-left block leading-snug break-words text-[10.5px]">
+                  <div className="pl-5">
+                    <span className="font-semibold text-white text-left block leading-snug break-words text-[12px]">
                       {displayMedicalDiagnoses}
                     </span>
                   </div>
                 </div>
 
                 {/* Parent / Guardian Row */}
-                <div className="pt-1.5 border-t border-white/10 flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-slate-400">
-                    <User className="h-3 w-3 text-white/50" />
-                    <span>Parent: <strong className="text-white">{parentFullName}</strong></span>
+                <div className="pt-2 border-t border-white/12 flex items-center justify-between gap-2 text-[12px] sm:text-[12.5px]">
+                  <div className="flex items-center gap-1.5 text-slate-300 min-w-0">
+                    <User className="h-3.5 w-3.5 text-white/55 shrink-0" />
+                    <span className="truncate">
+                      Parent: <strong className="text-white font-semibold">{parentFullName}</strong>
+                    </span>
                   </div>
-                  <a href={`tel:${parentPhone}`} className="text-sky-300 hover:text-amber-300 transition-colors font-medium">
+                  <a href={`tel:${parentPhone}`} className="text-sky-300 hover:text-amber-300 transition-colors font-medium shrink-0">
                     {parentPhone}
                   </a>
                 </div>
@@ -898,7 +840,7 @@ export function PortalStudentDetailsTab({
           </div>
 
           {/* ─── RIGHT PANEL: Current Focus & Advocacy Action Center (~58% width) ─── */}
-          <div className="lg:col-span-7 py-2 pl-6 sm:pl-8 lg:pl-12 xl:pr-4 flex flex-col justify-between">
+          <div className="lg:col-span-7 py-1 pl-2 sm:pl-4 lg:pl-9 xl:pr-2 flex flex-col justify-between">
             <div>
               {/* ─── PAYMENT DECLINED FLASHING RED ALERT BANNER (Directly above Message Advocate) ─── */}
               {paymentDeclined && (
@@ -1029,6 +971,8 @@ export function PortalStudentDetailsTab({
             </div>
           </div>
 
+            </div>
+          </div>
         </div>
       </div>
 

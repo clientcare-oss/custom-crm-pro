@@ -520,7 +520,19 @@
     inset 0 -14px 22px rgba(1, 5, 13, 0.84),
     inset 4px 0 10px rgba(1, 5, 13, 0.56),
     inset -4px 0 10px rgba(1, 5, 13, 0.56);
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
+  transform-origin: center;
+  will-change: transform, filter;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+}
+
+.adm-appt-card:hover {
+  z-index: 10;
+  transform: scale(1.015);
+  filter: brightness(1.07);
+}
+
+.adm-appt-card:active {
+  transform: scale(1.002);
 }
 
 @media (min-width: 900px) {
@@ -529,26 +541,23 @@
     border-radius: 0;
     background: url('/images/compass-session-card-plate.png') 0 0 / 100% 100% no-repeat;
     box-shadow: none;
+    transform-origin: 1.1% 52.1%;
     filter: drop-shadow(0 3px 5px rgba(0, 4, 14, 0.42));
   }
 
   .adm-appt-card:hover {
-    transform: translateY(-2px);
+    z-index: 10;
+    transform: scale(1.016);
     box-shadow: none;
     filter:
       brightness(1.07)
       drop-shadow(0 5px 9px rgba(0, 4, 14, 0.50))
       drop-shadow(0 0 12px var(--adm-appt-glow, rgba(42, 217, 255, 0.18)));
   }
-}
 
-.adm-appt-card:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.07);
-}
-
-.adm-appt-card:active {
-  transform: translateY(0px) scale(0.992);
+  .adm-appt-card:active {
+    transform: scale(1.002);
+  }
 }
 
 /* 3D Turned Solid-Brass Vertical Divider Rod */
@@ -576,54 +585,89 @@
 
 /* Scheduled Session Right-Column Status & Action Pills (Link Needed / Link Received / Join Meeting) */
 @keyframes cc-red-led-flash {
-  0%, 100% {
-    opacity: 0.34;
-    transform: scale(0.92);
-    box-shadow:
-      0 0 2px rgba(255, 52, 72, 0.4),
-      inset 0 1px 1px rgba(255, 200, 206, 0.4);
-  }
-  45%, 55% {
+  0%, 38%, 100% {
     opacity: 1;
-    transform: scale(1.08);
     box-shadow:
-      0 0 8px rgba(255, 42, 66, 0.96),
-      0 0 16px rgba(255, 42, 66, 0.56),
-      inset 0 1px 1.5px rgba(255, 232, 236, 0.95);
+      0 0 7px 0 rgba(255, 32, 22, 0.92),
+      0 0 15px 1px rgba(255, 16, 16, 0.64);
+  }
+  54%, 80% {
+    opacity: 0;
+    box-shadow: 0 0 0 0 rgba(255, 16, 16, 0);
   }
 }
 
+/* Lead-Center style incandescent red alert blink: crisp FULL ON dwell -> 100% FULL OFF trough */
 @keyframes cc-mesh-led-lens-pulse {
-  0%, 100% {
-    opacity: 0.60;
-    filter: brightness(0.95) saturate(1.05);
-  }
-  38%, 62% {
+  0%, 38%, 100% {
     opacity: 1;
-    filter: brightness(1.48) saturate(1.26) drop-shadow(0 0 6px rgba(255, 36, 22, 0.96));
+    filter: brightness(1.22) saturate(1.18);
+  }
+  54%, 80% {
+    opacity: 0;
+    filter: brightness(0.75) saturate(1);
   }
 }
 
-@keyframes cc-mesh-led-halo-pulse {
-  0%, 100% {
-    opacity: 0.34;
-    transform: scale(0.92);
+/* Synchronized vivid crimson optical halo around the vintage recessed bezel (drops to 0 when FULL OFF) */
+@keyframes cc-mesh-led-halo-lg {
+  0%, 38%, 100% {
+    box-shadow:
+      0 0 7px 0 rgba(255, 32, 22, 0.94),
+      0 0 16px 2px rgba(255, 16, 16, 0.66),
+      0 0 26px 3px rgba(210, 10, 10, 0.36);
   }
-  38%, 62% {
-    opacity: 1;
-    transform: scale(1.14);
+  54%, 80% {
+    box-shadow: 0 0 0 0 rgba(255, 16, 16, 0);
+  }
+}
+
+@keyframes cc-mesh-led-halo-sm {
+  0%, 38%, 100% {
+    box-shadow:
+      0 0 5px 0 rgba(255, 32, 22, 0.92),
+      0 0 11px 1px rgba(255, 16, 16, 0.56);
+  }
+  54%, 80% {
+    box-shadow: 0 0 0 0 rgba(255, 16, 16, 0);
   }
 }
 
 .cc-mesh-led-lens {
-  animation: cc-mesh-led-lens-pulse 1.35s ease-in-out infinite;
+  animation: cc-mesh-led-lens-pulse 1.4s ease-in-out infinite;
   will-change: opacity, filter;
 }
 
-.cc-mesh-led-halo {
-  transform-origin: center;
-  animation: cc-mesh-led-halo-pulse 1.35s ease-in-out infinite;
-  will-change: opacity, transform;
+.cc-mesh-led-wrap-lg {
+  animation: cc-mesh-led-halo-lg 1.4s ease-in-out infinite;
+  will-change: box-shadow;
+}
+
+.cc-mesh-led-wrap-sm {
+  animation: cc-mesh-led-halo-sm 1.4s ease-in-out infinite;
+  will-change: box-shadow;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-mesh-led-lens {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: brightness(1.18) saturate(1.15) !important;
+  }
+
+  .cc-mesh-led-wrap-lg {
+    animation: none !important;
+    box-shadow:
+      0 0 7px 0 rgba(255, 32, 22, 0.92),
+      0 0 15px 1px rgba(255, 16, 16, 0.62) !important;
+  }
+
+  .cc-mesh-led-wrap-sm {
+    animation: none !important;
+    box-shadow:
+      0 0 5px 0 rgba(255, 32, 22, 0.9),
+      0 0 10px 1px rgba(255, 16, 16, 0.52) !important;
+  }
 }
 
 @keyframes cc-gold-glimmer-sweep {
@@ -880,6 +924,288 @@
 
 .adm-provide-link-btn:active {
   transform: translateY(0.5px) scale(0.985);
+}
+
+/* ── ADMIRALTY APPOINTMENT REGISTER FOLIO (PG-023-APT) ── */
+.adm-register-title-rule-short {
+  display: block;
+  width: 28px;
+  height: 1.5px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, rgba(182, 146, 82, 0.25) 0%, #D4B274 100%);
+}
+
+.adm-register-title-rule-flex {
+  height: 1.5px;
+  flex: 1;
+  background: linear-gradient(90deg, #D4B274 0%, rgba(196, 160, 96, 0.42) 62%, transparent 100%);
+}
+
+.adm-register-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 9px;
+  border: 1.35px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(242, 206, 128, 0.14) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(180deg, #0D2442 0%, #061529 100%) padding-box,
+    linear-gradient(135deg, #CFAF74 0%, #9E7C44 42%, #C9A96E 100%) border-box;
+  color: #FAF3E2;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.82),
+    inset 0 1px 0 rgba(255, 240, 186, 0.24),
+    0 4px 10px rgba(0, 3, 12, 0.56);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+
+.adm-register-jump-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.78),
+    inset 0 1px 0 rgba(255, 244, 198, 0.36),
+    0 6px 14px rgba(0, 3, 12, 0.68),
+    0 0 14px rgba(242, 202, 114, 0.22);
+}
+
+.adm-register-folio {
+  position: relative;
+  border-radius: 16px;
+  border: 1.75px solid transparent;
+  background:
+    radial-gradient(ellipse 80% 52% at 50% 0%, rgba(44, 82, 130, 0.22) 0%, transparent 70%) padding-box,
+    radial-gradient(ellipse 85% 48% at 50% 100%, rgba(1, 5, 13, 0.72) 0%, transparent 74%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(180deg, #0D2340 0%, #07172D 52%, #030D1B 100%) padding-box,
+    linear-gradient(
+      135deg,
+      #C8A870 0%,
+      #8E6E3B 22%,
+      #5E421B 48%,
+      #C2A269 76%,
+      #D2B37A 100%
+    ) border-box;
+  box-shadow:
+    0 6px 14px -3px rgba(0, 2, 10, 0.56),
+    inset 0 0 0 1.5px rgba(2, 7, 16, 0.86),
+    inset 0 12px 24px -10px rgba(56, 98, 152, 0.22),
+    inset 0 -14px 22px rgba(1, 5, 13, 0.82);
+}
+
+.adm-register-folio-pulse {
+  filter: drop-shadow(0 0 18px rgba(243, 204, 116, 0.34));
+}
+
+@media (min-width: 1024px) {
+  .adm-register-folio {
+    border: none;
+    border-radius: 0;
+    background: url('/images/appointment-register-folio.png') 0 0 / 100% 100% no-repeat;
+    box-shadow: none;
+    filter: drop-shadow(0 6px 12px rgba(0, 3, 12, 0.48));
+  }
+
+  .adm-register-folio-pulse {
+    filter:
+      drop-shadow(0 6px 14px rgba(0, 3, 12, 0.52))
+      drop-shadow(0 0 22px rgba(243, 204, 116, 0.38));
+  }
+
+  .adm-register-spine-right {
+    border-left: none;
+    box-shadow: none;
+  }
+}
+
+.adm-register-option {
+  border-radius: 12px;
+  border: 1.25px solid rgba(126, 156, 194, 0.26);
+  background: linear-gradient(180deg, rgba(10, 28, 52, 0.82) 0%, rgba(5, 16, 32, 0.90) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(182, 214, 248, 0.08),
+    0 3px 8px rgba(0, 2, 10, 0.42);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 180ms ease, filter 160ms ease;
+}
+
+.adm-register-option:hover {
+  transform: scale(1.008);
+  border-color: rgba(214, 178, 106, 0.56);
+  filter: brightness(1.06);
+}
+
+.adm-register-option-active {
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 58% at 50% 0%, rgba(245, 207, 118, 0.16) 0%, transparent 74%) padding-box,
+    linear-gradient(180deg, rgba(24, 46, 72, 0.94) 0%, rgba(11, 24, 44, 0.96) 100%) padding-box,
+    linear-gradient(132deg, #FFF2BE 0%, #DFB35B 26%, #9A6C24 56%, #F4CE74 88%, #FFF3C2 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.78),
+    inset 0 1.5px 2px rgba(255, 242, 194, 0.24),
+    0 5px 14px rgba(0, 2, 10, 0.58),
+    0 0 18px rgba(243, 204, 116, 0.18);
+}
+
+.adm-register-radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1.6px solid rgba(184, 202, 224, 0.52);
+  background: rgba(3, 11, 24, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.adm-register-radio-active {
+  border-color: #F5D27B;
+  box-shadow: 0 0 10px rgba(245, 210, 123, 0.46);
+}
+
+.adm-register-radio-active::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #FFF6CE 0%, #EFC260 55%, #B88228 100%);
+  box-shadow: 0 0 6px rgba(255, 228, 148, 0.85);
+}
+
+.adm-register-select {
+  border-radius: 10px;
+  border: 1.25px solid rgba(186, 156, 98, 0.44);
+  background: linear-gradient(180deg, rgba(11, 29, 54, 0.90) 0%, rgba(5, 16, 32, 0.95) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 182, 0.12),
+    0 3px 8px rgba(0, 2, 10, 0.44);
+}
+
+.adm-register-select:focus {
+  border-color: #F3CC74;
+  box-shadow:
+    0 0 0 2px rgba(243, 204, 116, 0.22),
+    0 3px 10px rgba(0, 2, 10, 0.56);
+}
+
+.adm-register-slot {
+  border-radius: 10px;
+  border: 1.2px solid rgba(126, 156, 194, 0.26);
+  background: linear-gradient(180deg, rgba(9, 25, 48, 0.78) 0%, rgba(5, 15, 30, 0.88) 100%);
+  transition: transform 140ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.adm-register-slot:hover {
+  border-color: rgba(214, 178, 106, 0.52);
+  filter: brightness(1.06);
+}
+
+.adm-register-slot-active {
+  border: 1.45px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 58% at 50% 0%, rgba(245, 207, 118, 0.18) 0%, transparent 74%) padding-box,
+    linear-gradient(180deg, rgba(32, 50, 70, 0.94) 0%, rgba(14, 26, 44, 0.96) 100%) padding-box,
+    linear-gradient(132deg, #FFF2BE 0%, #DFB35B 30%, #9E6E24 62%, #F4CE74 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.72),
+    0 4px 12px rgba(0, 2, 10, 0.52),
+    0 0 14px rgba(243, 204, 116, 0.18);
+}
+
+.adm-register-reserve-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 28px;
+  border-radius: 11px;
+  border: 1.6px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(255, 232, 162, 0.24) 0%, transparent 72%) padding-box,
+    linear-gradient(180deg, #3C382E 0%, #1C2636 48%, #0C182B 100%) padding-box,
+    linear-gradient(132deg, #FFF5C8 0%, #E7BB60 22%, #9A6B22 52%, #F5D178 82%, #FFF5C8 100%) border-box;
+  color: #FCF7EB;
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.78),
+    inset 0 1.5px 2px rgba(255, 242, 194, 0.34),
+    0 6px 16px rgba(0, 2, 10, 0.66),
+    0 0 16px rgba(243, 204, 116, 0.20);
+  transition: transform 150ms ease, filter 150ms ease, box-shadow 160ms ease;
+}
+
+.adm-register-reserve-btn:hover {
+  transform: translateY(-1px) scale(1.01);
+  filter: brightness(1.10);
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.72),
+    inset 0 1.5px 2px rgba(255, 246, 206, 0.48),
+    0 8px 20px rgba(0, 2, 10, 0.72),
+    0 0 22px rgba(243, 204, 116, 0.32);
+}
+
+.adm-register-reserve-btn:active {
+  transform: translateY(0px) scale(0.992);
+}
+
+/* "+ Add Meeting" Brass Button Right Inside Case Compass Scheduled Sessions Header */
+.adm-add-meeting-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 33px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1.35px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(246, 212, 134, 0.16) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-navy-patina.png') center / cover no-repeat padding-box,
+    linear-gradient(180deg, #0E2645 0%, #061529 100%) padding-box,
+    linear-gradient(135deg, #F3D180 0%, #B88B42 40%, #E3BD6B 100%) border-box;
+  color: #FCF6E8;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.80),
+    inset 0 1px 0 rgba(255, 240, 186, 0.28),
+    0 3px 9px rgba(0, 3, 12, 0.56);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, box-shadow 160ms ease;
+}
+
+.adm-add-meeting-btn:hover {
+  transform: scale(1.03);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.76),
+    inset 0 1px 0 rgba(255, 246, 204, 0.42),
+    0 5px 14px rgba(0, 3, 12, 0.66),
+    0 0 14px rgba(243, 204, 116, 0.26);
+}
+
+.adm-add-meeting-btn:active {
+  transform: scale(0.99);
+}
+
+.adm-register-section-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(202, 166, 98, 0.48) 14%,
+    rgba(222, 186, 112, 0.72) 50%,
+    rgba(202, 166, 98, 0.48) 86%,
+    transparent 100%
+  );
+  box-shadow: 0 1px 4px rgba(0, 2, 10, 0.82);
 }
 
 .cc-desktop-stage {

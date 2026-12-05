@@ -262,6 +262,77 @@ export const portalRouter = router({
         return { success: true };
       }),
 
+    // Portal: parent submits school-proposed IEP/504 meeting dates (1-3 candidate dates/times)
+    submitSchoolProposedDates: portalProcedure
+      .input(z.object({
+        studentContactId: z.number().optional(),
+        studentName: z.string().min(1),
+        caseId: z.string().optional(),
+        parentName: z.string().optional(),
+        meetingType: z.string().optional().default("Annual IEP Meeting"),
+        location: z.string().optional(),
+        virtualMeetingLink: z.string().optional(),
+        notes: z.string().optional(),
+        clientTimeZone: z.string().optional(),
+        candidateSlots: z.array(
+          z.object({
+            startTime: z.union([z.date(), z.string()]),
+            endTime: z.union([z.date(), z.string()]),
+            durationMinutes: z.number().optional(),
+            notes: z.string().optional(),
+          })
+        ).min(1, "At least one proposed date is required"),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!(ctx as any).isAdminPreview && input.studentContactId) {
+          const students = await db.getStudentsByParentContactId((ctx as any).portalContactId);
+          const isOwned = students.some((s) => s.id === input.studentContactId);
+          if (!isOwned) throw new TRPCError({ code: "FORBIDDEN" });
+        }
+
+        const { users: usersTable } = await import("../../drizzle/schema");
+        const dbConn = await db.getDb();
+        let owner = await db.getUserByOpenId(ENV.ownerOpenId);
+        if (!owner && dbConn) {
+          const [firstAdmin] = await dbConn.select().from(usersTable).where(eq(usersTable.role, "admin")).limit(1);
+          owner = firstAdmin ?? null;
+        }
+        const ownerId = owner?.id || (ctx as any).user?.id || 1;
+
+        const created = await db.createProposedMeeting({
+          ownerId,
+          assignedAdvocateName: owner?.name || "Byron Honea",
+          clientId: input.studentContactId,
+          parentContactId: (ctx as any).portalContactId || undefined,
+          caseId: input.caseId,
+          studentName: input.studentName,
+          parentName: input.parentName,
+          meetingType: input.meetingType || "Annual IEP Meeting",
+          location: input.location,
+          virtualMeetingLink: input.virtualMeetingLink || undefined,
+          notes: input.notes || "School-proposed IEP meeting dates submitted via Waypoint Client Portal.",
+          clientTimeZone: input.clientTimeZone || "America/New_York",
+          waitingOn: "Waypoint",
+          finalDateProcess: "WAYPOINT_CONFIRMS",
+          candidateSlots: input.candidateSlots,
+        });
+
+        try {
+          await notifyOwner({
+            title: `School-Proposed IEP Dates Submitted (${input.studentName})`,
+            content: `${input.parentName || "Parent"} submitted ${input.candidateSlots.length} school-proposed date option(s) for ${input.studentName} (${input.meetingType || "Annual IEP Meeting"}).`,
+          });
+        } catch (err) {
+          console.error("[Portal] Failed to notify owner of proposed dates:", err);
+        }
+
+        return {
+          success: true,
+          proposedMeetingId: (created as any)?.id,
+          slotCount: input.candidateSlots.length,
+        };
+      }),
+
     // Portal: get all upcoming appointments for ALL of the parent's students (for selector cards)
     getAllMyAppointments: portalProcedure.query(async ({ ctx }) => {
       let studentIds: number[] = [];

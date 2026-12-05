@@ -120,6 +120,7 @@ export function buildCompassSessionItems(
     meetingType?: string | null;
     status?: string | null;
     videoLink?: string | null;
+    clientMeetingLink?: string | null;
     description?: string | null;
   }>,
   fallbackNextMeetingDate?: string | Date | null,
@@ -135,12 +136,28 @@ export function buildCompassSessionItems(
       return ta - tb;
     });
 
-  // Deduplicate identical appointment IDs
-  const uniqueAppts = Array.from(
-    new Map(
-      validAppts.map((a, idx) => [a.id !== undefined && a.id !== null ? String(a.id) : `idx-${idx}`, a])
-    ).values()
-  );
+  // Deduplicate by appointment ID AND semantic booking signature (title + start minute)
+  // so an optimistic local reservation and its persisted DB record never appear twice.
+  const seenIds = new Set<string>();
+  const seenSignatures = new Set<string>();
+  const uniqueAppts: typeof validAppts = [];
+  for (let idx = 0; idx < validAppts.length; idx++) {
+    const a = validAppts[idx];
+    const rawId = a.id !== undefined && a.id !== null ? String(a.id) : `idx-${idx}`;
+    const normTitle = String(a.title || "session").trim().toLowerCase().replace(/\s+/g, " ");
+    const startMs = a.startTime ? new Date(a.startTime).getTime() : NaN;
+    const startMinute = Number.isFinite(startMs)
+      ? String(Math.floor(startMs / 60000))
+      : String(a.dateStr || "").trim().toLowerCase();
+    const semanticKey = `${normTitle}|${startMinute}`;
+
+    if (seenIds.has(rawId) || seenSignatures.has(semanticKey)) {
+      continue;
+    }
+    seenIds.add(rawId);
+    seenSignatures.add(semanticKey);
+    uniqueAppts.push(a);
+  }
 
   const nowMs = Date.now() - 2 * 60 * 60 * 1000;
   const futureAppts = uniqueAppts.filter(
@@ -198,7 +215,8 @@ export function buildCompassSessionItems(
       }
 
       const { dateLine, timeLine } = toDateAndTime(appt);
-      const effectiveVideoLink = customLinksById[itemId] || appt.videoLink;
+      const effectiveVideoLink =
+        customLinksById[itemId] || appt.clientMeetingLink || appt.videoLink || null;
       const clientView = resolveClientFacingMeetingView({
         videoLink: effectiveVideoLink,
         location: appt.location,
@@ -327,7 +345,10 @@ export function CompassGoldSessionIcon({ kind }: { kind: CompassSessionIconKind 
   );
 }
 
-/** Machined brushed-gold Admiralty bezel + glowing crimson micro-mesh grid red pilot lamp */
+/** Vintage Lead-Center style recessed industrial indicator lamp:
+ *  weathered dark-gunmetal & aged-patina bezel, dark unlit matte cavity,
+ *  pure incandescent red emitter (full OFF -> full ON, zero white shine),
+ *  and fine dark gunmetal industrial wire mesh. */
 export function CompassMeshRedLed({
   size = "lg",
   uid,
@@ -335,140 +356,165 @@ export function CompassMeshRedLed({
   size?: "sm" | "lg";
   uid: string;
 }) {
-  const px = size === "lg" ? 28 : 14;
-  const gridCoords = [8.6, 12.3, 16, 19.7, 23.4];
+  const px = size === "lg" ? 30 : 16;
+  const safeUid = uid.replace(/[^a-zA-Z0-9_-]/g, "");
+  const clipId = `cc-led-clip-${safeUid}`;
+  const brassLipId = `cc-led-lip-${safeUid}`;
+  const rimGradId = `cc-led-rim-${safeUid}`;
+  const glowGradId = `cc-led-glow-${safeUid}`;
+  const shadowGradId = `cc-led-shd-${safeUid}`;
+  const meshPatId = `cc-led-mesh-${safeUid}`;
+  const meshPitch = size === "lg" ? 3.2 : 4.2;
 
   return (
     <span
       aria-hidden="true"
-      className="relative inline-flex items-center justify-center shrink-0 select-none"
+      data-testid={`compass-red-led-${size}`}
+      className={`cc-mesh-led-wrap cc-mesh-led-wrap-${size} relative inline-flex items-center justify-center rounded-full shrink-0 select-none`}
       style={{ width: `${px}px`, height: `${px}px` }}
     >
-      {/* Bright ambient crimson bloom cast behind the brushed-gold bezel onto the navy panel */}
-      <span
-        className="cc-mesh-led-halo pointer-events-none absolute rounded-full"
-        style={{
-          inset: size === "lg" ? "-10px" : "-6px",
-          background:
-            "radial-gradient(circle, rgba(255, 42, 24, 0.95) 0%, rgba(255, 18, 24, 0.56) 44%, rgba(220, 8, 16, 0.18) 66%, transparent 80%)",
-        }}
-      />
       <svg
-        viewBox="0 0 32 32"
+        viewBox="0 0 36 36"
         width={px}
         height={px}
-        className="relative z-10 overflow-visible"
+        className="block w-full h-full"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <linearGradient id={`mesh-bezel-${uid}`} x1="14%" y1="10%" x2="86%" y2="90%">
-            <stop offset="0%" stopColor="#FFF5C8" />
-            <stop offset="22%" stopColor="#F3CC74" />
-            <stop offset="52%" stopColor="#C8953B" />
-            <stop offset="76%" stopColor="#8C601D" />
-            <stop offset="100%" stopColor="#EAC064" />
-          </linearGradient>
-          <linearGradient id={`mesh-bezel-inner-${uid}`} x1="85%" y1="85%" x2="15%" y2="15%">
-            <stop offset="0%" stopColor="#FFE9A8" />
-            <stop offset="48%" stopColor="#B27D2C" />
-            <stop offset="100%" stopColor="#6D4714" />
-          </linearGradient>
-          <radialGradient id={`mesh-lens-lit-${uid}`} cx="48%" cy="46%" r="54%">
-            <stop offset="0%" stopColor="#FF8E66" />
-            <stop offset="26%" stopColor="#FF331F" />
-            <stop offset="68%" stopColor="#F50D12" />
-            <stop offset="100%" stopColor="#B8040A" />
-          </radialGradient>
-          <radialGradient id={`mesh-lens-dim-${uid}`} cx="48%" cy="46%" r="54%">
-            <stop offset="0%" stopColor="#C2181C" />
-            <stop offset="65%" stopColor="#7A090F" />
-            <stop offset="100%" stopColor="#420408" />
-          </radialGradient>
-          <radialGradient id={`mesh-vignette-${uid}`} cx="50%" cy="50%" r="50%">
-            <stop offset="72%" stopColor="rgba(0, 0, 0, 0)" />
-            <stop offset="100%" stopColor="rgba(48, 2, 0, 0.36)" />
-          </radialGradient>
-          <clipPath id={`mesh-clip-${uid}`}>
-            <circle cx="16" cy="16" r="10.4" />
+          <clipPath id={clipId}>
+            <circle cx="18" cy="18" r="12.2" />
           </clipPath>
+
+          {/* Subtle aged/tarnished outer brass seat matching Lead Center cabinet sockets */}
+          <linearGradient id={brassLipId} x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#8d784f" />
+            <stop offset="28%" stopColor="#58492e" />
+            <stop offset="56%" stopColor="#2c261c" />
+            <stop offset="82%" stopColor="#6f5c39" />
+            <stop offset="100%" stopColor="#262119" />
+          </linearGradient>
+
+          {/* Slim machined dark-gunmetal bezel ring with natural worn edge patina */}
+          <linearGradient id={rimGradId} x1="4" y1="3" x2="32" y2="33" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#5a5f66" />
+            <stop offset="22%" stopColor="#2e333c" />
+            <stop offset="52%" stopColor="#1b2028" />
+            <stop offset="78%" stopColor="#3b3e42" />
+            <stop offset="100%" stopColor="#14181f" />
+          </linearGradient>
+
+          {/* Pure incandescent saturated red diffuser — zero white center shine */}
+          <radialGradient id={glowGradId} cx="50%" cy="50%" r="54%">
+            <stop offset="0%" stopColor="#ff2419" />
+            <stop offset="64%" stopColor="#e60e0e" />
+            <stop offset="90%" stopColor="#a30707" />
+            <stop offset="100%" stopColor="#260707" />
+          </radialGradient>
+
+          {/* Matte recessed shadow wall keeping light deeply seated inside the bezel */}
+          <radialGradient id={shadowGradId} cx="50%" cy="50%" r="50%">
+            <stop offset="68%" stopColor="rgba(0, 0, 0, 0)" />
+            <stop offset="90%" stopColor="rgba(2, 4, 8, 0.28)" />
+            <stop offset="100%" stopColor="rgba(2, 4, 8, 0.62)" />
+          </radialGradient>
+
+          {/* Fine dark gunmetal industrial wire mesh (stays visible both ON and FULL OFF) */}
+          <pattern
+            id={meshPatId}
+            width={meshPitch}
+            height={meshPitch}
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d={`M ${meshPitch} 0 L 0 0 0 ${meshPitch}`}
+              fill="none"
+              stroke="#0f1319"
+              strokeOpacity="0.54"
+              strokeWidth={size === "lg" ? "0.88" : "1.05"}
+            />
+            <rect
+              x="0"
+              y="0"
+              width="0.72"
+              height="0.72"
+              fill="rgba(184, 196, 214, 0.18)"
+            />
+          </pattern>
         </defs>
 
-        {/* Outer Machined Brushed-Gold / Antique-Brass Bezel Ring */}
+        {/* Deep faceplate mounting recess groove */}
+        <circle cx="18" cy="18" r="17.2" fill="#04070d" />
+        {/* Faint tarnished vintage brass outer collar ring */}
         <circle
-          cx="16"
-          cy="16"
-          r="14.8"
-          fill={`url(#mesh-bezel-${uid})`}
-          stroke="rgba(68, 44, 12, 0.85)"
-          strokeWidth="0.85"
-        />
-        {/* Inner Counter-Beveled Gold Collar */}
-        <circle
-          cx="16"
-          cy="16"
-          r="12.2"
-          fill={`url(#mesh-bezel-inner-${uid})`}
-        />
-        {/* Crisp 11 o'clock warm gold specular rim highlight */}
-        <path
-          d="M 5.4 11.4 A 12.1 12.1 0 0 1 18.2 4.2"
+          cx="18"
+          cy="18"
+          r="16.2"
           fill="none"
-          stroke="rgba(255, 252, 232, 0.92)"
-          strokeWidth="1.1"
-          strokeLinecap="round"
+          stroke={`url(#${brassLipId})`}
+          strokeWidth="1.05"
+          strokeOpacity="0.88"
         />
-        {/* Tight Recessed Warm Bronze Lens Seat */}
-        <circle cx="16" cy="16" r="11.0" fill="#3D1C08" />
 
-        {/* Glowing Ruby Base Layer (always vivid even between flashes) */}
-        <circle cx="16" cy="16" r="10.4" fill={`url(#mesh-lens-dim-${uid})`} />
-
-        {/* Pulsing Blazing Fiery Red Lens Layer */}
+        {/* Slim machined dark-gunmetal bezel ring */}
         <circle
-          cx="16"
-          cy="16"
-          r="10.4"
-          fill={`url(#mesh-lens-lit-${uid})`}
-          className="cc-mesh-led-lens"
+          cx="18"
+          cy="18"
+          r="15.2"
+          fill={`url(#${rimGradId})`}
+          stroke="#0a0e15"
+          strokeWidth="0.9"
         />
 
-        {/* Crisp Fresnel / Square Micro-Mesh Grid Clipped Inside Circular Lens */}
-        <g clipPath={`url(#mesh-clip-${uid})`}>
-          {gridCoords.map((c) => (
-            <React.Fragment key={c}>
-              <line
-                x1={c}
-                y1="5"
-                x2={c}
-                y2="27"
-                stroke="#580406"
-                strokeOpacity="0.48"
-                strokeWidth={size === "lg" ? "0.78" : "0.95"}
-              />
-              <line
-                x1="5"
-                y1={c}
-                x2="27"
-                y2={c}
-                stroke="#580406"
-                strokeOpacity="0.48"
-                strokeWidth={size === "lg" ? "0.78" : "0.95"}
-              />
-            </React.Fragment>
-          ))}
-          {/* Subtle glowing inner square aperture framing the central mesh cells */}
-          <rect
-            x="8.6"
-            y="8.6"
-            width="14.8"
-            height="14.8"
-            rx="1.2"
-            fill="none"
-            stroke="rgba(255, 224, 196, 0.42)"
-            strokeWidth="0.7"
+        {/* Subtle worn metal rub-marks (natural aged industrial patina, matte) */}
+        <path
+          d="M 7.6 10.6 A 13.4 13.4 0 0 1 16.5 4.7"
+          stroke="rgba(186, 174, 148, 0.44)"
+          strokeWidth="1.05"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <path
+          d="M 27.6 25.8 A 13.4 13.4 0 0 1 22.8 30.2"
+          stroke="rgba(164, 154, 132, 0.30)"
+          strokeWidth="0.85"
+          strokeLinecap="round"
+          fill="none"
+        />
+
+        {/* Inner recessed dark housing seat */}
+        <circle cx="18" cy="18" r="13.2" fill="#080b10" stroke="#020305" strokeWidth="0.8" />
+
+        {/* Recessed matte lens interior (clipped strictly inside rim) */}
+        <g clipPath={`url(#${clipId})`}>
+          {/* Dark unlit matte diffuser base (fully dark when lamp switches FULL OFF) */}
+          <circle cx="18" cy="18" r="12.2" fill="#180506" />
+
+          {/* Pure saturated red emitter — blinks FULL OFF -> FULL BACK ON */}
+          <circle
+            cx="18"
+            cy="18"
+            r="12.2"
+            fill={`url(#${glowGradId})`}
+            className="cc-mesh-led-lens"
           />
-          {/* Soft glass edge vignette */}
-          <circle cx="16" cy="16" r="10.4" fill={`url(#mesh-vignette-${uid})`} />
+
+          {/* Fine dark gunmetal industrial wire mesh — always visible over lens */}
+          <rect x="5.5" y="5.5" width="25" height="25" fill={`url(#${meshPatId})`} />
+
+          {/* Matte recessed rim shadow keeping light deeply seated inside the bezel */}
+          <circle cx="18" cy="18" r="12.2" fill={`url(#${shadowGradId})`} />
         </g>
+
+        {/* Crisp slim dark inner rim edge framing the mesh */}
+        <circle
+          cx="18"
+          cy="18"
+          r="12.35"
+          fill="none"
+          stroke="rgba(12, 16, 22, 0.92)"
+          strokeWidth="0.95"
+        />
       </svg>
     </span>
   );

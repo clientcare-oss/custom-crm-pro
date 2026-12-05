@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
   Calendar,
-  LogOut,
   ChevronDown,
   Check,
   Plus,
@@ -53,14 +52,11 @@ export function ClientPortalHeader({
   onUploadDocs,
   onScanWithCamera,
   onUploadFromDevice,
-  onLogout,
 }: ClientPortalHeaderProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const uploadMenuRef = useRef<HTMLDivElement>(null);
-  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
-  const avatarMenuRef = useRef<HTMLDivElement>(null);
 
   // Dynamically resolve available students from props without Liam Jenkins fallback
   const availableStudents: StudentOption[] = React.useMemo(() => {
@@ -122,9 +118,6 @@ export function ClientPortalHeader({
       if (uploadMenuRef.current && !uploadMenuRef.current.contains(target)) {
         setUploadMenuOpen(false);
       }
-      if (avatarMenuRef.current && !avatarMenuRef.current.contains(target)) {
-        setAvatarMenuOpen(false);
-      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -136,15 +129,6 @@ export function ClientPortalHeader({
     toast.success(`Switched active student to ${student.firstName} ${student.lastName}`);
     onSelectStudent?.(student);
   };
-
-  const initials = displayName
-    ? displayName
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "BH";
 
   const isLight = theme === "blue";
   const currentStudentFullName =
@@ -531,52 +515,6 @@ export function ClientPortalHeader({
             />
             <span>Schedule Meeting</span>
           </button>
-
-          {/* User Avatar Circle */}
-          <div className="relative group" ref={avatarMenuRef}>
-            <button
-              type="button"
-              onClick={() => setAvatarMenuOpen((prev) => !prev)}
-              aria-expanded={avatarMenuOpen}
-              className={
-                isLight
-                  ? "w-[38px] h-[38px] rounded-full border flex items-center justify-center font-semibold text-[13px] transition-all shadow-sm cursor-pointer bg-amber-500/10 border-amber-500 text-amber-700 hover:bg-amber-500/20"
-                  : "adm-header-avatar flex items-center justify-center font-semibold text-[13px] tracking-[0.03em] cursor-pointer"
-              }
-              title={displayName}
-            >
-              {initials}
-            </button>
-
-            {/* Dropdown Menu (opens on hover or click) */}
-            <div
-              className={`absolute right-0 top-full mt-2 w-44 border rounded-xl shadow-2xl transition-all z-50 p-1 backdrop-blur-xl ${
-                avatarMenuOpen
-                  ? "opacity-100 pointer-events-auto"
-                  : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto"
-              } ${
-                isLight
-                  ? "bg-white border-slate-200"
-                  : "bg-[#07152B]/98 border-[#C5A059]/35 shadow-[0_18px_40px_rgba(0,0,0,0.78)]"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setAvatarMenuOpen(false);
-                  onLogout();
-                }}
-                className={`w-full flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-all cursor-pointer ${
-                  isLight
-                    ? "text-slate-700 hover:text-slate-900 hover:bg-slate-50"
-                    : "text-white/75 hover:text-white hover:bg-white/10"
-                }`}
-              >
-                <LogOut className="h-3.5 w-3.5 text-red-500" />
-                Sign out
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </header>

@@ -106,7 +106,7 @@ export default function AiPromptVault({ onUnlockChange, onSwitchToWorkflows }: A
   // Copied state
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Sync Page ID when unlock state changes
+  // Sync Page ID when unlock state changes (distinct sub-ID for Lock Screen vs Unlocked Vault)
   useEffect(() => {
     if (isUnlocked) {
       broadcastPageId({
@@ -116,6 +116,13 @@ export default function AiPromptVault({ onUnlockChange, onSwitchToWorkflows }: A
         description: "Secure executive library prompts and AI model configuration"
       });
       onUnlockChange?.(true);
+    } else {
+      broadcastPageId({
+        id: "PG-013-AI-LCK",
+        name: "AI Prompt Vault — Lock Screen",
+        category: "Automation",
+        description: "Executive PIN lock screen guarding confidential AI prompt library"
+      });
     }
   }, [isUnlocked]);
 
@@ -374,7 +381,7 @@ export default function AiPromptVault({ onUnlockChange, onSwitchToWorkflows }: A
 
             <div className="flex items-center gap-1.5 flex-wrap justify-center">
               <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#FFE394] px-2.5 py-0.5 rounded-full bg-[#1F1404] border border-[#8C6418]">
-                PG-013-AI
+                PG-013-AI-LCK
               </span>
               <span className="text-[10px] font-serif font-bold uppercase tracking-[0.22em] text-[#C5A059] px-2.5 py-0.5 rounded-full bg-[#1F1404]/80 border border-[#8C6418]/60">
                 Executive AI Vault · Restricted Access

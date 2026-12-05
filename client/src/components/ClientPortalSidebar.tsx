@@ -19,8 +19,8 @@ const LOGO_URL = "/waypoint-logo.png";
 
 export const NAV_ITEMS = [
   { id: "details",       icon: GraduationCap,    label: "My Students" },
-  { id: "appointments",  icon: Calendar,         label: "Appointments" },
-  { id: "compass",       icon: Compass,          label: "Compass" },
+  { id: "appointments",  icon: Calendar,         label: "Book a Session" },
+  { id: "compass",       icon: Compass,          label: "Case Compass" },
   { id: "communication", icon: MessageSquare,    label: "Communication" },
   { id: "tasks",         icon: CheckSquare,      label: "Tasks" },
   { id: "parking-lot",   icon: CircleParking,    label: "Parking Lot" },

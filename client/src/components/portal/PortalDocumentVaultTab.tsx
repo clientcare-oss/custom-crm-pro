@@ -38,6 +38,15 @@ import { PreEnrollmentAcknowledgmentModal } from "@/components/portal/vault/PreE
 import { StatusAwareUploadModal } from "@/components/portal/vault/StatusAwareUploadModal";
 import { ViewAcknowledgmentModal } from "@/components/portal/vault/ViewAcknowledgmentModal";
 import { AiDocumentAnalysisModal } from "@/components/portal/vault/AiDocumentAnalysisModal";
+import { VaultIepBinderVisual } from "@/components/portal/vault/VaultIepBinderVisual";
+import { VaultSafeDepositCabinet } from "@/components/portal/vault/VaultSafeDepositCabinet";
+import { VaultLockGate } from "@/components/portal/vault/VaultLockGate";
+import {
+  isDocumentVaultSessionUnlocked,
+  setDocumentVaultSessionUnlocked,
+} from "@/components/portal/vault/vaultLockConfig";
+import { broadcastPageId, PORTAL_TAB_IDS } from "@/lib/pageIdRegistry";
+import "@/styles/documentVault.css";
 
 interface PortalDocumentVaultTabProps {
   effectiveStudent?: any;
@@ -80,7 +89,7 @@ export interface VaultDocument {
 const INITIAL_WORKSPACES: VaultWorkspace[] = [
   {
     id: "ieps-504s",
-    name: "IEPs & 504s",
+    name: "IEPs & 504 Plans",
     fileCount: 12,
     description: "Current & historical IEPs, 504 plans, and amendments",
     iconSrc: "/assets/vault/folder_ieps_3d.png",
@@ -111,9 +120,9 @@ const INITIAL_WORKSPACES: VaultWorkspace[] = [
   },
   {
     id: "communication",
-    name: "Communication",
+    name: "Meeting Documents",
     fileCount: 7,
-    description: "Teacher emails, PWN notices, and meeting invites",
+    description: "Meeting agendas, Prior Written Notices (PWN), invites, and school emails",
     iconSrc: "/assets/vault/folder_comm_3d.png",
     accentBorder: "border-purple-400/50 hover:border-purple-300",
     accentGlow: "hover:shadow-[0_0_24px_rgba(192,132,252,0.35)]",
@@ -261,6 +270,23 @@ export default function PortalDocumentVaultTab({
   const [showAllDocsModal, setShowAllDocsModal] = useState(false);
   const [activeDropdownDocId, setActiveDropdownDocId] = useState<string | null>(null);
   const [isDragOverUpload, setIsDragOverUpload] = useState(false);
+  const [showAllDrawersInline, setShowAllDrawersInline] = useState(false);
+
+  // Re-load student-scoped workspaces & docs cleanly whenever the active student switches
+  useEffect(() => {
+    try {
+      const savedWs = localStorage.getItem(storageKeyWorkspaces);
+      setWorkspaces(savedWs ? JSON.parse(savedWs) : INITIAL_WORKSPACES);
+    } catch {
+      setWorkspaces(INITIAL_WORKSPACES);
+    }
+    try {
+      const savedDocs = localStorage.getItem(storageKeyDocs);
+      setDocuments(savedDocs ? JSON.parse(savedDocs) : INITIAL_DOCUMENTS);
+    } catch {
+      setDocuments(INITIAL_DOCUMENTS);
+    }
+  }, [storageKeyWorkspaces, storageKeyDocs]);
 
   // Status-Aware Document Vault Architecture
   const { data: vaultStatus, refetch: refetchVaultStatus } = trpc.clientFiles.getVaultStatus.useQuery(
@@ -393,15 +419,31 @@ export default function PortalDocumentVaultTab({
     return "September 10, 2026";
   }, [currentIepDoc, vaultStatus]);
 
-  // File health checks
+  // File health checks (reconcile server vaultStatus with loaded student documents so badges stay consistent)
   const documentsSummary = useMemo(() => {
-    return vaultStatus?.documentsSummary || {
-      hasCurrentIep: documents.some((d) => (d.workspaceId === "ieps-504s" || d.documentType === "Current IEP") && !d.title.toLowerCase().includes("504")),
-      currentIepDate: currentIepDate,
-      hasCurrent504: documents.some((d) => d.title.toLowerCase().includes("504") || d.documentType === "504 Plan"),
-      hasEvaluation: documents.some((d) => d.workspaceId === "evaluations" || d.documentType?.includes("Evaluation") || d.title.toLowerCase().includes("evaluation")),
-      hasProgressReport: documents.some((d) => d.workspaceId === "progress-reports" || d.documentType?.includes("Progress") || d.title.toLowerCase().includes("progress")),
-      hasPwn: documents.some((d) => d.workspaceId === "pwn" || d.documentType?.includes("PWN") || d.title.toLowerCase().includes("prior written") || d.title.toLowerCase().includes("pwn")),
+    const localHasIep = documents.some(
+      (d) => (d.workspaceId === "ieps-504s" || d.documentType === "Current IEP") && !d.title.toLowerCase().includes("504")
+    );
+    const localHas504 = documents.some(
+      (d) => d.title.toLowerCase().includes("504") || d.documentType === "504 Plan"
+    );
+    const localHasEval = documents.some(
+      (d) => d.workspaceId === "evaluations" || d.documentType?.includes("Evaluation") || d.title.toLowerCase().includes("evaluation")
+    );
+    const localHasProgress = documents.some(
+      (d) => d.workspaceId === "progress-reports" || d.documentType?.includes("Progress") || d.title.toLowerCase().includes("progress")
+    );
+    const localHasPwn = documents.some(
+      (d) => d.workspaceId === "pwn" || d.documentType?.includes("PWN") || d.title.toLowerCase().includes("prior written") || d.title.toLowerCase().includes("pwn")
+    );
+    const srv = vaultStatus?.documentsSummary;
+    return {
+      hasCurrentIep: Boolean(srv?.hasCurrentIep || localHasIep),
+      currentIepDate: srv?.currentIepDate || currentIepDate,
+      hasCurrent504: Boolean(srv?.hasCurrent504 || localHas504),
+      hasEvaluation: Boolean(srv?.hasEvaluation || localHasEval),
+      hasProgressReport: Boolean(srv?.hasProgressReport || localHasProgress),
+      hasPwn: Boolean(srv?.hasPwn || localHasPwn),
     };
   }, [vaultStatus, documents, currentIepDate]);
 
@@ -452,302 +494,297 @@ export default function PortalDocumentVaultTab({
     }
   };
 
+  const studentPossessive = studentFullName.endsWith("s")
+    ? `${studentFullName}’`
+    : `${studentFullName}’s`;
+  const studentCaseIdLabel =
+    effectiveStudent?.caseId ||
+    (effectiveStudent?.id ? `WP-2026-${String(effectiveStudent.id).padStart(4, "0").slice(-4)}` : "WP-2026-0001");
+  const is504Student = String(effectiveStudent?.planType || "").toLowerCase().includes("504");
+  // Vault session lock state (locked by default with PG-023-VAULT-LCK; default code: 1148)
+  const [isVaultUnlocked, setIsVaultUnlocked] = useState<boolean>(() =>
+    isDocumentVaultSessionUnlocked()
+  );
+
+  const handleUnlockVault = useCallback(() => {
+    setDocumentVaultSessionUnlocked(true);
+    setIsVaultUnlocked(true);
+    broadcastPageId(
+      PORTAL_TAB_IDS["smart-docs"] || {
+        id: "PG-023-VAULT",
+        name: "Document Vault",
+        category: "Portal",
+      }
+    );
+    toast.success("Document Vault unlocked");
+  }, []);
+
+  const handleLockVault = useCallback(() => {
+    setDocumentVaultSessionUnlocked(false);
+    setIsVaultUnlocked(false);
+    broadcastPageId(
+      PORTAL_TAB_IDS["vault-locked"] || {
+        id: "PG-023-VAULT-LCK",
+        name: "Document Vault — Lock Screen",
+        category: "Portal",
+      }
+    );
+    toast.info("Document Vault locked");
+  }, []);
+
+  const hasAuthoritativePlan = Boolean(
+    documentsSummary.hasCurrentIep || documentsSummary.hasCurrent504 || currentIepDoc
+  );
+
+  // Render dedicated Locked Vault Gateway (PG-023-VAULT-LCK) until valid code (default: 1148) is entered
+  if (!isVaultUnlocked) {
+    return (
+      <VaultLockGate
+        studentFirstName={studentFirstName}
+        onUnlockSuccess={handleUnlockVault}
+      />
+    );
+  }
+
   return (
-    <div className="w-full min-h-full bg-transparent text-white font-sans selection:bg-amber-400 selection:text-slate-950 pb-16">
-      
-      {/* ── ZONE 1: CINEMATIC DOCUMENT VAULT HERO ───────────────────────── */}
-      <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#081A32]/55 via-transparent to-transparent border-b border-[#C5A059]/18">
-        
-        {/* Background Bank Vault Artwork */}
+    <div
+      data-testid="portal-document-vault-page"
+      className="relative w-full min-h-full bg-transparent text-white font-sans selection:bg-amber-400 selection:text-slate-950 pb-16 overflow-x-clip"
+    >
+      {/* Hidden Page ID registration hook (global badge also broadcasts PG-023-VAULT automatically) */}
+      <div className="sr-only">
+        <PageIdBadge id="PG-023-VAULT" name="Document Vault" />
+      </div>
+
+      {/* ── ZONE 1: ADMIRALTY OPEN BANK VAULT HERO + MAIN TWO-COLUMN CONSOLE ── */}
+      <div className="relative w-full max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 pt-4 sm:pt-6">
+        {/* Swung-Open Circular Admiralty Bank Vault Door with Illuminated Files Emerging Above Right of Console */}
         <div
-          className="absolute right-0 top-0 bottom-0 w-full md:w-[70%] lg:w-[62%] pointer-events-none select-none z-0"
-          style={{
-            maskImage: "linear-gradient(180deg, black 0%, black 75%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(180deg, black 0%, black 75%, transparent 100%)",
-          }}
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute right-2 sm:right-6 lg:right-10 top-1 sm:top-2 w-[250px] sm:w-[360px] lg:w-[445px] z-10 overflow-visible"
         >
-          <img 
-            src="/assets/vault/vault_door_hero.png" 
-            alt="Bank Vault Door" 
-            className="w-full h-full object-cover object-right mix-blend-lighten opacity-90"
-            style={{
-              maskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.5) 15%, black 40%, black 100%)",
-              WebkitMaskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.5) 15%, black 40%, black 100%)"
-            }}
+          <img
+            src="/assets/vault/vault-door-open-admiralty.png"
+            alt=""
+            draggable={false}
+            className="w-full h-auto block drop-shadow-[0_18px_32px_rgba(0,2,10,0.82)]"
           />
         </div>
 
-        {/* Hero Content Area */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 md:pt-10 md:pb-14">
-          <div className="max-w-xl lg:max-w-2xl">
-            
-            {/* Gold Outlined Badge */}
-            <div className="flex items-center gap-3 mb-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest text-amber-300 border border-amber-400/50 bg-amber-400/10 shadow-[0_0_12px_rgba(245,181,68,0.2)]">
-                <Lock className="w-3 h-3 text-amber-400" />
-                DOCUMENT VAULT
-              </span>
-              <PageIdBadge id="PG-023-VAULT" name="Document Vault" />
-            </div>
+        {/* Hero Heading Left: "Document Vault" + "{Student}' records" + Quick Re-Lock Pill */}
+        <header className="relative z-20 min-h-[168px] sm:min-h-[218px] lg:min-h-[268px] pb-5 sm:pb-7 flex flex-col justify-center items-start max-w-[56%] sm:max-w-[54%]">
+          <h1
+            data-testid="vault-page-heading"
+            className="text-[38px] sm:text-[48px] lg:text-[56px] font-bold text-[#FBF8F1] tracking-[-0.012em] leading-[1.04] drop-shadow-[0_3px_14px_rgba(0,0,0,0.88)]"
+            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+          >
+            Document Vault
+          </h1>
+          <p
+            data-testid="vault-student-subtitle"
+            className="text-[17px] sm:text-[21px] text-[#DCE6F4]/90 font-normal mt-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
+          >
+            {studentPossessive} records
+          </p>
+          <button
+            type="button"
+            data-testid="vault-relock-btn"
+            onClick={handleLockVault}
+            className="adm-vault-lock-pill cursor-pointer mt-4"
+            title="Lock Document Vault (requires vault code to re-enter)"
+          >
+            <Lock className="w-3.5 h-3.5 text-[#F0D182]" />
+            <span>Lock Vault</span>
+          </button>
+        </header>
 
-            {/* Student Name: Serif Display Typography */}
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold text-white tracking-tight leading-none mb-3.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-              {studentFullName}
-            </h1>
-
-            {/* Human Reassuring Copy */}
-            <p className="text-slate-300 text-sm sm:text-base font-normal max-w-lg leading-relaxed drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
-              Your child’s important records, safely stored, organized, and always within reach.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Content Viewport */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-2 space-y-7 sm:space-y-9 relative z-20">
-        
-        {/* ── ZONE 2: ACTION STRIP DIRECTLY BELOW HERO (3 PANELS) ───────── */}
-        <section className="grid grid-cols-1 md:grid-cols-12 gap-3.5 lg:gap-4 items-stretch">
-          
-          {/* Panel A: CURRENT IEP */}
-          <div className="md:col-span-5 lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#07162B] to-[#030E1F] border border-blue-900/60 p-4 sm:p-5 flex items-center justify-between gap-4 shadow-[0_8px_32px_rgba(0,0,0,0.5)] relative overflow-hidden group">
-            <div className="absolute inset-0 bg-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-            
-            {/* Visual IEP Document Stack with Unchopped 3D Gold Folio */}
-            <div className="relative shrink-0 flex items-center justify-center p-1">
-              <div className="absolute inset-0 bg-radial from-amber-400/20 to-transparent blur-xl pointer-events-none opacity-40 group-hover:opacity-80 transition-opacity" />
-              <img 
-                src="/assets/vault/iep_booklet_3d.png?v=4" 
-                alt="Current IEP / 504 Dossier" 
-                className="w-28 sm:w-32 md:w-36 h-auto object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.8)] group-hover:scale-105 transition-transform duration-300 relative z-10"
+        {/* ── MAIN VAULT CONSOLE PANEL: Current IEP Binder (Left) | Brass Deposit Slot (Right) ── */}
+        <section
+          aria-label="Current IEP and Document Deposit"
+          data-testid="vault-main-console"
+          className="adm-vault-console relative z-20 px-5 sm:px-7 lg:px-9 py-6 sm:py-7 lg:py-8"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-[1.06fr_auto_1fr] gap-7 lg:gap-8 items-center">
+            {/* LEFT HALF: Miniature Bound IEP/504 Leather Binder + Current Plan Status */}
+            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 sm:gap-7">
+              <VaultIepBinderVisual
+                studentName={studentFullName}
+                studentIdLabel={studentCaseIdLabel}
+                is504Plan={is504Student}
+                onClick={() => currentIepDoc && setSelectedDocForPreview(currentIepDoc)}
               />
-            </div>
 
-            {/* Right Information */}
-            <div className="flex-1 min-w-0 pr-1">
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-amber-400 block mb-0.5">
-                CURRENT IEP
-              </span>
+              <div className="flex flex-col items-center sm:items-start text-center sm:text-left min-w-0">
+                <h2
+                  className="text-[28px] sm:text-[32px] font-bold text-[#FAF7F0] tracking-[0.005em] leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.82)]"
+                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                >
+                  {is504Student ? "Current 504 Plan" : "Current IEP"}
+                </h2>
 
-              <div className="flex items-center gap-2 mb-1">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 fill-emerald-400/20 shrink-0" />
-                <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-none">
-                  On File
-                </h3>
+                <div className="flex items-center gap-2 mt-2">
+                  {hasAuthoritativePlan ? (
+                    <>
+                      <span className="w-[22px] h-[22px] rounded-full bg-[#24C878] text-[#051B14] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(36,200,120,0.45)]">
+                        <CheckCircle2 className="w-4 h-4 stroke-[2.6]" />
+                      </span>
+                      <span className="text-[19px] sm:text-[21px] font-semibold text-[#F7F9FC] leading-none">
+                        On file
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-[22px] h-[22px] rounded-full bg-amber-400/20 border border-amber-400/60 text-amber-300 flex items-center justify-center shrink-0">
+                        <Circle className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="text-[19px] sm:text-[21px] font-semibold text-amber-200 leading-none">
+                        Needed
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <p className="text-[16px] sm:text-[17.5px] text-[#D7E2F1]/90 font-normal mt-2 mb-5 tabular-nums">
+                  {currentIepDate}
+                </p>
+
+                <button
+                  type="button"
+                  data-testid="vault-view-current-iep-btn"
+                  onClick={() => currentIepDoc && setSelectedDocForPreview(currentIepDoc)}
+                  className="adm-vault-view-iep-btn cursor-pointer"
+                >
+                  <span>{is504Student ? "View current 504" : "View current IEP"}</span>
+                  <ArrowRight className="w-4 h-4 text-[#F0D38C]" />
+                </button>
               </div>
-
-              <p className="text-xs text-slate-300 font-medium mb-3">
-                {currentIepDate}
-              </p>
-
-              <Button
-                type="button"
-                onClick={() => setSelectedDocForPreview(currentIepDoc)}
-                className="h-8 px-4 text-xs font-semibold rounded-full bg-[#082046] hover:bg-[#0c2f66] text-sky-200 border border-sky-400/40 shadow-[0_0_12px_rgba(56,189,248,0.2)] gap-1.5 cursor-pointer transition-all hover:scale-[1.02]"
-              >
-                <span>View Current IEP</span>
-                <ArrowRight className="w-3.5 h-3.5 text-sky-300" />
-              </Button>
-            </div>
-          </div>
-
-          {/* Panel B: NEED TO UPDATE? (Compact 3-Col Layout) */}
-          <div 
-            onClick={handleInitiateUpload}
-            className="md:col-span-3 lg:col-span-3 rounded-2xl bg-gradient-to-br from-[#07162B] to-[#030E1F] border border-blue-900/60 hover:border-cyan-500/50 p-3 sm:p-3.5 lg:p-4 flex items-center gap-2.5 sm:gap-3 shadow-[0_8px_32px_rgba(0,0,0,0.5)] cursor-pointer transition-all hover:scale-[1.01] group"
-          >
-            {/* Circular Blue Refresh Icon */}
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0A2347] border border-cyan-400/40 text-cyan-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(56,189,248,0.25)] group-hover:scale-105 transition-transform">
-              <RefreshCw className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-cyan-400 group-hover:rotate-45 transition-transform duration-300" />
             </div>
 
-            {/* Compact IEP/504 Text */}
-            <div className="min-w-0">
-              <h4 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wide text-cyan-400 leading-tight mb-0.5">
-                NEW IEP OR 504?
-              </h4>
-              <p className="text-[11px] sm:text-xs text-slate-300 leading-snug">
-                Upload new copies to keep {studentFirstName}’s file current.
-              </p>
-            </div>
-          </div>
+            {/* Center Vertical Machined Steel Divider */}
+            <div aria-hidden="true" className="hidden lg:block self-stretch adm-vault-console-divider my-1" />
 
-          {/* Panel C: UPLOAD DROPZONE (Expanded 4-Col Layout) */}
-          <div 
-            onClick={handleInitiateUpload}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragOverUpload(true);
-            }}
-            onDragLeave={() => setIsDragOverUpload(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragOverUpload(false);
-              handleInitiateUpload();
-            }}
-            className={`md:col-span-4 lg:col-span-4 rounded-2xl bg-gradient-to-br from-[#07162B] to-[#030E1F] border p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-[0_8px_32px_rgba(0,0,0,0.5)] cursor-pointer group transition-all relative overflow-hidden ${
-              isDragOverUpload 
-                ? "border-amber-400 bg-amber-400/15 scale-[1.02] shadow-[0_0_30px_rgba(245,181,68,0.35)]" 
-                : "border-blue-900/60 hover:border-amber-400/50 hover:shadow-[0_8px_32px_rgba(0,0,0,0.7),0_0_20px_rgba(245,181,68,0.15)]"
-            }`}
-          >
-            {/* Ambient gold glow */}
-            <div className="absolute inset-0 bg-radial from-amber-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-
-            {/* 3D Upload Cloud Graphic */}
-            <div className="relative w-16 h-14 sm:w-18 sm:h-16 flex items-center justify-center mb-2">
-              <div className="absolute inset-0 bg-radial from-amber-400/20 to-transparent blur-lg opacity-40 group-hover:opacity-80 transition-opacity pointer-events-none" />
-              <img 
-                src="/assets/vault/upload_cloud_3d.png" 
-                alt="Upload to Document Vault" 
-                className="max-h-14 sm:max-h-16 w-auto object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.7)] group-hover:scale-110 group-hover:-translate-y-1 transition-all duration-300"
-              />
-            </div>
-
-            {/* Full-width Pristine Gold Button (Read in full, no truncation) */}
-            <Button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
+            {/* RIGHT HALF: Brushed-Brass Upload Documents Button + Bank Vault Deposit Mail-Slot */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragOverUpload(true);
+              }}
+              onDragLeave={() => setIsDragOverUpload(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragOverUpload(false);
                 handleInitiateUpload();
               }}
-              className="w-full max-w-[240px] h-10 px-4 rounded-xl bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] hover:brightness-110 text-[#07162B] font-bold text-xs sm:text-sm tracking-wide shadow-[0_4px_16px_rgba(0,0,0,0.6)] cursor-pointer transition-all border border-[#FFE394]/60 flex items-center justify-center gap-2 active:scale-[0.98] shrink-0"
+              className="flex flex-col items-center text-center px-1 sm:px-3"
             >
-              <UploadCloud className="w-4 h-4 text-[#07162B] stroke-[2.5] shrink-0" />
-              <span className="font-extrabold whitespace-nowrap">Upload Documents</span>
-            </Button>
+              <button
+                type="button"
+                data-testid="vault-upload-documents-btn"
+                onClick={handleInitiateUpload}
+                className="adm-vault-upload-btn w-full max-w-[300px] cursor-pointer"
+              >
+                <UploadCloud className="w-[20px] h-[20px] text-[#0B1422] stroke-[2.2] shrink-0" />
+                <span>Upload documents</span>
+              </button>
 
-            {/* Subtext */}
-            <p className="text-xs text-slate-300 font-medium mt-2 leading-snug">
-              Drag & drop files or click to browse
-            </p>
-            <div className="flex items-center justify-center gap-1 mt-1.5 text-[9.5px] text-slate-400 font-mono">
-              <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300">PDF</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300">DOC</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300">JPG</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300">PNG</span>
-            </div>
-          </div>
-        </section>
-
-        {/* ── ZONE 3: DOCUMENT FOLDERS GALLERY ─────────────────────────── */}
-        <section className="space-y-3.5">
-          
-          {/* Gallery Header */}
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-2.5">
-              <Folder className="w-5 h-5 text-amber-400 fill-amber-400" />
-              <div>
-                <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
-                  DOCUMENT FOLDERS
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  All of {studentFirstName}’s documents organized by category.
-                </p>
+              {/* Photorealistic Machined Brushed-Brass Vault Deposit Mail-Slot */}
+              <div
+                role="button"
+                tabIndex={0}
+                data-testid="vault-deposit-slot"
+                aria-label="Drop files into vault deposit slot or click to browse"
+                onClick={handleInitiateUpload}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleInitiateUpload();
+                  }
+                }}
+                className={`adm-vault-deposit-slot mt-5 ${
+                  isDragOverUpload ? "adm-vault-deposit-slot-drag" : ""
+                }`}
+              >
+                <span aria-hidden="true" className="adm-vault-rivet top-[3.5px] left-[4px]" />
+                <span aria-hidden="true" className="adm-vault-rivet top-[3.5px] right-[4px]" />
+                <span aria-hidden="true" className="adm-vault-rivet bottom-[3.5px] left-[4px]" />
+                <span aria-hidden="true" className="adm-vault-rivet bottom-[3.5px] right-[4px]" />
+                <div className="adm-vault-deposit-aperture" />
               </div>
-            </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowAllFoldersModal(true)}
-              className="h-8 px-3.5 text-xs text-slate-300 hover:text-white border-blue-900/60 hover:bg-white/5 rounded-full cursor-pointer gap-1"
-            >
-              <span>View All Folders</span>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-            </Button>
-          </div>
-
-          {/* Horizontal Folder Cards Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3.5">
-            {dynamicWorkspaces.map((folder) => {
-              return (
-                <div
-                  key={folder.id}
-                  onClick={() => setActiveWorkspaceModal(folder)}
-                  className={`group relative rounded-2xl bg-gradient-to-b from-[#06152B] to-[#030D1B] border p-3.5 flex flex-col justify-between transition-all duration-300 cursor-pointer hover:-translate-y-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.06)] ${folder.accentBorder} ${folder.accentGlow}`}
+              <p className="text-[16px] sm:text-[17px] text-[#E6EEF9] font-normal mt-4 leading-snug">
+                Drop files here or{" "}
+                <button
+                  type="button"
+                  onClick={handleInitiateUpload}
+                  className="underline underline-offset-4 decoration-[#D4E2F5]/80 hover:text-[#F4D284] hover:decoration-[#F4D284] font-medium cursor-pointer transition-colors"
                 >
-                  {/* Prominent 3D Folder Graphic with Ambient Themed Glow */}
-                  <div className="relative w-full h-24 sm:h-28 flex items-center justify-center py-1">
-                    <div className={`absolute inset-0 rounded-2xl bg-radial from-current to-transparent opacity-0 group-hover:opacity-25 blur-xl transition-opacity duration-300 pointer-events-none ${folder.accentText}`} />
-                    <img 
-                      src={folder.iconSrc} 
-                      alt={folder.name} 
-                      className="max-h-20 sm:max-h-24 w-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)] group-hover:scale-110 group-hover:-translate-y-1.5 transition-all duration-300 ease-out"
-                    />
-                  </div>
+                  browse
+                </button>
+              </p>
 
-                  {/* Card Details: Full Non-Truncated Typography & Admiralty Badges */}
-                  <div className="mt-2 flex flex-col justify-between flex-1">
-                    <div>
-                      <h3 className="font-bold text-xs sm:text-[13px] text-white tracking-tight leading-snug group-hover:text-amber-200 transition-colors line-clamp-2 min-h-[2rem]">
-                        {folder.name}
-                      </h3>
-                      
-                      <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1 font-medium">
-                        <span>{folder.fileCount} documents</span>
-                      </p>
-                    </div>
+              <p className="text-[12.5px] sm:text-[13px] text-[#A8BCD6]/85 tracking-[0.06em] uppercase font-medium mt-1">
+                PDF, DOC, JPG, PNG
+              </p>
 
-                    {/* Footer Row: Status Pill or Action Chevron */}
-                    {folder.extraInfo ? (
-                      <div className="mt-2 pt-2 border-t border-amber-400/20 flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-semibold text-amber-300 leading-tight">
-                          Current IEP on file
-                        </span>
-                        <div className="w-5 h-5 rounded-full border border-amber-400/40 bg-amber-400/10 flex items-center justify-center text-amber-300 group-hover:bg-amber-400 group-hover:text-[#051329] group-hover:border-amber-300 transition-all shrink-0">
-                          <ChevronRight className="w-3 h-3 stroke-[2.5]" />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="mt-2 pt-2 border-t border-white/5 flex items-center justify-end">
-                        <div className="w-5 h-5 rounded-full border border-white/20 bg-white/5 flex items-center justify-center text-white/60 group-hover:border-[#C5A059] group-hover:bg-[#C5A059] group-hover:text-[#051329] transition-all shrink-0">
-                          <ChevronRight className="w-3 h-3 stroke-[2.5]" />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+              <button
+                type="button"
+                data-testid="vault-upload-new-iep-link"
+                onClick={handleInitiateUpload}
+                className="mt-3 text-[13.5px] sm:text-[14px] text-[#D7E4F5]/90 hover:text-[#F4D284] underline underline-offset-4 decoration-[#A8BCD6]/60 hover:decoration-[#F4D284] cursor-pointer transition-colors"
+              >
+                Upload a new IEP or 504 plan
+              </button>
+            </div>
           </div>
         </section>
+      </div>
 
-        {/* ── ZONE 4: RECENTLY ADDED + FILE HEALTH AREA ─────────────────── */}
+      {/* Main Lower Vault Content Viewport */}
+      <main className="max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 mt-7 sm:mt-8 space-y-8 relative z-20">
+        {/* ── ZONE 2: DOCUMENT FOLDERS — SAFE DEPOSIT DRAWER CABINET ── */}
+        <VaultSafeDepositCabinet
+          workspaces={dynamicWorkspaces}
+          showAllDrawers={showAllDrawersInline}
+          onToggleShowAll={() => setShowAllDrawersInline((prev) => !prev)}
+          onOpenFolder={(folder) => setActiveWorkspaceModal(folder)}
+        />
+
+        {/* ── ZONE 3: RECENTLY ADDED + DOCUMENTS ON FILE (Matched Admiralty Steel Panels) ── */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          
           {/* LEFT: RECENTLY ADDED (~58% width) */}
-          <div className="lg:col-span-7 rounded-2xl bg-[#051329] border border-blue-900/60 p-5 shadow-[0_8px_32px_rgba(0,0,0,0.4)] flex flex-col justify-between">
-            
+          <div className="lg:col-span-7 adm-vault-lower-panel p-5 sm:p-6 flex flex-col justify-between">
             <div>
               {/* Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-2">
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-cyan-400" />
-                  <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
-                    RECENTLY ADDED
+              <div className="flex items-center justify-between pb-3.5 border-b border-white/10 mb-2">
+                <div className="flex items-center gap-2.5">
+                  <Clock className="w-4 h-4 text-[#DFBE77]" />
+                  <h3
+                    className="text-[18px] sm:text-[20px] font-bold text-[#FAF6EC] tracking-[0.005em]"
+                    style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                  >
+                    Recently added
                   </h3>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setShowAllDocsModal(true)}
-                  className="text-xs text-sky-400 hover:text-sky-300 font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                  className="text-xs sm:text-[13px] text-[#D7E4F5] hover:text-[#F4D284] font-medium flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <span>View All Documents</span>
+                  <span className="underline underline-offset-4 decoration-[#A8BCD6]/60">View all documents</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               {/* Rows List */}
-              <div className="divide-y divide-white/5">
+              <div className="divide-y divide-white/8">
                 {documents.slice(0, 5).map((doc) => {
-                  const isCurrent = doc.documentType === "Current IEP" || doc.id === currentIepDoc.id;
-                  
+                  const isCurrent = doc.documentType === "Current IEP" || doc.id === currentIepDoc?.id;
+
                   return (
-                    <div 
+                    <div
                       key={doc.id}
-                      className="py-3 flex items-center justify-between gap-3 group hover:bg-white/[0.02] -mx-2 px-2 rounded-xl transition-colors"
+                      className="py-3 flex items-center justify-between gap-3 group hover:bg-white/[0.03] -mx-2 px-2 rounded-xl transition-colors"
                     >
                       {/* File Icon & Info */}
                       <div className="flex items-center gap-3 min-w-0">
@@ -755,18 +792,18 @@ export default function PortalDocumentVaultTab({
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs sm:text-sm font-bold text-white tracking-tight truncate">
+                            <span className="text-xs sm:text-sm font-semibold text-[#F8F5EE] tracking-tight truncate">
                               {doc.title}
                             </span>
-                            
+
                             {isCurrent && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#052E16] text-[#34D399] border border-emerald-500/40">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#052E16] text-[#34D399] border border-emerald-500/40">
                                 Current IEP
                               </span>
                             )}
                           </div>
 
-                          <p className="text-[11px] text-slate-400 mt-0.5">
+                          <p className="text-[11px] text-[#A8BCD6]/80 mt-0.5">
                             {doc.updatedAt} • {doc.fileSize}
                           </p>
                         </div>
@@ -777,7 +814,7 @@ export default function PortalDocumentVaultTab({
                         <Button
                           type="button"
                           onClick={() => setSelectedDocForPreview(doc)}
-                          className="h-7 px-3 text-xs font-semibold rounded-full bg-[#081F42] hover:bg-[#0c2f66] text-slate-200 border border-blue-700/50 cursor-pointer shadow-sm"
+                          className="h-7 px-3 text-xs font-semibold rounded-full bg-[#091E3B] hover:bg-[#102E56] text-[#EDF3FC] border border-[#C5A059]/45 cursor-pointer shadow-sm"
                         >
                           View
                         </Button>
@@ -789,7 +826,7 @@ export default function PortalDocumentVaultTab({
                             variant="ghost"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setActiveDropdownDocId((prev) => prev === doc.id ? null : doc.id);
+                              setActiveDropdownDocId((prev) => (prev === doc.id ? null : doc.id));
                             }}
                             className="h-7 w-7 p-0 rounded-full text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
                           >
@@ -797,16 +834,16 @@ export default function PortalDocumentVaultTab({
                           </Button>
 
                           {activeDropdownDocId === doc.id && (
-                            <div className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-blue-900/60 bg-[#07162B] shadow-2xl p-1.5 text-xs space-y-1">
+                            <div className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-[#C5A059]/40 bg-[#07162B] shadow-2xl p-1.5 text-xs space-y-1">
                               <button
                                 type="button"
                                 onClick={() => {
                                   setActiveDropdownDocId(null);
                                   setSelectedDocForPreview(doc);
                                 }}
-                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200"
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer"
                               >
-                                <Eye className="w-3.5 h-3.5 text-sky-400" />
+                                <Eye className="w-3.5 h-3.5 text-[#E5C67E]" />
                                 <span>Preview Document</span>
                               </button>
 
@@ -816,7 +853,7 @@ export default function PortalDocumentVaultTab({
                                   setActiveDropdownDocId(null);
                                   toast.success(`Downloading ${doc.title}...`);
                                 }}
-                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200"
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer"
                               >
                                 <Download className="w-3.5 h-3.5 text-amber-400" />
                                 <span>Download File</span>
@@ -829,7 +866,7 @@ export default function PortalDocumentVaultTab({
                                   setAnalysisModalFileId(Number(doc.id.replace(/\D/g, "")) || 1);
                                   setAnalysisModalFileName(doc.title);
                                 }}
-                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200"
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer"
                               >
                                 <Sparkles className="w-3.5 h-3.5 text-purple-400" />
                                 <span>AI Analysis</span>
@@ -845,197 +882,136 @@ export default function PortalDocumentVaultTab({
             </div>
           </div>
 
-          {/* RIGHT: COMMON DOCUMENTS ON FILE & UPDATED (~42% width) */}
-          <div className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#06152B] via-[#041021] to-[#020A17] border border-[#1E3A5F] hover:border-[#C5A059]/40 p-5 sm:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden flex flex-col justify-between transition-all">
-            
-            {/* Abstract Luxury Midnight Navy & Gold Flowing Ambient Background */}
-            <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden">
-              <img 
-                src="/assets/vault/vault_abstract_card_bg.jpg" 
-                alt="" 
-                className="w-full h-full object-cover opacity-40 mix-blend-screen"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#020A17] via-[#041021]/80 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#06152B]/90 via-[#06152B]/40 to-transparent" />
-              <div className="absolute top-0 right-0 w-64 h-64 bg-radial from-amber-400/10 via-transparent to-transparent blur-2xl" />
-            </div>
-
-            {/* Front Reassuring Information */}
-            <div className="relative z-10">
-              
-              {/* Header Badge & Title */}
-              <div className="flex items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-amber-400/15 border border-amber-400/40 text-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.15)]">
-                  <FileCheck className="w-3.5 h-3.5 text-amber-400" />
-                  Common Documents
-                </span>
-                <span className="text-[11px] font-mono text-slate-300">
-                  {documents.length} Vault Records
+          {/* RIGHT: KEY RECORDS ON FILE (~42% width) */}
+          <div className="lg:col-span-5 adm-vault-lower-panel p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-white/10 mb-3.5">
+                <div className="flex items-center gap-2">
+                  <FileCheck className="w-4 h-4 text-[#DFBE77]" />
+                  <h3
+                    className="text-[18px] sm:text-[20px] font-bold text-[#FAF6EC] tracking-[0.005em]"
+                    style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                  >
+                    Records on file
+                  </h3>
+                </div>
+                <span className="text-[11px] font-mono text-[#C6B697]">
+                  {documents.length} vaulted
                 </span>
               </div>
 
-              <h3 className="text-lg sm:text-xl font-extrabold text-white tracking-tight leading-tight">
-                Documents We Keep On File & Updated
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed mt-1 mb-3.5 max-w-sm">
-                Key records {studentFirstName}’s advocate team reviews and keeps updated to protect educational rights.
-              </p>
-
-              {/* Modern Record Status Cards: Unified Front Icon, Zero Overlap */}
-              <div className="space-y-3 sm:space-y-3.5">
-                
-                {/* 1. Current IEP / 504 Plan (ALWAYS ON THE SAME LINE) */}
-                <div 
+              <div className="space-y-2.5">
+                {/* 1. Current IEP / 504 Plan */}
+                <div
                   onClick={handleInitiateUpload}
-                  className="rounded-xl bg-[#020A17]/85 hover:bg-[#071933] border border-[#1E3A5F]/70 hover:border-[#C5A059]/60 p-3 sm:p-3.5 flex items-center gap-3.5 transition-all cursor-pointer group shadow-sm"
+                  className="rounded-xl bg-[#041022]/85 hover:bg-[#081C38] border border-white/10 hover:border-[#C5A059]/55 p-3 flex items-center gap-3 transition-all cursor-pointer group"
                 >
-                  {/* Front Status Indicator */}
                   <div className="shrink-0">
-                    {(documentsSummary.hasCurrentIep || documentsSummary.hasCurrent504) ? (
-                      <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.25)] group-hover:scale-105 transition-transform">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400 stroke-[2.4]" />
+                    {documentsSummary.hasCurrentIep || documentsSummary.hasCurrent504 ? (
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center">
+                        <CheckCircle2 className="w-4 h-4 stroke-[2.4]" />
                       </div>
                     ) : (
-                      <div className="w-9 h-9 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-400/80 flex items-center justify-center group-hover:border-amber-400/60 transition-colors">
-                        <Circle className="w-4.5 h-4.5 text-amber-400/70 stroke-[2]" />
+                      <div className="w-8 h-8 rounded-lg bg-amber-400/10 border border-amber-400/35 text-amber-300 flex items-center justify-center">
+                        <Circle className="w-4 h-4" />
                       </div>
                     )}
                   </div>
-
-                  {/* Clean Text Block with 100% Horizontal Clearance - No Truncate/Trailing Off */}
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs sm:text-[13px] font-bold text-white whitespace-nowrap block">
+                    <span className="text-xs sm:text-[13px] font-semibold text-[#FAF6EC] block">
                       Current IEP / 504 Plan
                     </span>
-                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px] leading-snug">
-                      {(documentsSummary.hasCurrentIep || documentsSummary.hasCurrent504) ? (
-                        <span className="font-semibold text-emerald-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                          <span>On file · Updated {currentIepDate}</span>
-                        </span>
-                      ) : (
-                        <span className="font-medium text-amber-400/90 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
-                          <span>Needed · Annual IEP / 504 plan</span>
-                        </span>
-                      )}
-                    </div>
+                    <span
+                      className={`text-[11px] font-medium block mt-0.5 ${
+                        documentsSummary.hasCurrentIep || documentsSummary.hasCurrent504
+                          ? "text-emerald-400/90"
+                          : "text-amber-300/90"
+                      }`}
+                    >
+                      {documentsSummary.hasCurrentIep || documentsSummary.hasCurrent504
+                        ? `On file · Updated ${currentIepDate}`
+                        : "Needed · Annual IEP / 504 plan"}
+                    </span>
                   </div>
-
-                  {/* Right Trigger Arrow */}
-                  <div className="shrink-0 text-slate-500 group-hover:text-amber-300 transition-colors pl-1">
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-[#F0D38C] transition-colors shrink-0" />
                 </div>
 
                 {/* 2. Latest Evaluation Report */}
-                <div 
+                <div
                   onClick={handleInitiateUpload}
-                  className="rounded-xl bg-[#020A17]/85 hover:bg-[#071933] border border-[#1E3A5F]/70 hover:border-[#C5A059]/60 p-3 sm:p-3.5 flex items-center gap-3.5 transition-all cursor-pointer group shadow-sm"
+                  className="rounded-xl bg-[#041022]/85 hover:bg-[#081C38] border border-white/10 hover:border-[#C5A059]/55 p-3 flex items-center gap-3 transition-all cursor-pointer group"
                 >
-                  {/* Front Status Indicator */}
                   <div className="shrink-0">
                     {documentsSummary.hasEvaluation ? (
-                      <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.25)] group-hover:scale-105 transition-transform">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400 stroke-[2.4]" />
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center">
+                        <CheckCircle2 className="w-4 h-4 stroke-[2.4]" />
                       </div>
                     ) : (
-                      <div className="w-9 h-9 rounded-xl bg-white/5 border border-slate-700/70 text-slate-500 flex items-center justify-center group-hover:border-slate-500 transition-colors">
-                        <Circle className="w-4.5 h-4.5 text-slate-500 stroke-[2]" />
+                      <div className="w-8 h-8 rounded-lg bg-white/5 border border-slate-700/70 text-slate-400 flex items-center justify-center">
+                        <Circle className="w-4 h-4" />
                       </div>
                     )}
                   </div>
-
-                  {/* Clean Text Block with 100% Horizontal Clearance - No Truncate/Trailing Off */}
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs sm:text-[13px] font-bold text-white whitespace-nowrap block">
+                    <span className="text-xs sm:text-[13px] font-semibold text-[#FAF6EC] block">
                       Latest Evaluation Report
                     </span>
-                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px] leading-snug">
-                      {documentsSummary.hasEvaluation ? (
-                        <span className="font-semibold text-emerald-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                          <span>On file · Evaluation on record</span>
-                        </span>
-                      ) : (
-                        <span className="font-medium text-slate-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0" />
-                          <span>Recommended · Speech, Psych, or OT</span>
-                        </span>
-                      )}
-                    </div>
+                    <span className="text-[11px] text-[#A8BCD6]/85 font-medium block mt-0.5">
+                      {documentsSummary.hasEvaluation
+                        ? "On file · Evaluation on record"
+                        : "Recommended · Speech, Psych, or OT"}
+                    </span>
                   </div>
-
-                  {/* Right Trigger Arrow */}
-                  <div className="shrink-0 text-slate-500 group-hover:text-amber-300 transition-colors pl-1">
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-[#F0D38C] transition-colors shrink-0" />
                 </div>
 
                 {/* 3. Recent Progress Report */}
-                <div 
+                <div
                   onClick={handleInitiateUpload}
-                  className="rounded-xl bg-[#020A17]/85 hover:bg-[#071933] border border-[#1E3A5F]/70 hover:border-[#C5A059]/60 p-3 sm:p-3.5 flex items-center gap-3.5 transition-all cursor-pointer group shadow-sm"
+                  className="rounded-xl bg-[#041022]/85 hover:bg-[#081C38] border border-white/10 hover:border-[#C5A059]/55 p-3 flex items-center gap-3 transition-all cursor-pointer group"
                 >
-                  {/* Front Status Indicator */}
                   <div className="shrink-0">
                     {documentsSummary.hasProgressReport ? (
-                      <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shadow-[0_0_12px_rgba(52,211,153,0.25)] group-hover:scale-105 transition-transform">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400 stroke-[2.4]" />
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center">
+                        <CheckCircle2 className="w-4 h-4 stroke-[2.4]" />
                       </div>
                     ) : (
-                      <div className="w-9 h-9 rounded-xl bg-white/5 border border-slate-700/70 text-slate-500 flex items-center justify-center group-hover:border-slate-500 transition-colors">
-                        <Circle className="w-4.5 h-4.5 text-slate-500 stroke-[2]" />
+                      <div className="w-8 h-8 rounded-lg bg-white/5 border border-slate-700/70 text-slate-400 flex items-center justify-center">
+                        <Circle className="w-4 h-4" />
                       </div>
                     )}
                   </div>
-
-                  {/* Clean Text Block with 100% Horizontal Clearance - No Truncate/Trailing Off */}
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs sm:text-[13px] font-bold text-white whitespace-nowrap block">
+                    <span className="text-xs sm:text-[13px] font-semibold text-[#FAF6EC] block">
                       Recent Progress Report
                     </span>
-                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px] leading-snug">
-                      {documentsSummary.hasProgressReport ? (
-                        <span className="font-semibold text-emerald-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                          <span>On file · Benchmark progress reports</span>
-                        </span>
-                      ) : (
-                        <span className="font-medium text-slate-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0" />
-                          <span>Recommended · Goal progress updates</span>
-                        </span>
-                      )}
-                    </div>
+                    <span className="text-[11px] text-[#A8BCD6]/85 font-medium block mt-0.5">
+                      {documentsSummary.hasProgressReport
+                        ? "On file · Benchmark progress reports"
+                        : "Recommended · Goal progress updates"}
+                    </span>
                   </div>
-
-                  {/* Right Trigger Arrow */}
-                  <div className="shrink-0 text-slate-500 group-hover:text-amber-300 transition-colors pl-1">
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-[#F0D38C] transition-colors shrink-0" />
                 </div>
-
               </div>
             </div>
 
-            {/* Bottom Outlined Gold CTA Button */}
-            <div className="relative z-10 pt-4">
-              <Button
+            {/* Bottom Quick Camera Scan Action */}
+            <div className="pt-4 mt-3 border-t border-white/10 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-[#A8BCD6]/80">
+                Have paper pages for {studentFirstName}?
+              </span>
+              <button
                 type="button"
-                onClick={handleInitiateUpload}
-                className="w-full h-10 rounded-xl bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] hover:brightness-110 text-[#07162B] font-extrabold text-xs sm:text-[13px] shadow-[0_4px_16px_rgba(0,0,0,0.6)] border border-[#FFE394]/60 gap-2 cursor-pointer transition-all active:scale-[0.99]"
+                onClick={() => setShowCameraScannerModal(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F0D38C] hover:text-[#FFE5A3] cursor-pointer transition-colors"
               >
-                <UploadCloud className="w-4 h-4 text-[#07162B] stroke-[2.5]" />
-                <span>Upload New Document</span>
-              </Button>
-              <p className="text-[11px] text-slate-400 text-center mt-1.5 font-medium">
-                Keep {studentFirstName}’s records complete and advocate-ready.
-              </p>
+                <Camera className="w-3.5 h-3.5" />
+                <span>Scan with camera</span>
+              </button>
             </div>
           </div>
         </section>
-
       </main>
 
       {/* ── MODALS & FUNCTIONALITY ────────────────────────────────────────── */}

@@ -39,6 +39,7 @@ export const appointmentsRouter = router({
           endTime: z.date(),
           sessionTypeId: z.number().optional(), // used to recompute endTime server-side
           location: z.string().optional(),
+          videoLink: z.string().optional(),
           meetingType: z.string().optional(),
           parentName: z.string().optional(),
           studentName: z.string().optional(),
@@ -136,6 +137,8 @@ export const appointmentsRouter = router({
         }
         const appointment = await db.createAppointment({
           ...input,
+          videoLink: input.videoLink || undefined,
+          clientMeetingLink: input.videoLink || undefined,
           clientTimeZone: resolvedClientTz || "America/New_York",
           originalTimeZone: input.originalTimeZone || "America/New_York",
           endTime: computedEndTime,
@@ -143,7 +146,16 @@ export const appointmentsRouter = router({
           parentPhone: resolvedParentPhone ?? input.parentName ? resolvedParentPhone : undefined,
         }, owner.id);
         // Evaluate Do Not Serve for internal review & automated send holds (never exposed publicly)
-        const bookedAptId = (appointment as any)?.insertId || (appointment as any)?.id || new Date(input.startTime).getTime();
+        const rawInsertId =
+          (appointment as any)?.insertId ??
+          (appointment as any)?.id ??
+          ((appointment as any)?.lastInsertRowid !== undefined
+            ? Number((appointment as any).lastInsertRowid)
+            : undefined);
+        const bookedAptId =
+          typeof rawInsertId === "number" && Number.isFinite(rawInsertId) && rawInsertId > 0
+            ? rawInsertId
+            : new Date(input.startTime).getTime();
         const dnsHold = await checkAndHoldAutomatedSend({
           ownerId: owner.id,
           channel: "public_booking",
@@ -187,7 +199,13 @@ export const appointmentsRouter = router({
             console.warn("[Appointment] Automation trigger warning on bookPublic:", autoErr);
           }
         }
-        return appointment;
+        return {
+          ...(appointment && typeof appointment === "object" ? appointment : {}),
+          id:
+            typeof rawInsertId === "number" && Number.isFinite(rawInsertId) && rawInsertId > 0
+              ? rawInsertId
+              : undefined,
+        };
       }),
 
     get: adminProcedure

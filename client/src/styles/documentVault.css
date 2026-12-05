@@ -1,0 +1,810 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-VAULT · ADMIRALTY DOCUMENT VAULT
+   Heavy brushed midnight-navy steel vault console, machined brushed-brass
+   deposit mail-slot, live IEP/504 leather binder, and riveted brass safe-
+   deposit drawer cabinet.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Main Vault Console Panel (Two-Column Split) ── */
+.adm-vault-console {
+  position: relative;
+  border-radius: 16px;
+  border: 1.25px solid rgba(128, 164, 206, 0.30);
+  background:
+    radial-gradient(ellipse 68% 58% at 22% 0%, rgba(44, 86, 138, 0.24) 0%, transparent 72%),
+    radial-gradient(ellipse 62% 52% at 80% 100%, rgba(2, 8, 18, 0.72) 0%, transparent 74%),
+    linear-gradient(180deg, #0D223E 0%, #07172E 48%, #041022 100%);
+  box-shadow:
+    0 18px 40px -6px rgba(0, 3, 12, 0.82),
+    0 4px 12px rgba(0, 3, 12, 0.62),
+    inset 0 1px 0 rgba(196, 224, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 4, 12, 0.90),
+    inset 0 0 0 1px rgba(4, 12, 26, 0.82);
+}
+
+.adm-vault-console-divider {
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(130, 166, 210, 0.26) 18%,
+    rgba(130, 166, 210, 0.34) 50%,
+    rgba(130, 166, 210, 0.26) 82%,
+    transparent 100%
+  );
+  box-shadow: 1px 0 0 rgba(1, 5, 14, 0.75);
+}
+
+/* ── Pill CTA: "View current IEP →" ── */
+.adm-vault-view-iep-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  border: 1.35px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 55% at 50% 0%, rgba(42, 80, 128, 0.34) 0%, transparent 72%) padding-box,
+    linear-gradient(180deg, #0E2646 0%, #06162B 100%) padding-box,
+    linear-gradient(135deg, #F1D38C 0%, #B9924A 38%, #7F5E24 66%, #E2BD6F 100%) border-box;
+  color: #F7F4EA;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.72),
+    inset 0 1px 0 rgba(255, 240, 196, 0.22),
+    0 5px 14px rgba(0, 3, 12, 0.65);
+  transition: transform 150ms ease, filter 150ms ease, box-shadow 160ms ease;
+}
+
+.adm-vault-view-iep-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 0 0 1px rgba(2, 7, 16, 0.68),
+    inset 0 1px 0 rgba(255, 244, 206, 0.34),
+    0 7px 18px rgba(0, 3, 12, 0.72),
+    0 0 16px rgba(232, 194, 108, 0.24);
+}
+
+/* ── Solid Brushed-Brass Primary Upload Button ("Upload documents") ── */
+.adm-vault-upload-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 26px;
+  border-radius: 7px;
+  border: 1px solid #6E4E1B;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 250, 224, 0.035) 0px,
+      rgba(255, 250, 224, 0.035) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(
+      180deg,
+      #E7CB86 0%,
+      #D2AE62 32%,
+      #B58C42 74%,
+      #9B7330 100%
+    );
+  color: #0B1422;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 0 rgba(255, 246, 208, 0.45);
+  box-shadow:
+    0 8px 18px rgba(0, 3, 10, 0.74),
+    inset 0 1.5px 0 rgba(255, 248, 214, 0.78),
+    inset 0 -2px 3px rgba(68, 44, 10, 0.65);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, box-shadow 160ms ease;
+}
+
+.adm-vault-upload-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow:
+    0 10px 22px rgba(0, 3, 10, 0.80),
+    0 0 18px rgba(235, 198, 114, 0.24),
+    inset 0 1.5px 0 rgba(255, 250, 224, 0.88),
+    inset 0 -2px 3px rgba(68, 44, 10, 0.62);
+}
+
+.adm-vault-upload-btn:active {
+  transform: translateY(0.5px) scale(0.992);
+}
+
+/* ── Machined Brushed-Brass Bank Deposit Mail-Slot ── */
+.adm-vault-deposit-slot {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  height: 44px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid #634618;
+  background:
+    linear-gradient(
+      180deg,
+      #E8CD89 0%,
+      #C9A358 24%,
+      #967031 54%,
+      #BA934B 84%,
+      #DFC078 100%
+    );
+  box-shadow:
+    0 8px 18px rgba(0, 2, 10, 0.78),
+    inset 0 1.5px 0 rgba(255, 247, 214, 0.72),
+    inset 0 -1.5px 1px rgba(62, 40, 10, 0.72);
+  cursor: pointer;
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 180ms ease;
+}
+
+.adm-vault-deposit-slot:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 10px 22px rgba(0, 2, 10, 0.82),
+    0 0 16px rgba(234, 196, 110, 0.20),
+    inset 0 1.5px 0 rgba(255, 249, 220, 0.84),
+    inset 0 -1.5px 1px rgba(62, 40, 10, 0.72);
+}
+
+.adm-vault-deposit-slot-drag {
+  transform: scale(1.02);
+  filter: brightness(1.12);
+  box-shadow:
+    0 10px 24px rgba(0, 2, 10, 0.85),
+    0 0 26px rgba(246, 206, 112, 0.45),
+    inset 0 1.5px 0 rgba(255, 250, 226, 0.95);
+}
+
+/* Deep recessed slot aperture inside the brass deposit frame */
+.adm-vault-deposit-aperture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #01050C 0%, #040D1B 68%, #0C1A2E 100%);
+  border: 1px solid rgba(32, 20, 4, 0.92);
+  box-shadow:
+    inset 0 6px 10px rgba(0, 0, 0, 0.96),
+    inset 0 -1px 2px rgba(235, 198, 118, 0.28),
+    0 1px 0 rgba(255, 244, 200, 0.48);
+  transition: box-shadow 180ms ease, background 180ms ease;
+}
+
+.adm-vault-deposit-slot-drag .adm-vault-deposit-aperture {
+  background: linear-gradient(180deg, #08121E 0%, #1C271E 50%, #3E3316 100%);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.88),
+    inset 0 0 14px rgba(246, 206, 112, 0.55);
+}
+
+/* Tiny machined brass rivet pin */
+.adm-vault-rivet {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #FFF4C8 0%, #C8A054 55%, #5C3D12 100%);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.72),
+    inset 0 0.5px 0 rgba(255, 252, 232, 0.78);
+  pointer-events: none;
+}
+
+/* ── Safe Deposit Box Cabinet & Vault Drawers ── */
+.adm-vault-cabinet {
+  position: relative;
+  border-radius: 14px;
+  padding: 10px;
+  border: 1.35px solid rgba(126, 162, 206, 0.32);
+  background: linear-gradient(180deg, #091A32 0%, #051123 55%, #030B18 100%);
+  box-shadow:
+    0 16px 36px rgba(0, 3, 12, 0.82),
+    inset 0 1px 0 rgba(190, 220, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 3, 10, 0.90),
+    inset 0 0 14px rgba(0, 3, 10, 0.78);
+}
+
+.adm-vault-drawer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 22px 14px 26px;
+  border-radius: 6px;
+  border: 1px solid rgba(114, 150, 194, 0.26);
+  background:
+    radial-gradient(ellipse 80% 56% at 50% 0%, rgba(40, 78, 126, 0.22) 0%, transparent 72%),
+    linear-gradient(180deg, #0F233F 0%, #091930 48%, #051122 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 216, 250, 0.18),
+    inset 0 -2px 5px rgba(0, 3, 10, 0.88),
+    inset 1px 0 0 rgba(154, 188, 228, 0.10),
+    0 4px 10px rgba(0, 2, 10, 0.65);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    box-shadow 180ms ease,
+    filter 160ms ease;
+}
+
+.adm-vault-drawer:hover {
+  transform: translateY(-1.5px);
+  border-color: rgba(214, 178, 104, 0.56);
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 194, 0.24),
+    inset 0 -2px 6px rgba(0, 3, 10, 0.88),
+    0 9px 20px rgba(0, 2, 10, 0.78),
+    0 0 16px rgba(226, 188, 106, 0.14);
+}
+
+.adm-vault-drawer:active {
+  transform: translateY(0px) scale(0.995);
+}
+
+/* Riveted Brushed-Brass Nameplate Plaque Mounted on Each Safe Deposit Drawer */
+.adm-vault-nameplate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 196px;
+  max-width: 268px;
+  flex: 1 1 auto;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 4px;
+  border: 1px solid #5F4215;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 248, 218, 0.035) 0px,
+      rgba(255, 248, 218, 0.035) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(
+      180deg,
+      #E4C681 0%,
+      #CBA55A 28%,
+      #AC853D 68%,
+      #906B2B 100%
+    );
+  color: #0B1422;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  text-shadow: 0 1px 0 rgba(255, 246, 210, 0.48);
+  box-shadow:
+    0 4px 10px rgba(0, 2, 8, 0.78),
+    inset 0 1.5px 0 rgba(255, 248, 218, 0.76),
+    inset 0 -1.5px 2px rgba(66, 42, 10, 0.68);
+  transition: filter 160ms ease, box-shadow 160ms ease;
+}
+
+.adm-vault-drawer:hover .adm-vault-nameplate {
+  filter: brightness(1.06);
+  box-shadow:
+    0 5px 12px rgba(0, 2, 8, 0.82),
+    0 0 12px rgba(242, 206, 120, 0.22),
+    inset 0 1.5px 0 rgba(255, 250, 224, 0.88),
+    inset 0 -1.5px 2px rgba(66, 42, 10, 0.64);
+}
+
+@media (max-width: 639px) {
+  .adm-vault-drawer {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .adm-vault-nameplate {
+    min-width: 150px;
+    height: 40px;
+    padding: 0 16px;
+    font-size: 15.5px;
+  }
+}
+
+/* Machined Recessed Brushed-Brass Drawer Pull Handle */
+.adm-vault-handle {
+  position: relative;
+  width: 66px;
+  height: 30px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  border: 1px solid #593D13;
+  background:
+    linear-gradient(
+      180deg,
+      #E3C57E 0%,
+      #C19A4E 30%,
+      #8E6A2A 64%,
+      #BA944B 88%,
+      #DFC078 100%
+    );
+  box-shadow:
+    0 4px 9px rgba(0, 2, 8, 0.82),
+    inset 0 1.5px 0 rgba(255, 246, 210, 0.72),
+    inset 0 -1.5px 1.5px rgba(58, 36, 8, 0.76);
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+.adm-vault-drawer:hover .adm-vault-handle {
+  filter: brightness(1.09);
+  transform: translateX(1px);
+}
+
+.adm-vault-handle-recess {
+  width: 100%;
+  height: 100%;
+  border-radius: 2.5px;
+  background: linear-gradient(180deg, #020710 0%, #091729 68%, #211D18 100%);
+  border: 1px solid rgba(30, 18, 4, 0.90);
+  box-shadow:
+    inset 0 4px 7px rgba(0, 0, 0, 0.95),
+    inset 0 -1px 1.5px rgba(236, 198, 114, 0.36);
+}
+
+/* ── Lower Vault Archive Panels (Recently Added + Common Documents Checklist) ── */
+.adm-vault-lower-panel {
+  border-radius: 14px;
+  border: 1.2px solid rgba(124, 158, 198, 0.28);
+  background:
+    radial-gradient(ellipse 75% 48% at 50% 0%, rgba(36, 70, 114, 0.18) 0%, transparent 72%),
+    linear-gradient(180deg, #0B1E38 0%, #061428 56%, #030D1C 100%);
+  box-shadow:
+    0 12px 28px rgba(0, 3, 12, 0.72),
+    inset 0 1px 0 rgba(186, 216, 250, 0.18),
+    inset 0 -1px 0 rgba(0, 4, 12, 0.86);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LOCKED VAULT GATEWAY (PG-023-VAULT · DEFAULT CODE 1148)
+   Machined Admiralty steel keypad, glowing cyan optical conduit tube,
+   photorealistic circular bank vault door with rotating 6-spoke brass wheel,
+   and peeking lower safe-deposit drawer tops.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes admVaultKeypadShake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-7px); }
+  36% { transform: translateX(6px); }
+  54% { transform: translateX(-5px); }
+  72% { transform: translateX(4px); }
+  88% { transform: translateX(-2px); }
+}
+
+@keyframes admVaultConduitFlow {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.45;
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: -28;
+    opacity: 0.35;
+  }
+}
+
+@keyframes admVaultRingBreathe {
+  0%, 100% {
+    opacity: 0.84;
+    filter: drop-shadow(0 0 8px rgba(52, 211, 255, 0.58));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 14px rgba(84, 228, 255, 0.88));
+  }
+}
+
+/* Heavy beveled brushed navy-steel keypad housing (compact viewport-safe proportions) */
+.adm-vault-keypad {
+  position: relative;
+  width: 236px;
+  border-radius: 14px;
+  padding: 11px 13px 12px;
+  border: 1.5px solid rgba(146, 182, 224, 0.42);
+  background:
+    radial-gradient(ellipse 92% 40% at 50% 0%, rgba(78, 126, 184, 0.28) 0%, transparent 72%),
+    linear-gradient(180deg, #1A314F 0%, #10223B 32%, #09172B 74%, #050F1E 100%);
+  box-shadow:
+    0 20px 42px -6px rgba(0, 2, 10, 0.92),
+    0 6px 16px rgba(0, 2, 10, 0.78),
+    inset 0 1.5px 0 rgba(214, 236, 255, 0.36),
+    inset 0 -2px 4px rgba(0, 3, 10, 0.94),
+    inset 2px 0 3px rgba(176, 210, 246, 0.14),
+    inset -2px 0 3px rgba(0, 4, 12, 0.82);
+}
+
+.adm-vault-keypad-shake {
+  animation: admVaultKeypadShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Slotted machined antique-brass screw head */
+.adm-vault-screw {
+  position: relative;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  border: 0.75px solid #4A320C;
+  background: radial-gradient(circle at 34% 30%, #FFF1BA 0%, #CCA250 56%, #6B4914 100%);
+  box-shadow:
+    0 1.5px 2.5px rgba(0, 0, 0, 0.82),
+    inset 0 0.75px 0 rgba(255, 250, 226, 0.78);
+}
+
+.adm-vault-screw::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  height: 1.3px;
+  transform: translateY(-50%) rotate(-28deg);
+  background: rgba(34, 20, 4, 0.86);
+  box-shadow: 0 0.6px 0 rgba(255, 244, 202, 0.35);
+}
+
+/* Dark recessed PIN display screen */
+.adm-vault-keypad-screen {
+  position: relative;
+  height: 36px;
+  border-radius: 7px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  border: 1px solid rgba(118, 154, 198, 0.36);
+  background: linear-gradient(180deg, #020812 0%, #061326 65%, #0A1B33 100%);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.95),
+    inset 0 -1px 0 rgba(182, 214, 250, 0.16),
+    0 1px 0 rgba(200, 226, 255, 0.16);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.adm-vault-keypad-screen-error {
+  border-color: rgba(248, 86, 86, 0.75);
+  box-shadow:
+    inset 0 4px 10px rgba(32, 2, 4, 0.95),
+    0 0 14px rgba(239, 68, 68, 0.38);
+}
+
+.adm-vault-keypad-screen-success {
+  border-color: rgba(74, 232, 255, 0.85);
+  box-shadow:
+    inset 0 4px 10px rgba(2, 22, 34, 0.92),
+    0 0 16px rgba(56, 224, 255, 0.45);
+}
+
+.adm-vault-pin-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  border: 1.4px solid rgba(186, 174, 146, 0.48);
+  background: rgba(5, 14, 28, 0.82);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.88);
+  transition: all 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adm-vault-pin-dot-filled {
+  border-color: rgba(255, 246, 218, 0.95);
+  background: radial-gradient(circle at 36% 32%, #FFFFFF 0%, #FBF3E2 58%, #DCC9A3 100%);
+  box-shadow:
+    0 0 8px rgba(255, 244, 212, 0.72),
+    inset 0 -1px 2px rgba(132, 108, 68, 0.42);
+  transform: scale(1.08);
+}
+
+.adm-vault-pin-dot-error {
+  border-color: #FF6B6B;
+  background: radial-gradient(circle at 36% 32%, #FF8A8A 0%, #EF2323 65%, #990707 100%);
+  box-shadow: 0 0 10px rgba(255, 42, 42, 0.85);
+}
+
+.adm-vault-pin-dot-success {
+  border-color: #8CF9FF;
+  background: radial-gradient(circle at 36% 32%, #E8FFFF 0%, #4AE8FF 58%, #109BB8 100%);
+  box-shadow: 0 0 12px rgba(72, 232, 255, 0.92);
+}
+
+/* Tactile beveled dark navy-steel mechanical keypad button (scales cleanly on laptop viewports) */
+.adm-vault-key {
+  position: relative;
+  height: clamp(36px, 5.4vh, 45px);
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(124, 160, 204, 0.30);
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(86, 134, 194, 0.24) 0%, transparent 72%),
+    linear-gradient(180deg, #1E3554 0%, #122540 46%, #0A182D 100%);
+  color: #F6F4EC;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(18px, 2.5vh, 21px);
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.88);
+  box-shadow:
+    0 4px 8px rgba(0, 2, 10, 0.82),
+    0 1.5px 0 rgba(2, 6, 14, 0.95),
+    inset 0 1.25px 0 rgba(206, 230, 255, 0.28),
+    inset 0 -2px 3px rgba(0, 4, 12, 0.88);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 90ms ease, filter 130ms ease, box-shadow 130ms ease, border-color 130ms ease;
+}
+
+.adm-vault-key:hover:not(:disabled) {
+  filter: brightness(1.13);
+  border-color: rgba(168, 204, 246, 0.48);
+  box-shadow:
+    0 5px 11px rgba(0, 2, 10, 0.86),
+    inset 0 1.25px 0 rgba(226, 242, 255, 0.40),
+    inset 0 -2px 3px rgba(0, 4, 12, 0.86);
+}
+
+.adm-vault-key:active:not(:disabled),
+.adm-vault-key.is-pressed {
+  transform: translateY(1.5px) scale(0.975);
+  filter: brightness(0.96);
+  box-shadow:
+    0 1px 3px rgba(0, 2, 10, 0.9),
+    inset 0 2px 5px rgba(0, 2, 10, 0.92);
+}
+
+/* Brushed antique-gold confirm (✓) keycap */
+.adm-vault-key-submit {
+  border-color: #6E4E1B;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 248, 214, 0.04) 0px,
+      rgba(255, 248, 214, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #F0D48C 0%, #D3AC5A 36%, #B08636 74%, #8E6723 100%);
+  color: #0B1422;
+  text-shadow: 0 1px 0 rgba(255, 246, 206, 0.56);
+  box-shadow:
+    0 4px 10px rgba(0, 2, 10, 0.84),
+    0 0 12px rgba(236, 198, 110, 0.18),
+    inset 0 1.5px 0 rgba(255, 248, 214, 0.82),
+    inset 0 -2px 3px rgba(66, 42, 10, 0.72);
+}
+
+.adm-vault-key-submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+  border-color: #9E7630;
+  box-shadow:
+    0 5px 14px rgba(0, 2, 10, 0.86),
+    0 0 18px rgba(242, 206, 118, 0.34),
+    inset 0 1.5px 0 rgba(255, 250, 224, 0.92),
+    inset 0 -2px 3px rgba(66, 42, 10, 0.68);
+}
+
+/* Bottom brass conduit output collar beneath keypad */
+.adm-vault-conduit-collar {
+  width: 24px;
+  height: 10px;
+  border-radius: 0 0 5px 5px;
+  border: 1px solid #5B3E12;
+  border-top: 0;
+  background: linear-gradient(90deg, #74521E 0%, #E7C87E 34%, #F9E6AC 52%, #B99142 78%, #634416 100%);
+  box-shadow: 0 4px 10px rgba(0, 2, 10, 0.85);
+}
+
+@keyframes admVaultConduitIgnite {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* Mathematically locked leading tip: with dasharray 6 100, offset 6 -> -94 draws [P-6 .. P],
+   staying 100% flush with the leading edge P of the 100 -> 0 cyan beam trail at every frame! */
+@keyframes admVaultBeamComet {
+  0% {
+    stroke-dashoffset: 6;
+    opacity: 0.95;
+  }
+  95% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -94;
+    opacity: 0;
+  }
+}
+
+@keyframes admVaultRingTrace {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes admVaultNodeIgnite {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes admVaultReconnectFlash {
+  0% {
+    opacity: 0;
+    stroke-width: 8;
+  }
+  30% {
+    opacity: 0.95;
+    stroke-width: 11;
+  }
+  100% {
+    opacity: 0.42;
+    stroke-width: 5.5;
+  }
+}
+
+/* Stage 1 (0.00s -> 2.20s): Slow cinematic electric-cyan beam traveling down the steel conduit pipe */
+.adm-vault-conduit-ignite {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: admVaultConduitIgnite 2200ms linear forwards;
+}
+
+/* White-hot leading tip locked seamlessly to the exact front of the advancing tube beam (zero gap) */
+.adm-vault-conduit-comet {
+  stroke-dasharray: 6 100;
+  stroke-dashoffset: 6;
+  animation: admVaultBeamComet 2200ms linear forwards;
+}
+
+/* Stage 2 (2.16s -> 5.16s): Slow 3-second circular beam sweeping clockwise 360 deg until reconnecting with itself */
+.adm-vault-ring-trace {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: admVaultRingTrace 3000ms linear forwards;
+}
+
+.adm-vault-ring-comet {
+  stroke-dasharray: 6 100;
+  stroke-dashoffset: 6;
+  animation: admVaultBeamComet 3000ms linear forwards;
+}
+
+/* Sequential square LED lock node ignition right as the circular beam reaches each socket */
+.adm-vault-node-lit {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: admVaultNodeIgnite 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Full-circle reconnection completion flash right at 5.20s */
+.adm-vault-ring-reconnect-flash {
+  animation: admVaultReconnectFlash 720ms ease-out forwards;
+}
+
+/* Stage 3 (5.20s -> 7.40s): Slow 2.2s SIMULTANEOUS 8-bolt radial retraction + heavy 6-spoke wheel unlock rotation */
+.adm-vault-bolt-slider {
+  transform: translateY(0%);
+  transition: transform 2200ms cubic-bezier(0.38, 0.04, 0.20, 1);
+  will-change: transform;
+}
+
+.adm-vault-bolt-slider.is-retracted {
+  transform: translateY(82%);
+}
+
+.adm-vault-wheel-img {
+  transform: rotate(0deg);
+  transform-origin: center center;
+  transition: transform 2200ms cubic-bezier(0.38, 0.04, 0.20, 1), filter 600ms ease;
+  filter: drop-shadow(0 12px 18px rgba(0, 2, 10, 0.78));
+  will-change: transform;
+}
+
+.adm-vault-wheel-spinning {
+  transform: rotate(-240deg);
+  filter:
+    drop-shadow(0 12px 22px rgba(0, 2, 10, 0.85))
+    drop-shadow(0 0 20px rgba(72, 232, 255, 0.42));
+}
+
+/* Unlocked vault quick re-lock pill button */
+.adm-vault-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1.2px solid rgba(214, 178, 104, 0.44);
+  background: linear-gradient(180deg, rgba(14, 36, 66, 0.92) 0%, rgba(6, 20, 40, 0.94) 100%);
+  color: #F3E4BC;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 196, 0.20),
+    0 5px 14px rgba(0, 3, 12, 0.65);
+  transition: transform 150ms ease, filter 150ms ease, border-color 150ms ease;
+}
+
+.adm-vault-lock-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+  border-color: rgba(240, 204, 122, 0.74);
+}
+
+/* Peeking lower safe-deposit drawer tops along the bottom of the locked vault screen */
+.adm-vault-peek-cabinet {
+  border-radius: 12px 12px 0 0;
+  padding: 10px 10px 0;
+  border: 1.3px solid rgba(126, 162, 206, 0.30);
+  border-bottom: 0;
+  background: linear-gradient(180deg, #091A32 0%, #051123 65%, #030B18 100%);
+  box-shadow:
+    0 -8px 26px rgba(0, 2, 10, 0.65),
+    inset 0 1px 0 rgba(190, 220, 255, 0.22);
+}
+
+.adm-vault-peek-drawer {
+  height: 54px;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid rgba(114, 150, 194, 0.26);
+  border-bottom: 0;
+  background:
+    radial-gradient(ellipse 80% 56% at 50% 0%, rgba(40, 78, 126, 0.20) 0%, transparent 72%),
+    linear-gradient(180deg, #0F233F 0%, #091930 62%, #051122 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 216, 250, 0.18),
+    inset 1px 0 0 rgba(154, 188, 228, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

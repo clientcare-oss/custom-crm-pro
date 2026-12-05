@@ -376,6 +376,7 @@ export const PORTAL_TAB_IDS: Record<string, PageIdInfo> = {
   "communication":    { id: "PG-023-COM", name: "Portal Communication", category: "Portal" },
   "tasks":            { id: "PG-023-TSK", name: "Portal Tasks", category: "Portal" },
   "smart-docs":       { id: "PG-023-VAULT", name: "Document Vault", category: "Portal" },
+  "vault-locked":     { id: "PG-023-VAULT-LCK", name: "Document Vault — Lock Screen", category: "Portal", description: "PIN-protected bank vault keypad gateway guarding student IEP and family records" },
   "upload-docs":      { id: "PG-023-UPL", name: "Upload Documents", category: "Portal" },
   "scan-camera":      { id: "PG-023-CAM", name: "Scan with Camera", category: "Portal" },
   "waypoint-scan":    { id: "PG-023-SCAN", name: "Waypoint Scan", category: "Portal" },
@@ -433,8 +434,9 @@ export const CREW_QUARTERS_TAB_IDS: Record<string, PageIdInfo> = {
 
 // ─── Automations Tab & Sub-ID Mappings ───────────────────────────────────────
 export const AUTOMATIONS_TAB_IDS: Record<string, PageIdInfo> = {
-  "workflows": { id: "PG-013", name: "Automations Engine", category: "Automation", description: "Trigger-based action sequences, smart file routing, and workflows" },
-  "ai-vault":  { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
+  "workflows":       { id: "PG-013", name: "Automations Engine", category: "Automation", description: "Trigger-based action sequences, smart file routing, and workflows" },
+  "ai-vault":        { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
+  "ai-vault-locked": { id: "PG-013-AI-LCK", name: "AI Prompt Vault — Lock Screen", category: "Automation", description: "Executive PIN lock screen guarding confidential AI prompt library" },
   "ai":        { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
   "prompts":   { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
   "vault":     { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
@@ -511,7 +513,14 @@ export function getRegisteredSubpagesForPageId(pageId: string): PageIdInfo[] {
   if (upper === "PG-013" || upper.startsWith("PG-013-")) {
     return [
       AUTOMATIONS_TAB_IDS["workflows"],
+      AUTOMATIONS_TAB_IDS["ai-vault-locked"],
       AUTOMATIONS_TAB_IDS["ai-vault"],
+    ];
+  }
+  if (upper === "PG-023-VAULT" || upper.startsWith("PG-023-VAULT-")) {
+    return [
+      PORTAL_TAB_IDS["vault-locked"],
+      PORTAL_TAB_IDS["smart-docs"],
     ];
   }
   return [];
