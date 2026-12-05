@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { resolveClientFacingMeetingView } from "@shared/appointmentClientMessage";
 
-export type CompassSessionIconKind = "phone" | "blueprint" | "table" | "link";
+export type CompassSessionIconKind = "phone" | "blueprint" | "advocate" | "table" | "link";
 export type CompassSessionLinkStatus = "join_today" | "received" | "needed" | "none";
 
 export interface CompassSessionCardItem {
@@ -56,6 +56,16 @@ export function classifyCompassSessionIcon(appt: any): CompassSessionIconKind {
   const haystack = `${appt?.meetingType || ""} ${appt?.title || ""}`.toLowerCase();
   if (haystack.includes("blueprint") || haystack.includes("prep") || haystack.includes("review")) {
     return "blueprint";
+  }
+  if (
+    haystack.includes("advocate") ||
+    haystack.includes("1:1") ||
+    haystack.includes("1-on-1") ||
+    haystack.includes("one on one") ||
+    haystack.includes("check-in") ||
+    haystack.includes("check in")
+  ) {
+    return "advocate";
   }
   if (
     haystack.includes("iep") ||
@@ -295,6 +305,7 @@ export function buildSessionManifoldBranchPath(
 const SESSION_ICON_SRC: Record<CompassSessionIconKind, string> = {
   phone: "/images/compass-icon-phone.png?v=2",
   blueprint: "/images/compass-icon-blueprint.png?v=2",
+  advocate: "/images/compass-icon-advocate.png?v=2",
   table: "/images/compass-icon-table.png?v=2",
   link: "/images/compass-icon-table.png?v=2",
 };
@@ -614,6 +625,15 @@ export function CompassScheduledSessionCard({
           <p className="text-[13px] lg:text-[14px] text-[#C8D6E8]/90 leading-snug mt-0.5 truncate drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]">
             {item.subtitle}
           </p>
+          {(item.linkStatus === "join_today" || item.linkStatus === "received") && (
+            <p
+              data-testid={`compass-session-link-received-${index}`}
+              className="inline-flex items-center gap-1.5 text-[12px] lg:text-[13px] font-medium text-[#DDEAF8]/95 leading-snug mt-1 drop-shadow-[0_1px_3px_rgba(0,0,0,0.88)]"
+            >
+              <Check className="w-3.5 h-3.5 text-[#22E58B] shrink-0 stroke-[3] drop-shadow-[0_0_5px_rgba(34,229,139,0.55)]" />
+              <span>Link Received</span>
+            </p>
+          )}
         </div>
 
         <span aria-hidden="true" className="adm-appt-divider shrink-0" />
@@ -642,20 +662,19 @@ export function CompassScheduledSessionCard({
             </a>
           )}
 
-          {item.linkStatus === "received" && (
-            <button
-              type="button"
+          {item.linkStatus === "received" && item.joinUrl && (
+            <a
+              href={item.joinUrl}
+              target="_blank"
+              rel="noreferrer"
               data-testid={`compass-session-pill-received-${index}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(item);
-              }}
+              onClick={(e) => e.stopPropagation()}
               className="adm-session-pill-received mt-2 cursor-pointer"
-              title="Meeting link received — click to view details or join"
+              title="Join virtual meeting room"
             >
-              <Check className="w-3.5 h-3.5 text-[#22E58B] shrink-0 stroke-[3]" />
-              <span>Link Received</span>
-            </button>
+              <Video className="w-3.5 h-3.5 text-[#E8C87A] shrink-0 stroke-[2]" />
+              <span>Join Meeting</span>
+            </a>
           )}
 
           {item.linkStatus === "needed" && (

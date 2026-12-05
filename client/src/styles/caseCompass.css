@@ -514,8 +514,7 @@
       #D2B37A 100%
     ) border-box;
   box-shadow:
-    0 12px 26px -4px rgba(0, 2, 10, 0.88),
-    0 3px 8px rgba(0, 2, 10, 0.78),
+    0 4px 8px -1px rgba(0, 4, 14, 0.42),
     inset 0 0 0 1.5px rgba(2, 7, 16, 0.86),
     inset 0 12px 24px -10px rgba(42, 76, 120, 0.22),
     inset 0 -14px 22px rgba(1, 5, 13, 0.84),
@@ -530,9 +529,7 @@
     border-radius: 0;
     background: url('/images/compass-session-card-plate.png') 0 0 / 100% 100% no-repeat;
     box-shadow: none;
-    filter:
-      drop-shadow(0 12px 22px rgba(0, 2, 10, 0.86))
-      drop-shadow(0 3px 6px rgba(0, 2, 10, 0.72));
+    filter: drop-shadow(0 3px 5px rgba(0, 4, 14, 0.42));
   }
 
   .adm-appt-card:hover {
@@ -540,8 +537,8 @@
     box-shadow: none;
     filter:
       brightness(1.07)
-      drop-shadow(0 16px 28px rgba(0, 2, 10, 0.90))
-      drop-shadow(0 0 18px var(--adm-appt-glow, rgba(42, 217, 255, 0.22)));
+      drop-shadow(0 5px 9px rgba(0, 4, 14, 0.50))
+      drop-shadow(0 0 12px var(--adm-appt-glow, rgba(42, 217, 255, 0.18)));
   }
 }
 
@@ -822,8 +819,7 @@
       #D2B37A 100%
     ) border-box;
   box-shadow:
-    0 14px 28px -4px rgba(0, 2, 10, 0.90),
-    0 3px 8px rgba(0, 2, 10, 0.78),
+    0 4px 9px -1px rgba(0, 4, 14, 0.44),
     inset 0 0 0 1.5px rgba(2, 7, 16, 0.88),
     inset 0 12px 24px -10px rgba(42, 78, 124, 0.22),
     inset 0 -14px 24px rgba(1, 5, 13, 0.86),
