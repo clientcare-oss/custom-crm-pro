@@ -4,8 +4,9 @@
  * nub!) so all 8 lock receiver pockets remain permanently on the stationary frame.
  *
  * Matches CSS `perspective: 5200px` around the right hinge knuckle axis (`x = 846`)
- * so every 3D layer moves in 100% locked unison from 0 deg -> 58 deg with ZERO grow,
- * ZERO resize, and 100% photorealistic brushed-gold & navy-steel continuity!
+ * so the 3D cylindrical door wall, retracted stainless bolt nubs, crane-hinge arms,
+ * and volumetric 3D single-handle wheel move in 100% locked unison from 0 deg -> 58 deg
+ * and 58 deg -> 0 deg with ZERO handle swap, ZERO crossfade, and ZERO resize!
  */
 
 export const VAULT_VB_W = 960;
@@ -20,12 +21,6 @@ export const VAULT_SLAB_DEPTH = 76.0; // Heavy solid cylindrical bank-vault door
 // Exact 8 original locking bolt angles matching RADIAL_BOLT_ANGLES on the locked door
 export const VAULT_BOLT_RIM_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 
-// Native dimensions & inner drum ellipse of vault-open-drum-wheel-real.png (233x419, rx=110.5, ry=203.5)
-const REAL_DRUM_IMG_W = 233.0;
-const REAL_DRUM_IMG_H = 419.0;
-const REAL_DRUM_RX = 110.5;
-const REAL_DRUM_RY = 203.5;
-
 export interface Vec2 {
   x: number;
   y: number;
@@ -34,21 +29,19 @@ export interface Vec2 {
 export interface ProjectedBoltLug {
   deg: number;
   visible: boolean;
-  base: Vec2;
-  face: Vec2;
-  rx: number;
-  ry: number;
+  /** Flush collar ring center on curved outer steel wall (R + 0.5) */
+  ring: Vec2;
+  /** Physically sunken bolt end-face center recessed inward inside the steel bore (R - 7.5) */
+  sunkenBolt: Vec2;
+  /** Outer beveled metal collar ring ellipse radii */
+  ringRx: number;
+  ringRy: number;
+  /** Inner recessed circular bore hole radii (0.715x collar) */
+  boreRx: number;
+  boreRy: number;
   tiltDeg: number;
   z: number;
   alpha: number;
-}
-
-export interface ProjectedRealFaceBox {
-  /** Exact SVG-space bounding box placing vault-open-drum-wheel-real.png 100% flush on the R=254.5 front face */
-  imgX: number;
-  imgY: number;
-  imgW: number;
-  imgH: number;
 }
 
 export interface ProjectedCylinderFrame {
@@ -60,7 +53,6 @@ export interface ProjectedCylinderFrame {
   hingeArmPaths: string[];
   hingeArmHighlightPaths: string[];
   bolts: ProjectedBoltLug[];
-  realFace: ProjectedRealFaceBox | null;
 }
 
 /** Project a 3D point (x, y, z) on the door after swinging outward by `angleDeg` around x = VAULT_HINGE_X */
@@ -105,7 +97,6 @@ export function computeProjectedVaultCylinder(angleDeg: number): ProjectedCylind
       hingeArmPaths: [],
       hingeArmHighlightPaths: [],
       bolts: [],
-      realFace: null,
     };
   }
 
@@ -161,7 +152,7 @@ export function computeProjectedVaultCylinder(angleDeg: number): ProjectedCylind
     );
   }
 
-  // 3. ALL 5 VISIBLE ORIGINAL-POSITION RETRACTED STAINLESS-STEEL BOLT NUBS AROUND THE R=254.5 CYLINDRICAL EDGE
+  // 3. ALL 5 VISIBLE ORIGINAL-POSITION RECESSED STAINLESS-STEEL BOLTS SUNKEN INSIDE MACHINED METAL BORE RINGS
   const angRad = (angleDeg * Math.PI) / 180;
   const bolts: ProjectedBoltLug[] = VAULT_BOLT_RIM_ANGLES.map((deg) => {
     const phi = (deg * Math.PI) / 180;
@@ -171,42 +162,34 @@ export function computeProjectedVaultCylinder(angleDeg: number): ProjectedCylind
     const isExposedLeftHalf = nx <= 0.08;
     const visible = isExposedLeftHalf && angleDeg > 3.5;
 
-    const baseP = projectVaultPoint(VAULT_CX + (R - 2) * nx, VAULT_CY + (R - 2) * ny, -D * 0.48, angleDeg);
-    const faceP = projectVaultPoint(VAULT_CX + (R + 10.5) * nx, VAULT_CY + (R + 10.5) * ny, -D * 0.48, angleDeg);
+    // Collar ring sits flush on the thick cylindrical steel wall; bolt face sits physically SUNKEN 8px inward inside the bore!
+    const ringP = projectVaultPoint(VAULT_CX + (R + 0.5) * nx, VAULT_CY + (R + 0.5) * ny, -D * 0.48, angleDeg);
+    const sunkenP = projectVaultPoint(VAULT_CX + (R - 7.5) * nx, VAULT_CY + (R - 7.5) * ny, -D * 0.48, angleDeg);
 
-    const boltRadius = 25.0 * faceP.scale;
-    const foreshorten = Math.max(0.28, Math.min(0.95, 0.24 + Math.abs(facingZ) * 0.72));
+    const collarRadius = 31.5 * ringP.scale;
+    const foreshorten = Math.max(0.26, Math.min(0.94, 0.22 + Math.abs(facingZ) * 0.72));
     const tiltDeg = (Math.atan2(ny, nx * Math.cos(angRad)) * 180) / Math.PI;
     const alpha = Math.max(0, Math.min(1, (angleDeg - 3) / 12));
+
+    const ringRx = collarRadius * foreshorten;
+    const ringRy = collarRadius * 0.96;
 
     return {
       deg,
       visible,
-      base: { x: baseP.x, y: baseP.y },
-      face: { x: faceP.x, y: faceP.y },
-      rx: boltRadius * foreshorten,
-      ry: boltRadius * 0.96,
+      ring: { x: ringP.x, y: ringP.y },
+      sunkenBolt: { x: sunkenP.x, y: sunkenP.y },
+      ringRx,
+      ringRy,
+      boreRx: ringRx * 0.71,
+      boreRy: ringRy * 0.71,
       tiltDeg,
-      z: faceP.z,
+      z: ringP.z,
       alpha,
     };
   })
     .filter((b) => b.visible)
     .sort((a, b) => a.z - b.z);
-
-  // 4. EXACT FRONT-FACE BOUNDING BOX FOR REAL 4K RAYTRACED 3D DRUM + 6-SPOKE ANTIQUE-BRASS HANDLE (FLUSH ON R=254.5, z=0!)
-  const pLeft = projectVaultPoint(VAULT_CX - R, VAULT_CY, 0, angleDeg);
-  const pRight = projectVaultPoint(VAULT_CX + R, VAULT_CY, 0, angleDeg);
-  const pTop = projectVaultPoint(VAULT_CX, VAULT_CY - R, 0, angleDeg);
-  const pBot = projectVaultPoint(VAULT_CX, VAULT_CY + R, 0, angleDeg);
-
-  const dcx = (pLeft.x + pRight.x) * 0.5;
-  const dcy = (pTop.y + pBot.y) * 0.5;
-  const drx = Math.max(12, Math.abs(pRight.x - pLeft.x) * 0.5);
-  const dry = Math.max(12, Math.abs(pBot.y - pTop.y) * 0.5);
-
-  const imgW = drx * (REAL_DRUM_IMG_W / REAL_DRUM_RX);
-  const imgH = dry * (REAL_DRUM_IMG_H / REAL_DRUM_RY);
 
   return {
     sideWallPath,
@@ -217,11 +200,5 @@ export function computeProjectedVaultCylinder(angleDeg: number): ProjectedCylind
     hingeArmPaths,
     hingeArmHighlightPaths,
     bolts,
-    realFace: {
-      imgX: dcx - imgW * 0.5,
-      imgY: dcy - imgH * 0.5,
-      imgW,
-      imgH,
-    },
   };
 }

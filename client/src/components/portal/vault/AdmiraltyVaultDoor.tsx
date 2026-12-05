@@ -21,7 +21,7 @@ export type VaultDoorMode =
   | "closing"
   | "engage";
 
-const VAULT_ASSET_VER = "v=4";
+const VAULT_ASSET_VER = "v=6";
 
 interface AdmiraltyVaultDoorProps {
   mode: VaultDoorMode;
@@ -62,8 +62,59 @@ const CLOCKWISE_RING_NODES = [180, 225, 270, 315, 0, 45, 90, 135].map((deg, idx)
 // 8 radial stainless-steel locking bolts spaced every 45 deg around center (0 deg = 12 o'clock)
 const RADIAL_BOLT_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 
-// Descending brushed-steel conduit stub shown once the vault opens — enters strictly BEHIND the brass metal band!
-const OPEN_STUB_PATH_D = `M ${SOCK9_BAND_ENTRY_X} ${SOCK9_Y} L ${SOCK9_X - 118} ${SOCK9_Y} Q ${SOCK9_X - 146} ${SOCK9_Y} ${SOCK9_X - 146} ${SOCK9_Y + 28} L ${SOCK9_X - 146} ${VAULT_VB_H + 140}`;
+// Volumetric rounded-cross-section 3D single-handle layers (100% derived from vault-lock-wheel.png — ZERO swap!)
+// Rounded lathe profile: deep curved underside -> banding-free burnished barrel -> studio core -> bulging domed brass crowns!
+const AXLE_PEDESTAL_SLICES = [
+  { z: 2.5, shade: 0.56 },
+  { z: 5.0, shade: 0.64 },
+  { z: 7.5, shade: 0.72 },
+  { z: 10.0, shade: 0.80 },
+  { z: 12.5, shade: 0.88 },
+  { z: 15.0, shade: 0.96 },
+  { z: 17.2, shade: 1.0 },
+];
+
+const WHEEL_DEEP_BACK_SLICES = [
+  { z: 18.0, brightness: 0.64 },
+  { z: 19.3, brightness: 0.70 },
+  { z: 20.6, brightness: 0.76 },
+  { z: 21.9, brightness: 0.82 },
+];
+
+const WHEEL_MID_BARREL_SLICES = [
+  { z: 23.2, brightness: 0.76 },
+  { z: 24.5, brightness: 0.80 },
+  { z: 25.8, brightness: 0.84 },
+  { z: 27.1, brightness: 0.88 },
+  { z: 28.4, brightness: 0.92 },
+  { z: 29.7, brightness: 0.96 },
+  { z: 31.0, brightness: 1.0 },
+];
+
+const WHEEL_CROWN_MID_SLICES = [
+  { z: 33.8, brightness: 0.96 },
+  { z: 35.0, brightness: 0.99 },
+  { z: 36.2, brightness: 1.02 },
+  { z: 37.4, brightness: 1.04 },
+];
+
+const BOSS_RIM_SLICES = [
+  { z: 34.0, brightness: 0.78 },
+  { z: 35.1, brightness: 0.83 },
+  { z: 36.2, brightness: 0.88 },
+  { z: 37.3, brightness: 0.93 },
+  { z: 38.4, brightness: 0.97 },
+  { z: 39.5, brightness: 1.01 },
+];
+
+const WHEEL_CROWN_PEAK_SLICES = [
+  { z: 38.6, brightness: 0.99 },
+  { z: 39.8, brightness: 1.02 },
+  { z: 41.0, brightness: 1.04 },
+  { z: 42.2, brightness: 1.06 },
+];
+
+// Horizontal brushed-steel conduit pipe stays permanently attached between keypad right brass collar & vault 9 o'clock brass band!
 
 /** Heavy hydraulic bank-vault easing: deliberate weighted acceleration, silky deceleration into rest */
 function easeHydraulicVault(t: number): number {
@@ -162,16 +213,16 @@ export function AdmiraltyVaultDoor({
   // Exact pixel-scaled CSS perspective matching VAULT_PERSP (5200) in 960x962 SVG coordinate space
   const cssScale = boxWidth / VAULT_VB_W;
   const cssPerspectivePx = VAULT_PERSP * cssScale;
-  const wheelDepthPx = 22 * cssScale;
 
-  // Exact 3D cylindrical steel door at green-line radius (R=254.5) + 5 retracted stainless bolt nubs + real raytraced 3D face!
+  // Exact 3D cylindrical steel door at green-line radius (R=254.5) + 5 retracted stainless bolt nubs!
   const cylinder3D = useMemo(() => computeProjectedVaultCylinder(swingDeg), [swingDeg]);
-  // Tight, ghost-free cross-morph right around 26 deg -> 38 deg (aligning hub centers smoothly as 3D depth emerges!)
-  const real3DWheelOpacity =
-    swingDeg <= 26 ? 0 : Math.min(1, (swingDeg - 26) / 12);
-  const flatDrumWheelOpacity = 1 - real3DWheelOpacity;
   // Flat 2D front-plane bolt nubs smoothly hand off to 3D cylindrical side-wall bolt nubs as door opens (0 deg -> 11 deg)
   const flatBoltsOpacity = swingDeg <= 0.5 ? 1 : Math.max(0, 1 - swingDeg / 11);
+  // Smooth directional shadow offset cast onto the brushed-navy door face behind the proud 3D wheel
+  const wheelShadowShiftX = (swingDeg / OPEN_SWING_TARGET_DEG) * 19 * cssScale;
+  const wheelShadowShiftY = (3 + (swingDeg / OPEN_SWING_TARGET_DEG) * 7) * cssScale;
+  // Smoothly ramp front-crown relief opacity from 0 -> 1 over the first 10 deg so 0 deg locked stays 100% untouched
+  const wheelCrownOpacity = Math.min(1, swingDeg / 10);
 
   return (
     <div
@@ -253,43 +304,6 @@ export function AdmiraltyVaultDoor({
         onLoad={onFrameLoad}
         className="relative z-[12] w-full h-full object-contain pointer-events-none drop-shadow-[0_24px_42px_rgba(0,2,10,0.88)]"
       />
-
-      {/* Layer 2A (z-14): Descending Open-Vault Brushed-Steel Conduit Stub (sits strictly BEHIND the brass metal band, fades smoothly at bottom tip!) */}
-      <svg
-        aria-hidden="true"
-        viewBox={`0 0 ${VAULT_VB_W} ${VAULT_VB_H}`}
-        className="pointer-events-none absolute inset-0 z-[14] w-full h-full overflow-visible"
-      >
-        <defs>
-          <linearGradient id="vault-open-stub-fade-grad" x1="0" y1="440" x2="0" y2="960" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="white" stopOpacity="1" />
-            <stop offset="56%" stopColor="white" stopOpacity="1" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
-          </linearGradient>
-          <mask id="vault-open-stub-fade-mask" maskUnits="userSpaceOnUse" x="-180" y="380" width="320" height="720">
-            <rect x="-180" y="380" width="320" height="720" fill="url(#vault-open-stub-fade-grad)" />
-          </mask>
-        </defs>
-        <g
-          mask="url(#vault-open-stub-fade-mask)"
-          className="transition-opacity duration-700"
-          style={{ opacity: isDoorOpenOrOpening ? 1 : 0 }}
-        >
-          <path
-            d={OPEN_STUB_PATH_D}
-            fill="none"
-            stroke="rgba(0, 4, 12, 0.85)"
-            strokeWidth="26"
-            strokeLinecap="butt"
-            strokeLinejoin="round"
-            transform="translate(0, 8)"
-          />
-          <path d={OPEN_STUB_PATH_D} fill="none" stroke="#101A28" strokeWidth="21" strokeLinecap="butt" strokeLinejoin="round" />
-          <path d={OPEN_STUB_PATH_D} fill="none" stroke="#4D5C6E" strokeWidth="15.5" strokeLinecap="butt" strokeLinejoin="round" />
-          <path d={OPEN_STUB_PATH_D} fill="none" stroke="#9EAAB8" strokeWidth="7.5" strokeLinecap="butt" strokeLinejoin="round" opacity="0.88" />
-          <path d={OPEN_STUB_PATH_D} fill="none" stroke="#E4ECF5" strokeWidth="2.8" strokeLinecap="butt" strokeLinejoin="round" opacity="0.86" />
-        </g>
-      </svg>
 
       {/* Layer 2B (z-18): Circular Optical Ring Beam + 7 Perimeter Dark-Navy Beveled Squares + Ring LEDs */}
       <svg
@@ -707,23 +721,29 @@ export function AdmiraltyVaultDoor({
               <stop offset="80%" stopColor="#0D1C31" />
               <stop offset="100%" stopColor="#060F1D" />
             </linearGradient>
-            {/* Machined brushed-stainless bolt cap metallic gradient */}
-            <linearGradient id="vault-3d-bolt-face" x1="15%" y1="0%" x2="85%" y2="100%">
-              <stop offset="0%" stopColor="#F0F5FA" />
-              <stop offset="35%" stopColor="#C2CCD8" />
-              <stop offset="72%" stopColor="#7C8794" />
-              <stop offset="100%" stopColor="#46505C" />
-            </linearGradient>
-            <linearGradient id="vault-3d-bolt-barrel" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#B8C3D0" />
-              <stop offset="45%" stopColor="#697585" />
-              <stop offset="100%" stopColor="#2A3442" />
+            {/* Deep recessed cylindrical steel bore throat interior gradient */}
+            <linearGradient id="vault-3d-bore-cavity" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#02050B" />
+              <stop offset="55%" stopColor="#060E1A" />
+              <stop offset="100%" stopColor="#17273C" />
             </linearGradient>
             <linearGradient id="vault-3d-hinge-arm" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#3B5474" />
               <stop offset="50%" stopColor="#1A2E48" />
               <stop offset="100%" stopColor="#0B1626" />
             </linearGradient>
+            {/* Per-bolt bore clip paths so each sunken stainless bolt face sits strictly INSIDE its recessed metal ring! */}
+            {cylinder3D.bolts.map((bolt) => (
+              <clipPath key={`bore-clip-${bolt.deg}`} id={`vault-bolt-bore-clip-${bolt.deg}`}>
+                <ellipse
+                  cx={bolt.ring.x}
+                  cy={bolt.ring.y}
+                  rx={bolt.boreRx}
+                  ry={bolt.boreRy}
+                  transform={`rotate(${bolt.tiltDeg.toFixed(1)} ${bolt.ring.x.toFixed(1)} ${bolt.ring.y.toFixed(1)})`}
+                />
+              </clipPath>
+            ))}
           </defs>
 
           {/* Soft diffused ambient shadow thrown into the doorway chamber by the thick swinging steel slab */}
@@ -756,59 +776,53 @@ export function AdmiraltyVaultDoor({
           <path d={cylinder3D.midGroovePath} fill="none" stroke="rgba(5, 13, 25, 0.62)" strokeWidth="2.2" />
           <path d={cylinder3D.rearRimPath} fill="none" stroke="rgba(2, 7, 15, 0.88)" strokeWidth="2.6" />
 
-          {/* Original-Position Retracted Stainless-Steel Locking Bolts Seated Around the Thick Curved Cylindrical Edge! */}
-          {cylinder3D.bolts.map((bolt) => (
-            <g key={`rim-bolt-${bolt.deg}`} opacity={bolt.alpha}>
-              {/* Machined dark bolt socket ring in the steel wall */}
-              <ellipse
-                cx={bolt.base.x}
-                cy={bolt.base.y}
-                rx={bolt.rx * 1.16}
-                ry={bolt.ry * 1.12}
-                transform={`rotate(${bolt.tiltDeg.toFixed(1)} ${bolt.base.x.toFixed(1)} ${bolt.base.y.toFixed(1)})`}
-                fill="#07101D"
-                stroke="rgba(116, 150, 192, 0.34)"
-                strokeWidth="1.5"
-              />
-              {/* Cylindrical brushed-stainless barrel extending cleanly from rim wall to flat cap */}
-              <line
-                x1={bolt.base.x}
-                y1={bolt.base.y}
-                x2={bolt.face.x}
-                y2={bolt.face.y}
-                stroke="url(#vault-3d-bolt-barrel)"
-                strokeWidth={bolt.ry * 1.82}
-                strokeLinecap="round"
-              />
-              {/* Flat machined circular brushed-stainless locking bolt end-cap */}
-              <ellipse
-                cx={bolt.face.x}
-                cy={bolt.face.y}
-                rx={bolt.rx}
-                ry={bolt.ry}
-                transform={`rotate(${bolt.tiltDeg.toFixed(1)} ${bolt.face.x.toFixed(1)} ${bolt.face.y.toFixed(1)})`}
-                fill="url(#vault-3d-bolt-face)"
-                stroke="#2C3745"
-                strokeWidth="1.8"
-              />
-              {/* Crisp bright upper specular rim bevel on stainless bolt cap */}
-              <ellipse
-                cx={bolt.face.x}
-                cy={bolt.face.y}
-                rx={bolt.rx * 0.72}
-                ry={bolt.ry * 0.72}
-                transform={`rotate(${bolt.tiltDeg.toFixed(1)} ${bolt.face.x.toFixed(1)} ${bolt.face.y.toFixed(1)})`}
-                fill="none"
-                stroke="rgba(255, 255, 255, 0.45)"
-                strokeWidth="1.1"
-              />
-            </g>
-          ))}
+          {/* Original-Position Brushed-Stainless Locking Bolts Sunken Inside Machined Beveled Metal Bore Rings! */}
+          {cylinder3D.bolts.map((bolt) => {
+            const ringW = (bolt.ringRx * 2) / 0.96;
+            const ringH = (bolt.ringRy * 2) / 0.96;
+            const boltW = (bolt.boreRx * 2) / 0.96;
+            const boltH = (bolt.boreRy * 2) / 0.96;
+            return (
+              <g key={`rim-bolt-${bolt.deg}`} opacity={bolt.alpha}>
+                {/* 1. Deep Recessed Cylindrical Steel Bore Cavity */}
+                <ellipse
+                  cx={bolt.ring.x}
+                  cy={bolt.ring.y}
+                  rx={bolt.boreRx * 1.03}
+                  ry={bolt.boreRy * 1.03}
+                  transform={`rotate(${bolt.tiltDeg.toFixed(1)} ${bolt.ring.x.toFixed(1)} ${bolt.ring.y.toFixed(1)})`}
+                  fill="url(#vault-3d-bore-cavity)"
+                />
+                {/* 2. Physically Sunken Lathe-Turned Brushed-Stainless Steel Bolt End-Face (clipped inside bore!) */}
+                <g clipPath={`url(#vault-bolt-bore-clip-${bolt.deg})`}>
+                  <image
+                    href={`/assets/vault/vault-bolt-steel-face.png?${VAULT_ASSET_VER}`}
+                    x={bolt.sunkenBolt.x - boltW * 0.5}
+                    y={bolt.sunkenBolt.y - boltH * 0.5}
+                    width={boltW}
+                    height={boltH}
+                    preserveAspectRatio="none"
+                    transform={`rotate(${bolt.tiltDeg.toFixed(1)} ${bolt.sunkenBolt.x.toFixed(1)} ${bolt.sunkenBolt.y.toFixed(1)})`}
+                  />
+                </g>
+                {/* 3. Flush Beveled Machined Metal Bore Collar Ring + Inward Recess Shadow overhanging the sunken bolt! */}
+                <image
+                  href={`/assets/vault/vault-bolt-collar-ring.png?${VAULT_ASSET_VER}`}
+                  x={bolt.ring.x - ringW * 0.5}
+                  y={bolt.ring.y - ringH * 0.5}
+                  width={ringW}
+                  height={ringH}
+                  preserveAspectRatio="none"
+                  transform={`rotate(${bolt.tiltDeg.toFixed(1)} ${bolt.ring.x.toFixed(1)} ${bolt.ring.y.toFixed(1)})`}
+                />
+              </g>
+            );
+          })}
         </svg>
       )}
 
-      {/* Layer 3B (z-24): Exact Locked Front Door Face + 8 Live Bolts + Central Drum + 3D-Raised 6-Spoke Brass Wheel
-          Rotates in 100% locked perspective unison with the 3D cylinder side wall above — ZERO grow, ZERO resize, ZERO swap! */}
+      {/* Layer 3B (z-24): Single Permanent Green-Line Door Face + 8 Live Bolts + Volumetric 3D Extruded Single Handle!
+          NOTE: NO CSS `filter` on any preserve-3d ancestor so Chrome preserves true hardware 3D depth from 0 deg <-> 58 deg! */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[24]"
@@ -824,10 +838,6 @@ export function AdmiraltyVaultDoor({
             transformOrigin: `${HINGE_X_PCT} ${DOOR_CY_PCT}`,
             transformStyle: "preserve-3d",
             transform: `rotateY(${swingDeg.toFixed(2)}deg)`,
-            filter:
-              swingDeg > 1
-                ? `drop-shadow(${(-swingDeg * 0.26).toFixed(1)}px ${(swingDeg * 0.22).toFixed(1)}px 22px rgba(0, 2, 10, 0.85))`
-                : undefined,
           }}
         >
           {/* 8 Live Sliding Stainless-Steel Locking Bolts extending across the 8 stationary frame lock slots when locked,
@@ -863,7 +873,7 @@ export function AdmiraltyVaultDoor({
             ))}
           </div>
 
-          {/* Exact Green-Line Circular Brushed-Navy Steel Door Slab (R = 254.5px, sits strictly inside the 8 stationary lock slots!) */}
+          {/* 1. Permanent Green-Line Circular Brushed-Navy Steel Door Slab (R = 254.5px, z = 0, NEVER fades or swaps!) */}
           <img
             src={`/assets/vault/vault-lock-drum-cap.png?${VAULT_ASSET_VER}`}
             alt=""
@@ -874,12 +884,11 @@ export function AdmiraltyVaultDoor({
               top: DOOR_CY_PCT,
               width: "53.75%",
               height: "53.64%",
-              opacity: flatDrumWheelOpacity,
               transform: "translate(-50%, -50%)",
             }}
           />
 
-          {/* 6-Spoke Antique-Brass Vault Handle Wheel (spins left -240deg, then hands off seamlessly to real raytraced 3D handle!) */}
+          {/* 2. True Grounded Cast Shadow of the Raised 6-Spoke Handle Projected onto the Brushed-Navy Door Face (z = 1.2) */}
           <div
             className="pointer-events-none absolute"
             style={{
@@ -887,51 +896,161 @@ export function AdmiraltyVaultDoor({
               top: DOOR_CY_PCT,
               width: "50.91%",
               aspectRatio: "1 / 1",
-              opacity: flatDrumWheelOpacity,
-              transform: `translate(-50%, -50%) translateZ(${wheelDepthPx.toFixed(2)}px)`,
+              transform: `translate(-50%, -50%) translate3d(${wheelShadowShiftX.toFixed(2)}px, ${wheelShadowShiftY.toFixed(2)}px, ${(1.2 * cssScale).toFixed(2)}px)`,
             }}
           >
             <img
               src="/assets/vault/vault-lock-wheel.png"
               alt=""
               draggable={false}
-              className={`w-full h-full object-contain adm-vault-wheel-img ${
+              className={`w-full h-full object-contain adm-vault-wheel-shadow ${
                 boltsRetracting ? "adm-vault-wheel-spinning" : ""
               }`}
+              style={{
+                opacity: 0.56 + (swingDeg / OPEN_SWING_TARGET_DEG) * 0.24,
+              }}
             />
+          </div>
+
+          {/* 3. Solid 3D Machined Brushed-Steel Central Axle Column connecting Door Face (z = 0) solidly to Wheel Hub (z = 18)! */}
+          {swingDeg > 0.35 &&
+            AXLE_PEDESTAL_SLICES.map((slice) => (
+              <div
+                key={`axle-${slice.z}`}
+                className="pointer-events-none absolute rounded-full"
+                style={{
+                  left: DOOR_CX_PCT,
+                  top: DOOR_CY_PCT,
+                  width: "23.2%",
+                  aspectRatio: "1 / 1",
+                  transform: `translate(-50%, -50%) translateZ(${(slice.z * cssScale).toFixed(2)}px)`,
+                  background:
+                    "radial-gradient(circle at 32% 28%, #324A6B 0%, #192C46 52%, #0A1526 100%)",
+                  border: "1px solid rgba(5, 11, 22, 0.92)",
+                  filter: `brightness(${slice.shade.toFixed(2)})`,
+                }}
+              />
+            ))}
+
+          {/* 4. ONE SINGLE PERMANENT 3D VOLUMETRIC 6-SPOKE ANTIQUE-BRASS HANDLE (`vault-lock-wheel.png`)
+              Spins in 100% locked unison with its solid extruded brass/gunmetal thickness + raised 3D gold boss cap!
+              ZERO image swap, ZERO crossfade, ZERO glitch across locked -> retract -> swing -> open -> closing -> engage! */}
+          <div
+            data-testid="vault-single-3d-wheel"
+            className="pointer-events-none absolute"
+            style={{
+              left: DOOR_CX_PCT,
+              top: DOOR_CY_PCT,
+              width: "50.91%",
+              aspectRatio: "1 / 1",
+              transform: "translate(-50%, -50%)",
+              transformStyle: "preserve-3d",
+            }}
+          >
+            <div
+              className={`relative w-full h-full adm-vault-wheel-rotator ${
+                boltsRetracting ? "adm-vault-wheel-spinning" : ""
+              }`}
+              style={{ transformStyle: "preserve-3d" }}
+            >
+              {/* 4A. Smooth Rounded Back Underside of All 6 Spokes & Flared Brass Grips (z = 18.0..21.9) */}
+              {swingDeg > 0.35 &&
+                WHEEL_DEEP_BACK_SLICES.map((slice) => (
+                  <img
+                    key={`wheel-back-${slice.z}`}
+                    src={`/assets/vault/vault-wheel-barrel-deep.png?${VAULT_ASSET_VER}`}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-contain"
+                    style={{
+                      transform: `translateZ(${(slice.z * cssScale).toFixed(2)}px)`,
+                      filter: `brightness(${slice.brightness.toFixed(2)}) saturate(1.12)`,
+                    }}
+                  />
+                ))}
+
+              {/* 4B. Silky Banding-Free Burnished-Bronze & Gunmetal Cylindrical Mid-Barrel (z = 23.2..31.0) */}
+              {swingDeg > 0.35 &&
+                WHEEL_MID_BARREL_SLICES.map((slice) => (
+                  <img
+                    key={`wheel-mid-${slice.z}`}
+                    src={`/assets/vault/vault-wheel-barrel-mid.png?${VAULT_ASSET_VER}`}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-contain"
+                    style={{
+                      transform: `translateZ(${(slice.z * cssScale).toFixed(2)}px)`,
+                      filter: `brightness(${slice.brightness.toFixed(2)}) saturate(1.14)`,
+                    }}
+                  />
+                ))}
+
+              {/* 4C. Primary Original Studio-Lit Face of the Permanent 6-Spoke Handle (z = 32.4, NEVER fades or swaps!) */}
+              <img
+                src="/assets/vault/vault-lock-wheel.png"
+                alt=""
+                draggable={false}
+                className="pointer-events-none absolute inset-0 w-full h-full object-contain"
+                style={{
+                  transform: `translateZ(${(32.4 * cssScale).toFixed(2)}px)`,
+                }}
+              />
+
+              {/* 4D. Silky Banding-Free Cylindrical Brass Boss Rim (z = 34.0..39.5, zero coin-stack serration!) */}
+              {swingDeg > 0.35 &&
+                BOSS_RIM_SLICES.map((slice) => (
+                  <img
+                    key={`boss-rim-${slice.z}`}
+                    src={`/assets/vault/vault-wheel-barrel-mid.png?${VAULT_ASSET_VER}`}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-contain"
+                    style={{
+                      transform: `translateZ(${(slice.z * cssScale).toFixed(2)}px)`,
+                      clipPath: "circle(19.2% at 50% 50%)",
+                      filter: `brightness(${slice.brightness.toFixed(2)}) saturate(1.18)`,
+                      opacity: wheelCrownOpacity,
+                    }}
+                  />
+                ))}
+
+              {/* 4E. Rounded Upper Front Barrel Contour pulling all 6 spokes & flared grips proudly forward (z = 33.8..37.4) */}
+              {swingDeg > 0.35 &&
+                WHEEL_CROWN_MID_SLICES.map((slice) => (
+                  <img
+                    key={`crown-mid-${slice.z}`}
+                    src={`/assets/vault/vault-wheel-crown-mid.png?${VAULT_ASSET_VER}`}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-contain"
+                    style={{
+                      transform: `translateZ(${(slice.z * cssScale).toFixed(2)}px)`,
+                      filter: `brightness(${slice.brightness.toFixed(2)})`,
+                      opacity: wheelCrownOpacity,
+                    }}
+                  />
+                ))}
+
+              {/* 4F. Proud Bulging Domed Antique-Brass Handle Tips & Studio Radial-Brushed Gold Medallion (z = 38.6..42.2) */}
+              {swingDeg > 0.35 &&
+                WHEEL_CROWN_PEAK_SLICES.map((slice) => (
+                  <img
+                    key={`crown-peak-${slice.z}`}
+                    src={`/assets/vault/vault-wheel-crown-peak.png?${VAULT_ASSET_VER}`}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-contain"
+                    style={{
+                      transform: `translateZ(${(slice.z * cssScale).toFixed(2)}px)`,
+                      filter: `brightness(${slice.brightness.toFixed(2)})`,
+                      opacity: wheelCrownOpacity,
+                    }}
+                  />
+                ))}
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Layer 3C (z-25): Real 4K Raytraced 3D Open Door Face & 6-Spoke Antique-Brass Wheel flush on R=254.5!
-          Gives the exact same real raytraced studio brushed-brass & navy-steel finish when open as when locked (ZERO grow/resize!). */}
-      {cylinder3D.realFace && real3DWheelOpacity > 0.01 && (
-        <svg
-          aria-hidden="true"
-          data-testid="vault-3d-real-drum-handle"
-          viewBox={`0 0 ${VAULT_VB_W} ${VAULT_VB_H}`}
-          className="pointer-events-none absolute inset-0 z-[25] w-full h-full overflow-visible"
-        >
-          <image
-            href={`/assets/vault/vault-open-drum-wheel-real.png?${VAULT_ASSET_VER}`}
-            x={cylinder3D.realFace.imgX - cylinder3D.realFace.imgW * 0.06 * (1 - real3DWheelOpacity)}
-            y={cylinder3D.realFace.imgY}
-            width={cylinder3D.realFace.imgW}
-            height={cylinder3D.realFace.imgH}
-            preserveAspectRatio="none"
-            opacity={real3DWheelOpacity}
-          />
-          {/* Crisp machined brushed-steel front lip highlight fusing the raytraced face cleanly onto the thick 3D side wall */}
-          <path
-            d={cylinder3D.frontChamferPath}
-            fill="none"
-            stroke="rgba(176, 206, 240, 0.42)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            opacity={real3DWheelOpacity}
-          />
-        </svg>
-      )}
     </div>
   );
 }

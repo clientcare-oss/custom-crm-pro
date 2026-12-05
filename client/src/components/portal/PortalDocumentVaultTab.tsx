@@ -628,11 +628,12 @@ export default function PortalDocumentVaultTab({
           />
         </div>
 
-        {/* TOP-LEFT HERO: Permanent Engraved Gold "Document Vault" Heading (NEVER shifts 1px between locked & unlocked!)
-            NOTE: intentionally NOT `position: relative` so VaultLockGate's absolute conduit SVG aligns 0.0px to stageRef! */}
+        {/* TOP-LEFT HERO: Permanent Engraved Gold "Document Vault" Heading + Permanent Horizontal Keypad Console
+            (0.0px shift across locked <-> unlocking <-> open <-> sealing! Intentionally NOT `position: relative` so
+            the horizontal brushed-steel conduit SVG aligns 0.0px to stageRef!) */}
         <header
           className={`pt-0 sm:pt-0.5 lg:pt-1 sm:-ml-2 lg:-ml-4 flex flex-col justify-start items-center sm:items-start text-center sm:text-left max-w-full sm:max-w-[58%] ${
-            isVaultUnlocked ? "min-h-[178px] sm:min-h-[234px] lg:min-h-[288px] pb-5 sm:pb-7" : "pb-2"
+            isVaultUnlocked ? "pb-3 sm:pb-0" : "pb-2"
           }`}
         >
           <div className="relative z-[22] inline-flex flex-col items-stretch">
@@ -645,45 +646,27 @@ export default function PortalDocumentVaultTab({
             <span aria-hidden="true" className="adm-vault-engraved-rule" />
           </div>
 
-          {!isVaultUnlocked ? (
-            <VaultLockGate
-              studentFirstName={studentFirstName}
-              externalMode={vaultDoorMode}
-              stageRef={stageRef}
-              socketRef={socketRef}
-              conduitRefreshTick={conduitRefreshTick}
-              onModeChange={setVaultDoorMode}
-              onErrorPulse={handleVaultErrorPulse}
-              onUnlockComplete={handleUnlockVault}
-            />
-          ) : (
-            <div className={`relative z-[22] flex flex-col items-center sm:items-start ${justUnlocked ? "adm-vault-header-meta-reveal" : ""}`}>
-              <p
-                data-testid="vault-student-subtitle"
-                className="text-[16px] sm:text-[19px] text-[#DCE6F4]/90 font-normal mt-2.5 whitespace-nowrap truncate max-w-[460px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
-              >
-                {studentPossessive} records
-              </p>
-              <button
-                type="button"
-                data-testid="vault-relock-btn"
-                onClick={handleLockVault}
-                className="adm-vault-lock-pill cursor-pointer mt-4"
-                title="Lock Document Vault (requires vault code to re-enter)"
-              >
-                <Lock className="w-3.5 h-3.5 text-[#F0D182]" />
-                <span>Lock Vault</span>
-              </button>
-            </div>
-          )}
+          <VaultLockGate
+            studentFirstName={studentFirstName}
+            studentPossessive={studentPossessive}
+            isUnlocked={isVaultUnlocked}
+            externalMode={vaultDoorMode}
+            stageRef={stageRef}
+            socketRef={socketRef}
+            conduitRefreshTick={conduitRefreshTick}
+            onModeChange={setVaultDoorMode}
+            onErrorPulse={handleVaultErrorPulse}
+            onUnlockComplete={handleUnlockVault}
+            onLockVault={handleLockVault}
+          />
         </header>
 
-        {/* ── MAIN VAULT CONSOLE PANEL (z-[30]: floats up cleanly IN FRONT OF lower vault rim & descending conduit stub!) ── */}
+        {/* ── MAIN VAULT CONSOLE PANEL (z-[30]: floats up cleanly IN FRONT OF lower keypad rim, charge tube & vault base!) ── */}
         {isVaultUnlocked && (
           <section
             aria-label="Current IEP and Document Deposit"
             data-testid="vault-main-console"
-            className={`adm-vault-console relative z-[30] px-5 sm:px-7 lg:px-9 py-6 sm:py-7 lg:py-8 ${
+            className={`adm-vault-console relative z-[30] sm:-mt-3.5 px-5 sm:px-7 lg:px-9 py-6 sm:py-7 lg:py-8 ${
               justUnlocked ? "adm-vault-float-release adm-vault-float-1" : ""
             }`}
           >

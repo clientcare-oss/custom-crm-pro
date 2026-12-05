@@ -464,91 +464,64 @@
   }
 }
 
-/* Heavy beveled brushed navy-steel keypad housing (compact viewport-safe proportions) */
+/* Photorealistic Studio CNC-Milled Brushed Admiralty Navy-Steel Keypad Enclosure
+   NOTE: drop-shadow lives strictly on the z-[20] chassis <img> (not this wrapper) so the
+   z-[23] brushed-steel charge tube is NEVER overshadowed under the keypad, while the
+   z-[25] bottom brass grommet sits cleanly ABOVE the steel tube! */
 .adm-vault-keypad {
   position: relative;
-  width: 236px;
-  border-radius: 14px;
-  padding: 11px 13px 12px;
-  border: 1.5px solid rgba(146, 182, 224, 0.42);
-  background:
-    radial-gradient(ellipse 92% 40% at 50% 0%, rgba(78, 126, 184, 0.28) 0%, transparent 72%),
-    linear-gradient(180deg, #1A314F 0%, #10223B 32%, #09172B 74%, #050F1E 100%);
-  box-shadow:
-    0 20px 42px -6px rgba(0, 2, 10, 0.92),
-    0 6px 16px rgba(0, 2, 10, 0.78),
-    inset 0 1.5px 0 rgba(214, 236, 255, 0.36),
-    inset 0 -2px 4px rgba(0, 3, 10, 0.94),
-    inset 2px 0 3px rgba(176, 210, 246, 0.14),
-    inset -2px 0 3px rgba(0, 4, 12, 0.82);
+  width: min(444px, 100%);
+  aspect-ratio: 476 / 242;
+}
+
+.adm-vault-keypad-chassis-img {
+  filter:
+    drop-shadow(0 10px 18px rgba(0, 2, 10, 0.80))
+    drop-shadow(0 3px 6px rgba(0, 2, 10, 0.72));
 }
 
 .adm-vault-keypad-shake {
   animation: admVaultKeypadShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-/* Slotted machined antique-brass screw head */
-.adm-vault-screw {
-  position: relative;
-  width: 11px;
-  height: 11px;
-  border-radius: 9999px;
-  flex-shrink: 0;
-  border: 0.75px solid #4A320C;
-  background: radial-gradient(circle at 34% 30%, #FFF1BA 0%, #CCA250 56%, #6B4914 100%);
-  box-shadow:
-    0 1.5px 2.5px rgba(0, 0, 0, 0.82),
-    inset 0 0.75px 0 rgba(255, 250, 226, 0.78);
-}
-
-.adm-vault-screw::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  top: 50%;
-  height: 1.3px;
-  transform: translateY(-50%) rotate(-28deg);
-  background: rgba(34, 20, 4, 0.86);
-  box-shadow: 0 0.6px 0 rgba(255, 244, 202, 0.35);
-}
-
-/* Dark recessed PIN display screen */
+/* Transparent interactive readout overlay seated dead-flush inside the studio obsidian glass LCD pocket */
 .adm-vault-keypad-screen {
-  position: relative;
-  height: 36px;
+  position: absolute;
+  left: 7.773%;
+  top: 18.182%;
+  width: 43.067%;
+  height: 28.926%;
   border-radius: 7px;
-  padding: 0 12px;
+  padding: 6px 10px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 11px;
-  border: 1px solid rgba(118, 154, 198, 0.36);
-  background: linear-gradient(180deg, #020812 0%, #061326 65%, #0A1B33 100%);
-  box-shadow:
-    inset 0 4px 10px rgba(0, 0, 0, 0.95),
-    inset 0 -1px 0 rgba(182, 214, 250, 0.16),
-    0 1px 0 rgba(200, 226, 255, 0.16);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  gap: 7px;
+  overflow: hidden;
+  background: transparent;
+  transition: box-shadow 180ms ease;
 }
 
 .adm-vault-keypad-screen-error {
-  border-color: rgba(248, 86, 86, 0.75);
   box-shadow:
-    inset 0 4px 10px rgba(32, 2, 4, 0.95),
-    0 0 14px rgba(239, 68, 68, 0.38);
+    inset 0 0 18px rgba(239, 68, 68, 0.42),
+    0 0 12px rgba(239, 68, 68, 0.34);
 }
 
 .adm-vault-keypad-screen-success {
-  border-color: rgba(74, 232, 255, 0.85);
   box-shadow:
-    inset 0 4px 10px rgba(2, 22, 34, 0.92),
-    0 0 16px rgba(56, 224, 255, 0.45);
+    inset 0 0 18px rgba(56, 224, 255, 0.34),
+    0 0 12px rgba(56, 224, 255, 0.36);
+}
+
+.adm-vault-keypad-screen-open {
+  box-shadow: inset 0 0 10px rgba(226, 240, 255, 0.06);
 }
 
 .adm-vault-pin-dot {
-  width: 11px;
-  height: 11px;
+  width: 10.5px;
+  height: 10.5px;
   border-radius: 9999px;
   border: 1.4px solid rgba(186, 174, 146, 0.48);
   background: rgba(5, 14, 28, 0.82);
@@ -577,92 +550,181 @@
   box-shadow: 0 0 12px rgba(72, 232, 255, 0.92);
 }
 
-/* Tactile beveled dark navy-steel mechanical keypad button (scales cleanly on laptop viewports) */
+/* Photorealistic Studio Brushed Champagne-Brass Mechanical Push-Plate ("Seal the Vault" / "Vault Sealed") */
+.adm-vault-seal-btn {
+  position: absolute;
+  left: 6.513%;
+  top: 62.397%;
+  width: 46.008%;
+  height: 22.727%;
+  padding: 0 14px 1px 15px;
+  border-radius: 6px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background-image: url("/assets/vault/vault-keypad-brass-bar.png?v=7");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  color: #11151C;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  text-shadow: 0 1px 0 rgba(255, 250, 236, 0.42);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 110ms ease, filter 180ms ease;
+}
+
+.adm-vault-seal-btn:hover:not(:disabled) {
+  filter: brightness(1.07) drop-shadow(0 0 10px rgba(235, 208, 146, 0.28));
+}
+
+.adm-vault-seal-btn:active:not(:disabled) {
+  transform: translateY(1.5px) scale(0.988);
+  filter: brightness(0.95);
+}
+
+.adm-vault-seal-btn-sealed {
+  filter: brightness(0.54) saturate(0.74) contrast(1.06);
+  color: #F4EAD6;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+  cursor: default;
+}
+
+.adm-vault-seal-led {
+  width: 9.5px;
+  height: 9.5px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  transition: all 240ms ease;
+}
+
+.adm-vault-seal-led-open {
+  background: radial-gradient(circle at 42% 38%, #FFFFFF 0%, #FFF7D4 52%, #E8BC5A 100%);
+  box-shadow:
+    0 0 8px rgba(255, 240, 182, 1),
+    0 0 16px rgba(246, 202, 102, 0.85),
+    0 0 2px rgba(255, 255, 255, 0.95);
+}
+
+.adm-vault-seal-led-sealed {
+  background: radial-gradient(circle at 38% 34%, #E67676 0%, #9E262B 58%, #470E12 100%);
+  box-shadow: 0 0 7px rgba(240, 72, 78, 0.65);
+}
+
+.adm-vault-seal-led-busy {
+  background: radial-gradient(circle at 38% 34%, #E6FDFF 0%, #48E2FF 55%, #1289A8 100%);
+  box-shadow: 0 0 10px rgba(72, 226, 255, 0.95);
+}
+
+/* Exact 3x4 Recessed Key Cavity Seated Inside the Studio Brushed-Steel Chassis */
+.adm-vault-key-grid {
+  position: absolute;
+  left: 57.143%;
+  top: 8.678%;
+  width: 37.395%;
+  height: 76.86%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+
+/* Photorealistic Studio CNC-Milled Brushed Charcoal-Bronze Mechanical Keycap */
 .adm-vault-key {
   position: relative;
-  height: clamp(36px, 5.4vh, 45px);
-  border-radius: 7px;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0 0 2px 0;
+  border-radius: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(124, 160, 204, 0.30);
-  background:
-    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(86, 134, 194, 0.24) 0%, transparent 72%),
-    linear-gradient(180deg, #1E3554 0%, #122540 46%, #0A182D 100%);
-  color: #F6F4EC;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: clamp(18px, 2.5vh, 21px);
-  font-weight: 600;
+  background-image: url("/assets/vault/vault-keypad-keycap.png?v=7");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  color: #F6F7FA;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 18px;
+  font-weight: 500;
   line-height: 1;
-  text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.88);
-  box-shadow:
-    0 4px 8px rgba(0, 2, 10, 0.82),
-    0 1.5px 0 rgba(2, 6, 14, 0.95),
-    inset 0 1.25px 0 rgba(206, 230, 255, 0.28),
-    inset 0 -2px 3px rgba(0, 4, 12, 0.88);
+  text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.85);
   cursor: pointer;
   user-select: none;
-  transition: transform 90ms ease, filter 130ms ease, box-shadow 130ms ease, border-color 130ms ease;
+  transition: transform 85ms ease, filter 110ms ease;
 }
 
 .adm-vault-key:hover:not(:disabled) {
-  filter: brightness(1.13);
-  border-color: rgba(168, 204, 246, 0.48);
-  box-shadow:
-    0 5px 11px rgba(0, 2, 10, 0.86),
-    inset 0 1.25px 0 rgba(226, 242, 255, 0.40),
-    inset 0 -2px 3px rgba(0, 4, 12, 0.86);
+  filter: brightness(1.16) contrast(1.04);
 }
 
 .adm-vault-key:active:not(:disabled),
 .adm-vault-key.is-pressed {
-  transform: translateY(1.5px) scale(0.975);
+  transform: translateY(1.5px) scale(0.96);
+  filter: brightness(0.86);
+}
+
+.adm-vault-key:disabled {
+  cursor: default;
   filter: brightness(0.96);
-  box-shadow:
-    0 1px 3px rgba(0, 2, 10, 0.9),
-    inset 0 2px 5px rgba(0, 2, 10, 0.92);
 }
 
-/* Brushed antique-gold confirm (✓) keycap */
-.adm-vault-key-submit {
-  border-color: #6E4E1B;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 248, 214, 0.04) 0px,
-      rgba(255, 248, 214, 0.04) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    linear-gradient(180deg, #F0D48C 0%, #D3AC5A 36%, #B08636 74%, #8E6723 100%);
-  color: #0B1422;
-  text-shadow: 0 1px 0 rgba(255, 246, 206, 0.56);
-  box-shadow:
-    0 4px 10px rgba(0, 2, 10, 0.84),
-    0 0 12px rgba(236, 198, 110, 0.18),
-    inset 0 1.5px 0 rgba(255, 248, 214, 0.82),
-    inset 0 -2px 3px rgba(66, 42, 10, 0.72);
+/* Authentic raised metallic tactile homing dot beneath key 5 */
+.adm-vault-key-homing-dot {
+  position: absolute;
+  bottom: 5.5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 35% 30%, #FFF6DC 0%, #C7B28E 56%, #564836 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
 }
 
-.adm-vault-key-submit:hover:not(:disabled) {
-  filter: brightness(1.08);
-  border-color: #9E7630;
-  box-shadow:
-    0 5px 14px rgba(0, 2, 10, 0.86),
-    0 0 18px rgba(242, 206, 118, 0.34),
-    inset 0 1.5px 0 rgba(255, 250, 224, 0.92),
-    inset 0 -2px 3px rgba(66, 42, 10, 0.68);
-}
-
-/* Bottom brass conduit output collar beneath keypad */
-.adm-vault-conduit-collar {
-  width: 24px;
-  height: 10px;
-  border-radius: 0 0 5px 5px;
-  border: 1px solid #5B3E12;
+/* Bottom double-ribbed machined antique-brass compression grommet mounted beneath keypad
+   (matched 1:1 to the exact scale of the vault door's 9 o'clock brass metal band!) */
+.adm-vault-conduit-collar-bottom {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 15px;
+  height: 8px;
+  border-radius: 0 0 2.5px 2.5px;
+  border: 0.9px solid #2B1906;
   border-top: 0;
-  background: linear-gradient(90deg, #74521E 0%, #E7C87E 34%, #F9E6AC 52%, #B99142 78%, #634416 100%);
-  box-shadow: 0 4px 10px rgba(0, 2, 10, 0.85);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(28, 15, 3, 0.32) 0%,
+      transparent 16%,
+      transparent 44%,
+      rgba(28, 15, 3, 0.86) 50%,
+      rgba(255, 245, 202, 0.40) 58%,
+      transparent 70%,
+      rgba(28, 15, 3, 0.34) 100%
+    ),
+    linear-gradient(
+      90deg,
+      #5C3B10 0%,
+      #B88837 16%,
+      #FFF0B2 32%,
+      #E6B95E 48%,
+      #8E5F1C 70%,
+      #4A2E0A 88%,
+      #221304 100%
+    );
+  box-shadow:
+    0 3px 6px rgba(0, 2, 10, 0.85),
+    inset 0.8px 0 0 rgba(255, 248, 214, 0.38);
+  pointer-events: none;
 }
 
 @keyframes admVaultConduitIgnite {
@@ -837,17 +899,23 @@
   transform: translateY(63%);
 }
 
-.adm-vault-wheel-img {
+.adm-vault-wheel-rotator {
   transform: rotate(0deg);
   transform-origin: center center;
-  transition: transform 2200ms cubic-bezier(0.38, 0.04, 0.20, 1), filter 600ms ease;
-  filter: drop-shadow(0 12px 18px rgba(0, 2, 10, 0.78));
+  transition: transform 2200ms cubic-bezier(0.38, 0.04, 0.20, 1);
+  will-change: transform;
+}
+
+.adm-vault-wheel-shadow {
+  transform: rotate(0deg);
+  transform-origin: center center;
+  transition: transform 2200ms cubic-bezier(0.38, 0.04, 0.20, 1);
+  filter: brightness(0) blur(4px);
   will-change: transform;
 }
 
 .adm-vault-wheel-spinning {
   transform: rotate(-240deg);
-  filter: drop-shadow(0 12px 22px rgba(0, 2, 10, 0.85));
 }
 
 /* ── Stage 5 (Interior Ceiling Light Flicker-On Inside THE ONE VAULT) ── */
