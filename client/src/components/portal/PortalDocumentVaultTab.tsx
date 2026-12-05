@@ -41,6 +41,7 @@ import { AiDocumentAnalysisModal } from "@/components/portal/vault/AiDocumentAna
 import { VaultIepBinderVisual } from "@/components/portal/vault/VaultIepBinderVisual";
 import { VaultSafeDepositCabinet } from "@/components/portal/vault/VaultSafeDepositCabinet";
 import { VaultLockGate } from "@/components/portal/vault/VaultLockGate";
+import { AdmiraltyVaultDoor, type VaultDoorMode } from "@/components/portal/vault/AdmiraltyVaultDoor";
 import {
   isDocumentVaultSessionUnlocked,
   setDocumentVaultSessionUnlocked,
@@ -505,8 +506,17 @@ export default function PortalDocumentVaultTab({
   const [isVaultUnlocked, setIsVaultUnlocked] = useState<boolean>(() =>
     isDocumentVaultSessionUnlocked()
   );
-  // Plays the ceiling-light flicker-on + buoyant upward item release ONLY right after live keypad unlock
+  // Single permanent vault door mode — NEVER swaps images or remounts between locked & unlocked!
+  const [vaultDoorMode, setVaultDoorMode] = useState<VaultDoorMode>(() =>
+    isDocumentVaultSessionUnlocked() ? "open" : "locked"
+  );
+  const [vaultErrorPulseId, setVaultErrorPulseId] = useState(0);
+  const [conduitRefreshTick, setConduitRefreshTick] = useState(0);
+  // Triggers buoyant upward float-up release of items below right after live unlock light flicker completes
   const [justUnlocked, setJustUnlocked] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const socketRef = useRef<HTMLSpanElement>(null);
   const unlockRevealTimersRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -516,10 +526,19 @@ export default function PortalDocumentVaultTab({
     };
   }, []);
 
+  const handleVaultErrorPulse = useCallback(() => {
+    setVaultErrorPulseId((prev) => prev + 1);
+  }, []);
+
+  const handleVaultFrameLoad = useCallback(() => {
+    setConduitRefreshTick((prev) => prev + 1);
+  }, []);
+
   const handleUnlockVault = useCallback(() => {
     unlockRevealTimersRef.current.forEach((t) => window.clearTimeout(t));
     unlockRevealTimersRef.current = [];
     setDocumentVaultSessionUnlocked(true);
+    setVaultDoorMode("open");
     setJustUnlocked(true);
     setIsVaultUnlocked(true);
     broadcastPageId(
@@ -529,14 +548,14 @@ export default function PortalDocumentVaultTab({
         category: "Portal",
       }
     );
-    // Announce unlocked right as interior vault light stabilizes and records float into place
+    // Announce unlocked right as records float upward into place
     const tToast = window.setTimeout(() => {
       toast.success("Document Vault unlocked");
-    }, 2100);
-    // Settle cleanly back to static DOM once all float-up animations complete
+    }, 180);
+    // Settle cleanly back to static DOM once all staggered float-up animations complete
     const tSettle = window.setTimeout(() => {
       setJustUnlocked(false);
-    }, 5000);
+    }, 2600);
     unlockRevealTimersRef.current.push(tToast, tSettle);
   }, []);
 
@@ -546,6 +565,8 @@ export default function PortalDocumentVaultTab({
     setJustUnlocked(false);
     setDocumentVaultSessionUnlocked(false);
     setIsVaultUnlocked(false);
+    // Mechanical close & engage sequence: swing 3D door shut (58->0 deg) -> spin wheel right & extend all 8 steel bolts -> locked!
+    setVaultDoorMode("closing");
     broadcastPageId(
       PORTAL_TAB_IDS["vault-locked"] || {
         id: "PG-023-VAULT-LCK",
@@ -553,135 +574,119 @@ export default function PortalDocumentVaultTab({
         category: "Portal",
       }
     );
-    toast.info("Document Vault locked");
+    const tEngage = window.setTimeout(() => {
+      setVaultDoorMode("engage");
+    }, 1580);
+    const tLocked = window.setTimeout(() => {
+      setVaultDoorMode("locked");
+      toast.info("Document Vault locked");
+    }, 3830);
+    unlockRevealTimersRef.current.push(tEngage, tLocked);
   }, []);
 
   const hasAuthoritativePlan = Boolean(
     documentsSummary.hasCurrentIep || documentsSummary.hasCurrent504 || currentIepDoc
   );
 
-  // Render dedicated Locked Vault Gateway (PG-023-VAULT-LCK) until valid code (default: 1148) is entered
-  if (!isVaultUnlocked) {
-    return (
-      <VaultLockGate
-        studentFirstName={studentFirstName}
-        onUnlockSuccess={handleUnlockVault}
-      />
-    );
-  }
+  const isDoorOpening = vaultDoorMode === "swing" || vaultDoorMode === "flicker";
 
   return (
     <div
       data-testid="portal-document-vault-page"
-      data-unlock-entrance={justUnlocked ? "animating" : "settled"}
-      className="relative w-full min-h-full bg-transparent text-white font-sans selection:bg-amber-400 selection:text-slate-950 pb-16 overflow-x-clip"
+      data-page-id={isVaultUnlocked ? "PG-023-VAULT" : "PG-023-VAULT-LCK"}
+      data-unlock-entrance={!isVaultUnlocked ? vaultDoorMode : justUnlocked ? "animating" : "settled"}
+      className={`relative w-full bg-transparent text-white font-sans selection:bg-amber-400 selection:text-slate-950 overflow-x-clip ${
+        isVaultUnlocked ? "min-h-full pb-16" : "min-h-[calc(100vh-76px)] flex flex-col justify-between select-none"
+      }`}
     >
-      {/* Hidden Page ID registration hook (global badge also broadcasts PG-023-VAULT automatically) */}
-      <div className="sr-only">
-        <PageIdBadge id="PG-023-VAULT" name="Document Vault" />
-      </div>
+      {/* Hidden Page ID registration hook for unlocked state */}
+      {isVaultUnlocked && (
+        <div className="sr-only">
+          <PageIdBadge id="PG-023-VAULT" name="Document Vault" />
+        </div>
+      )}
 
-      {/* ── ZONE 1: ADMIRALTY OPEN BANK VAULT HERO + MAIN TWO-COLUMN CONSOLE ── */}
-      <div className="relative w-full max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 pt-4 sm:pt-6">
-        {/* Swung-Open Circular Admiralty Bank Vault Door — interior bulb flickers to life on fresh unlock */}
+      {/* ── ZONE 1: SINGLE PERMANENT ADMIRALTY VAULT DOOR + LEFT TITLE/KEYPAD + MAIN CONSOLE ── */}
+      <div
+        ref={stageRef}
+        className={`relative w-full max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 pt-2 sm:pt-3 ${
+          isVaultUnlocked ? "" : "pb-4 flex-1"
+        }`}
+      >
+        {/* THE ONE PERMANENT VAULT DOOR — Exact same size, position & DOM instance across locked, 3D opening, light flicker & open!
+            NOTE: intentionally no z-index on this wrapper so internal z-[26] 9oc brass band paints cleanly ABOVE keypad conduit z-[15]! */}
         <div
           aria-hidden="true"
           data-testid="vault-open-door-hero"
-          className={`pointer-events-none select-none absolute right-2 sm:right-6 lg:right-10 top-1 sm:top-2 w-[250px] sm:w-[360px] lg:w-[445px] z-10 overflow-visible ${
-            justUnlocked ? "adm-vault-open-hero-reveal" : ""
-          }`}
+          className="pointer-events-none select-none relative mt-5 mx-auto w-[230px] sm:mt-0 sm:mx-0 sm:absolute sm:right-6 lg:right-12 sm:top-2 lg:top-1 sm:w-[296px] lg:w-[372px] overflow-visible"
         >
-          <div className="relative w-full">
-            {justUnlocked ? (
-              <>
-                {/* Unlit dark-interior base layer visible while interior vault ceiling bulb flickers to life */}
-                <img
-                  src="/assets/vault/vault-door-open-dark.png"
-                  alt=""
-                  draggable={false}
-                  className="w-full h-auto block drop-shadow-[0_18px_32px_rgba(0,2,10,0.82)]"
-                />
-                {/* Lit golden-interior layer flickering on over the dark base */}
-                <img
-                  src="/assets/vault/vault-door-open-admiralty.png"
-                  alt=""
-                  data-testid="vault-open-interior-lit"
-                  draggable={false}
-                  className="pointer-events-none absolute inset-0 w-full h-auto block adm-vault-interior-light-flicker"
-                />
-                {/* Warm incandescent ceiling dome light bloom synchronized to the bulb ignition flicker */}
-                <span
-                  data-testid="vault-open-ceiling-flare"
-                  className="adm-vault-ceiling-bulb-flare pointer-events-none absolute block"
-                  style={{
-                    left: "47.60%",
-                    top: "22.29%",
-                  }}
-                />
-              </>
-            ) : (
-              <img
-                src="/assets/vault/vault-door-open-admiralty.png"
-                alt=""
-                draggable={false}
-                className="w-full h-auto block drop-shadow-[0_18px_32px_rgba(0,2,10,0.82)]"
-              />
-            )}
-            {/* Very dim gently pulsing frosted Fresnel cyan standby lens seated inside the 9 o'clock steel square socket */}
-            <span
-              data-testid="vault-open-standby-led"
-              className={`adm-vault-open-standby-led pointer-events-none absolute block ${
-                justUnlocked ? "adm-vault-standby-delayed" : ""
-              }`}
-              style={{
-                left: "17.81%",
-                top: "45.29%",
-                width: "3.23%",
-                height: "4.36%",
-              }}
-            />
-          </div>
+          <AdmiraltyVaultDoor
+            mode={vaultDoorMode}
+            errorPulseId={vaultErrorPulseId}
+            socketRef={socketRef}
+            onFrameLoad={handleVaultFrameLoad}
+          />
         </div>
 
-        {/* Hero Heading Left: Big Engraved Gold "Document Vault" + Brass Rule + "{Student}' records" + Quick Re-Lock Pill */}
-        <header className="relative z-20 min-h-[168px] sm:min-h-[218px] lg:min-h-[268px] pb-5 sm:pb-7 flex flex-col justify-center items-start max-w-[58%] sm:max-w-[56%]">
-          <div className="inline-flex flex-col items-stretch">
+        {/* TOP-LEFT HERO: Permanent Engraved Gold "Document Vault" Heading (NEVER shifts 1px between locked & unlocked!)
+            NOTE: intentionally NOT `position: relative` so VaultLockGate's absolute conduit SVG aligns 0.0px to stageRef! */}
+        <header
+          className={`pt-0 sm:pt-0.5 lg:pt-1 sm:-ml-2 lg:-ml-4 flex flex-col justify-start items-center sm:items-start text-center sm:text-left max-w-full sm:max-w-[58%] ${
+            isVaultUnlocked ? "min-h-[178px] sm:min-h-[234px] lg:min-h-[288px] pb-5 sm:pb-7" : "pb-2"
+          }`}
+        >
+          <div className="relative z-[22] inline-flex flex-col items-stretch">
             <h1
-              data-testid="vault-page-heading"
+              data-testid={isVaultUnlocked ? "vault-page-heading" : "vault-lock-heading"}
               className="adm-vault-engraved-title text-[38px] sm:text-[48px] lg:text-[56px] whitespace-nowrap"
             >
               Document Vault
             </h1>
             <span aria-hidden="true" className="adm-vault-engraved-rule" />
           </div>
-          <div className={`flex flex-col items-start ${justUnlocked ? "adm-vault-header-meta-reveal" : ""}`}>
-            <p
-              data-testid="vault-student-subtitle"
-              className="text-[17px] sm:text-[21px] text-[#DCE6F4]/90 font-normal mt-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
-            >
-              {studentPossessive} records
-            </p>
-            <button
-              type="button"
-              data-testid="vault-relock-btn"
-              onClick={handleLockVault}
-              className="adm-vault-lock-pill cursor-pointer mt-4"
-              title="Lock Document Vault (requires vault code to re-enter)"
-            >
-              <Lock className="w-3.5 h-3.5 text-[#F0D182]" />
-              <span>Lock Vault</span>
-            </button>
-          </div>
+
+          {!isVaultUnlocked ? (
+            <VaultLockGate
+              studentFirstName={studentFirstName}
+              externalMode={vaultDoorMode}
+              stageRef={stageRef}
+              socketRef={socketRef}
+              conduitRefreshTick={conduitRefreshTick}
+              onModeChange={setVaultDoorMode}
+              onErrorPulse={handleVaultErrorPulse}
+              onUnlockComplete={handleUnlockVault}
+            />
+          ) : (
+            <div className={`relative z-[22] flex flex-col items-center sm:items-start ${justUnlocked ? "adm-vault-header-meta-reveal" : ""}`}>
+              <p
+                data-testid="vault-student-subtitle"
+                className="text-[16px] sm:text-[19px] text-[#DCE6F4]/90 font-normal mt-2.5 whitespace-nowrap truncate max-w-[460px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
+              >
+                {studentPossessive} records
+              </p>
+              <button
+                type="button"
+                data-testid="vault-relock-btn"
+                onClick={handleLockVault}
+                className="adm-vault-lock-pill cursor-pointer mt-4"
+                title="Lock Document Vault (requires vault code to re-enter)"
+              >
+                <Lock className="w-3.5 h-3.5 text-[#F0D182]" />
+                <span>Lock Vault</span>
+              </button>
+            </div>
+          )}
         </header>
 
-        {/* ── MAIN VAULT CONSOLE PANEL: Current IEP Binder (Left) | Brass Deposit Slot (Right) ── */}
-        <section
-          aria-label="Current IEP and Document Deposit"
-          data-testid="vault-main-console"
-          className={`adm-vault-console relative z-20 px-5 sm:px-7 lg:px-9 py-6 sm:py-7 lg:py-8 ${
-            justUnlocked ? "adm-vault-float-release adm-vault-float-1" : ""
-          }`}
-        >
+        {/* ── MAIN VAULT CONSOLE PANEL (z-[30]: floats up cleanly IN FRONT OF lower vault rim & descending conduit stub!) ── */}
+        {isVaultUnlocked && (
+          <section
+            aria-label="Current IEP and Document Deposit"
+            data-testid="vault-main-console"
+            className={`adm-vault-console relative z-[30] px-5 sm:px-7 lg:px-9 py-6 sm:py-7 lg:py-8 ${
+              justUnlocked ? "adm-vault-float-release adm-vault-float-1" : ""
+            }`}
+          >
           <div className="grid grid-cols-1 lg:grid-cols-[1.06fr_auto_1fr] gap-7 lg:gap-8 items-center">
             {/* LEFT HALF: Miniature Bound IEP/504 Leather Binder + Current Plan Status */}
             <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 sm:gap-7">
@@ -815,10 +820,37 @@ export default function PortalDocumentVaultTab({
             </div>
           </div>
         </section>
+        )}
       </div>
 
-      {/* Main Lower Vault Content Viewport */}
-      <main className="max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 mt-7 sm:mt-8 space-y-8 relative z-20">
+      {/* Peeking Lower Safe-Deposit Drawer Tops while Locked (recede gently as vault opens before real items float up) */}
+      {!isVaultUnlocked && (
+        <div
+          aria-hidden="true"
+          className={`hidden xl:block w-full max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 pt-1 transition-all duration-700 ease-out ${
+            isDoorOpening ? "opacity-0 translate-y-6" : "opacity-100 translate-y-0"
+          }`}
+        >
+          <div className="adm-vault-peek-cabinet">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="adm-vault-peek-drawer h-[40px]">
+                <div className="adm-vault-handle scale-90">
+                  <span className="adm-vault-handle-recess block" />
+                </div>
+              </div>
+              <div className="adm-vault-peek-drawer h-[40px]">
+                <div className="adm-vault-handle scale-90">
+                  <span className="adm-vault-handle-recess block" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Lower Vault Content Viewport (released to float smoothly up into place once vault opens & lights up!) */}
+      {isVaultUnlocked && (
+      <main className="max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 mt-7 sm:mt-8 space-y-8 relative z-[30]">
         {/* ── ZONE 2: DOCUMENT FOLDERS — SAFE DEPOSIT DRAWER CABINET ── */}
         <div
           data-testid="vault-folders-section"
@@ -1101,6 +1133,7 @@ export default function PortalDocumentVaultTab({
           </div>
         </section>
       </main>
+      )}
 
       {/* ── MODALS & FUNCTIONALITY ────────────────────────────────────────── */}
 
