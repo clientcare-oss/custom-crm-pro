@@ -768,6 +768,25 @@
   animation: admVaultNodeIgnite 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Bad passcode alert: crisp 2-flash crimson pulse across all 8 vault square sockets */
+@keyframes admVaultErrorDoubleFlash {
+  0%   { opacity: 0; }
+  12%  { opacity: 1; }
+  26%  { opacity: 1; }
+  38%  { opacity: 0.04; }
+  48%  { opacity: 0.04; }
+  60%  { opacity: 1; }
+  74%  { opacity: 1; }
+  90%  { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+.adm-vault-node-error-flash {
+  opacity: 0;
+  animation: admVaultErrorDoubleFlash 680ms ease-in-out forwards;
+  will-change: opacity;
+}
+
 /* Full-circle reconnection completion flash right at 5.20s */
 .adm-vault-ring-reconnect-flash {
   animation: admVaultReconnectFlash 720ms ease-out forwards;
@@ -797,6 +816,155 @@
   filter:
     drop-shadow(0 12px 22px rgba(0, 2, 10, 0.85))
     drop-shadow(0 0 20px rgba(72, 232, 255, 0.42));
+}
+
+/* ── Stage 4 (7.45s -> 9.65s): Slow Weighted 3D Bank-Vault Door Swing-Open on Right Hinge ── */
+.adm-vault-door-perspective {
+  perspective: 1180px;
+  perspective-origin: 50% 46%;
+}
+
+.adm-vault-door-leaf-stage {
+  transform-origin: 89.5% 45.51%;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition:
+    transform 2600ms cubic-bezier(0.28, 0.04, 0.16, 1),
+    filter 2600ms ease-out;
+  will-change: transform, filter;
+}
+
+.adm-vault-door-leaf-stage.is-swinging {
+  transform: rotateY(68deg);
+  filter: drop-shadow(-26px 24px 30px rgba(0, 2, 10, 0.92));
+}
+
+/* ── Stage 5 (Open Vault Entry): Smooth Hero Settle + Interior Ceiling Light Flicker-On ── */
+@keyframes admVaultOpenHeroReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(8px, 6px, 0) scale(1.025);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.adm-vault-open-hero-reveal {
+  animation: admVaultOpenHeroReveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes admVaultHeaderMetaReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.adm-vault-header-meta-reveal {
+  animation: admVaultHeaderMetaReveal 620ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+/* Authentic overhead vault lamp starter flicker: dark -> cold sputter -> off -> flash -> dip -> sputter -> warm catch -> steady ON */
+@keyframes admVaultInteriorLightFlicker {
+  0%   { opacity: 0; }
+  12%  { opacity: 0; }
+  18%  { opacity: 0.34; }
+  23%  { opacity: 0.05; }
+  33%  { opacity: 0.80; }
+  40%  { opacity: 0.11; }
+  49%  { opacity: 0.56; }
+  55%  { opacity: 0.16; }
+  66%  { opacity: 0.96; }
+  73%  { opacity: 0.58; }
+  84%  { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+.adm-vault-interior-light-flicker {
+  opacity: 0;
+  animation: admVaultInteriorLightFlicker 1650ms linear 350ms forwards;
+  will-change: opacity;
+}
+
+@keyframes admVaultCeilingBulbFlare {
+  0%   { opacity: 0; transform: translate(-50%, -40%) scale(0.55); }
+  12%  { opacity: 0; transform: translate(-50%, -40%) scale(0.55); }
+  18%  { opacity: 0.38; transform: translate(-50%, -40%) scale(0.82); }
+  23%  { opacity: 0.04; transform: translate(-50%, -40%) scale(0.65); }
+  33%  { opacity: 0.88; transform: translate(-50%, -40%) scale(1.06); }
+  40%  { opacity: 0.09; transform: translate(-50%, -40%) scale(0.72); }
+  49%  { opacity: 0.62; transform: translate(-50%, -40%) scale(0.95); }
+  55%  { opacity: 0.15; transform: translate(-50%, -40%) scale(0.76); }
+  66%  { opacity: 1; transform: translate(-50%, -40%) scale(1.12); }
+  73%  { opacity: 0.52; transform: translate(-50%, -40%) scale(0.94); }
+  85%  { opacity: 0.92; transform: translate(-50%, -40%) scale(1.05); }
+  100% { opacity: 0.36; transform: translate(-50%, -40%) scale(1); }
+}
+
+.adm-vault-ceiling-bulb-flare {
+  width: 34%;
+  height: 32%;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    ellipse 55% 48% at 50% 34%,
+    rgba(255, 245, 206, 0.88) 0%,
+    rgba(255, 208, 122, 0.46) 32%,
+    rgba(236, 166, 68, 0.16) 62%,
+    transparent 100%
+  );
+  opacity: 0;
+  animation: admVaultCeilingBulbFlare 1650ms linear 350ms forwards;
+  will-change: opacity, transform;
+}
+
+.adm-vault-standby-delayed {
+  animation-delay: 1950ms;
+}
+
+/* ── Stage 6 (Items Released Below -> Slow Buoyant Upward Float Into Resting Places) ── */
+@keyframes admVaultFloatUpRelease {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 112px, 0) scale(0.978);
+    filter: brightness(0.86);
+  }
+  58% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+.adm-vault-float-release {
+  opacity: 0;
+  transform: translate3d(0, 112px, 0) scale(0.978);
+  animation-name: admVaultFloatUpRelease;
+  animation-duration: 1320ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
+}
+
+.adm-vault-float-1 {
+  animation-delay: 2050ms;
+}
+
+.adm-vault-float-2 {
+  animation-delay: 2500ms;
+}
+
+.adm-vault-float-3 {
+  animation-delay: 2950ms;
 }
 
 /* Unlocked Open Vault 9 O'Clock Standby Optical Square Lens (very dim gentle cyan breathing pulse) */
@@ -853,6 +1021,18 @@
   .adm-vault-open-standby-led {
     animation: none;
     opacity: 0.42;
+  }
+  .adm-vault-door-leaf-stage,
+  .adm-vault-open-hero-reveal,
+  .adm-vault-header-meta-reveal,
+  .adm-vault-interior-light-flicker,
+  .adm-vault-ceiling-bulb-flare,
+  .adm-vault-float-release {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
   }
 }
 

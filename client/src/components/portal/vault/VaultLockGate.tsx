@@ -18,7 +18,7 @@ interface ConduitCoords {
   y2: number;
 }
 
-type UnlockPhase = "idle" | "error" | "tube" | "ring" | "retract";
+type UnlockPhase = "idle" | "error" | "tube" | "ring" | "retract" | "swing";
 
 const KEYPAD_ROWS: Array<Array<string>> = [
   ["1", "2", "3"],
@@ -27,12 +27,17 @@ const KEYPAD_ROWS: Array<Array<string>> = [
   ["BACKSPACE", "0", "SUBMIT"],
 ];
 
-// Exact 960x962 door coordinates matching vault-lock-door-sockets.png
+// Exact 960x962 door coordinates matching precision-aligned vault-lock-door-sockets.png
 const DOOR_VB_W = 960;
 const DOOR_VB_H = 962;
-const DOOR_CX = 439.3; // 45.76%
-const DOOR_CY = 437.8; // 45.51%
-const RING_R = 332.0; // Exact optical groove radius passing through all 8 square sockets
+const DOOR_CX = 439.3; // 45.7604%
+const DOOR_CY = 437.8; // 45.5094%
+const DOOR_CX_PCT = `${((DOOR_CX / DOOR_VB_W) * 100).toFixed(4)}%`;
+const DOOR_CY_PCT = `${((DOOR_CY / DOOR_VB_H) * 100).toFixed(4)}%`;
+const RING_R = 335.0; // Exact machined circular optical groove passing dead-center through all 8 square sockets
+const SOCK9_X = DOOR_CX - RING_R; // Exact 9 o'clock square socket center (104.3)
+const SOCK9_Y = DOOR_CY; // Exact 9 o'clock square socket vertical center (437.8)
+const SOCK9_COLLAR_ENTRY_X_PCT = `${(((SOCK9_X - 41.3) / DOOR_VB_W) * 100).toFixed(4)}%`;
 
 // 8 square LED lock nodes ordered clockwise starting at 9 o'clock entry socket (180 deg)
 const CLOCKWISE_RING_NODES = [180, 225, 270, 315, 0, 45, 90, 135].map((deg, idx) => {
@@ -50,59 +55,16 @@ const CLOCKWISE_RING_NODES = [180, 225, 270, 315, 0, 45, 90, 135].map((deg, idx)
 // 8 radial stainless-steel locking bolts spaced every 45 deg around center (0 deg = 12 o'clock)
 const RADIAL_BOLT_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 
-/** Warm antique-gold sculpted padlock icon matching the Admiralty Vault lock mockup */
-function AdmiraltyGoldPadlockIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 28 32"
-      className="w-[24px] h-[27px] shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]"
-      fill="none"
-    >
-      <defs>
-        <linearGradient id="vault-padlock-shackle" x1="6" y1="2" x2="22" y2="16" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F5DA92" />
-          <stop offset="52%" stopColor="#C49A4A" />
-          <stop offset="100%" stopColor="#805C20" />
-        </linearGradient>
-        <linearGradient id="vault-padlock-body" x1="4" y1="13" x2="24" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F0D182" />
-          <stop offset="38%" stopColor="#C89E4E" />
-          <stop offset="78%" stopColor="#9A712A" />
-          <stop offset="100%" stopColor="#724F19" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M8.2 14V9.6C8.2 6.05 10.8 3.4 14 3.4C17.2 3.4 19.8 6.05 19.8 9.6V14"
-        stroke="url(#vault-padlock-shackle)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-      <rect
-        x="4.2"
-        y="13.2"
-        width="19.6"
-        height="15.8"
-        rx="2.6"
-        fill="url(#vault-padlock-body)"
-        stroke="#5A3E12"
-        strokeWidth="0.9"
-      />
-      <line x1="6.4" y1="14.5" x2="21.6" y2="14.5" stroke="rgba(255,248,216,0.58)" strokeWidth="0.9" strokeLinecap="round" />
-      <circle cx="14" cy="20" r="2.1" fill="#0B1628" />
-      <path d="M12.9 21.2L12.4 25.4H15.6L15.1 21.2H12.9Z" fill="#0B1628" />
-    </svg>
-  );
-}
-
 /**
  * PG-023-VAULT-LCK · Document Vault Lock Screen
- * 3-stage slow mechanical unlock choreography (default passcode: 1148):
- *   1. Beam travels visibly down the brushed-steel conduit pipe (0.00s -> 1.35s)
+ * 4-stage slow mechanical unlock choreography (default passcode: 1148):
+ *   1. Beam travels slowly down the brushed-steel conduit pipe (0.00s -> 2.20s)
  *   2. Beam enters the 9 o'clock vault groove and traces clockwise full 360 deg
- *      lighting all 8 square sockets until reconnecting with itself (1.32s -> 3.12s)
- *   3. At reconnection (3.15s -> 4.55s): 6-spoke brass handle spins AND all 8
- *      stainless-steel locking bolts physically retract inward simultaneously!
+ *      lighting all 8 centered square sockets until reconnecting (2.16s -> 5.16s)
+ *   3. At reconnection (5.20s -> 7.40s): 6-spoke brass handle spins left (-240 deg)
+ *      AND all 8 stainless-steel locking bolts retract inward simultaneously
+ *   4. Heavy circular vault door swings slowly open on its right hinge (7.45s -> 9.65s)
+ *      revealing the dark unlit vault interior before handing off to light flicker & float-up
  */
 export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGateProps) {
   const expectedCode = getActiveDocumentVaultCode();
@@ -110,6 +72,7 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
 
   const [enteredCode, setEnteredCode] = useState("");
   const [phase, setPhase] = useState<UnlockPhase>("idle");
+  const [errorPulseId, setErrorPulseId] = useState(0);
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const [conduit, setConduit] = useState<ConduitCoords | null>(null);
 
@@ -118,9 +81,10 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
   const socketRef = useRef<HTMLSpanElement>(null);
   const timersRef = useRef<number[]>([]);
 
-  const isUnlocking = phase === "tube" || phase === "ring" || phase === "retract";
-  const ringStarted = phase === "ring" || phase === "retract";
-  const boltsRetracting = phase === "retract";
+  const isUnlocking = phase === "tube" || phase === "ring" || phase === "retract" || phase === "swing";
+  const ringStarted = phase === "ring" || phase === "retract" || phase === "swing";
+  const boltsRetracting = phase === "retract" || phase === "swing";
+  const doorSwinging = phase === "swing";
 
   const clearPendingTimers = useCallback(() => {
     timersRef.current.forEach((t) => window.clearTimeout(t));
@@ -213,18 +177,24 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
           setPhase("retract");
         }, 5200);
 
-        // Stage 4: Hold briefly on fully retracted unlocked vault, then swing into open Document Vault (8.20s)
+        // Stage 4: Heavy circular vault door swings slowly open on its right hinge revealing dark interior (7.45s -> 10.15s)
+        const tSwing = window.setTimeout(() => {
+          setPhase("swing");
+        }, 7450);
+
+        // Stage 5: Hand off seamlessly to open vault where interior light flickers on & items float up! (10.15s)
         const tDone = window.setTimeout(() => {
           onUnlockSuccess();
-        }, 8200);
+        }, 10150);
 
-        timersRef.current.push(tRing, tRetract, tDone);
+        timersRef.current.push(tRing, tRetract, tSwing, tDone);
       } else {
+        setErrorPulseId((prev) => prev + 1);
         setPhase("error");
         const t = window.setTimeout(() => {
           setEnteredCode("");
           setPhase("idle");
-        }, 720);
+        }, 760);
         timersRef.current.push(t);
       }
     },
@@ -241,14 +211,14 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
         const base = phase === "error" ? "" : prev;
         if (base.length >= codeLength) return base;
         const next = base + digit;
-        if (next.length === codeLength && next === expectedCode) {
-          const t = window.setTimeout(() => triggerVerify(next), 240);
+        if (next.length === codeLength) {
+          const t = window.setTimeout(() => triggerVerify(next), 220);
           timersRef.current.push(t);
         }
         return next;
       });
     },
-    [codeLength, expectedCode, flashKeyPress, isUnlocking, phase, triggerVerify]
+    [codeLength, flashKeyPress, isUnlocking, phase, triggerVerify]
   );
 
   const handleBackspace = useCallback(() => {
@@ -289,13 +259,6 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
   const cleanFirstName = studentFirstName.trim() || "your student";
   const possessiveName = cleanFirstName.endsWith("s") ? `${cleanFirstName}’` : `${cleanFirstName}’s`;
 
-  const statusHeading =
-    phase === "retract"
-      ? "Vault unlocked"
-      : isUnlocking
-        ? "Vault unlocking…"
-        : "Vault locked";
-
   const statusSubtitle =
     phase === "tube"
       ? "Sending unlock beam to vault conduit…"
@@ -303,7 +266,9 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
         ? "Charging lock ring around vault door…"
         : phase === "retract"
           ? `Turning handle & retracting bolts for ${possessiveName} files…`
-          : `Enter your code on the vault keypad to view ${possessiveName} files.`;
+          : phase === "swing"
+            ? `Swinging vault door open for ${possessiveName} records…`
+            : `Enter your code on the vault keypad to view ${possessiveName} files.`;
 
   const conduitPathD = (() => {
     if (!conduit) return null;
@@ -339,7 +304,7 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
       {/* Main Locked Vault Stage — Compact Viewport-Safe Framing (Full Keypad + Full Vault Door Visible On Open) */}
       <div
         ref={stageRef}
-        className="relative w-full max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-3 sm:pt-4 lg:pt-5 pb-4 flex-1 flex items-center"
+        className="relative w-full max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-1.5 sm:pt-2.5 lg:pt-3 pb-3 flex-1 flex items-center"
       >
         {/* Conduit Tube Connecting Keypad Brass Port -> 9 O'Clock Brass Union Collar (z-[21] passes cleanly OVER outer rim!) */}
         {conduit && conduitPathD && (
@@ -348,7 +313,9 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
             width={conduit.w}
             height={conduit.h}
             viewBox={`0 0 ${conduit.w} ${conduit.h}`}
-            className="pointer-events-none absolute inset-0 z-[21] overflow-visible hidden lg:block"
+            className={`pointer-events-none absolute inset-0 z-[21] overflow-visible hidden lg:block transition-opacity duration-900 ease-out ${
+              doorSwinging ? "opacity-0" : "opacity-100"
+            }`}
           >
             <defs>
               <filter
@@ -386,9 +353,12 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
             <path d={conduitPathD} fill="none" stroke="#9EAAB8" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.88" />
             <path d={conduitPathD} fill="none" stroke="#E4ECF5" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" opacity="0.86" />
 
-            {/* Stage 1: Slow Visible Electric-Cyan Beam Traveling Through Conduit Pipe (0.00s -> 1.35s) */}
+            {/* Stage 1: Slow Visible Electric-Cyan Beam Traveling Through Conduit Pipe (0.00s -> 2.20s) */}
             {isUnlocking && (
-              <>
+              <g
+                className="transition-opacity duration-1000"
+                style={{ opacity: doorSwinging ? 0.14 : 1 }}
+              >
                 <path
                   d={conduitPathD}
                   pathLength={100}
@@ -444,7 +414,7 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
                   filter="url(#vault-conduit-glow)"
                   className="adm-vault-conduit-comet"
                 />
-              </>
+              </g>
             )}
           </svg>
         )}
@@ -463,22 +433,17 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
               <span aria-hidden="true" className="adm-vault-engraved-rule" />
             </div>
 
-            <div className="mt-3 flex items-center gap-2">
-              <AdmiraltyGoldPadlockIcon />
-              <span
-                className="text-[19px] sm:text-[21px] font-bold text-[#FAF6EC] tracking-[0.005em] leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                {statusHeading}
-              </span>
-            </div>
+            <div
+              className={`flex flex-col items-center lg:items-start transition-all duration-1000 ease-out ${
+                doorSwinging ? "opacity-0 translate-y-4 pointer-events-none" : "opacity-100 translate-y-0"
+              }`}
+            >
+              <p className="mt-2.5 text-[14px] sm:text-[14.5px] text-[#D7E3F3]/88 leading-[1.38] max-w-[330px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
+                {statusSubtitle}
+              </p>
 
-            <p className="mt-1.5 text-[14px] sm:text-[14.5px] text-[#D7E3F3]/88 leading-[1.38] max-w-[330px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
-              {statusSubtitle}
-            </p>
-
-            {/* Machined Navy-Steel Vault Keypad + Bottom Brass Conduit Collar */}
-            <div className="mt-3.5 flex flex-col items-center">
+              {/* Machined Navy-Steel Vault Keypad + Bottom Brass Conduit Collar */}
+              <div className="mt-3 flex flex-col items-center">
               <div
                 data-testid="vault-keypad"
                 className={`adm-vault-keypad ${phase === "error" ? "adm-vault-keypad-shake" : ""}`}
@@ -598,90 +563,69 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
 
               {/* Brass Conduit Collar Anchor Mounted Beneath Bottom Center of Keypad */}
               <div ref={collarRef} aria-hidden="true" className="adm-vault-conduit-collar" />
+              </div>
             </div>
           </div>
 
           {/* RIGHT COLUMN: Multi-Layer Mechanical Admiralty Bank Vault Door
-              Layer 1 (z-10): Outer Ring & Empty Dark Bolt Sockets (vault-lock-door-sockets.png)
-              Layer 2 (z-14): 8 Live Sliding Stainless-Steel Locking Bolts (physically retract inward!)
-              Layer 3 (z-18): Solid Circular Brushed-Navy Central Drum Cap (bolts slide cleanly underneath it!)
-              Layer 4 (z-20): Progressive 360-Deg Circular Cyan Optical Ring & 8 Sequential Square LED Nodes
-              Layer 5 (z-24): Isolated 6-Spoke Antique-Brass Vault Handle Wheel (spins as bolts retract!) */}
+              Layer 0 (z-9):  Dark Unlit Vault Chamber Shelves (revealed as door swings slowly open!)
+              Layer 1 (z-12): Stationary Outer Ring Frame, 7 Brass Studs & Heavy Right Hinge
+              Layer 2 (z-16): Precision-Centered 8 Square Lock Sockets + 9 O'Clock Brass Collar + Optical Ring
+              Layer 3 (z-24): 3D Hinged Door Leaf Group (Inner Door Disk + 8 Retracting Bolts + Central Drum + 6-Spoke Brass Wheel)
+                              Swings slowly outward on the right hinge in perspective 3D during phase="swing"! */}
           <div className="relative flex items-center justify-center lg:justify-end">
             <div
-              className="relative w-full max-w-[min(560px,69vh)] lg:min-w-[360px] aspect-[960/962]"
+              className="adm-vault-door-perspective relative w-full max-w-[min(560px,69vh)] lg:min-w-[360px] aspect-[960/962]"
               data-testid="vault-lock-door-visual"
+              data-door-swinging={doorSwinging ? "true" : "false"}
             >
-              {/* Ambient cyan glow behind door — illuminates progressively once circular ring energizes */}
+              {/* Ambient glow behind door — cyan when energizing, subtle 2x crimson pulse on bad code entry */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-[8%] rounded-full transition-opacity duration-700"
                 style={{
-                  opacity: boltsRetracting ? 0.88 : ringStarted ? 0.45 : 0,
+                  opacity: doorSwinging ? 0.12 : boltsRetracting ? 0.88 : ringStarted ? 0.45 : 0,
                   background:
                     "radial-gradient(circle, rgba(56, 224, 255, 0.40) 0%, rgba(28, 130, 220, 0.16) 55%, transparent 78%)",
                 }}
               />
+              {phase === "error" && (
+                <div
+                  key={`error-ambient-${errorPulseId}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[8%] rounded-full adm-vault-node-error-flash"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(255, 36, 56, 0.28) 0%, rgba(190, 18, 36, 0.12) 56%, transparent 78%)",
+                  }}
+                />
+              )}
 
-              {/* Layer 1 (z-10): Base Unlit Circular Vault Door with Hollow Recessed Bolt Pockets */}
+              {/* Layer 0 (z-9): Dark Unlit Vault Chamber Interior (revealed inside doorway aperture as door opens!) */}
               <img
-                src="/assets/vault/vault-lock-door-sockets.png"
-                alt="Locked Waypoint Document Vault Door"
-                draggable={false}
-                onLoad={recomputeConduit}
-                className="relative z-10 w-full h-full object-contain pointer-events-none drop-shadow-[0_24px_42px_rgba(0,2,10,0.88)]"
-              />
-
-              {/* Layer 2 (z-14): 8 Individual Radial Stainless-Steel Locking Bolts (Retract Smoothly Inward at Reconnection!) */}
-              <div
-                aria-hidden="true"
-                data-testid="vault-locking-bolts"
-                data-retracted={boltsRetracting ? "true" : "false"}
-                className="pointer-events-none absolute inset-0 z-[14]"
-              >
-                {/* Full-bounds rotated radial arms so percentage dimensions stay 100% responsive at every screen width */}
-                {RADIAL_BOLT_ANGLES.map((deg) => (
-                  <div
-                    key={`arm-${deg}`}
-                    className="absolute inset-0"
-                    style={{
-                      transformOrigin: "45.76% 45.51%",
-                      transform: `rotate(${deg}deg)`,
-                    }}
-                  >
-                    <img
-                      src="/assets/vault/vault-lock-bolt.png"
-                      alt=""
-                      draggable={false}
-                      className={`absolute block adm-vault-bolt-slider ${boltsRetracting ? "is-retracted" : ""}`}
-                      style={{
-                        // Centered at cx (45.76%), top at (437.8 - 309) / 962 = 13.39%, width = 56/960 = 5.833%, height = 76/962 = 7.90%
-                        left: "42.84%",
-                        top: "13.39%",
-                        width: "5.833%",
-                        height: "7.90%",
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {/* Layer 3 (z-18): Solid Brushed-Navy Central Drum Cap (bolts retract smoothly right behind this face!) */}
-              <img
-                src="/assets/vault/vault-lock-drum-cap.png"
+                src="/assets/vault/vault-lock-chamber-dark.png"
                 alt=""
                 aria-hidden="true"
                 draggable={false}
-                className="pointer-events-none absolute z-[18] -translate-x-1/2 -translate-y-1/2 object-contain"
+                className="pointer-events-none absolute z-[9] -translate-x-1/2 -translate-y-1/2 object-contain"
                 style={{
-                  left: "45.76%",
-                  top: "45.51%",
-                  width: "53.75%",
-                  height: "53.64%",
+                  left: DOOR_CX_PCT,
+                  top: DOOR_CY_PCT,
+                  width: "65.625%",
+                  height: "65.489%",
                 }}
               />
 
-              {/* Layer 4 (z-[22]): Machined 9 O'Clock Brass Union Collar + Beveled Steel Square Socket + Progressive 360-Deg Optical Ring */}
+              {/* Layer 1 (z-12): Stationary Outer Ring Frame, Circular Optical Groove, 7 Brass Studs & Right Hinge */}
+              <img
+                src="/assets/vault/vault-lock-frame-stationary.png"
+                alt="Locked Waypoint Document Vault Door"
+                draggable={false}
+                onLoad={recomputeConduit}
+                className="relative z-[12] w-full h-full object-contain pointer-events-none drop-shadow-[0_24px_42px_rgba(0,2,10,0.88)]"
+              />
+
+              {/* Layer 2 (z-22): Precision-Centered 8 Square Lock Sockets + 9 O'Clock Brass Union Collar + Progressive 360-Deg Optical Ring */}
               <svg
                 aria-hidden="true"
                 viewBox={`0 0 ${DOOR_VB_W} ${DOOR_VB_H}`}
@@ -729,80 +673,19 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
                     <stop offset="68%" stopColor="#58616D" />
                     <stop offset="100%" stopColor="#3B434E" />
                   </linearGradient>
+                  {/* Admiralty machined dark-navy beveled frame for the 7 perimeter ring lock sockets */}
+                  <linearGradient id="vault-socket-navy-frame" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#2E476A" />
+                    <stop offset="38%" stopColor="#1C314E" />
+                    <stop offset="76%" stopColor="#122238" />
+                    <stop offset="100%" stopColor="#0A1525" />
+                  </linearGradient>
                 </defs>
 
-                {/* Always-visible Machined 2-Step Antique-Brass Union Collar + Beveled Steel Square Socket at 9 O'Clock
-                    (Matches the open vault junction in vault-door-open-admiralty.png 100%) */}
-                <g>
-                  {/* Soft recessed shadow cast onto outer navy bevel */}
-                  <rect x="61" y="416" width="69" height="49" rx="5" fill="rgba(0, 4, 12, 0.56)" />
-
-                  {/* Inner narrower brass coupler step entering left wall of square steel housing */}
-                  <rect
-                    x="76"
-                    y="421.8"
-                    width="14"
-                    height="32"
-                    rx="2"
-                    fill="url(#vault-union-brass-inner)"
-                    stroke="#2B1A06"
-                    strokeWidth="1.2"
-                  />
-
-                  {/* Outer wide machined brass compression union collar */}
-                  <rect
-                    x="59"
-                    y="413.8"
-                    width="18.5"
-                    height="48"
-                    rx="4.2"
-                    fill="url(#vault-union-brass-outer)"
-                    stroke="#2B1A06"
-                    strokeWidth="1.35"
-                  />
-                  {/* Machined vertical lathe groove down the center of the brass collar */}
-                  <line x1="69.5" y1="415.2" x2="69.5" y2="460.4" stroke="rgba(40, 22, 4, 0.65)" strokeWidth="1.4" />
-                  <line x1="71.0" y1="415.2" x2="71.0" y2="460.4" stroke="rgba(255, 244, 198, 0.42)" strokeWidth="0.9" />
-                  {/* Crisp left rim brass bevel catch */}
-                  <line x1="61.5" y1="416.5" x2="61.5" y2="459" stroke="rgba(255, 246, 206, 0.36)" strokeWidth="1.0" />
-
-                  {/* Beveled Brushed-Steel 9 O'Clock Square Socket Housing */}
-                  <rect
-                    x="87.3"
-                    y="417.8"
-                    width="40"
-                    height="40"
-                    rx="2.2"
-                    fill="url(#vault-socket-steel-frame)"
-                    stroke="#1C2430"
-                    strokeWidth="1.4"
-                  />
-                  {/* Crisp bright metallic top chamfer bevel */}
-                  <line x1="88.5" y1="419.1" x2="126.1" y2="419.1" stroke="rgba(232, 240, 248, 0.72)" strokeWidth="1.4" />
-                  {/* Dark recessed square optical interior cavity */}
-                  <rect
-                    x="94.3"
-                    y="424.8"
-                    width="26"
-                    height="26"
-                    rx="1.4"
-                    fill="#06101E"
-                    stroke="#1D2736"
-                    strokeWidth="1.2"
-                  />
-                  {/* Subtle inner cavity top/left depth shadow */}
-                  <path
-                    d="M 95.3 449.8 L 95.3 425.8 L 119.3 425.8"
-                    fill="none"
-                    stroke="rgba(0, 2, 8, 0.85)"
-                    strokeWidth="2.2"
-                  />
-                </g>
-
+                {/* Progressive 360-degree clockwise glowing cyan beam inside the circular vault groove
+                    Passes cleanly into and out of all 8 square housings centered on exact r = RING_R */}
                 {ringStarted && (
-                  <>
-                    {/* Progressive 360-degree clockwise glowing cyan beam inside the circular vault groove
-                        Starts at 9 o'clock (rotate 180 deg around center) -> sweeps full circle until reconnecting at 9 o'clock! */}
+                  <g className="transition-opacity duration-1000" style={{ opacity: doorSwinging ? 0.14 : 1 }}>
                     <g transform={`rotate(180 ${DOOR_CX} ${DOOR_CY})`}>
                       {/* Wide soft cyan outer bloom */}
                       <circle
@@ -859,7 +742,7 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
                     </g>
 
                     {/* Full-circle completion flash burst right as the beam reconnects with itself at 9 o'clock */}
-                    {boltsRetracting && (
+                    {boltsRetracting && !doorSwinging && (
                       <circle
                         cx={DOOR_CX}
                         cy={DOOR_CY}
@@ -871,78 +754,297 @@ export function VaultLockGate({ studentFirstName, onUnlockSuccess }: VaultLockGa
                         className="adm-vault-ring-reconnect-flash"
                       />
                     )}
+                  </g>
+                )}
 
-                    {/* 8 Square Glowing Cyan LED Lock Sockets igniting sequentially as the beam passes each one */}
+                {/* Always-visible 7 Admiralty Dark-Navy Beveled Square Lock Sockets —
+                    each centered 100% dead-on the exact radial axis of its stainless-steel locking pin! */}
+                {CLOCKWISE_RING_NODES.filter((node) => node.deg !== 180).map((node) => (
+                  <g key={`housing-${node.idx}`} transform={`translate(${node.x} ${node.y}) rotate(${node.deg})`}>
+                    {/* Grounding dark shadow seat on navy ring */}
+                    <rect x="-20" y="-20" width="40" height="40" rx="3.8" fill="rgba(1, 5, 14, 0.72)" />
+                    {/* Machined dark-navy beveled outer square housing */}
+                    <rect
+                      x="-19"
+                      y="-19"
+                      width="38"
+                      height="38"
+                      rx="3"
+                      fill="url(#vault-socket-navy-frame)"
+                      stroke="#081322"
+                      strokeWidth="1.35"
+                    />
+                    {/* Crisp chamfered steel edge highlight */}
+                    <rect
+                      x="-17.6"
+                      y="-17.6"
+                      width="35.2"
+                      height="35.2"
+                      rx="2.3"
+                      fill="none"
+                      stroke="rgba(136, 174, 218, 0.36)"
+                      strokeWidth="1.05"
+                    />
+                    {/* Deep recessed dark optical cavity */}
+                    <rect
+                      x="-12.5"
+                      y="-12.5"
+                      width="25"
+                      height="25"
+                      rx="1.8"
+                      fill="#071322"
+                      stroke="#16334D"
+                      strokeWidth="1.2"
+                    />
+                    {/* Inner recessed cavity rim shadow & dormant teal optical glass glint */}
+                    <rect
+                      x="-11.3"
+                      y="-11.3"
+                      width="22.6"
+                      height="22.6"
+                      rx="1.4"
+                      fill="none"
+                      stroke="rgba(0, 3, 10, 0.82)"
+                      strokeWidth="1.3"
+                    />
+                    <rect
+                      x="-9.8"
+                      y="-9.8"
+                      width="19.6"
+                      height="19.6"
+                      rx="1.1"
+                      fill="none"
+                      stroke="rgba(56, 156, 188, 0.16)"
+                      strokeWidth="0.85"
+                    />
+                  </g>
+                ))}
+
+                {/* Always-visible Machined 2-Step Antique-Brass Union Collar + Beveled Steel Square Socket at 9 O'Clock
+                    Anchored parametrically at exact (SOCK9_X, SOCK9_Y) = dead-center on the 9 o'clock locking pin! */}
+                <g>
+                  {/* Soft recessed shadow cast onto outer navy bevel */}
+                  <rect x={SOCK9_X - 46.3} y={SOCK9_Y - 21.8} width="69" height="49" rx="5" fill="rgba(0, 4, 12, 0.56)" />
+
+                  {/* Inner narrower brass coupler step entering left wall of square steel housing */}
+                  <rect
+                    x={SOCK9_X - 31.3}
+                    y={SOCK9_Y - 16}
+                    width="14"
+                    height="32"
+                    rx="2"
+                    fill="url(#vault-union-brass-inner)"
+                    stroke="#2B1A06"
+                    strokeWidth="1.2"
+                  />
+
+                  {/* Outer wide machined brass compression union collar */}
+                  <rect
+                    x={SOCK9_X - 48.3}
+                    y={SOCK9_Y - 24}
+                    width="18.5"
+                    height="48"
+                    rx="4.2"
+                    fill="url(#vault-union-brass-outer)"
+                    stroke="#2B1A06"
+                    strokeWidth="1.35"
+                  />
+                  {/* Machined vertical lathe groove down the center of the brass collar */}
+                  <line x1={SOCK9_X - 37.8} y1={SOCK9_Y - 22.6} x2={SOCK9_X - 37.8} y2={SOCK9_Y + 22.6} stroke="rgba(40, 22, 4, 0.65)" strokeWidth="1.4" />
+                  <line x1={SOCK9_X - 36.3} y1={SOCK9_Y - 22.6} x2={SOCK9_X - 36.3} y2={SOCK9_Y + 22.6} stroke="rgba(255, 244, 198, 0.42)" strokeWidth="0.9" />
+                  {/* Crisp left rim brass bevel catch */}
+                  <line x1={SOCK9_X - 45.8} y1={SOCK9_Y - 21.3} x2={SOCK9_X - 45.8} y2={SOCK9_Y + 21.2} stroke="rgba(255, 246, 206, 0.36)" strokeWidth="1.0" />
+
+                  {/* Beveled Brushed-Steel 9 O'Clock Square Socket Housing */}
+                  <rect
+                    x={SOCK9_X - 20}
+                    y={SOCK9_Y - 20}
+                    width="40"
+                    height="40"
+                    rx="2.2"
+                    fill="url(#vault-socket-steel-frame)"
+                    stroke="#1C2430"
+                    strokeWidth="1.4"
+                  />
+                  {/* Crisp bright metallic top chamfer bevel */}
+                  <line x1={SOCK9_X - 18.8} y1={SOCK9_Y - 18.7} x2={SOCK9_X + 18.8} y2={SOCK9_Y - 18.7} stroke="rgba(232, 240, 248, 0.72)" strokeWidth="1.4" />
+                  {/* Dark recessed square optical interior cavity */}
+                  <rect
+                    x={SOCK9_X - 13}
+                    y={SOCK9_Y - 13}
+                    width="26"
+                    height="26"
+                    rx="1.4"
+                    fill="#06101E"
+                    stroke="#1D2736"
+                    strokeWidth="1.2"
+                  />
+                  {/* Subtle inner cavity top/left depth shadow */}
+                  <path
+                    d={`M ${SOCK9_X - 12} ${SOCK9_Y + 12} L ${SOCK9_X - 12} ${SOCK9_Y - 12} L ${SOCK9_X + 12} ${SOCK9_Y - 12}`}
+                    fill="none"
+                    stroke="rgba(0, 2, 8, 0.85)"
+                    strokeWidth="2.2"
+                  />
+                </g>
+
+                {/* Bad-code alert: all 8 square sockets quick-flash vivid crimson red 2 times simultaneously */}
+                {phase === "error" && (
+                  <g
+                    key={`error-squares-${errorPulseId}`}
+                    data-testid="vault-error-squares-flash"
+                    className="adm-vault-node-error-flash"
+                  >
                     {CLOCKWISE_RING_NODES.map((node) => (
-                      <g
-                        key={node.idx}
-                        transform={`translate(${node.x} ${node.y}) rotate(${node.deg})`}
-                      >
-                        <g
-                          className="adm-vault-node-lit"
-                          style={{ animationDelay: `${node.delayMs}ms` }}
-                        >
-                          {/* Glowing cyan square lens */}
-                          <rect
-                            x="-12.5"
-                            y="-12.5"
-                            width="25"
-                            height="25"
-                            rx="3.2"
-                            fill="#36D8FF"
-                            filter="url(#vault-node-glow)"
-                          />
-                          {/* Crisp white-cyan inner LED die */}
-                          <rect
-                            x="-7.5"
-                            y="-7.5"
-                            width="15"
-                            height="15"
-                            rx="2"
-                            fill="#E6FDFF"
-                          />
-                        </g>
+                      <g key={`err-${node.idx}`} transform={`translate(${node.x} ${node.y}) rotate(${node.deg})`}>
+                        {/* Glowing crimson-red square lens seated dead-center inside the 25x25 cavity */}
+                        <rect
+                          x="-12"
+                          y="-12"
+                          width="24"
+                          height="24"
+                          rx="2.4"
+                          fill="#FF2438"
+                          filter="url(#vault-node-glow)"
+                        />
+                        {/* Crisp hot rose-white inner LED die */}
+                        <rect x="-7.2" y="-7.2" width="14.4" height="14.4" rx="1.8" fill="#FFD8DC" />
                       </g>
                     ))}
-                  </>
+                  </g>
                 )}
+
+                {/* 8 Square Glowing Cyan LED Lock Sockets igniting sequentially dead-center inside each square cavity.
+                    As the door swings open, the 7 ring nodes power off while the 9 o'clock entry lens softens into standby! */}
+                {ringStarted &&
+                  CLOCKWISE_RING_NODES.map((node) => (
+                    <g
+                      key={node.idx}
+                      transform={`translate(${node.x} ${node.y}) rotate(${node.deg})`}
+                      className="transition-opacity duration-1000"
+                      style={{ opacity: doorSwinging ? (node.deg === 180 ? 0.36 : 0) : 1 }}
+                    >
+                      <g className="adm-vault-node-lit" style={{ animationDelay: `${node.delayMs}ms` }}>
+                        {/* Glowing cyan square lens seated cleanly inside the 25x25 cavity */}
+                        <rect
+                          x="-12"
+                          y="-12"
+                          width="24"
+                          height="24"
+                          rx="2.4"
+                          fill="#36D8FF"
+                          filter="url(#vault-node-glow)"
+                        />
+                        {/* Crisp white-cyan inner LED die */}
+                        <rect x="-7.2" y="-7.2" width="14.4" height="14.4" rx="1.8" fill="#E6FDFF" />
+                      </g>
+                    </g>
+                  ))}
               </svg>
 
-              {/* Exact 9 O'Clock Brass Collar Entry Anchor Point for Conduit Tube (x=66/960=6.88%, y=437.8/962=45.51%) */}
+              {/* Exact 9 O'Clock Brass Collar Entry Anchor Point for Conduit Tube */}
               <span
                 ref={socketRef}
                 aria-hidden="true"
                 className="pointer-events-none absolute z-20 w-2 h-2 -translate-x-1/2 -translate-y-1/2 rounded-[2px]"
-                style={{ left: "6.88%", top: "45.51%" }}
+                style={{ left: SOCK9_COLLAR_ENTRY_X_PCT, top: DOOR_CY_PCT }}
               />
 
-              {/* Layer 5 (z-24): Isolated 6-Spoke Antique-Brass Vault Handle Wheel (Spins Simultaneously with 8-Bolt Retraction!) */}
+              {/* Layer 3 (z-24): 3D Hinged Circular Vault Door Leaf Group
+                  Contains Inner Door Disk + 8 Retracting Bolts + Central Drum Cap + 6-Spoke Antique-Brass Wheel.
+                  Stays flush inside the circular doorway while locked, then slowly swings outward in 3D on the right hinge! */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute z-[24] -translate-x-1/2 -translate-y-1/2"
-                style={{
-                  left: "45.76%",
-                  top: "45.51%",
-                  width: "50.91%",
-                  aspectRatio: "1 / 1",
-                }}
+                data-testid="vault-door-leaf-swing"
+                className={`pointer-events-none absolute inset-0 z-[24] adm-vault-door-leaf-stage ${
+                  doorSwinging ? "is-swinging" : ""
+                }`}
               >
+                {/* Circular Inner Steel Door Slab (r <= 313.5px) */}
                 <img
-                  src="/assets/vault/vault-lock-wheel.png"
+                  src="/assets/vault/vault-lock-door-leaf.png"
                   alt=""
                   draggable={false}
-                  className={`w-full h-full object-contain adm-vault-wheel-img ${
-                    boltsRetracting ? "adm-vault-wheel-spinning" : ""
-                  }`}
+                  className="pointer-events-none absolute inset-0 w-full h-full object-contain"
                 />
+
+                {/* 8 Individual Radial Stainless-Steel Locking Bolts (Retract Smoothly Inward at Reconnection!) */}
+                <div
+                  data-testid="vault-locking-bolts"
+                  data-retracted={boltsRetracting ? "true" : "false"}
+                  className="pointer-events-none absolute inset-0"
+                >
+                  {RADIAL_BOLT_ANGLES.map((deg) => (
+                    <div
+                      key={`arm-${deg}`}
+                      className="absolute inset-0"
+                      style={{
+                        transformOrigin: `${DOOR_CX_PCT} ${DOOR_CY_PCT}`,
+                        transform: `rotate(${deg}deg)`,
+                      }}
+                    >
+                      <img
+                        src="/assets/vault/vault-lock-bolt.png"
+                        alt=""
+                        draggable={false}
+                        className={`absolute block adm-vault-bolt-slider ${boltsRetracting ? "is-retracted" : ""}`}
+                        style={{
+                          left: "42.8438%",
+                          top: "13.3888%",
+                          width: "5.8333%",
+                          height: "7.9002%",
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Solid Brushed-Navy Central Drum Cap (bolts retract smoothly right behind this face!) */}
+                <img
+                  src="/assets/vault/vault-lock-drum-cap.png"
+                  alt=""
+                  draggable={false}
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 object-contain"
+                  style={{
+                    left: DOOR_CX_PCT,
+                    top: DOOR_CY_PCT,
+                    width: "53.75%",
+                    height: "53.64%",
+                  }}
+                />
+
+                {/* Isolated 6-Spoke Antique-Brass Vault Handle Wheel (Turns Left Simultaneously with 8-Bolt Retraction!) */}
+                <div
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{
+                    left: DOOR_CX_PCT,
+                    top: DOOR_CY_PCT,
+                    width: "50.91%",
+                    aspectRatio: "1 / 1",
+                  }}
+                >
+                  <img
+                    src="/assets/vault/vault-lock-wheel.png"
+                    alt=""
+                    draggable={false}
+                    className={`w-full h-full object-contain adm-vault-wheel-img ${
+                      boltsRetracting ? "adm-vault-wheel-spinning" : ""
+                    }`}
+                  />
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Peeking Lower Safe-Deposit Drawer Tops (Foreshadowing Vault Folders Behind the Door — visible on taller screens) */}
-      <div aria-hidden="true" className="hidden xl:block w-full max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-1">
+      {/* Peeking Lower Safe-Deposit Drawer Tops (Foreshadowing Vault Folders Behind the Door — gently recede as vault opens) */}
+      <div
+        aria-hidden="true"
+        className={`hidden xl:block w-full max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-1 transition-all duration-700 ease-out ${
+          doorSwinging ? "opacity-0 translate-y-6" : "opacity-100 translate-y-0"
+        }`}
+      >
         <div className="adm-vault-peek-cabinet">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="adm-vault-peek-drawer h-[40px]">

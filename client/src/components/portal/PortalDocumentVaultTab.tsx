@@ -505,9 +505,22 @@ export default function PortalDocumentVaultTab({
   const [isVaultUnlocked, setIsVaultUnlocked] = useState<boolean>(() =>
     isDocumentVaultSessionUnlocked()
   );
+  // Plays the ceiling-light flicker-on + buoyant upward item release ONLY right after live keypad unlock
+  const [justUnlocked, setJustUnlocked] = useState(false);
+  const unlockRevealTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      unlockRevealTimersRef.current.forEach((t) => window.clearTimeout(t));
+      unlockRevealTimersRef.current = [];
+    };
+  }, []);
 
   const handleUnlockVault = useCallback(() => {
+    unlockRevealTimersRef.current.forEach((t) => window.clearTimeout(t));
+    unlockRevealTimersRef.current = [];
     setDocumentVaultSessionUnlocked(true);
+    setJustUnlocked(true);
     setIsVaultUnlocked(true);
     broadcastPageId(
       PORTAL_TAB_IDS["smart-docs"] || {
@@ -516,10 +529,21 @@ export default function PortalDocumentVaultTab({
         category: "Portal",
       }
     );
-    toast.success("Document Vault unlocked");
+    // Announce unlocked right as interior vault light stabilizes and records float into place
+    const tToast = window.setTimeout(() => {
+      toast.success("Document Vault unlocked");
+    }, 2100);
+    // Settle cleanly back to static DOM once all float-up animations complete
+    const tSettle = window.setTimeout(() => {
+      setJustUnlocked(false);
+    }, 5000);
+    unlockRevealTimersRef.current.push(tToast, tSettle);
   }, []);
 
   const handleLockVault = useCallback(() => {
+    unlockRevealTimersRef.current.forEach((t) => window.clearTimeout(t));
+    unlockRevealTimersRef.current = [];
+    setJustUnlocked(false);
     setDocumentVaultSessionUnlocked(false);
     setIsVaultUnlocked(false);
     broadcastPageId(
@@ -549,6 +573,7 @@ export default function PortalDocumentVaultTab({
   return (
     <div
       data-testid="portal-document-vault-page"
+      data-unlock-entrance={justUnlocked ? "animating" : "settled"}
       className="relative w-full min-h-full bg-transparent text-white font-sans selection:bg-amber-400 selection:text-slate-950 pb-16 overflow-x-clip"
     >
       {/* Hidden Page ID registration hook (global badge also broadcasts PG-023-VAULT automatically) */}
@@ -558,22 +583,56 @@ export default function PortalDocumentVaultTab({
 
       {/* ── ZONE 1: ADMIRALTY OPEN BANK VAULT HERO + MAIN TWO-COLUMN CONSOLE ── */}
       <div className="relative w-full max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 pt-4 sm:pt-6">
-        {/* Swung-Open Circular Admiralty Bank Vault Door with Illuminated Files Emerging Above Right of Console */}
+        {/* Swung-Open Circular Admiralty Bank Vault Door — interior bulb flickers to life on fresh unlock */}
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute right-2 sm:right-6 lg:right-10 top-1 sm:top-2 w-[250px] sm:w-[360px] lg:w-[445px] z-10 overflow-visible"
+          data-testid="vault-open-door-hero"
+          className={`pointer-events-none select-none absolute right-2 sm:right-6 lg:right-10 top-1 sm:top-2 w-[250px] sm:w-[360px] lg:w-[445px] z-10 overflow-visible ${
+            justUnlocked ? "adm-vault-open-hero-reveal" : ""
+          }`}
         >
           <div className="relative w-full">
-            <img
-              src="/assets/vault/vault-door-open-admiralty.png"
-              alt=""
-              draggable={false}
-              className="w-full h-auto block drop-shadow-[0_18px_32px_rgba(0,2,10,0.82)]"
-            />
+            {justUnlocked ? (
+              <>
+                {/* Unlit dark-interior base layer visible while interior vault ceiling bulb flickers to life */}
+                <img
+                  src="/assets/vault/vault-door-open-dark.png"
+                  alt=""
+                  draggable={false}
+                  className="w-full h-auto block drop-shadow-[0_18px_32px_rgba(0,2,10,0.82)]"
+                />
+                {/* Lit golden-interior layer flickering on over the dark base */}
+                <img
+                  src="/assets/vault/vault-door-open-admiralty.png"
+                  alt=""
+                  data-testid="vault-open-interior-lit"
+                  draggable={false}
+                  className="pointer-events-none absolute inset-0 w-full h-auto block adm-vault-interior-light-flicker"
+                />
+                {/* Warm incandescent ceiling dome light bloom synchronized to the bulb ignition flicker */}
+                <span
+                  data-testid="vault-open-ceiling-flare"
+                  className="adm-vault-ceiling-bulb-flare pointer-events-none absolute block"
+                  style={{
+                    left: "47.60%",
+                    top: "22.29%",
+                  }}
+                />
+              </>
+            ) : (
+              <img
+                src="/assets/vault/vault-door-open-admiralty.png"
+                alt=""
+                draggable={false}
+                className="w-full h-auto block drop-shadow-[0_18px_32px_rgba(0,2,10,0.82)]"
+              />
+            )}
             {/* Very dim gently pulsing frosted Fresnel cyan standby lens seated inside the 9 o'clock steel square socket */}
             <span
               data-testid="vault-open-standby-led"
-              className="adm-vault-open-standby-led pointer-events-none absolute block"
+              className={`adm-vault-open-standby-led pointer-events-none absolute block ${
+                justUnlocked ? "adm-vault-standby-delayed" : ""
+              }`}
               style={{
                 left: "17.81%",
                 top: "45.29%",
@@ -595,29 +654,33 @@ export default function PortalDocumentVaultTab({
             </h1>
             <span aria-hidden="true" className="adm-vault-engraved-rule" />
           </div>
-          <p
-            data-testid="vault-student-subtitle"
-            className="text-[17px] sm:text-[21px] text-[#DCE6F4]/90 font-normal mt-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
-          >
-            {studentPossessive} records
-          </p>
-          <button
-            type="button"
-            data-testid="vault-relock-btn"
-            onClick={handleLockVault}
-            className="adm-vault-lock-pill cursor-pointer mt-4"
-            title="Lock Document Vault (requires vault code to re-enter)"
-          >
-            <Lock className="w-3.5 h-3.5 text-[#F0D182]" />
-            <span>Lock Vault</span>
-          </button>
+          <div className={`flex flex-col items-start ${justUnlocked ? "adm-vault-header-meta-reveal" : ""}`}>
+            <p
+              data-testid="vault-student-subtitle"
+              className="text-[17px] sm:text-[21px] text-[#DCE6F4]/90 font-normal mt-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
+            >
+              {studentPossessive} records
+            </p>
+            <button
+              type="button"
+              data-testid="vault-relock-btn"
+              onClick={handleLockVault}
+              className="adm-vault-lock-pill cursor-pointer mt-4"
+              title="Lock Document Vault (requires vault code to re-enter)"
+            >
+              <Lock className="w-3.5 h-3.5 text-[#F0D182]" />
+              <span>Lock Vault</span>
+            </button>
+          </div>
         </header>
 
         {/* ── MAIN VAULT CONSOLE PANEL: Current IEP Binder (Left) | Brass Deposit Slot (Right) ── */}
         <section
           aria-label="Current IEP and Document Deposit"
           data-testid="vault-main-console"
-          className="adm-vault-console relative z-20 px-5 sm:px-7 lg:px-9 py-6 sm:py-7 lg:py-8"
+          className={`adm-vault-console relative z-20 px-5 sm:px-7 lg:px-9 py-6 sm:py-7 lg:py-8 ${
+            justUnlocked ? "adm-vault-float-release adm-vault-float-1" : ""
+          }`}
         >
           <div className="grid grid-cols-1 lg:grid-cols-[1.06fr_auto_1fr] gap-7 lg:gap-8 items-center">
             {/* LEFT HALF: Miniature Bound IEP/504 Leather Binder + Current Plan Status */}
@@ -757,15 +820,25 @@ export default function PortalDocumentVaultTab({
       {/* Main Lower Vault Content Viewport */}
       <main className="max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 mt-7 sm:mt-8 space-y-8 relative z-20">
         {/* ── ZONE 2: DOCUMENT FOLDERS — SAFE DEPOSIT DRAWER CABINET ── */}
-        <VaultSafeDepositCabinet
-          workspaces={dynamicWorkspaces}
-          showAllDrawers={showAllDrawersInline}
-          onToggleShowAll={() => setShowAllDrawersInline((prev) => !prev)}
-          onOpenFolder={(folder) => setActiveWorkspaceModal(folder)}
-        />
+        <div
+          data-testid="vault-folders-section"
+          className={justUnlocked ? "adm-vault-float-release adm-vault-float-2" : ""}
+        >
+          <VaultSafeDepositCabinet
+            workspaces={dynamicWorkspaces}
+            showAllDrawers={showAllDrawersInline}
+            onToggleShowAll={() => setShowAllDrawersInline((prev) => !prev)}
+            onOpenFolder={(folder) => setActiveWorkspaceModal(folder)}
+          />
+        </div>
 
         {/* ── ZONE 3: RECENTLY ADDED + DOCUMENTS ON FILE (Matched Admiralty Steel Panels) ── */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <section
+          data-testid="vault-lower-archive"
+          className={`grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch ${
+            justUnlocked ? "adm-vault-float-release adm-vault-float-3" : ""
+          }`}
+        >
           {/* LEFT: RECENTLY ADDED (~58% width) */}
           <div className="lg:col-span-7 adm-vault-lower-panel p-5 sm:p-6 flex flex-col justify-between">
             <div>
