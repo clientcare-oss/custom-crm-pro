@@ -1,0 +1,272 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-027-S12 · 4K ADMIRALTY PORTAL EXPLORATION
+   Photorealistic deep navy linen canvas, engraved champagne-gold heading,
+   recessed brass exploration chronometer gauge, 4K woven linen & antique
+   brass pocket-compass hero folio, and weathered-brass / velvet-navy patina
+   destination plaques matching the Appointment session boxes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-exp-page {
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  background: #07192E url("/assets/portal-billing/billing-page-bg.jpg") center / cover no-repeat;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.adm-exp-stage {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: clamp(18px, 2.6vh, 30px) clamp(20px, 3.4vw, 40px) 52px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 2.8vh, 28px);
+  box-sizing: border-box;
+}
+
+/* ── TOP HEADER ROW: ENGRAVED TITLE + BRASS EXPLORATION CHRONOMETER ── */
+.adm-exp-header-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.adm-exp-title-block { display: flex; flex-direction: column; align-items: flex-start; }
+.adm-exp-title-wrap { display: inline-flex; flex-direction: column; align-items: stretch; max-width: 100%; }
+
+.adm-exp-title {
+  margin: 0;
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(32px, 3.6vw, 48px);
+  line-height: 1.06;
+  letter-spacing: -0.006em;
+  padding-bottom: 0.14em;
+  background: linear-gradient(180deg, #FFFDF6 0%, #FFF0C9 34%, #E6C479 72%, #BF9240 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 1.5px 0 rgba(2, 8, 18, 0.96))
+    drop-shadow(0 5px 10px rgba(2, 8, 18, 0.88))
+    drop-shadow(0 0 14px rgba(242, 206, 124, 0.2));
+}
+
+.adm-exp-title-rule {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-top: 1px;
+  background: linear-gradient(90deg, #B6893A 0%, #F3D588 26%, #FFEBB6 52%, #D6A74F 78%, #E6C272 100%);
+  box-shadow: 0 1.5px 0 rgba(2, 8, 18, 0.95), 0 3px 8px rgba(2, 8, 18, 0.78);
+}
+
+.adm-exp-subtitle {
+  margin: 9px 0 0 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(15px, 1.42vw, 18px);
+  color: #E3DAC6;
+  text-shadow: 0 1px 4px rgba(2, 8, 18, 0.75);
+}
+
+/* Top-Right Recessed Exploration Progress Chronometer */
+.adm-exp-gauge-box {
+  width: clamp(300px, 42%, 428px);
+  border-radius: 11px;
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(44, 82, 130, 0.18) 0%, transparent 72%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #C8A870 0%, #8E6E3B 42%, #5E421B 70%, #D2B37A 100%) border-box;
+  padding: 13px 18px 14px;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1.25px rgba(2, 7, 16, 0.86), 0 8px 18px rgba(0, 3, 12, 0.62);
+}
+
+.adm-exp-gauge-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-exp-gauge-count { font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(19px, 1.9vw, 24px); line-height: 1.1; color: #FAF3E2; text-shadow: 0 1px 4px rgba(1, 5, 14, 0.88); }
+.adm-exp-gauge-status { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12.5px; font-weight: 600; color: #E8CA82; white-space: nowrap; }
+.adm-exp-gauge-status.is-complete { color: #8EF0BA; }
+
+.adm-exp-ruler-wrap { position: relative; margin-top: 12px; padding: 8px 0 5px; }
+.adm-exp-ruler-endtick { position: absolute; top: 0; bottom: 0; width: 1.5px; background: linear-gradient(180deg, #E8CA82 0%, #B78E42 60%, #7C5C23 100%); }
+.adm-exp-ruler-endtick.is-left { left: 0; }
+.adm-exp-ruler-endtick.is-right { right: 0; }
+.adm-exp-ruler-groove { position: relative; width: 100%; height: 5px; border-radius: 9999px; background: linear-gradient(180deg, #020812 0%, #0A1D36 75%); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.92), 0 1px 0 rgba(190, 214, 240, 0.14); overflow: hidden; }
+.adm-exp-ruler-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 9999px; background: linear-gradient(90deg, #B6893A 0%, #DFBC70 55%, #84E4AE 100%); box-shadow: 0 0 10px rgba(235, 198, 114, 0.45); transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.adm-exp-ruler-ticks { display: flex; align-items: flex-start; justify-content: space-between; padding: 3px 6px 0; }
+.adm-exp-ruler-tick { width: 1px; height: 4px; background: rgba(188, 210, 236, 0.34); }
+.adm-exp-ruler-tick.is-major { height: 7px; background: rgba(226, 198, 134, 0.56); }
+
+.adm-exp-brass-knob {
+  position: absolute;
+  top: 10.5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  background: conic-gradient(from 35deg, #F8E5AE 0deg, #B88E40 68deg, #FCEBB8 140deg, #8E6826 225deg, #E8C97E 305deg, #F8E5AE 360deg);
+  border: 1px solid rgba(255, 245, 214, 0.72);
+  box-shadow: inset 0 1px 2px rgba(255, 252, 238, 0.8), inset 0 -2px 3px rgba(62, 40, 10, 0.72), 0 3px 8px rgba(1, 5, 12, 0.9);
+  transition: left 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── CENTERPIECE: 4K ADMIRALTY CHARTROOM COMPASS HERO FOLIO ── */
+.adm-exp-hero {
+  position: relative;
+  width: 100%;
+  min-height: clamp(248px, 31vh, 304px);
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(90deg, rgba(6, 18, 36, 0.82) 0%, rgba(8, 22, 42, 0.62) 48%, rgba(8, 20, 38, 0.14) 76%, rgba(6, 16, 32, 0.12) 100%) padding-box,
+    url("/assets/portal-explore/explore-compass-hero-bg.jpg") right center / cover no-repeat padding-box,
+    linear-gradient(135deg, #D2B37A 0%, #8E6E3B 22%, #5F431B 48%, #C4A36A 74%, #5A3E18 88%, #D8BC84 100%) border-box;
+  padding: clamp(26px, 3.6vh, 38px) clamp(26px, 3.4vw, 42px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  box-shadow:
+    0 18px 34px rgba(0, 3, 12, 0.76),
+    inset 0 0 0 1.5px rgba(2, 7, 16, 0.86),
+    inset 0 1px 1px rgba(255, 245, 214, 0.14);
+}
+
+.adm-exp-hero-copy { max-width: min(560px, 68%); display: flex; flex-direction: column; gap: 10px; }
+.adm-exp-hero-kicker { display: inline-flex; align-items: center; gap: 7px; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #F1D083; }
+.adm-exp-hero-kicker.is-complete { color: #8EF0BA; }
+.adm-exp-hero-heading { margin: 0; font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-size: clamp(25px, 2.7vw, 35px); line-height: 1.12; color: #FAF3E2; text-shadow: 0 2px 10px rgba(1, 5, 14, 0.92); }
+.adm-exp-hero-body { margin: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: clamp(14.5px, 1.32vw, 16px); line-height: 1.52; color: #DCE6F3; text-shadow: 0 1px 6px rgba(1, 5, 14, 0.88); }
+
+.adm-exp-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+.adm-exp-gold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 224px;
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 8px;
+  border: 1px solid #8A682B;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 250, 232, 0.045) 0px, rgba(255, 250, 232, 0.045) 1px, transparent 1px, transparent 4px),
+    linear-gradient(180deg, #F3DC9C 0%, #DFBC70 28%, #C7A054 68%, #B0883E 100%);
+  color: #101F34;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 1.5px 0 rgba(255, 252, 238, 0.78), inset 0 -1.5px 0 rgba(102, 72, 22, 0.58), 0 8px 18px rgba(1, 5, 13, 0.82);
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.adm-exp-gold-btn:hover { transform: translateY(-1px); filter: brightness(1.07); }
+.adm-exp-gold-btn:active { transform: translateY(0.5px); }
+.adm-exp-gold-btn.is-compact { min-width: 0; height: 34px; padding: 0 14px; font-size: 13.5px; }
+
+.adm-exp-navy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 8px;
+  border: 1.4px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(242, 206, 128, 0.12) 0%, transparent 72%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(180deg, #102847 0%, #07172D 100%) padding-box,
+    linear-gradient(135deg, #CFAF74 0%, #8E6E3B 45%, #C9A96E 100%) border-box;
+  color: #FAF3E2;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(2, 7, 16, 0.82), inset 0 1px 0 rgba(255, 240, 186, 0.22), 0 6px 14px rgba(0, 3, 12, 0.65);
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.adm-exp-navy-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.adm-exp-navy-btn.is-compact { height: 34px; padding: 0 13px; font-size: 13px; }
+
+/* ── EXPLORATION AREAS GRID (WEATHERED BRASS & VELVET-NAVY PATINA PLAQUES) ── */
+.adm-exp-areas-section { display: flex; flex-direction: column; gap: 16px; }
+.adm-exp-areas-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.adm-exp-areas-title { margin: 0; font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-size: clamp(22px, 2.2vw, 28px); color: #FAF3E2; text-shadow: 0 2px 6px rgba(1, 5, 14, 0.88); }
+.adm-exp-areas-hint { margin: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; color: #C5D4E6; }
+
+.adm-exp-areas-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 780px) { .adm-exp-areas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.adm-exp-area-card {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 13px;
+  border: 1.8px solid transparent;
+  background:
+    radial-gradient(ellipse 90% 56% at 50% 0%, rgba(42, 78, 124, 0.2) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 88% 52% at 50% 100%, rgba(1, 5, 13, 0.78) 0%, transparent 74%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #C8A870 0%, #8E6D38 24%, #5F431B 50%, #C4A36A 78%, #D2B37A 100%) border-box;
+  box-shadow: 0 8px 20px rgba(0, 3, 12, 0.62), inset 0 0 0 1.4px rgba(2, 7, 16, 0.88), inset 0 10px 20px -10px rgba(56, 98, 152, 0.2);
+  cursor: pointer;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease, box-shadow 170ms ease;
+}
+.adm-exp-area-card:hover { transform: translateY(-2px) scale(1.008); filter: brightness(1.08); box-shadow: 0 12px 24px rgba(0, 3, 12, 0.74), 0 0 16px rgba(242, 202, 114, 0.16), inset 0 0 0 1.4px rgba(2, 7, 16, 0.86); }
+.adm-exp-area-card:focus-visible { outline: 2px solid #FFE8A6; outline-offset: 3px; }
+.adm-exp-area-card.is-visited {
+  background:
+    radial-gradient(ellipse 86% 56% at 50% 0%, rgba(244, 206, 118, 0.14) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 88% 52% at 50% 100%, rgba(1, 5, 13, 0.76) 0%, transparent 74%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(132deg, #FCECB4 0%, #DFB45C 28%, #9B6E26 56%, #F1CA70 86%, #FCECB4 100%) border-box;
+}
+
+.adm-exp-area-icon { width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; user-select: none; filter: drop-shadow(0 4px 8px rgba(0, 2, 10, 0.84)); }
+.adm-exp-area-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.adm-exp-area-name { margin: 0; font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-size: 19px; line-height: 1.2; color: #FAF3E2; text-shadow: 0 1px 4px rgba(1, 5, 14, 0.9); }
+.adm-exp-area-desc { margin: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13.5px; line-height: 1.42; color: #CCD9E8; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.adm-exp-area-status { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12.5px; font-weight: 600; }
+.adm-exp-area-status.is-visited { padding: 5px 11px; border-radius: 9999px; background: rgba(16, 62, 44, 0.72); border: 1px solid rgba(132, 228, 174, 0.45); color: #A6F6C8; }
+.adm-exp-area-status.is-open { color: #E8CA82; }
+.adm-exp-area-card:hover .adm-exp-area-status.is-open svg { transform: translateX(3px); }
+.adm-exp-area-status svg { transition: transform 150ms ease; }
+
+/* ── IN-MODULE GUIDED TOUR DISCOVERY BANNER (TourDiscoveryCard) ── */
+.adm-exp-tour-banner {
+  border-radius: 13px;
+  border: 1.6px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 58% at 15% 0%, rgba(242, 206, 124, 0.14) 0%, transparent 72%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #D8BA7E 0%, #98753C 34%, #64471D 62%, #D4B578 100%) border-box;
+  padding: 15px 18px;
+  box-shadow: 0 10px 24px rgba(0, 3, 12, 0.68), inset 0 0 0 1.3px rgba(2, 7, 16, 0.86);
+}
+.adm-exp-tour-icon { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 3px 6px rgba(0, 2, 10, 0.82)); }
+.adm-exp-tour-title { margin: 0; font-family: "Playfair Display", Georgia, serif; font-size: 17px; font-weight: 600; color: #FAF3E2; }
+.adm-exp-tour-count { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 600; color: #E8CA82; }
+.adm-exp-tour-desc { margin: 3px 0 0 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13.5px; line-height: 1.45; color: #D4E0EE; max-width: 42rem; }
+
+@media (max-width: 780px) {
+  .adm-exp-gauge-box { width: 100%; }
+  .adm-exp-hero-copy { max-width: 100%; }
+  .adm-exp-hero { background-position: center; }
+  .adm-exp-area-card { flex-wrap: wrap; }
+}

@@ -17,7 +17,7 @@
   display: flex;
   align-items: flex-end;
   gap: 0;
-  padding-left: clamp(36px, 5.8%, 74px);
+  padding-left: clamp(36px, 8.6%, 116px);
   padding-right: 24px;
   margin-bottom: -4px;
   overflow-x: auto;
@@ -141,25 +141,25 @@
   outline-offset: 2px;
 }
 
-/* Photorealistic Antique-Navy Bound Leather Book Cover Plate */
+/* Pristine 4K Executive Admiralty Navy Calfskin Leather Book Cover Plate */
 .adm-student-book-cover {
   position: relative;
   z-index: 20;
   width: 100%;
   border-radius: 10px;
-  background-color: #031124;
+  background-color: #102a4a;
   background-image:
-    radial-gradient(ellipse 75% 42% at 52% 0%, rgba(28, 62, 106, 0.14) 0%, transparent 72%),
-    url("/images/student-book-cover.png");
+    radial-gradient(ellipse 78% 48% at 50% 0%, rgba(56, 108, 166, 0.14) 0%, transparent 72%),
+    url("/images/student-book-cover.webp?v=2");
   background-size: 100% 100%, 100% 100%;
   background-repeat: no-repeat, no-repeat;
   background-position: center, center;
   filter:
-    drop-shadow(0 18px 34px rgba(0, 3, 12, 0.80))
-    drop-shadow(0 4px 10px rgba(0, 3, 12, 0.58));
+    drop-shadow(0 18px 34px rgba(0, 6, 18, 0.68))
+    drop-shadow(0 4px 10px rgba(0, 6, 18, 0.45));
 }
 
-/* Subtle debossed inner gilt piping tucked cleanly inside the book cover (respecting left spine crease) */
+/* Desktop uses the authentic embossed gold foil fillet baked into the 4K leather cover; CSS fallback frames show only on mobile */
 .adm-student-book-inner-frame {
   position: absolute;
   top: 14px;
@@ -174,9 +174,9 @@
   pointer-events: none;
   user-select: none;
   z-index: 10;
+  opacity: 0;
 }
 
-/* Subtle secondary micro-hairline crease inset */
 .adm-student-book-inner-piping {
   position: absolute;
   top: 20px;
@@ -188,9 +188,10 @@
   pointer-events: none;
   user-select: none;
   z-index: 10;
+  opacity: 0;
 }
 
-/* Mobile fallback preserves rich navy leather + antique gold rim without distorting the book aspect ratio */
+/* Mobile fallback preserves luminous pristine navy leather + champagne gold rim without distorting the book aspect ratio */
 @media (max-width: 767px) {
   .adm-student-tabs-rail {
     padding-left: 16px;
@@ -201,13 +202,12 @@
     border-radius: 14px;
     border: 1.75px solid transparent;
     background:
-      radial-gradient(ellipse 84% 52% at 50% 0%, rgba(36, 70, 114, 0.20) 0%, transparent 72%) padding-box,
-      url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
-      linear-gradient(180deg, #061830 0%, #020c1b 100%) padding-box,
-      linear-gradient(135deg, #d4b476 0%, #98753e 28%, #5f4219 56%, #c6a56b 84%, #dfc084 100%) border-box;
+      radial-gradient(ellipse 84% 52% at 50% 0%, rgba(56, 108, 166, 0.22) 0%, transparent 72%) padding-box,
+      linear-gradient(180deg, #16385e 0%, #0e2745 58%, #0b203a 100%) padding-box,
+      linear-gradient(135deg, #ead098 0%, #c8a562 32%, #a27e3d 56%, #d4b474 84%, #ecd49e 100%) border-box;
     box-shadow:
-      inset 14px 0 16px -10px rgba(0, 0, 0, 0.85),
-      inset 0 0 0 1px rgba(2, 7, 16, 0.88);
+      inset 14px 0 16px -10px rgba(0, 8, 22, 0.58),
+      inset 0 0 0 1px rgba(4, 14, 30, 0.72);
   }
 
   .adm-student-book-inner-frame {
@@ -215,6 +215,7 @@
     right: 12px;
     top: 12px;
     bottom: 12px;
+    opacity: 1;
   }
 
   .adm-student-book-inner-piping {
@@ -222,5 +223,6 @@
     right: 17px;
     top: 17px;
     bottom: 17px;
+    opacity: 1;
   }
 }

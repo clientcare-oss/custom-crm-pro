@@ -14,7 +14,7 @@
   container-type: inline-size;
 }
 
-/* First-view above-the-fold stage: left Tasks title rail + dead-centered Task Docket + symmetric right balance rail */
+/* First-view above-the-fold stage: left Tasks title rail + left-anchored Task Docket + subtle right breathing rail */
 .adm-tasks-first-view {
   width: 100%;
   min-height: calc(100dvh - 108px);
@@ -59,13 +59,22 @@
   justify-content: center;
 }
 
-/* Medium portal panes (760px-919px content width): side-by-side with compact right balance so docket stays large and visually balanced */
+/* ── Photorealistic Hardware Deck Stage (Exact Native 999 × 506 Studio Proportions) ── */
+.adm-task-deck-outer {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  max-width: min(1220px, calc((100dvh - 114px) * 1.9743));
+  min-width: min(100%, 300px);
+}
+
+/* Medium portal panes (760px-919px content width): compact left title rail & minimal right margin so docket shifts left and sits larger */
 @container adm-tasks-page (min-width: 760px) {
   .adm-tasks-side-layout {
     display: grid;
-    grid-template-columns: 162px minmax(0, 1fr) 72px;
+    grid-template-columns: 140px minmax(0, 1fr) 12px;
     align-items: start;
-    column-gap: 14px;
+    column-gap: 10px;
     row-gap: 0;
   }
 
@@ -83,35 +92,34 @@
     align-self: center;
   }
 
+  .adm-tasks-docket-col {
+    align-items: flex-start;
+  }
+
+  .adm-task-deck-outer {
+    margin-inline: 0 auto;
+  }
+
   .adm-tasks-title-rail-spacer,
   .adm-tasks-balance-rail {
     display: block;
   }
 }
 
-/* Standard desktop & laptop panes (920px-1159px content width): exact symmetric 3-column grid centering the docket at 50% of the canvas */
+/* Standard desktop & laptop panes (920px-1159px content width): shifts docket comfortably left and gives it generous room to grow */
 @container adm-tasks-page (min-width: 920px) {
   .adm-tasks-side-layout {
-    grid-template-columns: 162px minmax(0, 1fr) 162px;
-    column-gap: 14px;
+    grid-template-columns: 146px minmax(0, 1fr) 20px;
+    column-gap: 12px;
   }
 }
 
-/* Wide desktop & 4K panes (>= 1160px content width): roomy symmetric 3-column grid centering the docket dead-center at 50% of the canvas */
+/* Wide desktop & 4K panes (>= 1160px content width): keeps docket left-anchored beside Tasks heading with bigger hero presence */
 @container adm-tasks-page (min-width: 1160px) {
   .adm-tasks-side-layout {
-    grid-template-columns: 176px minmax(0, 1fr) 176px;
-    column-gap: 20px;
+    grid-template-columns: 152px minmax(0, 1fr) 28px;
+    column-gap: 14px;
   }
-}
-
-/* ── Photorealistic Hardware Deck Stage (Exact Native 999 × 506 Studio Proportions) ── */
-.adm-task-deck-outer {
-  position: relative;
-  width: 100%;
-  margin-inline: auto;
-  max-width: min(1080px, calc((100dvh - 130px) * 1.9743));
-  min-width: min(100%, 300px);
 }
 
 .adm-task-deck-stage {

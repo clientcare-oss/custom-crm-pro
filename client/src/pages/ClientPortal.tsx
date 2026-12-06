@@ -41,7 +41,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useLocation, useParams } from "wouter";
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -739,8 +739,31 @@ export default function ClientPortal() {
       if (activeTab === "appointments") return { target: "book", nonce: 1, instant: true };
       return null;
     });
+  const [gentleSidebarGlide, setGentleSidebarGlide] = useState(false);
+  const gentleGlideTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (gentleGlideTimerRef.current !== null) {
+        window.clearTimeout(gentleGlideTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleBookingCompassScrollSpy = useCallback((nextSection: "appointments" | "compass") => {
+    if (gentleGlideTimerRef.current !== null) {
+      window.clearTimeout(gentleGlideTimerRef.current);
+    }
+    setGentleSidebarGlide(true);
+    setActiveTab((prev) => (prev === nextSection ? prev : nextSection));
+    gentleGlideTimerRef.current = window.setTimeout(() => {
+      setGentleSidebarGlide(false);
+      gentleGlideTimerRef.current = null;
+    }, 620);
+  }, []);
 
   const commitPortalTabSelection = (nextTab: NavId, options?: { instantScrollReset?: boolean }) => {
+    setGentleSidebarGlide(false);
     const wasOnContinuous = activeTab === "appointments" || activeTab === "compass";
     if (options?.instantScrollReset) {
       skipNextSmoothScrollRef.current = true;
@@ -1712,7 +1735,9 @@ export default function ClientPortal() {
             phoneNumber={effectiveStudent?.phone || "(404) 555-0198"}
             scrollRequest={bookingCompassScrollRequest}
             scrollContainerRef={contentAreaRef}
+            activeContinuousSection={activeTab === "compass" ? "compass" : "appointments"}
             onSelectContinuousSection={(section) => handleSelectPortalTab(section)}
+            onScrollSpySectionChange={handleBookingCompassScrollSpy}
             onNavigateTab={(tab) => handleSelectPortalTab(tab as any)}
             onOpenScheduler={() => setShowMeetingScheduler(true)}
             onUpdatePhone={(newPhone) => {
@@ -2327,6 +2352,7 @@ export default function ClientPortal() {
       <div className="hidden md:flex flex-col h-full shrink-0">
         <ClientPortalSidebar
           activeTab={pendingVaultExitTab ?? activeTab}
+          gentleGlide={gentleSidebarGlide}
           onSelectTab={(nextTab) => handleSelectPortalTab(nextTab)}
           displayName={displayName}
           theme={theme}
@@ -2356,6 +2382,7 @@ export default function ClientPortal() {
           <div className="relative z-10 flex flex-col h-full">
             <ClientPortalSidebar
               activeTab={pendingVaultExitTab ?? activeTab}
+              gentleGlide={gentleSidebarGlide}
               onSelectTab={(nextTab) => handleSelectPortalTab(nextTab)}
               mobile
               onCloseMobile={() => setSidebarOpen(false)}

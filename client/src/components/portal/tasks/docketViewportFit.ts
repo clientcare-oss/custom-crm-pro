@@ -43,7 +43,7 @@ export function computeDocketLayoutMetrics({
   topPadding = 12,
   headerToDocketGap = 16,
   bottomBreathingRoom = 26,
-  maxWidthCap = 1080,
+  maxWidthCap = 1220,
 }: DocketViewportInput): DocketViewportMetrics {
   const safeViewportH = Math.max(360, viewportHeight);
   const safeAvailW = Math.max(280, Math.min(availableWidth, maxWidthCap));

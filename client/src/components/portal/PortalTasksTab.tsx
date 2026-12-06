@@ -112,8 +112,8 @@ export default function PortalTasksTab({
         headerHeight: stackedHeaderHeight,
         topPadding: padTop,
         headerToDocketGap: isSideBySide ? 0 : 14,
-        bottomBreathingRoom: 26,
-        maxWidthCap: 1080,
+        bottomBreathingRoom: 18,
+        maxWidthCap: 1220,
       });
 
       setDocketMetrics((prev) =>
@@ -493,9 +493,9 @@ export default function PortalTasksTab({
             </p>
           </header>
 
-          {/* CENTER COLUMN: Full-Size Photorealistic Admiralty Task Docket Centered Across Portal Canvas */}
+          {/* DOCKET COLUMN: Larger Photorealistic Admiralty Task Docket Positioned Left Beside Tasks Heading */}
           <div ref={docketColRef} className="adm-tasks-docket-col">
-            <div ref={deckAnchorRef} className="w-full flex justify-center pb-5">
+            <div ref={deckAnchorRef} className="w-full flex justify-start pb-4">
               <ScopedErrorBoundary moduleName="Admiralty Task Deck">
                 <AdmiraltyTaskDeck
                   mode={deckMode}
@@ -532,7 +532,7 @@ export default function PortalTasksTab({
         <div aria-hidden="true" className="adm-tasks-title-rail-spacer" />
         <div className="adm-tasks-docket-col">
           <div
-            className="w-full mx-auto"
+            className="w-full"
             style={docketMetrics ? { maxWidth: `${docketMetrics.docketWidth}px` } : undefined}
           >
             <ScopedErrorBoundary moduleName="Completed Tasks Tray">

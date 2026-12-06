@@ -1,94 +1,154 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   WAYPOINT ADMIRALTY SYSTEM NOTIFICATIONS (SONNER TOAST PLAQUE)
-   Sculpted 3D brushed satin-brass perimeter bezel, deep obsidian midnight-navy
-   recessed glass interior, luminous neon status rings, warm ivory typography.
+   WAYPOINT ADMIRALTY SYSTEM POPUPS (GLOBAL SONNER TOAST PLAQUE)
+   4K photorealistic Appointment-box realism finish: weathered antique-brass
+   perimeter bezel, mottled velvet-midnight navy leather patina face, recessed
+   obsidian inner gasket, inward U-notch brass socket with glowing square
+   crystal LED + live L-shaped fiber-optic light stream rising into the port
+   while active, 4K sculpted antique-gold medallions, Playfair Display serif
+   titles, turned solid-brass vertical divider, and recessed action pill.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 [data-sonner-toaster].waypoint-toaster {
-  --normal-bg: #030916;
-  --normal-text: #f3ebd8;
+  --normal-bg: #061428;
+  --normal-text: #faf6ec;
   --normal-border: transparent;
-  --border-radius: 14px;
+  --border-radius: 13px;
+  overflow: visible !important;
   font-family: "Outfit", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 
 [data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast {
-  position: relative;
-  min-width: 310px;
-  max-width: 440px;
-  padding: 13px 20px 13px 16px !important;
-  gap: 13px !important;
-  align-items: center !important;
-  border-radius: 14px !important;
-  border: 3px solid transparent !important;
+  --toast-port-color: #34e4ff;
+  --toast-port-glow: rgba(52, 228, 255, 0.92);
+  --toast-port-halo: rgba(34, 186, 255, 0.56);
 
-  /* Dual-layer clip: 100% opaque obsidian midnight-navy glass inside a 3D metallic satin-brass bezel */
+  position: relative;
+  min-width: 336px;
+  max-width: 472px;
+  padding: 14px 20px 14px 28px !important;
+  gap: 14px !important;
+  align-items: center !important;
+  border-radius: 13px !important;
+  border: 2px solid transparent !important;
+  overflow: visible !important;
+
+  /* Exact Appointment-Box Photorealistic Material: Velvet-Midnight Navy Patina + Weathered Antique-Brass Bevel */
   background:
     radial-gradient(
-      ellipse 88% 95% at 50% 0%,
-      #061126 0%,
-      #030916 50%,
-      #01050d 100%
+      ellipse 92% 62% at 50% 20%,
+      rgba(38, 74, 118, 0.22) 0%,
+      transparent 74%
     ) padding-box,
+    radial-gradient(
+      ellipse 88% 56% at 50% 100%,
+      rgba(1, 5, 13, 0.74) 0%,
+      transparent 74%
+    ) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
     linear-gradient(
-      180deg,
-      #594322 0%,
-      #f6e5bc 13%,
-      #d6b36e 32%,
-      #8b6932 54%,
-      #efd8a4 84%,
-      #604823 95%,
-      #33240f 100%
+      135deg,
+      #c8a870 0%,
+      #9e7c44 18%,
+      #6c4e22 38%,
+      #c4a36a 56%,
+      #5b3f19 76%,
+      #bfa068 92%,
+      #d2b37a 100%
     ) border-box !important;
 
-  /* Outer dark bronze edge + deep cockpit elevation + inner recessed navy bevel step */
+  /* Recessed dark obsidian inner gasket + executive floating shadow */
   box-shadow:
-    0 0 0 1px rgba(34, 24, 10, 0.96),
-    0 18px 42px rgba(0, 0, 0, 0.82),
-    0 6px 16px rgba(0, 0, 0, 0.65),
-    inset 0 0 0 2px #091326,
-    inset 0 3px 8px rgba(0, 0, 0, 0.92),
-    inset 0 -1px 3px rgba(176, 208, 255, 0.1) !important;
+    0 16px 38px rgba(0, 3, 12, 0.80),
+    0 5px 14px rgba(0, 3, 12, 0.62),
+    inset 0 0 0 1.5px rgba(2, 7, 16, 0.88),
+    inset 0 12px 24px -10px rgba(42, 76, 120, 0.24),
+    inset 0 -14px 22px rgba(1, 5, 13, 0.84),
+    inset 4px 0 10px rgba(1, 5, 13, 0.56),
+    inset -4px 0 10px rgba(1, 5, 13, 0.56) !important;
 
-  color: #f3ebd8 !important;
-  overflow: hidden;
-  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+  color: #faf6ec !important;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease, box-shadow 180ms ease !important;
 }
 
-/* Subtle metallic specular sheen across the upper glass channel */
-[data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast::before {
+/* Status-specific port colors (used for plain toast() fallback as well) */
+[data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast[data-type="success"] {
+  --toast-port-color: #48f4c8;
+  --toast-port-glow: rgba(64, 242, 196, 0.92);
+  --toast-port-halo: rgba(34, 214, 168, 0.54);
+}
+
+[data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast[data-type="warning"] {
+  --toast-port-color: #ffc958;
+  --toast-port-glow: rgba(255, 196, 74, 0.92);
+  --toast-port-halo: rgba(235, 152, 24, 0.54);
+}
+
+[data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast[data-type="error"] {
+  --toast-port-color: #ff5a6c;
+  --toast-port-glow: rgba(255, 76, 96, 0.94);
+  --toast-port-halo: rgba(224, 36, 56, 0.56);
+}
+
+/* Fallback inward U-notch LED socket ONLY for untyped plain toast() calls that do not render [data-icon] */
+[data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast[data-type="default"]::before {
   content: "";
   position: absolute;
-  top: 1px;
-  left: 14px;
-  right: 14px;
+  left: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 19px;
+  border-radius: 0 4px 4px 0;
+  border-top: 2px solid #c8a870;
+  border-right: 2px solid #9e7c44;
+  border-bottom: 2px solid #c4a36a;
+  background:
+    radial-gradient(ellipse 52% 62% at 50% 50%, #ffffff 0%, var(--toast-port-color) 54%, #041022 86%);
+  box-shadow:
+    inset 0 0 0 1.5px #030c1a,
+    0 0 10px var(--toast-port-glow);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Subtle top specular antique-gold hairline catch-light */
+[data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 245, 214, 0.28) 25%,
-    rgba(255, 248, 224, 0.42) 50%,
-    rgba(255, 245, 214, 0.28) 75%,
+    rgba(246, 224, 168, 0.34) 28%,
+    rgba(255, 242, 200, 0.48) 50%,
+    rgba(246, 224, 168, 0.34) 72%,
     transparent 100%
   );
   pointer-events: none;
+  z-index: 3;
 }
 
 [data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast:hover {
+  filter: brightness(1.05);
   box-shadow:
-    0 0 0 1px rgba(68, 50, 22, 0.98),
-    0 20px 46px rgba(0, 0, 0, 0.88),
-    0 0 18px rgba(212, 174, 102, 0.18),
-    inset 0 0 0 2px #0b1830,
-    inset 0 3px 8px rgba(0, 0, 0, 0.92),
-    inset 0 -1px 3px rgba(176, 208, 255, 0.14) !important;
+    0 18px 42px rgba(0, 3, 12, 0.86),
+    0 6px 16px rgba(0, 3, 12, 0.66),
+    0 0 16px rgba(212, 174, 102, 0.16),
+    inset 0 0 0 1.5px rgba(2, 7, 16, 0.88),
+    inset 0 12px 24px -10px rgba(48, 86, 134, 0.28),
+    inset 0 -14px 22px rgba(1, 5, 13, 0.84) !important;
 }
 
-/* ── ICON SLOT & LUMINOUS NEON RING BADGES ── */
+/* ── LIVE 4K INWARD U-NOTCH SOCKET & ANIMATED FIBER-OPTIC LIGHT STREAM ── */
+/* Keep [data-icon] static so the SVG port & conduit anchors directly to .waypoint-toast's left brass rim */
 [data-sonner-toaster].waypoint-toaster [data-icon],
 [data-sonner-toaster].waypoint-toaster .waypoint-toast-icon {
-  width: 28px !important;
-  height: 28px !important;
+  position: static !important;
+  width: 40px !important;
+  height: 40px !important;
   margin: 0 !important;
   flex-shrink: 0 !important;
   display: inline-flex !important;
@@ -96,42 +156,110 @@
   justify-content: center !important;
 }
 
-.waypoint-toast-ring {
-  width: 26px;
-  height: 26px;
-  display: block;
+/* Anchored dead-center on left rim: SVG x=30 aligns with toast left=0, SVG y=16 aligns with toast vertical 50% */
+.waypoint-toast-port-svg {
+  position: absolute;
+  left: -31px;
+  top: calc(50% - 16px);
+  width: 46px;
+  height: 200px;
   overflow: visible;
+  pointer-events: none;
+  z-index: 6;
+  transition: opacity 200ms ease;
 }
 
-.waypoint-toast-ring-success {
-  filter:
-    drop-shadow(0 0 5px rgba(52, 206, 255, 0.95))
-    drop-shadow(0 0 12px rgba(24, 166, 255, 0.6));
+/* Show light stream cleanly ONLY while toast is actively in use; hide smoothly on dismiss or behind collapsed stack */
+[data-sonner-toaster].waypoint-toaster [data-sonner-toast][data-removed="true"] .waypoint-toast-stream-group,
+[data-sonner-toaster].waypoint-toaster [data-sonner-toast][data-front="false"][data-expanded="false"] .waypoint-toast-stream-group {
+  opacity: 0;
+  transition: opacity 180ms ease;
 }
 
-.waypoint-toast-ring-info {
-  filter:
-    drop-shadow(0 0 5px rgba(72, 212, 255, 0.92))
-    drop-shadow(0 0 12px rgba(34, 158, 255, 0.52));
+/* Initial ignition sweep: fiber-optic beam shoots upward from bottom edge, rounds 90deg bend, and plugs into LED */
+.waypoint-toast-stream-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: waypoint-toast-stream-ignite 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.waypoint-toast-ring-warning {
-  filter:
-    drop-shadow(0 0 5px rgba(255, 194, 72, 0.95))
-    drop-shadow(0 0 12px rgba(235, 152, 24, 0.56));
+/* Continuous luminous photon pulse racing upward along the fiber-optic conduit into the U-notch crystal LED */
+.waypoint-toast-stream-pulse {
+  stroke-dasharray: 14 86;
+  stroke-dashoffset: 100;
+  opacity: 0.95;
+  animation: waypoint-toast-photon-flow 1.85s cubic-bezier(0.35, 0.05, 0.25, 1) 360ms infinite;
 }
 
-.waypoint-toast-ring-error {
-  filter:
-    drop-shadow(0 0 5px rgba(255, 86, 98, 0.95))
-    drop-shadow(0 0 12px rgba(235, 36, 56, 0.6));
+/* Subtle crystal LED breathing synchronized with the live incoming photon stream */
+.waypoint-toast-led-crystal {
+  animation: waypoint-toast-led-breathe 1.85s ease-in-out 360ms infinite;
 }
 
-.waypoint-toast-ring-loading {
+@keyframes waypoint-toast-stream-ignite {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0.25;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes waypoint-toast-photon-flow {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.96;
+  }
+  82% {
+    opacity: 0.92;
+  }
+  100% {
+    stroke-dashoffset: -16;
+    opacity: 0;
+  }
+}
+
+@keyframes waypoint-toast-led-breathe {
+  0%, 100% {
+    opacity: 0.86;
+  }
+  65% {
+    opacity: 1;
+  }
+}
+
+/* ── 4K GLOWING SCULPTED ANTIQUE-GOLD ADMIRALTY MEDALLION ── */
+.waypoint-toast-medallion {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
   filter:
-    drop-shadow(0 0 5px rgba(68, 214, 255, 0.9))
-    drop-shadow(0 0 11px rgba(28, 162, 255, 0.5));
-  animation: waypoint-toast-spin 0.95s linear infinite;
+    drop-shadow(0 0 9px rgba(242, 198, 108, 0.48))
+    drop-shadow(0 3px 6px rgba(0, 3, 12, 0.78));
+}
+
+.waypoint-toast-medallion--error {
+  filter:
+    drop-shadow(0 0 9px rgba(240, 72, 92, 0.48))
+    drop-shadow(0 3px 6px rgba(0, 3, 12, 0.78));
+}
+
+.waypoint-toast-medallion--warning {
+  filter:
+    drop-shadow(0 0 10px rgba(248, 188, 72, 0.54))
+    drop-shadow(0 3px 6px rgba(0, 3, 12, 0.78));
+}
+
+.waypoint-toast-medallion--loading {
+  animation: waypoint-toast-spin 4.2s linear infinite;
 }
 
 @keyframes waypoint-toast-spin {
@@ -140,21 +268,37 @@
   }
 }
 
-/* ── TEXT TYPOGRAPHY ── */
+@media (prefers-reduced-motion: reduce) {
+  .waypoint-toast-medallion--loading,
+  .waypoint-toast-stream-draw,
+  .waypoint-toast-stream-pulse,
+  .waypoint-toast-led-crystal {
+    animation: none !important;
+  }
+  .waypoint-toast-stream-draw {
+    stroke-dashoffset: 0 !important;
+  }
+  .waypoint-toast-stream-pulse {
+    opacity: 0 !important;
+  }
+}
+
+/* ── EXECUTIVE PLAYFAIR SERIF TITLE & SILVER-SLATE SUBTITLE ── */
 [data-sonner-toaster].waypoint-toaster [data-content] {
-  gap: 2px !important;
+  gap: 3px !important;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 [data-sonner-toaster].waypoint-toaster [data-title],
 [data-sonner-toaster].waypoint-toaster .waypoint-toast-title {
-  font-family: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif !important;
-  font-size: 15.5px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.01em !important;
-  line-height: 1.25 !important;
-  color: #f3ebd8 !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-size: 17.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.005em !important;
+  line-height: 1.22 !important;
+  color: #faf6ec !important;
+  text-shadow: 0 1px 4px rgba(0, 3, 10, 0.90);
 }
 
 [data-sonner-toaster].waypoint-toaster [data-description],
@@ -163,56 +307,104 @@
   font-size: 12.5px !important;
   font-weight: 400 !important;
   line-height: 1.38 !important;
-  color: #b7c5de !important;
+  color: #b4c5dc !important;
 }
 
-/* ── TACTILE SATIN-BRASS ACTION & CANCEL BUTTONS ── */
+/* ── TURNED SOLID-BRASS VERTICAL DIVIDER + RECESSED BRASS-RIMMED HARDWARE ACTION PILL ── */
 [data-sonner-toaster].waypoint-toaster [data-button],
 [data-sonner-toaster].waypoint-toaster .waypoint-toast-action {
+  position: relative !important;
+  margin-left: 14px !important;
+  height: 32px !important;
+  padding: 0 14px !important;
   border-radius: 8px !important;
-  padding: 5px 12px !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.02em !important;
-  color: #161008 !important;
-  border: 1px solid #f5dfa8 !important;
-  background: linear-gradient(180deg, #f2dca8 0%, #c9a157 100%) !important;
+  border: 1.4px solid transparent !important;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(44, 82, 128, 0.24) 0%, transparent 72%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #c9a970 0%,
+      #9b7942 26%,
+      #684b20 54%,
+      #c2a066 84%,
+      #d4b57b 100%
+    ) border-box !important;
+  color: #f7f9fc !important;
+  font-family: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 252, 240, 0.72),
-    0 2px 6px rgba(0, 0, 0, 0.55) !important;
+    inset 0 0 0 1px rgba(1, 5, 14, 0.84),
+    inset 0 1.5px 2px rgba(176, 212, 248, 0.16),
+    inset 0 -3px 6px rgba(1, 4, 12, 0.84),
+    0 3px 10px rgba(0, 0, 0, 0.72) !important;
   cursor: pointer !important;
-  transition: filter 0.14s ease !important;
+  flex-shrink: 0 !important;
+  transition: filter 150ms ease, transform 140ms ease !important;
+}
+
+/* 3D Turned Solid-Brass Vertical Divider Rod separating message text from right action pill */
+[data-sonner-toaster].waypoint-toaster [data-button]::before,
+[data-sonner-toaster].waypoint-toaster .waypoint-toast-action::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 44px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #9c7a42 8%,
+    #dfc289 24%,
+    #b08c50 42%,
+    #6b4d20 56%,
+    #d6b87e 74%,
+    #9e7c44 88%,
+    #523814 95%,
+    transparent 100%
+  );
+  box-shadow:
+    -1.5px 0 2px rgba(1, 4, 12, 0.95),
+    1.5px 0 3px rgba(1, 4, 12, 0.86);
+  pointer-events: none;
 }
 
 [data-sonner-toaster].waypoint-toaster [data-button]:hover,
 [data-sonner-toaster].waypoint-toaster .waypoint-toast-action:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.14);
 }
 
 [data-sonner-toaster].waypoint-toaster [data-cancel],
 [data-sonner-toaster].waypoint-toaster .waypoint-toast-cancel {
   border-radius: 8px !important;
-  padding: 5px 10px !important;
+  height: 30px !important;
+  padding: 0 11px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   color: #cfd9ec !important;
-  background: rgba(16, 30, 58, 0.85) !important;
-  border: 1px solid rgba(202, 166, 98, 0.34) !important;
+  background: rgba(12, 26, 48, 0.88) !important;
+  border: 1px solid rgba(196, 163, 106, 0.42) !important;
   cursor: pointer !important;
 }
 
 [data-sonner-toaster].waypoint-toaster [data-close-button],
 [data-sonner-toaster].waypoint-toaster .waypoint-toast-close {
-  background: linear-gradient(180deg, #162440 0%, #091224 100%) !important;
-  border: 1px solid rgba(212, 174, 102, 0.55) !important;
+  background:
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #c8a870 0%, #6c4e22 52%, #d2b37a 100%) border-box !important;
+  border: 1.5px solid transparent !important;
   color: #f0dfb8 !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.78) !important;
 }
 
 [data-sonner-toaster].waypoint-toaster [data-close-button]:hover,
 [data-sonner-toaster].waypoint-toaster .waypoint-toast-close:hover {
-  background: linear-gradient(180deg, #21345a 0%, #101d38 100%) !important;
-  border-color: #f3d796 !important;
+  filter: brightness(1.18);
   color: #ffffff !important;
 }
 
@@ -220,6 +412,10 @@
   [data-sonner-toaster].waypoint-toaster [data-sonner-toast].waypoint-toast {
     min-width: 0;
     width: 100%;
-    padding: 11px 14px !important;
+    padding: 12px 15px 12px 24px !important;
+  }
+
+  .waypoint-toast-port-svg {
+    left: -26px;
   }
 }

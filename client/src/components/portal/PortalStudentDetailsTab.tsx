@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { 
   User, 
   Calendar, 
@@ -49,9 +49,13 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { WaypointCompassRose } from "@/components/portal/PlanTransitionExperience";
-import { StudentBookTabs } from "@/components/portal/StudentBookTabs";
+import { FamilyStudentSwitcherHeader } from "@/components/portal/students/FamilyStudentSwitcherHeader";
+import {
+  StudentDossierPlate,
+  type StudentDossierSnapshot,
+} from "@/components/portal/students/StudentDossierPlate";
+import { StudentSwitcherBeamOverlay } from "@/components/portal/students/StudentSwitcherBeamOverlay";
 import { trpc } from "@/lib/trpc";
-import "@/styles/studentBook.css";
 
 interface PortalStudentDetailsTabProps {
   effectiveStudent?: any;
@@ -395,585 +399,85 @@ export function PortalStudentDetailsTab({
     return [];
   }, [portalStudents, effectiveStudent]);
 
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dossierPlateRef = useRef<HTMLDivElement>(null);
+  const dossierPortRef = useRef<HTMLDivElement>(null);
+  const activeStudentKey = String(selectedStudentId ?? effectiveStudent?.id ?? studentFullName);
+
+  const dossierSnapshot: StudentDossierSnapshot = React.useMemo(
+    () => ({
+      studentKey: activeStudentKey,
+      studentFullName,
+      planType,
+      caseType,
+      studentAge: String(studentAge),
+      cleanGrade,
+      displayDistrict,
+      studentSchool,
+      transferSchool,
+      studentGtid,
+      displayEligibility,
+      displayMedicalDiagnoses,
+      parentFullName,
+      parentPhone,
+      appointments: displayAppointments,
+    }),
+    [
+      activeStudentKey,
+      studentFullName,
+      planType,
+      caseType,
+      studentAge,
+      cleanGrade,
+      displayDistrict,
+      studentSchool,
+      transferSchool,
+      studentGtid,
+      displayEligibility,
+      displayMedicalDiagnoses,
+      parentFullName,
+      parentPhone,
+      displayAppointments,
+    ]
+  );
+
   return (
     <div className="max-w-7xl mx-auto space-y-5 text-white animate-in fade-in duration-300 pb-16">
+      {/* ── UNIFIED 4K FAMILY SWITCHER + PHOTONIC CONDUIT + MECHANICAL CLOCKWORK STUDENT DOSSIER PLATE ── */}
+      <div ref={stageRef} className="adm-student-stage">
+        <FamilyStudentSwitcherHeader
+          students={familyTabStudents}
+          activeStudent={effectiveStudent}
+          activeStudentId={selectedStudentId ?? effectiveStudent?.id}
+          activeStudentAgeFallback={studentAge}
+          parentLastName={parentContact?.lastName || studentLastName}
+          parentFullName={parentFullName}
+          onSelectStudent={onSelectStudent}
+        />
 
-      {/* ── PG-023-STU Contextual Invoice Alert (Two-State: Ready vs Overdue) ── */}
-      {balanceData && balanceData.count > 0 && (() => {
-        const hasOverdue = Boolean(
-          balanceData.hasOverdue ||
-          balanceData.invoices.some((inv: any) => 
-            inv.isOverdue || 
-            inv.status === "Overdue" || 
-            (inv.dueDate && new Date(inv.dueDate).getTime() < Date.now())
-          )
-        );
-        const primaryInvoice = balanceData.invoices[0];
-        const primaryRemaining = Number(primaryInvoice?.remainingBalance ?? primaryInvoice?.total ?? balanceData.totalBalance);
-        const isSingle = balanceData.count === 1;
-
-        const formatDueDate = (dateStr?: string | Date | null) => {
-          if (!dateStr) return "Upon Receipt";
-          try {
-            const d = new Date(dateStr);
-            if (isNaN(d.getTime())) return "Upon Receipt";
-            return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-          } catch {
-            return "Upon Receipt";
-          }
-        };
-
-        const handleCardClick = (targetId?: number) => {
-          const invId = targetId || primaryInvoice?.id;
-          if (invId) {
+        <StudentDossierPlate
+          snapshot={dossierSnapshot}
+          paymentDeclined={paymentDeclined}
+          isPowered
+          onMessageAdvocate={() => onNavigateTab("communication")}
+          onUpdatePaymentMethod={() => {
             try {
-              sessionStorage.setItem("waypoint_target_invoice_id", String(invId));
+              sessionStorage.setItem("waypoint_highlight_payment_method", "true");
             } catch {}
-          }
-          onNavigateTab("billing");
-        };
-
-        return (
-          <div 
-            role="button"
-            tabIndex={0}
-            onClick={() => handleCardClick()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleCardClick();
-              }
-            }}
-            className={`relative overflow-hidden rounded-xl p-3.5 sm:p-4 transition-all duration-200 cursor-pointer group select-none ${
-              hasOverdue
-                ? "bg-[#000820] border border-rose-500/50 hover:border-rose-400 shadow-[0_4px_24px_rgba(0,0,0,0.85),inset_0_1px_1px_rgba(244,63,94,0.22)]"
-                : "bg-[#000820] border border-emerald-500/40 hover:border-emerald-400 shadow-[0_4px_24px_rgba(0,0,0,0.85),inset_0_1px_1px_rgba(52,211,153,0.18)]"
-            }`}
-          >
-            {/* Top specular hairline with state-appropriate restrained illumination */}
-            <div 
-              className={`absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r ${
-                hasOverdue
-                  ? "from-transparent via-rose-500/70 to-transparent"
-                  : "from-transparent via-emerald-400/60 to-transparent"
-              }`} 
-            />
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
-              <div className="flex items-start sm:items-center gap-3">
-                {/* State Icon with subtle illumination container */}
-                <div 
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-inner ${
-                    hasOverdue
-                      ? "bg-[#20070e] border border-rose-500/40 text-rose-400"
-                      : "bg-[#031d17] border border-emerald-500/40 text-emerald-400"
-                  }`}
-                >
-                  {hasOverdue ? (
-                    <AlertCircle className="w-4 h-4 text-rose-400" />
-                  ) : (
-                    <CreditCard className="w-4 h-4 text-emerald-400" />
-                  )}
-                </div>
-
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {/* Pulsing indicator dot respecting reduced-motion accessibility */}
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span 
-                        className={`motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 ${
-                          hasOverdue ? "bg-rose-400" : "bg-emerald-400"
-                        }`}
-                      />
-                      <span 
-                        className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                          hasOverdue 
-                            ? "bg-rose-400 ring-2 ring-rose-500/30" 
-                            : "bg-emerald-400 ring-2 ring-emerald-500/30"
-                        }`} 
-                      />
-                    </span>
-
-                    {/* Status Badge */}
-                    <span 
-                      className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${
-                        hasOverdue
-                          ? "bg-rose-950/70 text-rose-200 border border-rose-500/50"
-                          : "bg-emerald-950/60 text-emerald-300 border border-emerald-500/40"
-                      }`}
-                    >
-                      {hasOverdue ? "Invoice Overdue" : "Invoice Ready"}
-                    </span>
-
-                    {/* Amount */}
-                    <span className="text-sm font-serif font-bold text-[#FFF4D4]">
-                      {isSingle
-                        ? `$${primaryRemaining.toFixed(2)}`
-                        : `$${balanceData.totalBalance.toFixed(2)} Total`}
-                    </span>
-
-                    {/* Due Date Indicator */}
-                    <span className="text-xs text-[#C6B697] font-mono">
-                      {hasOverdue
-                        ? `· ${primaryInvoice?.dueDate ? `Due ${formatDueDate(primaryInvoice.dueDate)}` : "Payment Overdue"}`
-                        : `· Due ${formatDueDate(primaryInvoice?.dueDate)}`}
-                    </span>
-                  </div>
-
-                  {/* Standardized Alert Copy */}
-                  <p className="text-xs text-[#C6B697]">
-                    {hasOverdue ? (
-                      isSingle
-                        ? "An invoice needs your attention."
-                        : `An invoice needs your attention. (${balanceData.count} outstanding invoices)`
-                    ) : (
-                      isSingle
-                        ? "Your invoice is ready for payment."
-                        : `Your invoices are ready for payment. (${balanceData.count} outstanding invoices)`
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Button: Pay Now (Overdue) vs View & Pay (Ready) */}
-              <Button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCardClick();
-                }}
-                className={`font-extrabold text-xs h-8 px-4 rounded-lg shadow-sm cursor-pointer flex items-center gap-1.5 shrink-0 transition-transform hover:scale-[1.02] ${
-                  hasOverdue
-                    ? "bg-gradient-to-r from-rose-600 via-rose-700 to-rose-800 hover:brightness-110 text-white border border-rose-400/60 shadow-[0_2px_10px_rgba(225,29,72,0.4)]"
-                    : "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] hover:brightness-110 text-[#07162B] border border-[#FFE394]/70"
-                }`}
-              >
-                <span>{hasOverdue ? "Pay Now" : "View & Pay"}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-
-            {/* Direct Access Pills for Multiple Invoices */}
-            {balanceData.count > 1 && (
-              <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] text-[#A69371] font-mono shrink-0">
-                  Direct Invoice Access:
-                </span>
-                {balanceData.invoices.map((inv: any) => {
-                  const isInvOverdue = inv.isOverdue || inv.status === "Overdue" || (inv.dueDate && new Date(inv.dueDate).getTime() < Date.now());
-                  const invBalance = Number(inv.remainingBalance ?? inv.total ?? 0);
-                  return (
-                    <button
-                      key={inv.id}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCardClick(inv.id);
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-all cursor-pointer border ${
-                        isInvOverdue
-                          ? "bg-[#20070e] hover:bg-[#2e0b15] text-rose-300 border-rose-500/40 hover:border-rose-400"
-                          : "bg-[#031d17] hover:bg-[#062c23] text-emerald-300 border-emerald-500/40 hover:border-emerald-400"
-                      }`}
-                      title={`Pay ${inv.title || `Invoice ${inv.invoiceNumber}`}`}
-                    >
-                      <span className="font-bold">{inv.invoiceNumber}</span>
-                      <span className="text-white/60">·</span>
-                      <span>${invBalance.toFixed(2)}</span>
-                      {isInvOverdue ? (
-                        <span className="text-[9px] px-1 py-0.2 rounded bg-rose-500/30 text-rose-200 font-sans font-semibold uppercase tracking-wider">
-                          Overdue
-                        </span>
-                      ) : (
-                        <span className="text-white/60 text-[10px]">
-                          Due {formatDueDate(inv.dueDate)}
-                        </span>
-                      )}
-                      <ArrowRight className="w-2.5 h-2.5 ml-0.5 opacity-70" />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })()}
-
-      {/* ── SEAMLESS TWILIGHT LIGHTHOUSE GREETING + GOLDEN-TABBED ANTIQUE NAVY LEATHER BOOK ── */}
-      <div className="relative pt-1">
-        {/* Seamless Twilight Lighthouse Atmosphere (Feathered on All 4 Edges Directly Behind Greeting & Golden Tabs) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute right-0 -top-4 h-[196px] w-full sm:w-[66%] lg:w-[58%] overflow-hidden z-0"
-          style={{
-            maskImage:
-              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 26%, black 66%, black 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 20%, black 68%, transparent 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 26%, black 66%, black 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 20%, black 68%, transparent 100%)",
-            maskComposite: "intersect",
-            WebkitMaskComposite: "source-in",
+            onNavigateTab("financials");
+            window.dispatchEvent(new CustomEvent("waypoint:focus-payment-method"));
           }}
-        >
-          <img
-            src="/plan-transition-lighthouse.jpg"
-            alt=""
-            className="w-full h-full object-cover opacity-90"
-            style={{ objectPosition: "80% 10%" }}
-          />
-        </div>
+          onOpenScheduler={onOpenScheduler}
+          plateRef={dossierPlateRef}
+          portRef={dossierPortRef}
+        />
 
-        <div className="relative z-10 px-2 sm:px-3 pt-2 pb-5 sm:pb-6 min-h-[120px] flex items-end justify-between">
-          {/* Far-Right Tagline */}
-          <div className="hidden md:block absolute right-3 sm:right-4 top-2.5 z-20 text-right pointer-events-none select-none">
-            <span className="text-[9.5px] font-mono tracking-[0.16em] text-sky-100/85 uppercase block leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
-              MORE THAN ADVOCACY.<br />A BRIGHTER PATH FOR WHAT'S AHEAD.
-            </span>
-          </div>
-
-          {/* Left Greeting Content */}
-          <div className="relative z-20 space-y-1.5 max-w-xl lg:max-w-2xl">
-            <h1
-              className="text-3xl sm:text-4xl lg:text-[40px] font-normal text-[#F7F5EE] tracking-tight leading-[1.12] drop-shadow-[0_3px_12px_rgba(0,0,0,0.75)]"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-            >
-              {greeting},{" "}
-              <span className="text-[#F1CA72] font-semibold">{parentFirstName}.</span>
-            </h1>
-            <p className="text-sm sm:text-base lg:text-[17px] text-[#DCE6F5]/90 leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-              {familyTabStudents.length > 1
-                ? "Select a student in your family to view their information throughout the portal."
-                : `Here's where things stand with ${studentFullName}.`}
-            </p>
-          </div>
-        </div>
-
-        {/* ── MASTER STUDENT PROFILE LEATHER BOOK WITH GOLDEN FAMILY TABS ── */}
-        <div className="adm-student-book-wrap" data-testid="student-dossier-book">
-          {/* Dynamic Golden Index Tabs for ALL Students in the Family */}
-          <StudentBookTabs
-            students={familyTabStudents}
-            activeStudentId={selectedStudentId ?? effectiveStudent?.id}
-            onSelectStudent={onSelectStudent}
-          />
-
-          {/* Photorealistic Antique-Navy Bound Leather Book Cover (Left Spine + Double Gold Gilt Bands + Weathered Trim) */}
-          <div className="adm-student-book-cover">
-            {/* Preserved Debossed Inner Gold Foil Crease Framing (Tucked Cleanly Inside Left Spine) */}
-            <div aria-hidden="true" className="adm-student-book-inner-frame" />
-            <div aria-hidden="true" className="adm-student-book-inner-piping" />
-
-            {/* Inner Content Grid with Preserved Center Leather Folio Spine / Vertical Crease Architecture */}
-            <div className="relative z-20 pl-9 sm:pl-14 lg:pl-[74px] pr-5 sm:pr-7 lg:pr-9 py-6 sm:py-7 lg:py-8 grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch w-full">
-          
-          {/* ─── LEFT PANEL: Student Profile Dossier (~42% width — fills full left page cleanly) ─── */}
-          <div className="lg:col-span-5 relative pt-1 pb-1 pl-1 pr-2 sm:pl-2 sm:pr-4 lg:pl-2 lg:pr-8 flex flex-col justify-between">
-            <div className="w-full h-full flex flex-col justify-between relative text-left">
-              {/* Golden Glowing Avatar Badge + Name + Plan Badges */}
-              <div className="flex flex-col items-center text-center mb-3.5">
-                <div className="relative mb-2 mt-0">
-                  <div className="w-[68px] h-[68px] sm:w-[74px] sm:h-[74px] rounded-full border-2 border-[#D4AF37] bg-gradient-to-br from-[#122847] to-[#081628] flex items-center justify-center text-[#F4D068] font-bold text-2xl sm:text-[26px] shadow-[0_0_22px_rgba(212,175,55,0.42)] ring-4 ring-[#081b35]/55">
-                    {studentInitials}
-                  </div>
-                </div>
-
-                {/* Student Full Name */}
-                <h2 
-                  className="text-2xl sm:text-[28px] font-bold tracking-tight text-white leading-tight drop-shadow-[0_2px_5px_rgba(0,0,0,0.85)]"
-                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-                >
-                  {studentFullName}
-                </h2>
-
-                {/* Badges */}
-                <div className="flex items-center justify-center flex-wrap gap-2 mt-2">
-                  <Badge className="bg-[#123159]/85 text-sky-200 border border-sky-400/40 text-[10px] font-bold tracking-wider px-3 py-0.5 rounded-full uppercase shadow-sm">
-                    {planType}
-                  </Badge>
-                  <Badge className="bg-[#093527]/85 text-emerald-300 border border-emerald-500/40 text-[10px] font-medium px-3 py-0.5 rounded-full flex items-center gap-1.5 shadow-sm">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Active</span>
-                  </Badge>
-                </div>
-              </div>
-
-              {/* ── STUDENT PROFILE Info (Full-Width Executive Ledger on Left Book Page) ── */}
-              <div className="w-full flex-1 flex flex-col justify-between bg-transparent border-0 shadow-none text-[12.5px] sm:text-[13px]">
-                {/* Section Header */}
-                <div className="flex items-center justify-between pb-1.5 mb-1 border-b border-[#D4AF37]/25">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.11em] text-sky-300 flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-[#38BDF8]" />
-                    <span>STUDENT PROFILE</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300/95">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
-                    <span>Case Connected</span>
-                  </span>
-                </div>
-
-                {/* Structured Profile Rows Filling Full Page Width */}
-                <div className="flex-1 flex flex-col justify-evenly divide-y divide-white/[0.06]">
-                  {/* Age */}
-                  <div className="flex items-center justify-between gap-3 py-1.5">
-                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
-                      <User className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                      <span>Age:</span>
-                    </div>
-                    <span className="font-semibold text-white text-right">{studentAge}</span>
-                  </div>
-
-                  {/* Grade */}
-                  <div className="flex items-center justify-between gap-3 py-1.5">
-                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
-                      <GraduationCap className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                      <span>Grade:</span>
-                    </div>
-                    <span className="font-semibold text-white text-right">{cleanGrade}</span>
-                  </div>
-
-                  {/* State */}
-                  <div className="flex items-center justify-between gap-3 py-1.5">
-                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
-                      <Globe className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                      <span>State:</span>
-                    </div>
-                    <span className="font-semibold text-white text-right">{displayState}</span>
-                  </div>
-
-                  {/* District */}
-                  <div className="flex items-center justify-between gap-3 py-1.5">
-                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
-                      <Landmark className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                      <span>District:</span>
-                    </div>
-                    <span className="font-semibold text-white truncate text-right min-w-0" title={displayDistrict}>
-                      {displayDistrict}
-                    </span>
-                  </div>
-
-                  {/* Current School */}
-                  <div className="flex items-center justify-between gap-3 py-1.5">
-                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
-                      <School className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                      <span>Current School:</span>
-                    </div>
-                    <span className="font-semibold text-white truncate text-right min-w-0" title={studentSchool}>
-                      {studentSchool}
-                    </span>
-                  </div>
-
-                  {/* Original School */}
-                  <div className="flex items-center justify-between gap-3 py-1.5">
-                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
-                      <ArrowRight className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                      <span>Original School:</span>
-                    </div>
-                    <span className="font-semibold text-white truncate text-right min-w-0" title={transferSchool}>
-                      {transferSchool}
-                    </span>
-                  </div>
-
-                  {/* GTID */}
-                  <div className="flex items-center justify-between gap-3 py-1.5">
-                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                      <span>GTID:</span>
-                    </div>
-                    <span className="font-semibold text-white font-mono text-right">{studentGtid}</span>
-                  </div>
-
-                  {/* Eligibility */}
-                  <div className="flex items-center justify-between gap-3 py-1.5">
-                    <div className="flex items-center gap-2 text-slate-300 shrink-0">
-                      <Award className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                      <span>Eligibility:</span>
-                    </div>
-                    <span className="font-semibold text-white text-right truncate min-w-0" title={displayEligibility}>
-                      {displayEligibility}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Medical Diagnoses */}
-                <div className="pt-2 pb-1.5 mt-1 border-t border-white/12">
-                  <div className="flex items-center gap-2 text-slate-300 mb-0.5">
-                    <Activity className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                    <span>Medical Diagnoses:</span>
-                  </div>
-                  <div className="pl-5">
-                    <span className="font-semibold text-white text-left block leading-snug break-words text-[12px]">
-                      {displayMedicalDiagnoses}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Parent / Guardian Row */}
-                <div className="pt-2 border-t border-white/12 flex items-center justify-between gap-2 text-[12px] sm:text-[12.5px]">
-                  <div className="flex items-center gap-1.5 text-slate-300 min-w-0">
-                    <User className="h-3.5 w-3.5 text-white/55 shrink-0" />
-                    <span className="truncate">
-                      Parent: <strong className="text-white font-semibold">{parentFullName}</strong>
-                    </span>
-                  </div>
-                  <a href={`tel:${parentPhone}`} className="text-sky-300 hover:text-amber-300 transition-colors font-medium shrink-0">
-                    {parentPhone}
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* ─── Authentic Leather Folio Spine / Vertical Seam Divider ─── */}
-            <div className="hidden lg:flex absolute right-0 translate-x-1/2 -top-3 -bottom-3 w-[6px] flex-col items-center justify-between pointer-events-none select-none z-20">
-              {/* Top Brass Anchor Accent */}
-              <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-br from-[#ffe082] via-[#d4af37] to-[#6b4700] ring-1 ring-black/70 shadow-[0_1px_2px_rgba(0,0,0,0.9)] opacity-85" />
-
-              {/* Vertical Debossed Seam Groove with Double Specular Line */}
-              <div className="w-[2px] h-full flex justify-between my-1">
-                {/* Dark Debossed Groove Shadow */}
-                <div className="w-[1px] h-full bg-gradient-to-b from-transparent via-[#010814] to-transparent shadow-[-1px_0_0_rgba(255,255,255,0.06)]" />
-                {/* Warm Gold / Burnished Brass Milled Seam */}
-                <div className="w-[1px] h-full bg-gradient-to-b from-transparent via-[#D4AF37]/50 to-transparent shadow-[1px_0_1px_rgba(0,0,0,0.8)]" />
-              </div>
-
-              {/* Bottom Brass Anchor Accent */}
-              <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-br from-[#ffe082] via-[#d4af37] to-[#6b4700] ring-1 ring-black/70 shadow-[0_1px_2px_rgba(0,0,0,0.9)] opacity-85" />
-            </div>
-          </div>
-
-          {/* ─── RIGHT PANEL: Current Focus & Advocacy Action Center (~58% width) ─── */}
-          <div className="lg:col-span-7 py-1 pl-2 sm:pl-4 lg:pl-9 xl:pr-2 flex flex-col justify-between">
-            <div>
-              {/* ─── PAYMENT DECLINED FLASHING RED ALERT BANNER (Directly above Message Advocate) ─── */}
-              {paymentDeclined && (
-                <div className="mb-3.5 rounded-xl border border-red-900/50 bg-gradient-to-r from-[#200407] via-[#2f060b] to-[#200407] p-3.5 relative overflow-hidden transition-all shadow-md">
-                  {/* High-Shine Pulsing Perimeter Border Overlay (100% PURE RED NEON SHINE) */}
-                  <div 
-                    className="absolute inset-0 rounded-xl border-2 border-red-500 pointer-events-none z-10 animate-[pulse_1.4s_cubic-bezier(0.4,0,0.6,1)_infinite]" 
-                    style={{
-                      boxShadow: "0 0 16px rgba(239, 68, 68, 0.95), 0 0 36px rgba(239, 68, 68, 0.8), 0 0 60px rgba(220, 38, 38, 0.5), inset 0 0 16px rgba(239, 68, 68, 0.45)"
-                    }}
-                  >
-                    {/* Top-Edge Pure Red Laser Glint */}
-                    <span className="absolute -top-[1.5px] inset-x-4 h-[2px] bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_14px_rgba(239,68,68,1)]" />
-                    {/* Bottom-Edge Pure Red Radiant Rim */}
-                    <span className="absolute -bottom-[1px] inset-x-8 h-[1.5px] bg-gradient-to-r from-transparent via-red-600 to-transparent shadow-[0_0_10px_rgba(239,68,68,0.85)]" />
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-0">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {/* Warning Beacon & Alert Icon */}
-                      <div className="w-8 h-8 rounded-lg bg-red-950/90 border border-red-500/70 flex items-center justify-center text-red-400 shadow-inner shrink-0">
-                        <AlertTriangle className="h-4 w-4 text-red-400" />
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-xs sm:text-sm font-extrabold text-red-400 uppercase tracking-wide">
-                            Payment Declined
-                          </h4>
-                          <span className="hidden sm:inline text-red-200/90 text-xs">
-                            — Please update your card on file to keep coverage active.
-                          </span>
-                        </div>
-                        <p className="sm:hidden text-[11px] text-red-200/90 leading-tight">
-                          Please update your card on file to keep coverage active.
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Action Button */}
-                    <div className="shrink-0 self-end sm:self-center">
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          try {
-                            sessionStorage.setItem("waypoint_highlight_payment_method", "true");
-                          } catch {}
-                          onNavigateTab("financials");
-                          window.dispatchEvent(new CustomEvent("waypoint:focus-payment-method"));
-                        }}
-                        className="bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs px-3.5 py-1.5 h-8 rounded-lg shadow-lg shadow-red-950/60 transition-all flex items-center gap-1.5 cursor-pointer hover:scale-[1.02] border border-red-400/50"
-                      >
-                        <CreditCard className="h-3.5 w-3.5" />
-                        <span>Update Payment Method</span>
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Action Bar — Full-Width Extended Button */}
-              <div className="mb-4">
-                <Button
-                  onClick={() => onNavigateTab("communication")}
-                  className="w-full bg-gradient-to-r from-[#0d2242] via-[#122e57] to-[#14325c] hover:from-[#13305c] hover:via-[#183c70] hover:to-[#1a4078] text-white border border-[#D4AF37]/80 font-semibold text-xs sm:text-sm rounded-xl h-10 px-5 gap-2.5 shadow-md cursor-pointer transition-all hover:scale-[1.01] flex items-center justify-center"
-                >
-                  <Mail className="h-4 w-4 text-amber-300" />
-                  <span>Message Advocate</span>
-                </Button>
-              </div>
-
-              {/* Upcoming Appointments (Full Width directly below Message Advocate) */}
-              <div className="rounded-xl bg-[#020b18]/60 border border-[#3A2C18] p-4 flex flex-col justify-between shadow-inner">
-                <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase text-[#C6B697]">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-amber-300" />
-                    UPCOMING APPOINTMENTS
-                  </span>
-                  <Badge className="bg-[#123159]/85 text-sky-200 border border-sky-400/40 text-[9px] font-mono py-0 px-2 rounded-full">
-                    {displayAppointments.length} Booked
-                  </Badge>
-                </div>
-
-                <div className="my-3 space-y-2">
-                  {displayAppointments && displayAppointments.length > 0 ? (
-                    displayAppointments.slice(0, 3).map((apt: any, idx: number) => (
-                      <div key={apt.id || idx} className="flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-white/[0.02] border border-white/5 hover:border-amber-400/20 transition-all">
-                        <div className="flex items-center gap-2.5 truncate pr-2">
-                          <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
-                          <span className="font-semibold text-white truncate text-xs sm:text-[13px]">{apt.title}</span>
-                        </div>
-                        <span className="text-amber-200 font-mono text-xs shrink-0 font-medium bg-[#10233d]/70 px-2.5 py-0.5 rounded border border-amber-400/20">
-                          {apt.date} · {apt.time}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-xs text-white/60 py-3 text-center">No upcoming appointments scheduled.</p>
-                  )}
-                </div>
-
-                <div className="pt-2.5 border-t border-white/10 flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={onOpenScheduler}
-                    className="text-xs font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <Clock className="h-3 w-3" />
-                    <span>{displayAppointments.length > 0 ? "View / Manage Sessions" : "Book Session"}</span>
-                  </button>
-                  <span className="text-[10px] text-slate-400 font-mono">Zoom / Phone Support</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Inset: Golden Inspiration Quote */}
-            <div className="rounded-xl bg-[#020a17]/60 border border-[#3A2C18]/80 px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-3 mt-5 shadow-inner">
-              <div className="flex items-center gap-3">
-                <div className="w-1 h-6 rounded-full bg-gradient-to-b from-[#D4AF37] to-[#ffe082] shrink-0" />
-                <p className="font-serif italic text-amber-200/95 text-xs sm:text-sm leading-snug">
-                  “Advocacy turns potential into possibility.”
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#C6B697] uppercase tracking-wider shrink-0">
-                <Sparkles className="h-3 w-3 text-amber-400" />
-                <span>Waypoint Advocates</span>
-              </div>
-            </div>
-          </div>
-
-            </div>
-          </div>
-        </div>
+        <StudentSwitcherBeamOverlay
+          stageRef={stageRef}
+          plateRef={dossierPlateRef}
+          portRef={dossierPortRef}
+          activeStudentKey={activeStudentKey}
+        />
       </div>
 
       {/* ── THE IEP ZONE (Compact luminous layout) ── */}

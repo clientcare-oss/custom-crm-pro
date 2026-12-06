@@ -7,6 +7,10 @@ import {
 import { ParentOfferCard } from "@/components/portal/ParentOfferCard";
 import PageIdBadge from "@/components/PageIdBadge";
 import ScopedErrorBoundary from "@/components/ScopedErrorBoundary";
+import {
+  type ContinuousBookingSection,
+  resolveBookingCompassScrollSection,
+} from "@/components/portal/bookingCompassScrollSpy";
 
 export interface BookingCompassScrollRequest {
   target: "book" | "compass";
@@ -24,7 +28,9 @@ interface PortalAppointmentsTabProps {
   phoneNumber?: string;
   scrollRequest?: BookingCompassScrollRequest | null;
   scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
-  onSelectContinuousSection?: (section: "appointments" | "compass") => void;
+  activeContinuousSection?: ContinuousBookingSection;
+  onSelectContinuousSection?: (section: ContinuousBookingSection) => void;
+  onScrollSpySectionChange?: (section: ContinuousBookingSection) => void;
   onNavigateTab?: (tabId: string) => void;
   onOpenScheduler?: () => void;
   onUpdatePhone?: (newPhone: string) => void;
@@ -53,7 +59,9 @@ export function PortalAppointmentsTab({
   studentTasks = [],
   scrollRequest = null,
   scrollContainerRef,
+  activeContinuousSection = "appointments",
   onSelectContinuousSection,
+  onScrollSpySectionChange,
   refetchAppointments,
   isAdminView = false,
   isLight = false,
@@ -62,9 +70,15 @@ export function PortalAppointmentsTab({
 }: PortalAppointmentsTabProps) {
   const registerTopRef = useRef<HTMLDivElement>(null);
   const compassSectionRef = useRef<HTMLDivElement>(null);
+  const activeSectionRef = useRef<ContinuousBookingSection>(activeContinuousSection);
+  const programmaticLockUntilRef = useRef<number>(0);
+  const scrollSpyCallbackRef = useRef(onScrollSpySectionChange);
   const [compassTrigger, setCompassTrigger] = useState<{ section: SectionKey; nonce: number } | null>(null);
   const [registerPulse, setRegisterPulse] = useState(false);
   const [locallyReserved, setLocallyReserved] = useState<ReservedSessionRecord[]>([]);
+
+  activeSectionRef.current = activeContinuousSection;
+  scrollSpyCallbackRef.current = onScrollSpySectionChange;
 
   const selectedStudentId = effectiveStudent?.id ? Number(effectiveStudent.id) : null;
   const studentFirstName = effectiveStudent?.firstName || "";
@@ -99,6 +113,11 @@ export function PortalAppointmentsTab({
   useEffect(() => {
     if (!scrollRequest) return;
     const isInstant = Boolean(scrollRequest.instant);
+    const nextSection: ContinuousBookingSection =
+      scrollRequest.target === "compass" ? "compass" : "appointments";
+    activeSectionRef.current = nextSection;
+    // Guard passive scroll-spy while programmatic click/landing scroll settles
+    programmaticLockUntilRef.current = performance.now() + (isInstant ? 320 : 880);
 
     if (scrollRequest.target === "compass") {
       setCompassTrigger((prev) => ({
@@ -116,6 +135,69 @@ export function PortalAppointmentsTab({
 
     return () => window.cancelAnimationFrame(raf1);
   }, [scrollRequest?.nonce, scrollRequest?.target, scrollRequest?.instant, scrollTargetIntoView]);
+
+  // Passive scroll-spy: gently glide sidebar slider between "Book a Session" and "Case Compass"
+  // as the user scrolls down into Case Compass or scrolls back up into Book a Session
+  useEffect(() => {
+    const scroller = scrollContainerRef?.current;
+    if (!scroller) return;
+
+    let rafId: number | null = null;
+
+    const evaluateScrollPosition = () => {
+      rafId = null;
+      if (performance.now() < programmaticLockUntilRef.current) return;
+      const compassEl = compassSectionRef.current;
+      if (!compassEl) return;
+
+      const scrollerRect = scroller.getBoundingClientRect();
+      const compassRect = compassEl.getBoundingClientRect();
+      const compassTopOffset = compassRect.top - scrollerRect.top;
+
+      const nextSection = resolveBookingCompassScrollSection({
+        currentSection: activeSectionRef.current,
+        compassTopOffset,
+        viewportHeight: scroller.clientHeight,
+        scrollTop: scroller.scrollTop,
+        scrollHeight: scroller.scrollHeight,
+      });
+
+      if (nextSection !== activeSectionRef.current) {
+        activeSectionRef.current = nextSection;
+        scrollSpyCallbackRef.current?.(nextSection);
+      }
+    };
+
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(evaluateScrollPosition);
+    };
+
+    // Release programmatic lock early if the user explicitly takes over scrolling via wheel or touch
+    const handleManualInterrupt = () => {
+      if (programmaticLockUntilRef.current > performance.now() + 120) {
+        programmaticLockUntilRef.current = performance.now() + 60;
+      }
+    };
+
+    const handleScrollEnd = () => {
+      programmaticLockUntilRef.current = 0;
+      evaluateScrollPosition();
+    };
+
+    scroller.addEventListener("scroll", handleScroll, { passive: true });
+    scroller.addEventListener("wheel", handleManualInterrupt, { passive: true });
+    scroller.addEventListener("touchmove", handleManualInterrupt, { passive: true });
+    scroller.addEventListener("scrollend", handleScrollEnd, { passive: true });
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      scroller.removeEventListener("scroll", handleScroll);
+      scroller.removeEventListener("wheel", handleManualInterrupt);
+      scroller.removeEventListener("touchmove", handleManualInterrupt);
+      scroller.removeEventListener("scrollend", handleScrollEnd);
+    };
+  }, [scrollContainerRef]);
 
   const fallbackPreviewSessions = useMemo(() => {
     const todayEarly = new Date();

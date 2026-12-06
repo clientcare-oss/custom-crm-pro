@@ -170,22 +170,39 @@ export function buildTransitionOptions(expirationDate: string): Record<Transitio
   };
 }
 
-export const TOOLS_ACCESS_HIGHLIGHTS = [
-  "Document Vault (all your existing records)",
-  "Upload new records anytime",
-  "Scan documents from any device",
-  "Past reports & historical versions",
-  "Downloads (individual or ZIP archives)",
-  "Selected self-service tools & AI guides",
-] as const;
+export const RENEWAL_CHOICE_ICONS = {
+  advocate: "/assets/portal-renewal/renewal-icon-advocate.png",
+  vault: "/assets/portal-renewal/renewal-icon-vault.png",
+  end: "/assets/portal-renewal/renewal-icon-end.png",
+} as const;
 
-export const ADVOCACY_RENEWAL_HIGHLIGHTS = [
-  "Full access to all Waypoint tools",
-  "Ongoing Lead Special Education Advocate support",
-  "Meeting attendance included in both plans",
-  "Strategic IEP & 504 preparation help",
-  "Case tools & compliance monitoring",
-  "Uninterrupted advocacy continuity",
-] as const;
+export const ADVOCACY_TIER_POINTS: Record<"renew-100" | "renew-55", readonly string[]> = {
+  "renew-100": [
+    "Your advocate attends IEP and 504 meetings with you",
+    "Direct messaging and meeting prep whenever you need help",
+    "Full Document Vault and all Waypoint tools included",
+  ],
+  "renew-55": [
+    "Ongoing advocate advice and IEP document reviews",
+    "Help preparing for school meetings and reviewing drafts",
+    "Full Document Vault and all Waypoint tools included",
+  ],
+};
+
+export const TOOLS_TIER_POINTS: Record<"tools-suite" | "vault-only", readonly string[]> = {
+  "tools-suite": [
+    "Keep every stored IEP, evaluation, and school record safe",
+    "Upload, scan, and download documents anytime",
+    "Includes Waypoint Scan and IEP Compare tools",
+  ],
+  "vault-only": [
+    "Keep every stored IEP, evaluation, and school record safe",
+    "Upload new files and download copies anytime",
+    "Simple record storage with no advocacy retainer",
+  ],
+};
+
+export const TOOLS_ACCESS_HIGHLIGHTS = TOOLS_TIER_POINTS["tools-suite"];
+export const ADVOCACY_RENEWAL_HIGHLIGHTS = ADVOCACY_TIER_POINTS["renew-100"];
 
 export const RENEWAL_FALLBACK_ICON = Folder;

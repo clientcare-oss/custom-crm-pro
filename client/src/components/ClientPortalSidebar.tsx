@@ -41,6 +41,7 @@ export type NavId = typeof NAV_ITEMS[number]["id"] | string;
 
 interface ClientPortalSidebarProps {
   activeTab: string;
+  gentleGlide?: boolean;
   onSelectTab: (tab: any) => void;
   mobile?: boolean;
   onCloseMobile?: () => void;
@@ -67,6 +68,7 @@ interface ClientPortalSidebarProps {
 
 export function ClientPortalSidebar({
   activeTab,
+  gentleGlide = false,
   onSelectTab,
   mobile = false,
   onCloseMobile,
@@ -310,7 +312,9 @@ export function ClientPortalSidebar({
       if (shouldAnimate) {
         const duration = hoveredNavId
           ? Math.round(Math.min(250, Math.max(145, 130 + deltaY * 0.24)))
-          : Math.round(Math.min(340, Math.max(200, 180 + deltaY * 0.30)));
+          : gentleGlide
+            ? Math.round(Math.min(540, Math.max(420, 390 + deltaY * 0.35)))
+            : Math.round(Math.min(340, Math.max(200, 180 + deltaY * 0.30)));
         const anim = pillEl.animate(
           [
             { transform: `translate3d(${fromX}px, ${fromY}px, 0)` },
@@ -318,7 +322,7 @@ export function ClientPortalSidebar({
           ],
           {
             duration,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            easing: gentleGlide ? "cubic-bezier(0.25, 0.9, 0.32, 1)" : "cubic-bezier(0.22, 1, 0.36, 1)",
             fill: "none",
           }
         );

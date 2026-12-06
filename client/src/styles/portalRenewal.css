@@ -303,40 +303,123 @@
 
 .adm-rnw-corner-pocket-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
-/* ── BELOW-THE-FOLD INTERACTIVE RENEWAL OPTIONS (ADMIRALTY NAVY & BRASS) ── */
-.adm-rnw-below-fold { width: 100%; max-width: 1120px; margin-inline: auto; padding: 20px clamp(20px, 3.4vw, 40px) 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; }
-.adm-rnw-options-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; border-radius: 12px; transition: box-shadow 360ms ease; }
-.adm-rnw-options-grid.is-highlighted { box-shadow: 0 0 0 2px rgba(226, 190, 108, 0.55), 0 0 28px rgba(226, 190, 108, 0.16); }
-@media (min-width: 900px) { .adm-rnw-options-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* ── BELOW-THE-FOLD REALISTIC ADMIRALTY RENEWAL CHOICE PLAQUES (SENIOR-FRIENDLY & CLEAR) ── */
+.adm-rnw-below-fold { width: 100%; max-width: 1120px; margin-inline: auto; padding: 26px clamp(20px, 3.4vw, 40px) 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; }
+.adm-rnw-section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 20px; }
+.adm-rnw-section-title { margin: 0; font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-size: clamp(26px, 2.8vw, 36px); line-height: 1.1; color: #FAF3E2; text-shadow: 0 2px 8px rgba(1, 5, 14, 0.88); }
+.adm-rnw-section-sub { margin: 6px 0 0 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: clamp(14.5px, 1.3vw, 16px); line-height: 1.45; color: #D4E0EE; }
 
+.adm-rnw-back-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 9px;
+  border: 1.4px solid transparent;
+  background: radial-gradient(ellipse 84% 52% at 50% 0%, rgba(242, 206, 128, 0.14) 0%, transparent 72%) padding-box, url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box, linear-gradient(180deg, #0D2442 0%, #061529 100%) padding-box, linear-gradient(135deg, #D2B37A 0%, #9E7C44 45%, #C8A870 100%) border-box;
+  color: #FAF3E2; font-family: "Playfair Display", Georgia, serif; font-size: 14px; font-weight: 600; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(2, 7, 16, 0.84), inset 0 1px 0 rgba(255, 240, 186, 0.24), 0 4px 12px rgba(0, 3, 12, 0.62);
+  transition: transform 160ms ease, filter 160ms ease;
+}
+.adm-rnw-back-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+
+.adm-rnw-options-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; border-radius: 14px; transition: box-shadow 360ms ease; }
+.adm-rnw-options-grid.is-highlighted { box-shadow: 0 0 0 2px rgba(226, 190, 108, 0.6), 0 0 28px rgba(226, 190, 108, 0.2); }
+@media (min-width: 920px) { .adm-rnw-options-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Photorealistic Weathered Antique-Brass & Mottled Velvet-Navy Patina Choice Plaques (matching Appointment boxes) */
 .adm-rnw-option-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 22px;
-  border-radius: 10px;
-  border: 1px solid rgba(182, 151, 92, 0.26);
-  background: linear-gradient(180deg, rgba(10, 28, 53, 0.9) 0%, rgba(5, 16, 33, 0.95) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 242, 210, 0.06), 0 10px 24px rgba(2, 8, 18, 0.58);
-  cursor: pointer;
-  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; padding: 24px 22px 22px;
+  border-radius: 14px; border: 2px solid transparent;
+  background:
+    radial-gradient(ellipse 92% 54% at 50% 0%, rgba(44, 82, 130, 0.22) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 88% 52% at 50% 100%, rgba(1, 5, 13, 0.78) 0%, transparent 74%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #C8A870 0%, #8E6D38 22%, #5F431B 48%, #C4A36A 74%, #5A3E18 88%, #D2B37A 100%) border-box;
+  box-shadow: 0 12px 26px rgba(0, 3, 12, 0.68), inset 0 0 0 1.5px rgba(2, 7, 16, 0.88), inset 0 12px 24px -10px rgba(56, 98, 152, 0.22), inset 0 -16px 24px rgba(1, 5, 13, 0.84);
+  cursor: pointer; transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 170ms ease, box-shadow 180ms ease;
+}
+.adm-rnw-option-card:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.adm-rnw-option-card:focus-visible { outline: 2px solid #FFE8A6; outline-offset: 3px; }
+.adm-rnw-option-card.is-muted {
+  background:
+    radial-gradient(ellipse 90% 52% at 50% 0%, rgba(30, 56, 92, 0.16) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 88% 52% at 50% 100%, rgba(1, 5, 13, 0.84) 0%, transparent 74%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #9B8A68 0%, #6A5D44 26%, #453C2D 52%, #8F7F60 80%, #A99774 100%) border-box;
+}
+.adm-rnw-option-card.is-selected {
+  background:
+    radial-gradient(ellipse 88% 56% at 50% 0%, rgba(246, 208, 120, 0.16) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 88% 52% at 50% 100%, rgba(1, 5, 13, 0.76) 0%, transparent 74%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(132deg, #FFF2BE 0%, #DFB35B 26%, #9A6C24 54%, #F4CE74 84%, #FFF3C2 100%) border-box;
+  box-shadow: 0 14px 30px rgba(0, 3, 12, 0.76), 0 0 24px rgba(242, 202, 114, 0.2), inset 0 0 0 1.5px rgba(2, 7, 16, 0.86), inset 0 1px 2px rgba(255, 242, 194, 0.24);
 }
 
-.adm-rnw-option-card:hover { border-color: rgba(226, 190, 108, 0.56); transform: translateY(-2px); }
-.adm-rnw-option-card.is-muted { background: linear-gradient(180deg, rgba(7, 19, 36, 0.82) 0%, rgba(4, 12, 24, 0.92) 100%); }
-.adm-rnw-option-card.is-selected { border-color: #DFBE76; box-shadow: inset 0 1px 0 rgba(255, 245, 216, 0.14), 0 0 24px rgba(223, 190, 118, 0.16), 0 12px 28px rgba(2, 8, 18, 0.72); }
+.adm-rnw-card-body { display: flex; flex-direction: column; gap: 15px; }
+.adm-rnw-card-top { display: flex; align-items: center; gap: 14px; }
+.adm-rnw-card-medallion { width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; user-select: none; filter: drop-shadow(0 4px 8px rgba(0, 2, 10, 0.82)); }
+.adm-rnw-plaque-tag { display: inline-block; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #D4BA82; margin-bottom: 2px; }
+.adm-rnw-plaque-tag.is-selected { color: #FCE39E; }
+.adm-rnw-card-title { margin: 0; font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-size: clamp(21px, 1.9vw, 24px); line-height: 1.15; color: #FAF3E2; text-shadow: 0 1px 4px rgba(1, 5, 14, 0.9); }
 
-.adm-rnw-tier-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 7px; background: rgba(3, 11, 24, 0.85); border: 1px solid rgba(182, 151, 92, 0.28); }
-.adm-rnw-tier-pill { padding: 6px 8px; border-radius: 5px; border: none; background: transparent; color: #A9BCD2; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; cursor: pointer; transition: background 140ms ease, color 140ms ease; }
-.adm-rnw-tier-pill:hover { color: #FFF4D4; background: rgba(255, 255, 255, 0.05); }
-.adm-rnw-tier-pill.is-active { background: linear-gradient(180deg, #EBD192 0%, #C7A054 100%); color: #07162B; font-weight: 700; }
+.adm-rnw-price-row { display: flex; align-items: baseline; gap: 8px; }
+.adm-rnw-price-amount { font-family: "Playfair Display", Georgia, serif; font-weight: 700; font-size: clamp(32px, 3vw, 40px); line-height: 1; color: #FFF5DA; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px rgba(1, 5, 14, 0.9); }
+.adm-rnw-price-unit { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14.5px; font-weight: 500; color: #C8D6E8; }
+.adm-rnw-card-desc { margin: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14.5px; line-height: 1.48; color: #DCE6F3; }
 
-.adm-rnw-option-cta { width: 100%; height: 40px; border-radius: 6px; border: 1px solid rgba(196, 178, 138, 0.44); background: linear-gradient(180deg, #132C4E 0%, #091B34 100%); color: #F2E8D5; font-family: "Playfair Display", Georgia, serif; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: filter 150ms ease, border-color 150ms ease; }
-.adm-rnw-option-cta:hover { border-color: rgba(235, 202, 132, 0.84); filter: brightness(1.08); }
-.adm-rnw-option-cta.is-primary { border-color: #9A7532; background: linear-gradient(180deg, #EED596 0%, #C7A054 100%); color: #0B1B30; box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.7), 0 4px 12px rgba(2, 8, 18, 0.55); }
+.adm-rnw-tier-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 10px; background: linear-gradient(180deg, #030B18 0%, #07162C 100%); border: 1px solid rgba(202, 168, 102, 0.34); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85); }
+.adm-rnw-tier-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 46px; padding: 6px 8px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #C5D4E6; cursor: pointer; transition: background 150ms ease, color 150ms ease, border-color 150ms ease; }
+.adm-rnw-tier-pill:hover { color: #FFF6DF; background: rgba(255, 255, 255, 0.05); }
+.adm-rnw-tier-pill.is-active {
+  border-color: #9A7532; color: #0B1B30;
+  background: repeating-linear-gradient(90deg, rgba(255, 250, 232, 0.04) 0px, rgba(255, 250, 232, 0.04) 1px, transparent 1px, transparent 4px), linear-gradient(180deg, #F3DC9C 0%, #DFBC70 34%, #C79F52 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 238, 0.72), 0 3px 8px rgba(1, 5, 13, 0.72);
+}
+.adm-rnw-tier-name { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.adm-rnw-tier-cost { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 500; opacity: 0.88; font-variant-numeric: tabular-nums; }
 
-.adm-rnw-reassurance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; border-radius: 10px; border: 1px solid rgba(182, 151, 92, 0.24); background: rgba(5, 16, 33, 0.84); }
+.adm-rnw-end-date-plate { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 8px 14px; border-radius: 10px; background: linear-gradient(180deg, #030B18 0%, #07162C 100%); border: 1px solid rgba(182, 160, 114, 0.28); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.82); font-size: 14px; color: #D4DFED; }
+.adm-rnw-end-date-plate strong { color: #FAF0D8; font-weight: 600; }
+
+.adm-rnw-brass-divider { width: 100%; height: 1.5px; background: linear-gradient(90deg, transparent 0%, #B48F4B 18%, #E4C684 50%, #9E7B3E 82%, transparent 100%); opacity: 0.72; }
+.adm-rnw-points-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 11px; }
+.adm-rnw-point-item { display: flex; align-items: flex-start; gap: 10px; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14.5px; line-height: 1.42; color: #EDF2FA; }
+.adm-rnw-points-list.is-muted .adm-rnw-point-item { color: #C5D3E4; }
+.adm-rnw-point-mark { width: 20px; height: 20px; margin-top: 1px; border-radius: 9999px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: rgba(223, 190, 118, 0.16); border: 1px solid rgba(223, 190, 118, 0.55); color: #F4D58B; }
+.adm-rnw-point-mark.is-muted { background: rgba(154, 178, 206, 0.12); border-color: rgba(154, 178, 206, 0.34); color: #A6B8CE; }
+
+.adm-rnw-option-cta {
+  width: 100%; height: 48px; padding: 0 18px; border-radius: 9px; border: 1.4px solid transparent;
+  background: radial-gradient(ellipse 84% 52% at 50% 0%, rgba(242, 206, 128, 0.12) 0%, transparent 72%) padding-box, url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box, linear-gradient(180deg, #102847 0%, #07172D 100%) padding-box, linear-gradient(135deg, #CFAF74 0%, #8E6E3B 45%, #C9A96E 100%) border-box;
+  color: #FAF3E2; font-family: "Playfair Display", Georgia, serif; font-size: 16px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(2, 7, 16, 0.82), inset 0 1px 0 rgba(255, 240, 186, 0.22), 0 5px 14px rgba(0, 3, 12, 0.65);
+  transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
+}
+.adm-rnw-option-cta:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.adm-rnw-option-cta:active { transform: translateY(0.5px); }
+.adm-rnw-option-cta.is-primary {
+  border: 1px solid #8A682B; color: #101F34;
+  background: repeating-linear-gradient(90deg, rgba(255, 250, 232, 0.045) 0px, rgba(255, 250, 232, 0.045) 1px, transparent 1px, transparent 4px), linear-gradient(180deg, #F3DC9C 0%, #DFBC70 28%, #C7A054 68%, #B0883E 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 252, 238, 0.78), inset 0 -1.5px 0 rgba(102, 72, 22, 0.58), 0 8px 18px rgba(1, 5, 13, 0.8);
+}
+
+.adm-rnw-reassurance {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-radius: 14px; border: 1.6px solid transparent;
+  background: radial-gradient(ellipse 85% 55% at 50% 0%, rgba(44, 82, 130, 0.2) 0%, transparent 72%) padding-box, url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box, linear-gradient(135deg, #C8A870 0%, #8E6E3B 32%, #5E421B 62%, #C8A870 100%) border-box;
+  box-shadow: 0 10px 22px rgba(0, 3, 12, 0.62), inset 0 0 0 1.5px rgba(2, 7, 16, 0.86);
+}
+.adm-rnw-reassurance-badge { width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(180deg, #0D2340 0%, #051226 100%); border: 1px solid rgba(223, 190, 118, 0.48); box-shadow: inset 0 1px 0 rgba(255, 242, 206, 0.2), 0 4px 10px rgba(0, 3, 12, 0.7); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.adm-rnw-reassurance-title { margin: 0; font-family: "Playfair Display", Georgia, serif; font-size: 17px; font-weight: 600; color: #FAF3E2; }
+.adm-rnw-reassurance-title span { color: #F1D083; }
+.adm-rnw-reassurance-copy { margin: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.48; color: #CCD9E8; }
+
+.adm-rnw-modal-plate {
+  border-radius: 14px !important; border: 2px solid transparent !important; color: #F4EBDA;
+  background: radial-gradient(ellipse 88% 54% at 50% 0%, rgba(44, 82, 130, 0.24) 0%, transparent 72%) padding-box, url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box, linear-gradient(135deg, #D2B37A 0%, #8E6E3B 32%, #60441B 64%, #D2B37A 100%) border-box !important;
+  box-shadow: 0 24px 54px rgba(1, 5, 14, 0.92), inset 0 0 0 1.5px rgba(2, 7, 16, 0.88) !important;
+}
+.adm-rnw-modal-summary { padding: 16px 18px; border-radius: 10px; background: rgba(3, 11, 24, 0.84); border: 1px solid rgba(202, 168, 102, 0.34); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.78); display: flex; flex-direction: column; gap: 12px; }
+.adm-rnw-modal-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14.5px; color: #C2D1E2; }
+.adm-rnw-modal-note { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; border-radius: 10px; background: rgba(8, 24, 46, 0.78); border: 1px solid rgba(202, 168, 102, 0.26); font-size: 14px; line-height: 1.45; color: #D4E0EE; }
 
 @media (max-height: 700px) and (min-width: 820px) {
   .adm-rnw-stage { padding-top: 12px; padding-bottom: 14px; gap: 14px; }

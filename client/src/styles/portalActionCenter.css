@@ -1,0 +1,311 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-ACT · 4K ADMIRALTY ACTION CENTER
+   Deep navy textured canvas, raised champagne-gold serif heading, machined
+   brass Start an Action button, weathered-brass & velvet-navy patina dossier
+   plaques, tactile filter rail, and real archival cotton-paper letter preview.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-act-page {
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  background: #07192E url("/assets/portal-billing/billing-page-bg.jpg") center / cover no-repeat;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.adm-act-stage {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: clamp(18px, 2.6vh, 30px) clamp(20px, 3.4vw, 40px) 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+/* ── HEADER ROW ── */
+.adm-act-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.adm-act-title-block { display: flex; flex-direction: column; align-items: flex-start; }
+.adm-act-title-wrap { display: inline-flex; flex-direction: column; align-items: stretch; max-width: 100%; }
+
+.adm-act-title {
+  margin: 0;
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(32px, 3.6vw, 46px);
+  line-height: 1.06;
+  letter-spacing: -0.006em;
+  padding-bottom: 0.14em;
+  background: linear-gradient(180deg, #FFFDF6 0%, #FFF0C9 34%, #E6C479 72%, #BF9240 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1.5px 0 rgba(2, 8, 18, 0.96)) drop-shadow(0 5px 10px rgba(2, 8, 18, 0.88)) drop-shadow(0 0 14px rgba(242, 206, 124, 0.2));
+}
+
+.adm-act-title-rule {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-top: 1px;
+  background: linear-gradient(90deg, #B6893A 0%, #F3D588 26%, #FFEBB6 52%, #D6A74F 78%, #E6C272 100%);
+  box-shadow: 0 1.5px 0 rgba(2, 8, 18, 0.95), 0 3px 8px rgba(2, 8, 18, 0.78);
+}
+
+.adm-act-subtitle {
+  margin: 9px 0 0 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(14.5px, 1.38vw, 17.5px);
+  color: #E2DAC7;
+  text-shadow: 0 1px 4px rgba(2, 8, 18, 0.75);
+}
+
+/* Machined Brushed Champagne-Gold & Matte Patina-Navy Hardware Buttons */
+.adm-act-gold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  border: 1px solid #8A682B;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 250, 232, 0.045) 0px, rgba(255, 250, 232, 0.045) 1px, transparent 1px, transparent 4px),
+    linear-gradient(180deg, #F3DC9C 0%, #DFBC70 28%, #C7A054 68%, #B0883E 100%);
+  color: #101F34;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 1.5px 0 rgba(255, 252, 238, 0.78), inset 0 -1.5px 0 rgba(102, 72, 22, 0.58), 0 6px 16px rgba(1, 5, 13, 0.8);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.adm-act-gold-btn:hover { transform: translateY(-1px); filter: brightness(1.07); }
+.adm-act-gold-btn:active { transform: translateY(0.5px); }
+.adm-act-gold-btn.is-sm { height: 38px; padding: 0 16px; font-size: 14px; }
+
+.adm-act-navy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 8px;
+  border: 1.4px solid transparent;
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(242, 206, 128, 0.12) 0%, transparent 72%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(180deg, #102847 0%, #07172D 100%) padding-box,
+    linear-gradient(135deg, #CFAF74 0%, #8E6E3B 45%, #C9A96E 100%) border-box;
+  color: #FAF3E2;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(2, 7, 16, 0.84), inset 0 1px 0 rgba(255, 240, 186, 0.22), 0 4px 12px rgba(0, 3, 12, 0.62);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.adm-act-navy-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.adm-act-navy-btn.is-lg { height: 44px; padding: 0 20px; font-size: 15px; }
+
+/* ── VAULT PRESERVATION PLAQUE ── */
+.adm-act-vault-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 14px 18px;
+  border-radius: 13px;
+  border: 1.6px solid transparent;
+  background:
+    radial-gradient(ellipse 86% 56% at 20% 0%, rgba(44, 82, 130, 0.22) 0%, transparent 72%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #C8A870 0%, #8E6E3B 32%, #5E421B 64%, #D2B37A 100%) border-box;
+  box-shadow: 0 8px 20px rgba(0, 3, 12, 0.62), inset 0 0 0 1.4px rgba(2, 7, 16, 0.86);
+}
+.adm-act-vault-icon { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 3px 6px rgba(0, 2, 10, 0.82)); }
+.adm-act-vault-copy { margin: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45; color: #D7E2EF; }
+.adm-act-vault-copy strong { color: #FAF3E2; font-weight: 600; }
+
+/* ── FILTER RAIL & RECESSED SEARCH ── */
+.adm-act-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.adm-act-filter-rail {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #030B18 0%, #07162C 100%);
+  border: 1px solid rgba(202, 168, 102, 0.34);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.84);
+}
+.adm-act-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #C4D3E5;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.adm-act-filter-btn:hover { color: #FFF5DA; background: rgba(255, 255, 255, 0.05); }
+.adm-act-filter-btn.is-active {
+  border-color: #9A7532;
+  color: #0E1F34;
+  background: linear-gradient(180deg, #F3DC9C 0%, #DFBC70 36%, #C7A054 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 238, 0.72), 0 3px 8px rgba(1, 5, 13, 0.72);
+}
+.adm-act-filter-count { padding: 1px 7px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.1); color: inherit; }
+.adm-act-filter-btn.is-active .adm-act-filter-count { background: rgba(11, 27, 48, 0.16); color: #0B1B30; }
+
+.adm-act-search-wrap { position: relative; width: min(100%, 270px); }
+.adm-act-search-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(202, 168, 102, 0.36);
+  background: linear-gradient(180deg, #030B18 0%, #07162C 100%);
+  color: #F4F7FC;
+  font-size: 13.5px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+  outline: none;
+  box-sizing: border-box;
+}
+.adm-act-search-input::placeholder { color: #8FA4BD; }
+.adm-act-search-input:focus { border-color: #E6C57B; }
+
+/* ── PHOTOREALISTIC ACTION DOSSIER PLAQUES ── */
+.adm-act-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+@media (min-width: 820px) { .adm-act-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.adm-act-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1.8px solid transparent;
+  background:
+    radial-gradient(ellipse 90% 56% at 50% 0%, rgba(42, 78, 124, 0.2) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 88% 52% at 50% 100%, rgba(1, 5, 13, 0.78) 0%, transparent 74%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #C8A870 0%, #8E6D38 24%, #5F431B 50%, #C4A36A 78%, #D2B37A 100%) border-box;
+  box-shadow: 0 10px 24px rgba(0, 3, 12, 0.66), inset 0 0 0 1.4px rgba(2, 7, 16, 0.88);
+  transition: transform 170ms ease, filter 160ms ease, box-shadow 170ms ease;
+}
+.adm-act-card:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.adm-act-card.is-attention {
+  background:
+    radial-gradient(ellipse 86% 56% at 50% 0%, rgba(246, 208, 120, 0.14) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 88% 52% at 50% 100%, rgba(1, 5, 13, 0.76) 0%, transparent 74%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(132deg, #FFF2BE 0%, #DFB35B 26%, #9A6C24 54%, #F4CE74 84%, #FFF3C2 100%) border-box;
+  box-shadow: 0 12px 26px rgba(0, 3, 12, 0.72), 0 0 20px rgba(242, 202, 114, 0.16), inset 0 0 0 1.5px rgba(2, 7, 16, 0.86);
+}
+
+.adm-act-card-top { display: flex; align-items: flex-start; gap: 13px; }
+.adm-act-card-icon { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 4px 8px rgba(0, 2, 10, 0.84)); }
+.adm-act-card-category { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #D4BA82; }
+.adm-act-card-title { margin: 2px 0 0 0; font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1.2; color: #FAF3E2; text-shadow: 0 1px 4px rgba(1, 5, 14, 0.9); }
+.adm-act-card-desc { margin: 10px 0 0 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.48; color: #D2DFEE; }
+
+.adm-act-status-pill { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.adm-act-status-pill.is-gold { background: rgba(68, 48, 14, 0.82); border: 1px solid rgba(244, 206, 118, 0.62); color: #FCE5A8; }
+.adm-act-status-pill.is-emerald { background: rgba(14, 58, 40, 0.78); border: 1px solid rgba(132, 228, 174, 0.45); color: #A6F6C8; }
+.adm-act-status-pill.is-teal { background: rgba(12, 54, 66, 0.78); border: 1px solid rgba(128, 212, 228, 0.42); color: #B4EBF4; }
+.adm-act-status-pill.is-slate { background: rgba(14, 34, 60, 0.82); border: 1px solid rgba(164, 194, 226, 0.34); color: #D2E1F2; }
+
+.adm-act-note {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(44, 32, 12, 0.52) 0%, rgba(22, 16, 7, 0.66) 100%);
+  border: 1px solid rgba(226, 188, 104, 0.38);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #F7E8C4;
+}
+.adm-act-note strong { color: #FCE19A; font-weight: 600; }
+
+.adm-act-brass-rule { width: 100%; height: 1.5px; background: linear-gradient(90deg, transparent 0%, #B48F4B 18%, #E4C684 50%, #9E7B3E 82%, transparent 100%); opacity: 0.68; }
+.adm-act-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.adm-act-resp { margin: 0; font-size: 13px; font-weight: 600; color: #E8CA82; }
+.adm-act-resp.is-done { color: #96EBB9; }
+.adm-act-resp.is-calm { color: #C2D4E8; }
+.adm-act-date { margin: 2px 0 0 0; font-size: 12px; color: #9DB2CA; }
+
+/* ── MODALS & ARCHIVAL COTTON-PAPER DOCUMENT SHEET ── */
+.adm-act-modal-plate {
+  border-radius: 14px !important;
+  border: 2px solid transparent !important;
+  color: #F4EBDA;
+  background:
+    radial-gradient(ellipse 88% 54% at 50% 0%, rgba(44, 82, 130, 0.24) 0%, transparent 72%) padding-box,
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #D2B37A 0%, #8E6E3B 32%, #60441B 64%, #D2B37A 100%) border-box !important;
+  box-shadow: 0 24px 54px rgba(1, 5, 14, 0.92), inset 0 0 0 1.5px rgba(2, 7, 16, 0.88) !important;
+}
+
+.adm-act-paper-doc {
+  padding: 20px 22px;
+  border-radius: 4px;
+  background: #ECE2CF url("/assets/portal-referrals/referral-cotton-paper.jpg") center / cover no-repeat;
+  color: #10233C;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 14.5px;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  max-height: 250px;
+  overflow-y: auto;
+  border: 1px solid rgba(196, 166, 112, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.72), 0 8px 18px rgba(1, 5, 14, 0.65);
+}
+
+.adm-act-step-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 10px; background: rgba(3, 11, 24, 0.84); border: 1px solid rgba(202, 168, 102, 0.3); }
+.adm-act-step-cell { padding: 7px 6px; border-radius: 6px; text-align: center; font-size: 11.5px; font-weight: 600; color: #8CA2BC; background: rgba(255, 255, 255, 0.03); }
+.adm-act-step-cell.is-done { background: rgba(16, 62, 44, 0.68); border: 1px solid rgba(132, 228, 174, 0.36); color: #A6F6C8; }
+.adm-act-step-cell.is-current { background: rgba(84, 58, 16, 0.78); border: 1px solid rgba(244, 206, 118, 0.58); color: #FCE6AC; }
+
+.adm-act-start-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background:
+    url("/images/admiralty-navy-patina.png") center / cover no-repeat padding-box,
+    linear-gradient(135deg, #C8A870 0%, #7A5C2C 50%, #C8A870 100%) border-box;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1.2px rgba(2, 7, 16, 0.85), 0 6px 14px rgba(0, 3, 12, 0.56);
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.adm-act-start-row:hover { transform: translateY(-1px); filter: brightness(1.1); }

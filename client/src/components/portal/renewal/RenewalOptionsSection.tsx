@@ -1,9 +1,10 @@
 import React from "react";
-import { ArrowLeft, Ban, CheckCircle2, Folder, RefreshCw, Star, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Minus } from "lucide-react";
 import PageIdBadge from "@/components/PageIdBadge";
 import {
-  ADVOCACY_RENEWAL_HIGHLIGHTS,
-  TOOLS_ACCESS_HIGHLIGHTS,
+  ADVOCACY_TIER_POINTS,
+  RENEWAL_CHOICE_ICONS,
+  TOOLS_TIER_POINTS,
   type TransitionDirective,
 } from "./renewalHelpers";
 
@@ -42,83 +43,116 @@ export function RenewalOptionsSection({
   const isToolsSelected = selectedDirective === "tools-suite" || selectedDirective === "vault-only";
   const isNoPlanSelected = selectedDirective === "no-plan";
 
+  const advocacyPrice = advocacySubTier === "renew-100" ? "$100" : "$55";
+  const toolsPrice = toolsSubTier === "tools-suite" ? "$35" : "$15";
+  const advocacyPoints = ADVOCACY_TIER_POINTS[advocacySubTier];
+  const toolsPoints = TOOLS_TIER_POINTS[toolsSubTier];
+
   return (
     <section
       className="adm-rnw-below-fold"
       aria-label="Continuation and renewal options"
       data-testid="renewal-options-section"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="adm-rnw-section-head">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#C9B382] font-semibold">
-            Renewal &amp; Continuity Options
+          <h2 className="adm-rnw-section-title">Choose your plan</h2>
+          <p className="adm-rnw-section-sub">
+            Your choice takes effect on {expirationDate}. You can change it anytime before then.
           </p>
-          <h2
-            className="text-2xl sm:text-3xl font-semibold text-[#F7EEDB] mt-1"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
-            Select how you want to continue after {expirationDate}
-          </h2>
         </div>
+
         {onBackToBilling && (
           <button
             type="button"
             onClick={onBackToBilling}
-            className="inline-flex items-center gap-2 text-xs font-medium text-[#C5D2E3] hover:text-[#F4D992] transition-colors cursor-pointer"
+            className="adm-rnw-back-btn"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Billing &amp; Payments</span>
+            <ArrowLeft className="w-4 h-4 text-[#EBC46E] shrink-0" />
+            <span>Billing &amp; Payments</span>
           </button>
         )}
       </div>
 
       <div className={`adm-rnw-options-grid${highlightPulse ? " is-highlighted" : ""}`}>
-        {/* ── OPTION 1: RENEW FULL ADVOCACY ── */}
+        {/* ── CHOICE 1: KEEP AN ADVOCATE ── */}
         <div
           onClick={() => onSelectCard(advocacySubTier)}
           className={`adm-rnw-option-card${isAdvocacySelected ? " is-selected" : ""}`}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onSelectCard(advocacySubTier); }}
+          aria-pressed={isAdvocacySelected}
+          data-testid="renewal-choice-advocacy"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelectCard(advocacySubTier);
+            }
+          }}
         >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#E8CA82]">
-                <Star className="w-4 h-4 fill-[#E8CA82] text-[#E8CA82]" />
-                <span className="text-xs font-mono font-bold uppercase tracking-wider">
-                  Renew Full Advocacy
+          <div className="adm-rnw-card-body">
+            <div className="adm-rnw-card-top">
+              <img
+                src={RENEWAL_CHOICE_ICONS.advocate}
+                alt=""
+                aria-hidden="true"
+                className="adm-rnw-card-medallion"
+                draggable={false}
+              />
+              <div className="min-w-0 flex-1">
+                <span className={`adm-rnw-plaque-tag${isAdvocacySelected ? " is-selected" : ""}`}>
+                  {isAdvocacySelected ? "Selected · Recommended" : "Recommended"}
                 </span>
+                <h3 className="adm-rnw-card-title">Keep an Advocate</h3>
               </div>
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#DFBE76]/20 border border-[#DFBE76]/50 text-[#FCE7B2]">
-                Recommended
-              </span>
             </div>
 
-            <p className="text-xs text-[#C4D2E2]">
-              Continue your advocacy partnership without interruption.
+            <div className="adm-rnw-price-row">
+              <span className="adm-rnw-price-amount">{advocacyPrice}</span>
+              <span className="adm-rnw-price-unit">/ month</span>
+            </div>
+
+            <p className="adm-rnw-card-desc">
+              Your advocate stays by your side for meetings, questions, and IEP support.
             </p>
 
-            <div className="adm-rnw-tier-switch">
+            <div className="adm-rnw-tier-switch" role="group" aria-label="Advocacy level">
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); onSelectAdvocacyTier("renew-100"); }}
-                className={`adm-rnw-tier-pill${advocacySubTier === "renew-100" && isAdvocacySelected ? " is-active" : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectAdvocacyTier("renew-100");
+                }}
+                className={`adm-rnw-tier-pill${
+                  advocacySubTier === "renew-100" && isAdvocacySelected ? " is-active" : ""
+                }`}
               >
-                $100/mo · Full Rep
+                <span className="adm-rnw-tier-name">Full Support</span>
+                <span className="adm-rnw-tier-cost">$100/mo</span>
               </button>
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); onSelectAdvocacyTier("renew-55"); }}
-                className={`adm-rnw-tier-pill${advocacySubTier === "renew-55" && isAdvocacySelected ? " is-active" : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectAdvocacyTier("renew-55");
+                }}
+                className={`adm-rnw-tier-pill${
+                  advocacySubTier === "renew-55" && isAdvocacySelected ? " is-active" : ""
+                }`}
               >
-                $55/mo · Advisory
+                <span className="adm-rnw-tier-name">Advisory</span>
+                <span className="adm-rnw-tier-cost">$55/mo</span>
               </button>
             </div>
 
-            <ul className="space-y-2.5 text-xs text-[#E4DEC8]">
-              {ADVOCACY_RENEWAL_HIGHLIGHTS.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DFBE76] shrink-0 mt-0.5" />
+            <div className="adm-rnw-brass-divider" aria-hidden="true" />
+
+            <ul className="adm-rnw-points-list">
+              {advocacyPoints.map((item) => (
+                <li key={item} className="adm-rnw-point-item">
+                  <span className="adm-rnw-point-mark" aria-hidden="true">
+                    <Check className="w-3.5 h-3.5" strokeWidth={2.6} />
+                  </span>
                   <span>{item}</span>
                 </li>
               ))}
@@ -127,62 +161,95 @@ export function RenewalOptionsSection({
 
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); onCommitDirective(advocacySubTier); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCommitDirective(advocacySubTier);
+            }}
             className={`adm-rnw-option-cta${isAdvocacySelected ? " is-primary" : ""}`}
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>{isAdvocacySelected ? "Renew Full Advocacy →" : "Select Full Advocacy"}</span>
+            <span>{isAdvocacySelected ? "Continue with Advocate" : "Choose This Plan"}</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
 
-        {/* ── OPTION 2: TOOLS ACCESS ── */}
+        {/* ── CHOICE 2: KEEP YOUR RECORDS & TOOLS ── */}
         <div
           onClick={() => onSelectCard(toolsSubTier)}
           className={`adm-rnw-option-card${isToolsSelected ? " is-selected" : ""}`}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onSelectCard(toolsSubTier); }}
+          aria-pressed={isToolsSelected}
+          data-testid="renewal-choice-tools"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelectCard(toolsSubTier);
+            }
+          }}
         >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#D4E3F6]">
-                <Folder className="w-4 h-4 text-[#DFBE76]" />
-                <span className="text-xs font-mono font-bold uppercase tracking-wider">
-                  Tools Access
+          <div className="adm-rnw-card-body">
+            <div className="adm-rnw-card-top">
+              <img
+                src={RENEWAL_CHOICE_ICONS.vault}
+                alt=""
+                aria-hidden="true"
+                className="adm-rnw-card-medallion"
+                draggable={false}
+              />
+              <div className="min-w-0 flex-1">
+                <span className={`adm-rnw-plaque-tag${isToolsSelected ? " is-selected" : ""}`}>
+                  {isToolsSelected ? "Selected" : "Self-Service"}
                 </span>
+                <h3 className="adm-rnw-card-title">Keep Records &amp; Tools</h3>
               </div>
-              {isToolsSelected && (
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#DFBE76] text-[#07162B]">
-                  Selected
-                </span>
-              )}
             </div>
 
-            <p className="text-xs text-[#C4D2E2]">
-              Keep your Document Vault and essential self-service tools active.
+            <div className="adm-rnw-price-row">
+              <span className="adm-rnw-price-amount">{toolsPrice}</span>
+              <span className="adm-rnw-price-unit">/ month</span>
+            </div>
+
+            <p className="adm-rnw-card-desc">
+              Keep your Document Vault safe and use Waypoint tools on your own.
             </p>
 
-            <div className="adm-rnw-tier-switch">
+            <div className="adm-rnw-tier-switch" role="group" aria-label="Records and tools level">
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); onSelectToolsTier("tools-suite"); }}
-                className={`adm-rnw-tier-pill${toolsSubTier === "tools-suite" && isToolsSelected ? " is-active" : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectToolsTier("tools-suite");
+                }}
+                className={`adm-rnw-tier-pill${
+                  toolsSubTier === "tools-suite" && isToolsSelected ? " is-active" : ""
+                }`}
               >
-                $35/mo · Tools &amp; AI
+                <span className="adm-rnw-tier-name">Tools &amp; Vault</span>
+                <span className="adm-rnw-tier-cost">$35/mo</span>
               </button>
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); onSelectToolsTier("vault-only"); }}
-                className={`adm-rnw-tier-pill${toolsSubTier === "vault-only" && isToolsSelected ? " is-active" : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectToolsTier("vault-only");
+                }}
+                className={`adm-rnw-tier-pill${
+                  toolsSubTier === "vault-only" && isToolsSelected ? " is-active" : ""
+                }`}
               >
-                $15/mo · Vault Only
+                <span className="adm-rnw-tier-name">Vault Only</span>
+                <span className="adm-rnw-tier-cost">$15/mo</span>
               </button>
             </div>
 
-            <ul className="space-y-2.5 text-xs text-[#E4DEC8]">
-              {TOOLS_ACCESS_HIGHLIGHTS.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DFBE76] shrink-0 mt-0.5" />
+            <div className="adm-rnw-brass-divider" aria-hidden="true" />
+
+            <ul className="adm-rnw-points-list">
+              {toolsPoints.map((item) => (
+                <li key={item} className="adm-rnw-point-item">
+                  <span className="adm-rnw-point-mark" aria-hidden="true">
+                    <Check className="w-3.5 h-3.5" strokeWidth={2.6} />
+                  </span>
                   <span>{item}</span>
                 </li>
               ))}
@@ -191,88 +258,111 @@ export function RenewalOptionsSection({
 
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); onCommitDirective(toolsSubTier); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCommitDirective(toolsSubTier);
+            }}
             className={`adm-rnw-option-cta${isToolsSelected ? " is-primary" : ""}`}
           >
-            <Folder className="w-3.5 h-3.5" />
-            <span>{isToolsSelected ? "Keep Tools Access →" : "Select Tools Access"}</span>
+            <span>{isToolsSelected ? "Keep Records & Tools" : "Choose This Plan"}</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
 
-        {/* ── OPTION 3: NO PLAN SELECTED ── */}
+        {/* ── CHOICE 3: END MY PLAN ── */}
         <div
           onClick={() => onSelectCard("no-plan")}
           className={`adm-rnw-option-card is-muted${isNoPlanSelected ? " is-selected" : ""}`}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onSelectCard("no-plan"); }}
+          aria-pressed={isNoPlanSelected}
+          data-testid="renewal-choice-end"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelectCard("no-plan");
+            }
+          }}
         >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#B8C4D4]">
-                <Ban className="w-4 h-4" />
-                <span className="text-xs font-mono font-bold uppercase tracking-wider">
-                  No Plan Selected
+          <div className="adm-rnw-card-body">
+            <div className="adm-rnw-card-top">
+              <img
+                src={RENEWAL_CHOICE_ICONS.end}
+                alt=""
+                aria-hidden="true"
+                className="adm-rnw-card-medallion"
+                draggable={false}
+              />
+              <div className="min-w-0 flex-1">
+                <span className={`adm-rnw-plaque-tag${isNoPlanSelected ? " is-selected" : ""}`}>
+                  {isNoPlanSelected ? "Selected" : "No Renewal"}
                 </span>
+                <h3 className="adm-rnw-card-title">End My Plan</h3>
               </div>
-              {isNoPlanSelected && (
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#DFBE76] text-[#07162B]">
-                  Selected
-                </span>
-              )}
             </div>
 
-            <p className="text-xs text-[#9FB0C4]">
-              If you do nothing, access concludes on your term date.
+            <div className="adm-rnw-price-row">
+              <span className="adm-rnw-price-amount">$0</span>
+              <span className="adm-rnw-price-unit">No further billing</span>
+            </div>
+
+            <p className="adm-rnw-card-desc">
+              Your plan will close calmly on your end date with no further charges.
             </p>
 
-            <div className="py-1.5 px-3 rounded-md bg-[#030C1C]/80 border border-[#C5A059]/20 text-[11px] font-mono text-center text-[#C6B697]">
-              Term concludes on {expirationDate}
+            <div className="adm-rnw-end-date-plate">
+              Ends on <strong>{expirationDate}</strong>
             </div>
 
-            <ul className="space-y-2.5 text-xs text-[#9FB0C4]">
-              <li className="flex items-start gap-2">
-                <XCircle className="w-3.5 h-3.5 text-[#8899AE] shrink-0 mt-0.5" />
-                <span>Advocacy services end on {expirationDate}</span>
+            <div className="adm-rnw-brass-divider" aria-hidden="true" />
+
+            <ul className="adm-rnw-points-list is-muted">
+              <li className="adm-rnw-point-item">
+                <span className="adm-rnw-point-mark is-muted" aria-hidden="true">
+                  <Minus className="w-3.5 h-3.5" strokeWidth={2.5} />
+                </span>
+                <span>Advocacy ends on {expirationDate}</span>
               </li>
-              <li className="flex items-start gap-2">
-                <XCircle className="w-3.5 h-3.5 text-[#8899AE] shrink-0 mt-0.5" />
-                <span>Access to your Document Vault and tools may expire</span>
+              <li className="adm-rnw-point-item">
+                <span className="adm-rnw-point-mark is-muted" aria-hidden="true">
+                  <Minus className="w-3.5 h-3.5" strokeWidth={2.5} />
+                </span>
+                <span>Download any files you want before that date</span>
               </li>
-              <li className="flex items-start gap-2">
-                <XCircle className="w-3.5 h-3.5 text-[#8899AE] shrink-0 mt-0.5" />
-                <span>You may not be able to view, download, or upload records</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <XCircle className="w-3.5 h-3.5 text-[#8899AE] shrink-0 mt-0.5" />
-                <span>You can return anytime, though documents may need re-uploading</span>
+              <li className="adm-rnw-point-item">
+                <span className="adm-rnw-point-mark is-muted" aria-hidden="true">
+                  <Minus className="w-3.5 h-3.5" strokeWidth={2.5} />
+                </span>
+                <span>You are always welcome to return later</span>
               </li>
             </ul>
           </div>
 
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); onCommitDirective("no-plan"); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCommitDirective("no-plan");
+            }}
             className={`adm-rnw-option-cta${isNoPlanSelected ? " is-primary" : ""}`}
           >
-            <span>{isNoPlanSelected ? "Conclude Without Renewal →" : "Select No Plan"}</span>
+            <span>{isNoPlanSelected ? "End My Plan" : "Choose No Renewal"}</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
       </div>
 
-      {/* Reassurance Strip & Quiet Footer */}
+      {/* Calm Admiralty Reassurance Plaque */}
       <div className="adm-rnw-reassurance">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-9 h-9 rounded-lg bg-[#0A1E3A] border border-[#C5A059]/35 flex items-center justify-center shrink-0">
-            {compassIcon}
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-xs sm:text-sm font-semibold text-[#F4E9D2]">
-              Need advocacy later? <span className="text-[#DFBE76]">You can renew anytime.</span>
+        <div className="flex items-start sm:items-center gap-4">
+          <div className="adm-rnw-reassurance-badge">{compassIcon}</div>
+          <div className="space-y-1">
+            <p className="adm-rnw-reassurance-title">
+              Not sure yet? <span>You can change your choice anytime.</span>
             </p>
-            <p className="text-xs text-[#A9BCD2] leading-relaxed">
-              Keeping Tools Access or Document Vault active preserves all stored IEPs, evaluations,
-              and progress reports so you never have to re-upload documents if you return.
+            <p className="adm-rnw-reassurance-copy">
+              Your records stay safe through {expirationDate}, and you can restart full advocacy
+              whenever your family needs us again.
             </p>
           </div>
         </div>

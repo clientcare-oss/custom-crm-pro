@@ -55,6 +55,9 @@ describe("Portal Plan Renewal (PG-023-RNW) helpers & 4K folio assets", () => {
     const assets = [
       "client/public/assets/portal-renewal/renewal-linen-lighthouse-cover.jpg",
       "client/public/assets/portal-renewal/renewal-brass-clasp.png",
+      "client/public/assets/portal-renewal/renewal-icon-advocate.png",
+      "client/public/assets/portal-renewal/renewal-icon-vault.png",
+      "client/public/assets/portal-renewal/renewal-icon-end.png",
       "client/public/assets/portal-billing/billing-page-bg.jpg",
       "client/public/assets/portal-referrals/referral-cotton-paper.jpg",
       "client/public/assets/portal-referrals/referral-navy-linen.jpg",

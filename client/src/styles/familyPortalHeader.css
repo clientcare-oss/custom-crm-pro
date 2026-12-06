@@ -1,0 +1,596 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — PG-023-STU · 4K ADMIRALTY FAMILY PORTAL HEADER
+   Sits directly on the open Client Portal navy background (NO card wrapper,
+   NO outer box border or container shadow). Features the embossed 4K maritime
+   lighthouse + volumetric beams floating seamlessly on the page background,
+   machined recessed double-bevel switcher dock with brushed antique-brass
+   side lugs, depressed active tile + luminous seafoam-mint LED bar, raised
+   satin-navy keys, Student Profile status strip, and calm Family Billing row.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.adm-family-header {
+  position: relative;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Blind-debossed 4K architectural lighthouse imprint + carved rays stamped directly into the portal background */
+.adm-family-lighthouse-art {
+  position: absolute;
+  top: -16px;
+  right: 8px;
+  height: clamp(164px, 16.5vw, 218px);
+  width: auto;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  opacity: 0.94;
+  mask-image: linear-gradient(to bottom, black 0%, black 74%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 74%, transparent 100%);
+}
+
+@media (min-width: 768px) {
+  .adm-family-lighthouse-art {
+    /* Anchored cleanly to the left of the 215px (~2.25 in) right tagline column with guaranteed air gap */
+    right: 246px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .adm-family-lighthouse-art {
+    right: 256px;
+  }
+}
+
+.adm-family-header-inner {
+  position: relative;
+  z-index: 2;
+  padding: 6px 2px 4px;
+}
+
+@media (min-width: 640px) {
+  .adm-family-header-inner {
+    padding: 8px 4px 6px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .adm-family-header-inner {
+    padding: 10px 6px 8px;
+  }
+}
+
+/* ── Top Brand & Family Title Row ── */
+.adm-family-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.adm-family-title-col {
+  min-width: 0;
+  max-width: 640px;
+}
+
+.adm-family-title-wrap {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.adm-family-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(30px, 3.7vw, 44px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.008em;
+  color: #e6cd98;
+  text-shadow:
+    0 2px 10px rgba(0, 6, 18, 0.72),
+    0 1px 0 rgba(255, 245, 212, 0.12);
+}
+
+.adm-family-title-rule {
+  display: block;
+  width: 100%;
+  height: 1.25px;
+  margin-top: 9px;
+  background: linear-gradient(
+    90deg,
+    rgba(226, 200, 144, 0.88) 0%,
+    rgba(208, 178, 118, 0.76) 82%,
+    rgba(186, 154, 96, 0.42) 100%
+  );
+  box-shadow: 0 1px 4px rgba(0, 6, 18, 0.65);
+}
+
+.adm-family-subtitle {
+  margin: 12px 0 0;
+  font-size: clamp(15px, 1.55vw, 19px);
+  font-weight: 400;
+  line-height: 1.35;
+  color: #b5cfe8;
+  letter-spacing: 0.004em;
+  text-shadow: 0 1px 6px rgba(0, 6, 18, 0.72);
+}
+
+.adm-family-tagline {
+  flex-shrink: 0;
+  width: 215px;
+  max-width: 215px;
+  text-align: right;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  color: rgba(215, 232, 248, 0.90);
+  text-shadow: 0 2px 8px rgba(0, 6, 18, 0.9);
+  padding-top: 4px;
+  user-select: none;
+}
+
+@media (min-width: 1024px) {
+  .adm-family-tagline {
+    width: 222px;
+    max-width: 222px;
+    font-size: 10.5px;
+  }
+}
+
+/* ── Centerpiece 4K Machined Recessed Student Switcher Bezel (Sleek Compact Scale) ── */
+.adm-family-dock-wrap {
+  position: relative;
+  width: 100%;
+  padding-inline: 5px;
+}
+
+/* Sculpted Brushed Antique-Brass Side Lugs (flush on left & right housing cheeks) */
+.adm-family-dock-lug {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5.5px;
+  height: 30px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #f1dca0 0%,
+    #d6b672 22%,
+    #b6914c 56%,
+    #8c6b31 86%,
+    #664c1f 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 249, 224, 0.72),
+    inset 0 -1px 1px rgba(48, 30, 8, 0.75),
+    0 3px 8px rgba(0, 5, 16, 0.75);
+}
+
+.adm-family-dock-lug--left {
+  left: 0;
+  border-radius: 3px 0 0 3px;
+  border-left: 1px solid rgba(255, 242, 200, 0.45);
+}
+
+.adm-family-dock-lug--right {
+  right: 0;
+  border-radius: 0 3px 3px 0;
+  border-right: 1px solid rgba(255, 242, 200, 0.35);
+}
+
+/* Outer Double-Walled Machined Anodized Navy Housing */
+.adm-family-dock {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  border-radius: 15px;
+  padding: 3.5px;
+  background: linear-gradient(180deg, #0b2644 0%, #061930 55%, #041224 100%);
+  border: 1.25px solid rgba(118, 168, 218, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(178, 220, 255, 0.22),
+    inset 0 -1px 0 rgba(2, 9, 20, 0.85),
+    0 10px 22px rgba(0, 5, 16, 0.58),
+    0 2px 6px rgba(0, 4, 14, 0.44);
+}
+
+/* Inner Recessed Machined Cavity Well */
+.adm-family-dock-well {
+  border-radius: 12px;
+  padding: 5.5px;
+  background: linear-gradient(180deg, #031122 0%, #05182e 100%);
+  border: 1px solid rgba(82, 130, 178, 0.24);
+  box-shadow:
+    inset 0 3px 10px rgba(0, 4, 12, 0.88),
+    inset 0 1px 2px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(145, 195, 240, 0.14);
+}
+
+.adm-family-dock-grid {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+}
+
+/* Single-student state: ~45% active student key + ~55% "+ Add student to your plan" key */
+.adm-family-dock-grid--single {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .adm-family-dock-grid--single {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  }
+}
+
+/* Multi-student state: balanced equal-width machined keys (2, 3, or 4 across) */
+.adm-family-dock-grid--multi {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 540px) {
+  .adm-family-dock-grid--multi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 820px) {
+  .adm-family-dock-grid--multi {
+    grid-template-columns: repeat(var(--adm-student-cols, 3), minmax(0, 1fr));
+  }
+}
+
+/* ── Shared Hardware Key Geometry (Compact Refined Proportions) ── */
+.adm-family-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+  padding: 10px 14px 9px;
+  border-radius: 9px;
+  cursor: pointer;
+  user-select: none;
+  text-align: center;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+@media (min-width: 768px) {
+  .adm-family-tile {
+    min-height: 84px;
+    padding: 11px 16px 10px;
+  }
+}
+
+.adm-family-tile:focus-visible {
+  outline: 2px solid #52f2cc;
+  outline-offset: 2px;
+}
+
+/* Active Selected Student Key: Physically Depressed / Recessed Dark Navy Well */
+.adm-family-tile--active {
+  background:
+    radial-gradient(ellipse 78% 72% at 50% 82%, rgba(62, 232, 192, 0.08) 0%, transparent 66%),
+    linear-gradient(180deg, #061a32 0%, #09213d 62%, #0c2747 100%);
+  border: 1px solid rgba(118, 168, 216, 0.28);
+  box-shadow:
+    inset 0 5px 14px rgba(0, 4, 14, 0.78),
+    inset 0 1px 3px rgba(0, 0, 0, 0.65),
+    inset 0 -1px 0 rgba(140, 192, 240, 0.18),
+    0 1px 0 rgba(128, 178, 226, 0.16);
+}
+
+/* Unselected Student Key & "Add student to your plan" Key: Proud Raised Satin-Navy Metal */
+.adm-family-tile--raised {
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(164, 210, 250, 0.11) 0%, transparent 68%),
+    linear-gradient(180deg, #163d63 0%, #113254 46%, #0c2846 100%);
+  border: 1px solid rgba(136, 188, 236, 0.30);
+  box-shadow:
+    inset 0 1.5px 0 rgba(196, 230, 255, 0.28),
+    inset 0 -2px 5px rgba(2, 10, 24, 0.56),
+    0 6px 14px rgba(0, 5, 16, 0.54),
+    0 1.5px 3px rgba(0, 4, 12, 0.68);
+}
+
+.adm-family-tile--raised:hover {
+  background:
+    radial-gradient(ellipse 84% 58% at 50% 0%, rgba(186, 224, 255, 0.16) 0%, transparent 70%),
+    linear-gradient(180deg, #1a456f 0%, #14395f 48%, #0e2e4f 100%);
+  border-color: rgba(170, 212, 250, 0.44);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(214, 238, 255, 0.36),
+    inset 0 -2px 5px rgba(2, 10, 24, 0.54),
+    0 8px 18px rgba(0, 5, 16, 0.62),
+    0 2px 4px rgba(0, 4, 12, 0.72);
+}
+
+.adm-family-tile--raised:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 5, 16, 0.65),
+    0 2px 6px rgba(0, 5, 16, 0.48);
+}
+
+/* Student Tile Typography */
+.adm-family-tile-name {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(20px, 1.85vw, 25px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+  color: #e6cd98;
+  text-shadow: 0 2px 8px rgba(0, 5, 16, 0.65);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-family-tile-age {
+  margin-top: 3px;
+  font-size: clamp(12.5px, 1.05vw, 14px);
+  font-weight: 400;
+  line-height: 1.2;
+  color: #b4cee6;
+  letter-spacing: 0.01em;
+}
+
+/* Luminous Seafoam-Mint LED Indicator Bar (Active) vs Recessed Dark Trough (Inactive) */
+.adm-family-led {
+  margin-top: 9px;
+  width: 48px;
+  height: 5.5px;
+  border-radius: 9999px;
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+
+.adm-family-led--on {
+  background: linear-gradient(180deg, #98ffe7 0%, #52f3cc 46%, #2ed6ae 100%);
+  box-shadow:
+    0 0 10px rgba(82, 243, 204, 0.92),
+    0 0 24px rgba(52, 226, 184, 0.48),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+.adm-family-led--off {
+  background: linear-gradient(180deg, #041120 0%, #091f36 100%);
+  box-shadow:
+    inset 0 2px 3.5px rgba(0, 4, 12, 0.92),
+    0 1px 0 rgba(146, 196, 240, 0.24);
+}
+
+/* Single-Student "+ Add student to your plan" Key */
+.adm-family-add-tile {
+  flex-direction: row;
+  gap: 10px;
+  padding-inline: 18px;
+}
+
+.adm-family-add-plus {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(0, 5, 16, 0.72));
+  transition: transform 180ms ease;
+}
+
+.adm-family-add-tile:hover .adm-family-add-plus {
+  transform: scale(1.06);
+}
+
+.adm-family-add-label {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(16.5px, 1.55vw, 21px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: #e6cd98;
+  text-shadow: 0 2px 8px rgba(0, 5, 16, 0.65);
+}
+
+/* ── Student Profile Status Bar (Directly Beneath Switcher Bezel) ── */
+.adm-family-profile-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+@media (min-width: 768px) {
+  .adm-family-profile-bar {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+  }
+}
+
+.adm-family-profile-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8eb0d2;
+  margin-bottom: 5px;
+}
+
+.adm-family-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.adm-family-profile-name {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(25px, 2.5vw, 31px);
+  font-weight: 500;
+  line-height: 1.1;
+  color: #e6cd98;
+  text-shadow: 0 2px 8px rgba(0, 5, 16, 0.65);
+}
+
+.adm-family-vdiv {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  background: rgba(145, 192, 234, 0.30);
+  flex-shrink: 0;
+}
+
+.adm-family-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 400;
+  color: #cbe0f4;
+}
+
+.adm-family-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: #4ef0c8;
+  box-shadow: 0 0 8px rgba(78, 240, 200, 0.85);
+  flex-shrink: 0;
+}
+
+.adm-family-plan-summary {
+  font-size: 15px;
+  font-weight: 400;
+  color: #b4cee6;
+}
+
+/* Machined Dark-Navy "Message Advocate" Hardware Plaque Button */
+.adm-family-msg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 22px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #102d4e 0%, #091f39 100%);
+  border: 1px solid rgba(132, 184, 232, 0.38);
+  color: #e6cd98;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(190, 226, 255, 0.20),
+    inset 0 -1px 2px rgba(2, 10, 24, 0.62),
+    0 5px 14px rgba(0, 5, 16, 0.54);
+  transition:
+    transform 150ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.adm-family-msg-btn:hover {
+  background: linear-gradient(180deg, #163960 0%, #0d2746 100%);
+  border-color: rgba(226, 200, 144, 0.58);
+  color: #f4dfad;
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(214, 238, 255, 0.28),
+    0 7px 18px rgba(0, 5, 16, 0.62);
+}
+
+.adm-family-msg-btn:active {
+  transform: translateY(0.5px);
+}
+
+.adm-family-msg-btn:focus-visible {
+  outline: 2px solid #e6cd98;
+  outline-offset: 2px;
+}
+
+/* ── Calm Dignified Family Billing Footer Strip ── */
+.adm-family-footer-divider {
+  width: 100%;
+  height: 1px;
+  margin: 18px 0 14px;
+  background: linear-gradient(
+    90deg,
+    rgba(162, 204, 240, 0.26) 0%,
+    rgba(162, 204, 240, 0.44) 50%,
+    rgba(162, 204, 240, 0.26) 100%
+  );
+}
+
+.adm-family-billing-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.adm-family-billing-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.adm-family-billing-label {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 16.5px;
+  font-weight: 500;
+  color: #e6cd98;
+  letter-spacing: 0.005em;
+}
+
+.adm-family-billing-status {
+  font-size: 15px;
+  font-weight: 400;
+  color: #b4cee6;
+}
+
+.adm-family-billing-action {
+  background: transparent;
+  border: 0;
+  padding: 0 0 3px;
+  font-size: 15px;
+  font-weight: 400;
+  color: #e6cd98;
+  border-bottom: 1px solid rgba(230, 205, 152, 0.72);
+  cursor: pointer;
+  letter-spacing: 0.005em;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.adm-family-billing-action:hover {
+  color: #f8e6ba;
+  border-bottom-color: #f8e6ba;
+}
+
+.adm-family-billing-action:focus-visible {
+  outline: 2px solid #e6cd98;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
