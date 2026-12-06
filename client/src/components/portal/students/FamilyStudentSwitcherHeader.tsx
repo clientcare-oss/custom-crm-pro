@@ -26,6 +26,8 @@ export interface FamilyStudentSwitcherHeaderProps {
   parentLastName?: string | null;
   parentFullName?: string | null;
   onSelectStudent?: (studentId: number) => void;
+  /** When true, renders only the open-background Family Title, blind-debossed lighthouse, and tagline above the unified mechanical selector assembly. */
+  hideDock?: boolean;
 }
 
 function FamilyStudentSwitcherHeaderInner({
@@ -36,6 +38,7 @@ function FamilyStudentSwitcherHeaderInner({
   parentLastName,
   parentFullName,
   onSelectStudent,
+  hideDock = false,
 }: FamilyStudentSwitcherHeaderProps) {
   const [showAddStudentModal, setShowAddStudentModal] = useState(false);
   const [siblingFirstName, setSiblingFirstName] = useState("");
@@ -109,7 +112,7 @@ function FamilyStudentSwitcherHeaderInner({
 
         <div className="adm-family-header-inner">
           {/* ── TOP BRAND & FAMILY HEADING ROW ── */}
-          <div className="adm-family-header-top">
+          <div className={`adm-family-header-top ${hideDock ? "adm-family-header-top--compact" : ""}`}>
             <div className="adm-family-title-col">
               <div className="adm-family-title-wrap">
                 <h1 data-testid="family-portal-title" className="adm-family-title">
@@ -129,6 +132,7 @@ function FamilyStudentSwitcherHeaderInner({
           </div>
 
           {/* ── CENTERPIECE 4K MACHINED RECESSED STUDENT SWITCHER BEZEL ── */}
+          {!hideDock && (
           <div className="adm-family-dock-wrap">
             <span aria-hidden="true" className="adm-family-dock-lug adm-family-dock-lug--left" />
             <span aria-hidden="true" className="adm-family-dock-lug adm-family-dock-lug--right" />
@@ -215,6 +219,7 @@ function FamilyStudentSwitcherHeaderInner({
               </div>
             </div>
           </div>
+          )}
         </div>
       </section>
 

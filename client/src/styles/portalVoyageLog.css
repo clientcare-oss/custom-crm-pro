@@ -9,6 +9,7 @@
 
 .adm-voyage-page {
   position: relative;
+  isolation: isolate;
   width: 100%;
   min-height: 100%;
   box-sizing: border-box;
@@ -19,6 +20,20 @@
     #122B47;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Full-bleed faded 4K Admiralty nautical ocean chart spanning the entire Voyage Log background at true 1:1 viewport scale */
+.adm-voyage-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("/assets/portal-voyage/voyage-ocean-chart-bg-4k.webp?v=6");
+  background-size: 100% auto;
+  background-position: center top;
+  background-repeat: repeat-y;
+  opacity: 0.60;
 }
 
 /* First-view stage: full meeting list + complete player from title through playback controls */
@@ -1283,6 +1298,8 @@
 
 /* ── BELOW-THE-FOLD QUIET ADMIRALTY DOSSIER (Strictly Below the First Desktop View) ── */
 .adm-voyage-dossier {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;

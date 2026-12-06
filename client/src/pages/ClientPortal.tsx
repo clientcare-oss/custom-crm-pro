@@ -986,7 +986,7 @@ export default function ClientPortal() {
       id: 101,
       firstName: "Liam",
       lastName: "Jenkins",
-      gradeLevel: "4th Grade",
+      gradeLevel: "9th Grade",
       caseId: "WP-2026-0001",
       parentContactId: 1,
       parentName: "Jennifer Jenkins",

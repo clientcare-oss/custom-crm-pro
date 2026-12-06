@@ -128,11 +128,11 @@ describe("Portal My Students — 4K Admiralty Family Header (PG-023-STU)", () =>
     expect(cssSrc).toContain("adm-family-led--on");
     expect(cssSrc).toContain("adm-family-led--off");
 
-    // Mounted strictly above the Student Dossier Plate with redundant book index tabs removed
+    // Mounted strictly above the unified StudentMechanicalAssembly with redundant book index tabs removed
     const headerIdx = tabSrc.indexOf("<FamilyStudentSwitcherHeader");
-    const plateIdx = tabSrc.indexOf("<StudentDossierPlate");
+    const assemblyIdx = tabSrc.indexOf("<StudentMechanicalAssembly");
     expect(headerIdx).toBeGreaterThan(-1);
-    expect(plateIdx).toBeGreaterThan(headerIdx);
+    expect(assemblyIdx).toBeGreaterThan(headerIdx);
     expect(tabSrc).not.toContain("<StudentBookTabs");
 
     // 4K studio assets exist and are substantial

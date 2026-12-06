@@ -75,6 +75,10 @@
   margin-bottom: 24px;
 }
 
+.adm-family-header-top--compact {
+  margin-bottom: 4px;
+}
+
 .adm-family-title-col {
   min-width: 0;
   max-width: 640px;

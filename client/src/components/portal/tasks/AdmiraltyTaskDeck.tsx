@@ -348,17 +348,9 @@ export function AdmiraltyTaskDeck({
                     "All parent tasks are complete."
                   )
                 ) : isCompletedVisual ? (
-                  <>
-                    Select No to reopen
-                    <br />
-                    this task.
-                  </>
+                  "Select No to reopen this task."
                 ) : (
-                  <>
-                    Select Yes to mark
-                    <br />
-                    this task complete.
-                  </>
+                  "Select Yes to mark this task complete."
                 )}
               </p>
             </>

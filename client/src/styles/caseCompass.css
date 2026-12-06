@@ -560,6 +560,109 @@
   }
 }
 
+/* ── CASE COMPASS APPOINTMENT BOX BACKGROUND TEST EDITOR OVERRIDES (Current vs New Velvet Blue) ── */
+/* Uses a dedicated ::before background plate layer when experimenting so Brightness / Blue Richness /
+   Contrast tune ONLY the box surface while keeping crisp serif titles, gold icons, and LEDs untouched! */
+[data-appt-bg-mode="new-blue"] .adm-appt-card,
+[data-appt-bg-tuned="true"] .adm-appt-card {
+  isolation: isolate;
+}
+
+[data-appt-bg-mode="new-blue"] .adm-appt-card > *,
+[data-appt-bg-tuned="true"] .adm-appt-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Mobile / narrow fallback card with new uploaded velvet-blue swatch */
+[data-appt-bg-mode="new-blue"] .adm-appt-card {
+  background:
+    radial-gradient(ellipse 92% 62% at 50% 24%, rgba(36, 76, 124, 0.14) 0%, transparent 74%) padding-box,
+    radial-gradient(ellipse 88% 54% at 50% 100%, rgba(2, 8, 18, 0.56) 0%, transparent 74%) padding-box,
+    url('/images/admiralty-blue-swatch-test.png') center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #C8A870 0%,
+      #9E7C44 18%,
+      #6C4E22 38%,
+      #C4A36A 56%,
+      #5B3F19 76%,
+      #BFA068 92%,
+      #D2B37A 100%
+    ) border-box;
+}
+
+@media (min-width: 900px) {
+  [data-appt-bg-mode="new-blue"] .adm-appt-card,
+  [data-appt-bg-tuned="true"] .adm-appt-card {
+    background: none;
+  }
+
+  [data-appt-bg-mode="new-blue"] .adm-appt-card::before,
+  [data-appt-bg-tuned="true"] .adm-appt-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: url('/images/compass-session-card-plate.png') 0 0 / 100% 100% no-repeat;
+    filter:
+      brightness(var(--cc-appt-test-brightness, 1))
+      saturate(var(--cc-appt-test-saturate, 1))
+      contrast(var(--cc-appt-test-contrast, 1));
+  }
+
+  [data-appt-bg-mode="new-blue"] .adm-appt-card::before {
+    background-image: url('/images/compass-session-card-plate-blue-test.png');
+  }
+}
+
+/* When Scope = "All Appt Boxes", also apply the new velvet-blue swatch to the wired Meeting Link Needed box & pills */
+[data-appt-bg-mode="new-blue"][data-appt-bg-scope="all"] .adm-link-needed-callout {
+  background:
+    radial-gradient(ellipse 88% 54% at 50% 20%, rgba(36, 78, 126, 0.16) 0%, transparent 72%) padding-box,
+    radial-gradient(ellipse 86% 52% at 50% 100%, rgba(2, 8, 18, 0.56) 0%, transparent 74%) padding-box,
+    url('/images/admiralty-blue-swatch-test.png') center / cover no-repeat padding-box,
+    linear-gradient(
+      135deg,
+      #C8A870 0%,
+      #9E7C44 18%,
+      #6C4E22 38%,
+      #C4A36A 56%,
+      #5B3F19 76%,
+      #BFA068 92%,
+      #D2B37A 100%
+    ) border-box;
+}
+
+[data-appt-bg-mode="new-blue"][data-appt-bg-scope="all"] .adm-session-pill-received {
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(44, 88, 138, 0.20) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-blue-swatch-test.png') center / cover no-repeat padding-box,
+    linear-gradient(135deg, #C9A970 0%, #9B7942 26%, #684B20 54%, #C2A066 84%, #D4B57B 100%) border-box;
+}
+
+[data-appt-bg-mode="new-blue"][data-appt-bg-scope="all"] .adm-session-pill-needed {
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(56, 62, 102, 0.18) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-blue-swatch-test.png') center / cover no-repeat padding-box,
+    linear-gradient(135deg, #CCA46A 0%, #A26E44 26%, #783D3A 54%, #B99156 84%, #D2AD72 100%) border-box;
+}
+
+[data-appt-bg-mode="new-blue"][data-appt-bg-scope="all"] .adm-session-pill-join {
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(255, 226, 138, 0.18) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-blue-swatch-test.png') center / cover no-repeat padding-box,
+    linear-gradient(135deg, #F6DA92 0%, #CFA352 24%, #8A6224 52%, #E4BD6C 82%, #FAEAAC 100%) border-box;
+}
+
+[data-appt-bg-mode="new-blue"][data-appt-bg-scope="all"] .adm-provide-link-btn {
+  background:
+    radial-gradient(ellipse 84% 52% at 50% 0%, rgba(214, 180, 114, 0.14) 0%, transparent 72%) padding-box,
+    url('/images/admiralty-blue-swatch-test.png') center / cover no-repeat padding-box,
+    linear-gradient(135deg, #CFAF74 0%, #A27F46 24%, #6C4E22 50%, #C8A66A 78%, #D6B87E 100%) border-box;
+}
+
 /* 3D Turned Solid-Brass Vertical Divider Rod */
 .adm-appt-divider {
   width: 2px;

@@ -50,11 +50,8 @@ import {
 import { toast } from "sonner";
 import { WaypointCompassRose } from "@/components/portal/PlanTransitionExperience";
 import { FamilyStudentSwitcherHeader } from "@/components/portal/students/FamilyStudentSwitcherHeader";
-import {
-  StudentDossierPlate,
-  type StudentDossierSnapshot,
-} from "@/components/portal/students/StudentDossierPlate";
-import { StudentSwitcherBeamOverlay } from "@/components/portal/students/StudentSwitcherBeamOverlay";
+import { StudentMechanicalAssembly } from "@/components/portal/students/StudentMechanicalAssembly";
+import { resolveFamilyTitle } from "@/components/portal/students/familyHeaderHelpers";
 import { trpc } from "@/lib/trpc";
 
 interface PortalStudentDetailsTabProps {
@@ -399,53 +396,18 @@ export function PortalStudentDetailsTab({
     return [];
   }, [portalStudents, effectiveStudent]);
 
-  const stageRef = useRef<HTMLDivElement>(null);
-  const dossierPlateRef = useRef<HTMLDivElement>(null);
-  const dossierPortRef = useRef<HTMLDivElement>(null);
-  const activeStudentKey = String(selectedStudentId ?? effectiveStudent?.id ?? studentFullName);
-
-  const dossierSnapshot: StudentDossierSnapshot = React.useMemo(
-    () => ({
-      studentKey: activeStudentKey,
-      studentFullName,
-      planType,
-      caseType,
-      studentAge: String(studentAge),
-      cleanGrade,
-      displayDistrict,
-      studentSchool,
-      transferSchool,
-      studentGtid,
-      displayEligibility,
-      displayMedicalDiagnoses,
-      parentFullName,
-      parentPhone,
-      appointments: displayAppointments,
-    }),
-    [
-      activeStudentKey,
-      studentFullName,
-      planType,
-      caseType,
-      studentAge,
-      cleanGrade,
-      displayDistrict,
-      studentSchool,
-      transferSchool,
-      studentGtid,
-      displayEligibility,
-      displayMedicalDiagnoses,
-      parentFullName,
-      parentPhone,
-      displayAppointments,
-    ]
-  );
+  const familyTitle = resolveFamilyTitle({
+    parentLastName: parentContact?.lastName,
+    studentLastName,
+    parentFullName,
+  });
 
   return (
     <div className="max-w-7xl mx-auto space-y-5 text-white animate-in fade-in duration-300 pb-16">
-      {/* ── UNIFIED 4K FAMILY SWITCHER + PHOTONIC CONDUIT + MECHANICAL CLOCKWORK STUDENT DOSSIER PLATE ── */}
-      <div ref={stageRef} className="adm-student-stage">
+      {/* ── FAMILY BANNER + UNIFIED CONNECTED MECHANICAL STUDENT SELECTOR & PROFILE ASSEMBLY ── */}
+      <div className="space-y-3">
         <FamilyStudentSwitcherHeader
+          hideDock
           students={familyTabStudents}
           activeStudent={effectiveStudent}
           activeStudentId={selectedStudentId ?? effectiveStudent?.id}
@@ -455,10 +417,17 @@ export function PortalStudentDetailsTab({
           onSelectStudent={onSelectStudent}
         />
 
-        <StudentDossierPlate
-          snapshot={dossierSnapshot}
+        <StudentMechanicalAssembly
+          students={familyTabStudents}
+          selectedStudentId={selectedStudentId ?? effectiveStudent?.id}
+          effectiveStudent={effectiveStudent}
+          studentDetail={studentDetail}
+          familyTitle={familyTitle}
+          parentFullName={parentFullName}
+          parentPhone={parentPhone}
           paymentDeclined={paymentDeclined}
-          isPowered
+          appointments={displayAppointments}
+          onSelectStudent={onSelectStudent}
           onMessageAdvocate={() => onNavigateTab("communication")}
           onUpdatePaymentMethod={() => {
             try {
@@ -468,15 +437,6 @@ export function PortalStudentDetailsTab({
             window.dispatchEvent(new CustomEvent("waypoint:focus-payment-method"));
           }}
           onOpenScheduler={onOpenScheduler}
-          plateRef={dossierPlateRef}
-          portRef={dossierPortRef}
-        />
-
-        <StudentSwitcherBeamOverlay
-          stageRef={stageRef}
-          plateRef={dossierPlateRef}
-          portRef={dossierPortRef}
-          activeStudentKey={activeStudentKey}
         />
       </div>
 

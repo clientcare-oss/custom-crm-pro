@@ -284,7 +284,7 @@ export function LeadPassDispenserConsole({
         aria-label="Waypoint Lead Center 12-Pocket Upright Boarding Pass Rack"
       >
         <img
-          src="/images/lead-center/dispenser-cabinet-12pocket-v2.jpg"
+          src="/images/lead-center/dispenser-cabinet-12pocket-4k.webp"
           alt=""
           aria-hidden="true"
           className="lpd-photo-chassis"
@@ -633,14 +633,14 @@ export function LeadPassDispenserConsole({
               className="lpd-rotary-dial-btn"
             >
               <img
-                src="/images/lead-center/lead-center-rotary-bezel.png"
+                src="/images/lead-center/lead-center-rotary-bezel-4k.png"
                 alt=""
                 aria-hidden="true"
                 draggable={false}
                 className="lpd-rotary-bezel-img"
               />
               <img
-                src="/images/lead-center/lead-center-rotary-knob.png"
+                src="/images/lead-center/lead-center-rotary-knob-4k.png"
                 alt=""
                 aria-hidden="true"
                 draggable={false}
@@ -658,7 +658,7 @@ export function LeadPassDispenserConsole({
             aria-label="Add Lead"
           >
             <img
-              src="/images/lead-center/lead-center-add-btn-blank.png"
+              src="/images/lead-center/lead-center-add-btn-4k.png"
               alt=""
               aria-hidden="true"
               draggable={false}
@@ -679,7 +679,7 @@ export function LeadPassDispenserConsole({
           aria-hidden="true"
         >
           <image
-            href="/images/lead-center/dispenser-cabinet-12pocket-v2.jpg"
+            href="/images/lead-center/dispenser-cabinet-12pocket-4k.webp"
             x="0"
             y="0"
             width="1024"

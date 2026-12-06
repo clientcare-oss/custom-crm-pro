@@ -1,11 +1,17 @@
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
-import { Clock, Settings, MapPin, Target, Scale, Dribbble, Sliders, CalendarDays, Pencil, Plus } from "lucide-react";
+import { Clock, Settings, MapPin, Target, Scale, Dribbble, Sliders, CalendarDays, Pencil, Plus, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import PageIdBadge from "@/components/PageIdBadge";
 import CompassSettingsModal from "@/components/students/compass/CompassSettingsModal";
 import CompassTextEditorDrawer from "@/components/compass/CompassTextEditorDrawer";
+import {
+  CompassApptBgTestEditor,
+  loadApptBgTestSettings,
+  saveApptBgTestSettings,
+  type ApptBgTestSettings,
+} from "@/components/compass/CompassApptBgTestEditor";
 import {
   buildCompassSessionItems,
   buildSessionManifoldBranchPath,
@@ -496,6 +502,23 @@ export default function CaseCompassCard({
     bgOpacity: 52,
   });
   const [isEditingBg, setIsEditingBg] = useState(false);
+  const [isApptBgTestOpen, setIsApptBgTestOpen] = useState(false);
+  const [apptBgTest, setApptBgTest] = useState<ApptBgTestSettings>(() => loadApptBgTestSettings());
+
+  const handleApptBgTestChange = (next: ApptBgTestSettings) => {
+    setApptBgTest(next);
+    saveApptBgTestSettings(next);
+  };
+
+  const handleToggleApptBgTest = () => {
+    setIsApptBgTestOpen((wasOpen) => {
+      const nextOpen = !wasOpen;
+      if (nextOpen && activeSection !== "nextMeeting") {
+        setActiveSection("nextMeeting");
+      }
+      return nextOpen;
+    });
+  };
 
   useEffect(() => {
     const saved = localStorage.getItem("crm_compass_bg_settings");
@@ -1618,9 +1641,24 @@ export default function CaseCompassCard({
   };
 
   const HeroShell = seamlessPortal ? "div" : Card;
+  const isApptBgTuned =
+    apptBgTest.brightness !== 100 || apptBgTest.saturate !== 100 || apptBgTest.contrast !== 100;
 
   return (
-    <div className="w-full" data-testid="portal-case-compass-card">
+    <div
+      className="w-full"
+      data-testid="portal-case-compass-card"
+      data-appt-bg-mode={apptBgTest.variant}
+      data-appt-bg-scope={apptBgTest.scope}
+      data-appt-bg-tuned={isApptBgTuned ? "true" : "false"}
+      style={
+        {
+          "--cc-appt-test-brightness": String((apptBgTest.brightness / 100).toFixed(2)),
+          "--cc-appt-test-saturate": String((apptBgTest.saturate / 100).toFixed(2)),
+          "--cc-appt-test-contrast": String((apptBgTest.contrast / 100).toFixed(2)),
+        } as React.CSSProperties
+      }
+    >
       <HeroShell
         className={seamlessPortal ? "cc-hero-seamless" : "cc-hero-card p-0 gap-0"}
         style={seamlessPortal ? undefined : { backgroundColor: "#041020" }}
@@ -1661,8 +1699,25 @@ export default function CaseCompassCard({
                 </div>
               </div>
 
-              {/* Right slot: Admin / Sample Controls */}
+              {/* Right slot: Test Editor & Admin / Sample Controls */}
               <div className="flex items-center gap-2.5 pt-0.5 pointer-events-auto">
+              <button
+                type="button"
+                data-testid="compass-appt-bg-test-btn"
+                onClick={handleToggleApptBgTest}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm cursor-pointer border ${
+                  isApptBgTestOpen || apptBgTest.variant === "new-blue"
+                    ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border-[#FFE394]/60 shadow-[0_3px_10px_rgba(0,0,0,0.75)]"
+                    : "bg-[#08172E]/85 hover:bg-[#0D2345] text-[#F5D98E] border-[#C5A059]/45 hover:border-[#FFE394]/65"
+                }`}
+                title="Experiment with Current vs New Blue appointment box backgrounds"
+              >
+                <FlaskConical className="h-3.5 w-3.5" />
+                <span>
+                  {apptBgTest.variant === "new-blue" ? "Test Editor · New Blue" : "Test Editor"}
+                </span>
+              </button>
+
               {isSampleCase && !isAdminView && (
                 <span className="text-xs lg:text-sm font-medium tracking-wide text-[#DDE6F4]/85">
                   Sample case
@@ -2031,6 +2086,19 @@ export default function CaseCompassCard({
             <div className="w-full flex items-center justify-between gap-2">
               <PageIdBadge id="PG-023-CMP" name="Case Compass" />
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="compass-appt-bg-test-btn-mobile"
+                  onClick={handleToggleApptBgTest}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer border ${
+                    isApptBgTestOpen || apptBgTest.variant === "new-blue"
+                      ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border-[#FFE394]/60"
+                      : "bg-[#08172E]/85 text-[#F5D98E] border-[#C5A059]/45"
+                  }`}
+                >
+                  <FlaskConical className="h-3 w-3" />
+                  <span>{apptBgTest.variant === "new-blue" ? "New Blue" : "Test Editor"}</span>
+                </button>
                 {isSampleCase && !isAdminView && (
                   <span className="text-xs text-[#DDE6F4]/80">Sample case</span>
                 )}
@@ -2129,6 +2197,17 @@ export default function CaseCompassCard({
             </div>
           )}
         </div>
+
+        {/* Appointment Box Background A/B Test Editor */}
+        {isApptBgTestOpen && (
+          <CompassApptBgTestEditor
+            settings={apptBgTest}
+            isShowingAppointmentBoxes={isSessionCardsView}
+            onChange={handleApptBgTestChange}
+            onShowAppointmentBoxes={() => setActiveSection("nextMeeting")}
+            onClose={() => setIsApptBgTestOpen(false)}
+          />
+        )}
 
         {/* Admin-Only Background Crop Editor */}
         {isAdminView && isEditingBg && (
