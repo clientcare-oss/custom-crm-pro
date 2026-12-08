@@ -10,6 +10,7 @@ import { registerStripeRoutes } from "../stripe";
 import { registerQuoWebhookRoutes } from "../quoWebhook";
 import { registerClerkWebhookRoutes } from "../clerkWebhook";
 import { registerRestApiRoutes } from "../restApi";
+import { registerRreWorkerRoutes } from "../routers/rreWorker";
 import { registerVoiceUploadRoutes } from "../voiceUpload";
 import { registerImageUploadRoutes } from "../imageUpload";
 import { registerVoyageWebhookRoutes } from "../voyageWebhook";
@@ -60,6 +61,7 @@ async function startServer() {
   registerWaypointPlacesRoutes(app);
   registerRadioUploadRoutes(app);
   registerRestApiRoutes(app);
+  registerRreWorkerRoutes(app);
   registerOAuthRoutes(app);
   // tRPC API
   app.use(

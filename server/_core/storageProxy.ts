@@ -10,6 +10,15 @@ import { getDb } from "../db";
 import { clientFiles, iepDocuments, draftIepHistory, portalSessions, agreements } from "../../drizzle/schema";
 import { inMemoryVaultFiles } from "../routers/clientFiles";
 import { isFileVisibleToClient } from "../db/fileVisibility";
+import { verifyWorkerArtifactGrant } from "../db/rreJobs";
+
+function extractWorkerGrantFromReq(req: any): string | undefined {
+  const headerGrant =
+    typeof req?.headers?.get === "function"
+      ? req.headers.get("x-rre-worker-grant")
+      : req?.headers?.["x-rre-worker-grant"];
+  return headerGrant ? String(headerGrant).trim() : undefined;
+}
 
 function extractPortalTokenFromReq(req: any): string | undefined {
   const cookieToken = req?.cookies?.portal_session;
@@ -39,6 +48,16 @@ export async function authorizeStorageKeyAccess(
   const hasTraversalSegment = cleanKey.split(/[\\/]/).some((seg) => seg === "..");
   if (!cleanKey || hasTraversalSegment) {
     return { status: 403, message: "Invalid storage key" };
+  }
+
+  // Scoped short-lived artifact download grant for an authenticated local AI pull-worker
+  const workerGrant = extractWorkerGrantFromReq(req);
+  if (workerGrant) {
+    const verified = await verifyWorkerArtifactGrant(workerGrant, cleanKey);
+    if (verified.valid) {
+      return { status: 200 };
+    }
+    return { status: 403, message: verified.reason || "Invalid worker artifact grant" };
   }
 
   const ctx = await createContext({ req, res } as any);

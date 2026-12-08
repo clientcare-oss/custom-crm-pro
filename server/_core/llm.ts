@@ -1,4 +1,6 @@
 import { ENV } from "./env";
+import { assertCloudCallPermitted } from "../services/aiGateway/policyStore";
+import { AiGatewayError, type AiProcessingCapability } from "../services/aiGateway/types";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -67,11 +69,13 @@ export const CF_MODELS = {
 export type InvokeParams = {
   messages: Message[];
   model?: string;
+  capability?: AiProcessingCapability;
   tools?: Tool[];
   toolChoice?: ToolChoice;
   tool_choice?: ToolChoice;
   maxTokens?: number;
   max_tokens?: number;
+  temperature?: number;
   outputSchema?: OutputSchema;
   output_schema?: OutputSchema;
   responseFormat?: ResponseFormat;
@@ -295,18 +299,80 @@ const normalizeResponseFormat = ({
 };
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
+  // 0. Fail-closed Scope A policy check BEFORE any cloud binding or HTTP call
+  await assertCloudCallPermitted(params.capability ?? "inference");
+
+  const {
+    messages,
+    tools,
+    toolChoice,
+    tool_choice,
+    maxTokens,
+    max_tokens,
+    temperature,
+    outputSchema,
+    output_schema,
+    responseFormat,
+    response_format,
+  } = params;
+
+  const normalizedMessages = messages.map(normalizeMessage);
+  const normalizedToolChoice = normalizeToolChoice(toolChoice || tool_choice, tools);
+  const normalizedResponseFormat = normalizeResponseFormat({
+    responseFormat,
+    response_format,
+    outputSchema,
+    output_schema,
+  });
+  const resolvedMaxTokens =
+    typeof max_tokens === "number"
+      ? max_tokens
+      : typeof maxTokens === "number"
+      ? maxTokens
+      : undefined;
+  const resolvedTemperature =
+    typeof temperature === "number" && Number.isFinite(temperature)
+      ? temperature
+      : undefined;
+
   // 1. If running inside Cloudflare Worker runtime, invoke native Workers AI binding directly
   const cfAiBinding = (globalThis as any).__CF_ENV_AI__;
   if (cfAiBinding && typeof cfAiBinding.run === "function") {
     const model = params.model || process.env.CF_AI_MODEL || CF_MODELS.DEEP;
     try {
-      const response = await cfAiBinding.run(model, {
-        messages: params.messages.map(normalizeMessage),
-      });
+      const nativePayload: Record<string, unknown> = {
+        messages: normalizedMessages,
+      };
+      if (typeof resolvedMaxTokens === "number") {
+        nativePayload.max_tokens = resolvedMaxTokens;
+      }
+      if (typeof resolvedTemperature === "number") {
+        nativePayload.temperature = resolvedTemperature;
+      }
+      if (tools && tools.length > 0) {
+        nativePayload.tools = tools;
+      }
+      if (normalizedToolChoice) {
+        nativePayload.tool_choice = normalizedToolChoice;
+      }
+      if (normalizedResponseFormat) {
+        nativePayload.response_format = normalizedResponseFormat;
+      }
+
+      const response = await cfAiBinding.run(model, nativePayload);
+      const rawContent =
+        response?.response !== undefined
+          ? response.response
+          : response?.choices?.[0]?.message?.content;
       const content =
-        response.response ||
-        response.choices?.[0]?.message?.content ||
-        JSON.stringify(response);
+        typeof rawContent === "string"
+          ? rawContent
+          : rawContent !== undefined && rawContent !== null
+          ? JSON.stringify(rawContent)
+          : JSON.stringify(response);
+      const toolCalls =
+        response?.tool_calls || response?.choices?.[0]?.message?.tool_calls;
+
       return {
         id: `cf-ai-binding-${Date.now()}`,
         created: Date.now(),
@@ -314,12 +380,20 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         choices: [
           {
             index: 0,
-            message: { role: "assistant", content },
-            finish_reason: "stop",
+            message: {
+              role: "assistant",
+              content,
+              ...(Array.isArray(toolCalls) && toolCalls.length > 0
+                ? { tool_calls: toolCalls }
+                : {}),
+            },
+            finish_reason: response?.choices?.[0]?.finish_reason || "stop",
           },
         ],
+        ...(response?.usage ? { usage: response.usage } : {}),
       };
     } catch (err: any) {
+      if (err instanceof AiGatewayError) throw err;
       console.warn("[Workers AI Binding Error, falling back to HTTP gateway]:", err?.message);
     }
   }
@@ -347,41 +421,23 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     };
   }
 
-  const {
-    messages,
-    tools,
-    toolChoice,
-    tool_choice,
-    outputSchema,
-    output_schema,
-    responseFormat,
-    response_format,
-  } = params;
-
   const payload: Record<string, unknown> = {
     model,
-    messages: messages.map(normalizeMessage),
+    messages: normalizedMessages,
   };
 
+  if (typeof resolvedMaxTokens === "number") {
+    payload.max_tokens = resolvedMaxTokens;
+  }
+  if (typeof resolvedTemperature === "number") {
+    payload.temperature = resolvedTemperature;
+  }
   if (tools && tools.length > 0) {
     payload.tools = tools;
   }
-
-  const normalizedToolChoice = normalizeToolChoice(
-    toolChoice || tool_choice,
-    tools
-  );
   if (normalizedToolChoice) {
     payload.tool_choice = normalizedToolChoice;
   }
-
-  const normalizedResponseFormat = normalizeResponseFormat({
-    responseFormat,
-    response_format,
-    outputSchema,
-    output_schema,
-  });
-
   if (normalizedResponseFormat) {
     payload.response_format = normalizedResponseFormat;
   }
@@ -397,7 +453,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (!response.ok) {
     const errorText = await response.text();
-    // If Cloudflare fails (e.g. 401 Unauthorized, rate limit) and OpenAI key is available, retry with OpenAI!
+    // If Cloudflare fails (e.g. 401 Unauthorized, rate limit) and OpenAI key is available, retry with OpenAI
     const openAiKey = process.env.OPENAI_API_KEY || "";
     if (openAiKey) {
       try {
@@ -406,8 +462,10 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
           : (process.env.OPENAI_MODEL || "gpt-4o-mini");
         const openAiPayload: Record<string, unknown> = {
           model: openAiModel,
-          messages: messages.map(normalizeMessage),
+          messages: normalizedMessages,
         };
+        if (typeof resolvedMaxTokens === "number") openAiPayload.max_tokens = resolvedMaxTokens;
+        if (typeof resolvedTemperature === "number") openAiPayload.temperature = resolvedTemperature;
         if (tools && tools.length > 0) openAiPayload.tools = tools;
         if (normalizedToolChoice) openAiPayload.tool_choice = normalizedToolChoice;
         if (normalizedResponseFormat) openAiPayload.response_format = normalizedResponseFormat;

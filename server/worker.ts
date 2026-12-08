@@ -377,6 +377,12 @@ export default {
       }
     }
 
+    // 4c. Handle Authenticated Outbound Local AI Pull-Worker Protocol (`/api/rre-worker/*`)
+    if (url.pathname.startsWith("/api/rre-worker/")) {
+      const { handleRreWorkerRequest } = await import("./routers/rreWorker");
+      return await handleRreWorkerRequest(request);
+    }
+
     // 5. Handle Storage requests (Strictly Authenticated, RBAC & Ownership Enforced)
     if (url.pathname.startsWith("/storage/")) {
       if (request.method === "OPTIONS") {
@@ -625,6 +631,7 @@ export default {
           now: scheduledTime,
           workerId: `cf-cron-${scheduledTime.getTime()}`,
         });
+        await db.markTimedOutLocalStepsUnavailable(scheduledTime.getTime());
         const { runScheduledWaypointPlacesRefresh } = await import(
           "./services/waypointPlacesDataEngine"
         );

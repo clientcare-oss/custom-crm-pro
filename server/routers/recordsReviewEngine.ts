@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, staffProcedure } from "../_core/trpc";
+import { router, staffProcedure, adminProcedure } from "../_core/trpc";
 import { checkBackendCaseAccess, type StaffAccessProfile } from "../_core/staffAccess";
+import { formatAdminAiPolicyView } from "../services/aiGateway/policyStore";
 import * as db from "../db";
 import {
   findAuthorizedStudentVaultFile,
@@ -596,6 +597,245 @@ export const recordsReviewEngineRouter = router({
         activePageNumber: input.activePageNumber,
         selectedPassageText: input.selectedPassageText,
         customPrompt: input.customPrompt,
+      });
+    }),
+
+  // ─── Phase 01: Scope A/B AI Policy, Multi-Cycle Versioned Reviews, Audit Log & Lease Queue ───
+
+  /** Returns active Scope A (AI Inference) vs Scope B (Storage Residency) policy settings (Staff-only). */
+  getAiPolicyConfig: staffProcedure.query(async ({ ctx }) => {
+    assertAdvocateOrStaff(ctx, "view");
+    const config = await db.getRreAiPolicyConfig();
+    return formatAdminAiPolicyView(config);
+  }),
+
+  /** Updates Scope A AI inference routing and Blueprint safety-net policy (Admin-only). */
+  updateAiPolicyConfig: adminProcedure
+    .input(
+      z.object({
+        aiRoutingMode: z
+          .enum(["cloud_approved", "local_only_ai", "controlled_hybrid"])
+          .optional(),
+        storageResidencyMode: z
+          .enum(["hosted_cloud_storage", "offline_local_storage_future"])
+          .optional(),
+        failClosedOnLocalUnavailable: z.boolean().optional(),
+        capabilityRouting: z
+          .object({
+            ocr: z.enum(["cloud", "local_worker"]).optional(),
+            embeddings: z.enum(["cloud", "local_worker"]).optional(),
+            extraction: z.enum(["cloud", "local_worker"]).optional(),
+            inference: z.enum(["cloud", "local_worker"]).optional(),
+            document_analysis: z.enum(["cloud", "local_worker"]).optional(),
+          })
+          .optional(),
+        localWorkerLeaseTtlSec: z.number().int().min(30).max(600).optional(),
+        localWorkerUnavailableTimeoutSec: z.number().int().min(30).max(3600).optional(),
+        autoPrepareBlueprintEnabled: z.boolean().optional(),
+        autoPrepareBlueprintLeadHours: z.number().int().min(1).max(336).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const updated = await db.updateRreAiPolicyConfig({
+        ...input,
+        updatedByUserId: ctx.user?.id ?? null,
+      });
+      return formatAdminAiPolicyView(updated);
+    }),
+
+  /** Lists all historical and active multi-cycle reviews for a student (Staff-only). */
+  listReviewCycles: staffProcedure
+    .input(z.object({ studentContactId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "view");
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.listReviewCyclesForStudent(resolvedId);
+    }),
+
+  /** Initializes a new comprehensive or supplemental review cycle (Staff-only). */
+  createReviewCycle: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        parentReviewId: z.number().int().positive().nullable().optional(),
+        reviewKind: z.enum(["comprehensive", "supplemental"]).optional(),
+        operatingMode: z.enum(["guided", "assisted", "fully_automated"]).optional(),
+        triggerSource: z
+          .enum(["manual", "blueprint_safety_net", "task_launch", "automation"])
+          .optional(),
+        linkedTaskId: z.number().int().positive().nullable().optional(),
+        linkedTaskKind: z.enum(["general", "project"]).nullable().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
+      return await db.createRreReviewCycle({
+        studentContactId: resolvedId,
+        parentContactId: student.parentContactId,
+        caseId: student.caseId,
+        parentReviewId: input.parentReviewId ?? null,
+        reviewKind: input.reviewKind,
+        operatingMode: input.operatingMode ?? "guided",
+        triggerSource: input.triggerSource ?? "manual",
+        linkedTaskId: input.linkedTaskId ?? null,
+        linkedTaskKind: input.linkedTaskKind ?? null,
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        actorEmployeeId: ctx.staffAccess?.employeeId ?? null,
+        actorName: actor.userName,
+      });
+    }),
+
+  /** Creates a supplemental review cycle preserving provenance from a prior review (Staff-only). */
+  createSupplementalCycle: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        parentReviewId: z.number().int().positive(),
+        operatingMode: z.enum(["guided", "assisted", "fully_automated"]).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
+      return await db.createRreReviewCycle({
+        studentContactId: resolvedId,
+        parentContactId: student.parentContactId,
+        caseId: student.caseId,
+        parentReviewId: input.parentReviewId,
+        reviewKind: "supplemental",
+        operatingMode: input.operatingMode ?? "assisted",
+        triggerSource: "manual",
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        actorEmployeeId: ctx.staffAccess?.employeeId ?? null,
+        actorName: actor.userName,
+      });
+    }),
+
+  /** Returns the append-only immutable audit trail for a review cycle (Staff-only). */
+  getAuditLog: staffProcedure
+    .input(z.object({ reviewId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "view");
+      return await db.listRreAuditLog(input.reviewId);
+    }),
+
+  /** Lists durable preparation jobs and step lease statuses for a review cycle (Staff-only). */
+  listJobsForReview: staffProcedure
+    .input(z.object({ reviewId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "view");
+      return await db.listRreJobsForReview(input.reviewId);
+    }),
+
+  /** Idempotently enqueues a durable multi-step RRE preparation job (Staff-only). */
+  enqueuePreparationJob: staffProcedure
+    .input(
+      z.object({
+        reviewId: z.number().int().positive(),
+        studentContactId: z.number().int().positive(),
+        operatingMode: z.enum(["guided", "assisted", "fully_automated"]),
+        triggerSource: z
+          .enum(["manual", "blueprint_safety_net", "task_launch", "automation"])
+          .default("manual"),
+        idempotencyKey: z.string().min(4).max(200),
+        steps: z
+          .array(
+            z.object({
+              stageNumber: z.number().int().min(1).max(9),
+              stepOrder: z.number().int().min(0),
+              stepKey: z.string().min(1).max(120),
+              capability: z.enum([
+                "intake",
+                "ocr",
+                "extract",
+                "infer",
+                "embed",
+                "compile",
+                "dispatch_draft",
+              ]),
+              payload: z.record(z.string(), z.unknown()).optional(),
+              maxAttempts: z.number().int().min(1).max(5).optional(),
+            })
+          )
+          .min(1),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.enqueueRreJob({
+        reviewId: input.reviewId,
+        studentContactId: resolvedId,
+        operatingMode: input.operatingMode,
+        triggerSource: input.triggerSource,
+        requestedByUserId: ctx.user?.id ?? null,
+        idempotencyKey: input.idempotencyKey,
+        steps: input.steps,
+      });
+    }),
+
+  /** Station 08 Human-Only Approval Gate (Staff-only, authenticated human actor strictly required). */
+  approveReviewCycle: staffProcedure
+    .input(
+      z.object({
+        reviewId: z.number().int().positive(),
+        expectedVersion: z.number().int().positive(),
+        checklistConfirmedCount: z.number().int().min(0),
+        checklistRequiredCount: z.number().int().min(1),
+        allowDocumentedLimitations: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      if (!actor.userId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Authenticated human user ID is required to approve a Records Review.",
+        });
+      }
+      return await db.recordHumanReviewApproval({
+        reviewId: input.reviewId,
+        expectedVersion: input.expectedVersion,
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        actorEmployeeId: ctx.staffAccess?.employeeId ?? null,
+        actorName: actor.userName,
+        checklistConfirmedCount: input.checklistConfirmedCount,
+        checklistRequiredCount: input.checklistRequiredCount,
+        allowDocumentedLimitations: input.allowDocumentedLimitations,
+      });
+    }),
+
+  /** Station 09 Finalize & Lock Read-Only (Staff-only, requires prior Station 08 human approval). */
+  finalizeReviewCycle: staffProcedure
+    .input(
+      z.object({
+        reviewId: z.number().int().positive(),
+        expectedVersion: z.number().int().positive(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      if (!actor.userId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Authenticated human user ID is required to finalize a Records Review.",
+        });
+      }
+      return await db.finalizeAndLockRreReview({
+        reviewId: input.reviewId,
+        expectedVersion: input.expectedVersion,
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        actorEmployeeId: ctx.staffAccess?.employeeId ?? null,
+        actorName: actor.userName,
       });
     }),
 });

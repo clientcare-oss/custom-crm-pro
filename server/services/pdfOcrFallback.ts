@@ -7,6 +7,8 @@
 
 import { PDFDocument, PDFName, PDFDict, PDFRawStream, PDFRef } from "pdf-lib";
 import { invokeLLM } from "../_core/llm";
+import { assertCloudCallPermitted } from "./aiGateway/policyStore";
+import { AiGatewayError } from "./aiGateway/types";
 
 const MAX_OCR_PAGES = 12;
 const MIN_IMAGE_BYTES = 80;
@@ -79,6 +81,9 @@ export async function tryWorkersAiToMarkdown(
   fileName: string,
   options?: MarkdownConversionOptions
 ): Promise<Map<number, string>> {
+  // Enforce fail-closed Local-Only AI policy BEFORE any cloud toMarkdown call
+  await assertCloudCallPermitted("ocr");
+
   const isVitest = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
 
   if (options?.toMarkdownOverride) {
@@ -222,6 +227,9 @@ export async function extractScannedPageJpegs(
 }
 
 async function defaultVisionOcr(imageBytes: Uint8Array): Promise<string> {
+  // Enforce fail-closed Local-Only AI policy BEFORE any cloud Vision OCR call
+  await assertCloudCallPermitted("ocr");
+
   const isVitest = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
   if (isVitest) return "";
 
@@ -257,6 +265,7 @@ async function defaultVisionOcr(imageBytes: Uint8Array): Promise<string> {
   try {
     const llmRes = await invokeLLM({
       model: VISION_OCR_MODEL,
+      capability: "ocr",
       messages: [
         {
           role: "user",
@@ -274,6 +283,7 @@ async function defaultVisionOcr(imageBytes: Uint8Array): Promise<string> {
     const content = llmRes?.choices?.[0]?.message?.content;
     if (typeof content === "string") return content.trim();
   } catch (err) {
+    if (err instanceof AiGatewayError) throw err;
     console.warn("[PdfOcrFallback] Vision OCR invokeLLM warning:", err);
   }
 
@@ -286,6 +296,10 @@ export async function tryScannedPdfImageOcr(
   unreadablePageNums: number[],
   ocrImageExtractor?: OcrImageExtractorFn
 ): Promise<Map<number, string>> {
+  if (!ocrImageExtractor) {
+    // Cloud Vision OCR requires active cloud OCR policy permission (fail-closed in local_only_ai)
+    await assertCloudCallPermitted("ocr");
+  }
   const isVitest = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
   if (isVitest && !ocrImageExtractor) {
     return new Map();
@@ -309,7 +323,9 @@ export async function tryScannedPdfImageOcr(
         if (text && text.trim()) {
           pageTexts.push(text.trim());
         }
-      } catch {}
+      } catch (err) {
+        if (err instanceof AiGatewayError) throw err;
+      }
     }
 
     if (pageTexts.length > 0) {
