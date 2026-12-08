@@ -1,0 +1,1681 @@
+/**
+ * Shared Records Review Engine Pipeline — Stations 05 through 09
+ *
+ * 05. IEP Inspection Engine (12 IEP sections, SMART Goal analysis, Historical IEP Comparator)
+ * 06. Alignment Circuit Board (Needs x 5 IDEA pillars, confirmed gaps vs clarifications, evidence citations)
+ * 07. Findings Dispatch Station (Consolidation, deduplication, permanent Finding IDs, IDEA citations & routing)
+ * 08. Quality Assurance Inspection Press (8 QA domains, unsupported/exception detection, human-only approval gate)
+ * 09. Records Review Dispatch Terminal (Complete Blueprint Call + parent-friendly packages, pending Case Compass drafts, human-approved release & read-only lock)
+ */
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import {
+  appendRreAuditLog,
+  finalizeAndLockRreReview,
+  getRreReviewById,
+  listRreQaExceptions,
+  recordRreQaException,
+  updateRreReviewWithOptimisticLock,
+  upsertRreStageArtifact,
+} from "../../db/rreReviews";
+import {
+  generateParentFriendlyConcernsStatement,
+  type LivingParentConcernRecord,
+} from "../../db/parentConcernsRegistry";
+import { createCaseCompassDraft } from "../../db/compass";
+import { getContactById } from "../../db/contacts";
+import {
+  createWorkspace,
+  getWorkspaceByStudentId,
+  updateWorkspace,
+} from "../../db/meetingWorkspace";
+import { queryCloudflareD1, getLocalDbClient } from "../../_core/d1Client";
+import { invokeStructuredWithSchema } from "../aiGateway/gateway";
+import { findCitationInDocs } from "./stations01to04";
+import type {
+  RreNormalizedSourceDoc,
+  RrePipelineExecutionOptions,
+  RreStation1IntakeOutput,
+} from "./types";
+
+// ─── Deliverable & Parent-Safe Blueprint Store (D1/SQLite + Vitest memory) ───
+
+export interface RreDeliverableRecord {
+  id: number;
+  reviewId: number;
+  studentContactId: number;
+  deliverableKey:
+    | "comprehensive_records_review"
+    | "parent_friendly_summary"
+    | "student_intelligence_update"
+    | "parent_concerns_statement"
+    | "advocacy_recommendations"
+    | "evidence_vault_index"
+    | "outstanding_information_requests"
+    | "blueprint_call_package";
+  audience: "internal_advocate" | "parent_safe";
+  approvalState: "internal_draft" | "approved_published";
+  title: string;
+  contentJson: string;
+  createdByActor: string;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const memDeliverables = new Map<string, RreDeliverableRecord>();
+let nextMemDeliverableId = 1;
+
+function isVitestRuntime(): boolean {
+  return process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+}
+
+function useMemoryStore(): boolean {
+  return isVitestRuntime() && !(globalThis as any).__CF_ENV_DB__;
+}
+
+export function resetRreDeliverablesForTests(): void {
+  memDeliverables.clear();
+  nextMemDeliverableId = 1;
+}
+
+async function execDeliverableSql(sql: string, params: unknown[] = []): Promise<any[]> {
+  const cfDb = (globalThis as any).__CF_ENV_DB__;
+  if (cfDb) {
+    const stmt = cfDb.prepare(sql).bind(...params);
+    if (/^\s*select/i.test(sql)) {
+      const res = await stmt.all();
+      return Array.isArray(res?.results) ? res.results : [];
+    }
+    await stmt.run();
+    return [];
+  }
+  const localClient = await getLocalDbClient();
+  if (localClient) {
+    const res = await localClient.execute({ sql, args: params as any[] });
+    return (res.rows as any[]) || [];
+  }
+  return await queryCloudflareD1(sql, params);
+}
+
+async function persistRreDeliverable(params: {
+  reviewId: number;
+  studentContactId: number;
+  deliverableKey: RreDeliverableRecord["deliverableKey"];
+  audience: RreDeliverableRecord["audience"];
+  approvalState: RreDeliverableRecord["approvalState"];
+  title: string;
+  content: unknown;
+  createdByActor: string;
+}): Promise<RreDeliverableRecord> {
+  const nowIso = new Date().toISOString();
+  const contentJson = JSON.stringify(params.content);
+  const publishedAt = params.approvalState === "approved_published" ? nowIso : null;
+  const key = `${params.reviewId}:${params.deliverableKey}`;
+
+  if (useMemoryStore()) {
+    const existing = memDeliverables.get(key);
+    const rec: RreDeliverableRecord = {
+      id: existing?.id ?? nextMemDeliverableId++,
+      reviewId: params.reviewId,
+      studentContactId: params.studentContactId,
+      deliverableKey: params.deliverableKey,
+      audience: params.audience,
+      approvalState: params.approvalState,
+      title: params.title,
+      contentJson,
+      createdByActor: params.createdByActor,
+      publishedAt: publishedAt ?? existing?.publishedAt ?? null,
+      createdAt: existing?.createdAt ?? nowIso,
+      updatedAt: nowIso,
+    };
+    memDeliverables.set(key, rec);
+    return { ...rec };
+  }
+
+  await execDeliverableSql(
+    `CREATE TABLE IF NOT EXISTS rre_deliverables (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      review_id INTEGER NOT NULL,
+      student_contact_id INTEGER NOT NULL,
+      deliverable_key TEXT NOT NULL,
+      audience TEXT NOT NULL DEFAULT 'internal_advocate',
+      approval_state TEXT NOT NULL DEFAULT 'internal_draft',
+      title TEXT NOT NULL,
+      content_json TEXT NOT NULL,
+      file_key TEXT,
+      file_url TEXT,
+      created_by_actor TEXT NOT NULL,
+      published_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`
+  );
+  await execDeliverableSql(
+    `DELETE FROM rre_deliverables WHERE review_id = ? AND deliverable_key = ?`,
+    [params.reviewId, params.deliverableKey]
+  );
+  await execDeliverableSql(
+    `INSERT INTO rre_deliverables (
+      review_id, student_contact_id, deliverable_key, audience, approval_state,
+      title, content_json, created_by_actor, published_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      params.reviewId,
+      params.studentContactId,
+      params.deliverableKey,
+      params.audience,
+      params.approvalState,
+      params.title,
+      contentJson,
+      params.createdByActor,
+      publishedAt,
+      nowIso,
+      nowIso,
+    ]
+  );
+
+  return {
+    id: 0,
+    reviewId: params.reviewId,
+    studentContactId: params.studentContactId,
+    deliverableKey: params.deliverableKey,
+    audience: params.audience,
+    approvalState: params.approvalState,
+    title: params.title,
+    contentJson,
+    createdByActor: params.createdByActor,
+    publishedAt,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+}
+
+export async function listRreDeliverablesForReview(
+  reviewId: number,
+  options?: { audience?: "parent_safe" | "internal_advocate"; publishedOnly?: boolean }
+): Promise<RreDeliverableRecord[]> {
+  if (useMemoryStore()) {
+    return Array.from(memDeliverables.values())
+      .filter((d) => {
+        if (d.reviewId !== reviewId) return false;
+        if (options?.audience && d.audience !== options.audience) return false;
+        if (options?.publishedOnly && d.approvalState !== "approved_published") return false;
+        return true;
+      })
+      .map((d) => ({ ...d }));
+  }
+
+  const clauses = ["review_id = ?"];
+  const args: unknown[] = [reviewId];
+  if (options?.audience) {
+    clauses.push("audience = ?");
+    args.push(options.audience);
+  }
+  if (options?.publishedOnly) {
+    clauses.push("approval_state = 'approved_published'");
+  }
+  try {
+    const rows = await execDeliverableSql(
+      `SELECT * FROM rre_deliverables WHERE ${clauses.join(" AND ")} ORDER BY id ASC`,
+      args
+    );
+    return rows.map((r: any) => ({
+      id: Number(r.id),
+      reviewId: Number(r.review_id),
+      studentContactId: Number(r.student_contact_id),
+      deliverableKey: r.deliverable_key as RreDeliverableRecord["deliverableKey"],
+      audience: r.audience as RreDeliverableRecord["audience"],
+      approvalState: r.approval_state as RreDeliverableRecord["approvalState"],
+      title: String(r.title),
+      contentJson: String(r.content_json || "{}"),
+      createdByActor: String(r.created_by_actor || "system"),
+      publishedAt: r.published_at ? String(r.published_at) : null,
+      createdAt: String(r.created_at),
+      updatedAt: String(r.updated_at),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Returns ONLY strictly sanitized, human-approved parent-facing deliverables for a student.
+ * Guarantees internal automation status, AI provider info, verification metadata, private notes,
+ * and unapproved internal drafts are NEVER exposed to parents!
+ */
+export async function getPublishedParentSafeBlueprintSummary(studentContactId: number): Promise<{
+  available: boolean;
+  publishedAt: string | null;
+  studentName: string;
+  discussionTopics: Array<{ title: string; summary: string }>;
+  proposedRecommendations: Array<{ topic: string; recommendation: string }>;
+  parentConcernsStatement: string | null;
+} | null> {
+  let latestPublished: RreDeliverableRecord | null = null;
+  let latestPcs: RreDeliverableRecord | null = null;
+
+  if (useMemoryStore()) {
+    const studentPubs = Array.from(memDeliverables.values())
+      .filter(
+        (d) =>
+          d.studentContactId === studentContactId &&
+          d.audience === "parent_safe" &&
+          d.approvalState === "approved_published"
+      )
+      .sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
+    latestPublished =
+      studentPubs.find((d) => d.deliverableKey === "parent_friendly_summary") ?? null;
+    latestPcs =
+      studentPubs.find((d) => d.deliverableKey === "parent_concerns_statement") ?? null;
+  } else {
+    try {
+      const rows = await execDeliverableSql(
+        `SELECT * FROM rre_deliverables
+         WHERE student_contact_id = ? AND audience = 'parent_safe' AND approval_state = 'approved_published'
+         ORDER BY published_at DESC, id DESC LIMIT 10`,
+        [studentContactId]
+      );
+      const mapped = rows.map((r: any) => ({
+        id: Number(r.id),
+        reviewId: Number(r.review_id),
+        studentContactId: Number(r.student_contact_id),
+        deliverableKey: r.deliverable_key as RreDeliverableRecord["deliverableKey"],
+        audience: r.audience as RreDeliverableRecord["audience"],
+        approvalState: r.approval_state as RreDeliverableRecord["approvalState"],
+        title: String(r.title),
+        contentJson: String(r.content_json || "{}"),
+        createdByActor: String(r.created_by_actor || "system"),
+        publishedAt: r.published_at ? String(r.published_at) : null,
+        createdAt: String(r.created_at),
+        updatedAt: String(r.updated_at),
+      }));
+      latestPublished =
+        mapped.find((d) => d.deliverableKey === "parent_friendly_summary") ?? null;
+      latestPcs =
+        mapped.find((d) => d.deliverableKey === "parent_concerns_statement") ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  if (!latestPublished) return null;
+
+  let parsed: any = {};
+  try {
+    parsed = JSON.parse(latestPublished.contentJson);
+  } catch {}
+  let pcsText: string | null = null;
+  if (latestPcs) {
+    try {
+      const p = JSON.parse(latestPcs.contentJson);
+      pcsText = typeof p === "string" ? p : String(p.statement || "");
+    } catch {}
+  }
+
+  return {
+    available: true,
+    publishedAt: latestPublished.publishedAt,
+    studentName: String(parsed.studentName || `Student #${studentContactId}`),
+    discussionTopics: Array.isArray(parsed.discussionTopics)
+      ? parsed.discussionTopics.map((t: any) => ({
+          title: String(t.title || ""),
+          summary: String(t.summary || ""),
+        }))
+      : [],
+    proposedRecommendations: Array.isArray(parsed.proposedRecommendations)
+      ? parsed.proposedRecommendations.map((r: any) => ({
+          topic: String(r.topic || ""),
+          recommendation: String(r.recommendation || ""),
+        }))
+      : [],
+    parentConcernsStatement: pcsText,
+  };
+}
+
+// ─── STATION 05: IEP INSPECTION ENGINE ───
+
+function evaluateSmartGoalText(goalText: string, index: number) {
+  const s = goalText.trim();
+  const hasSpecificSkill = /\b(read|fluency|comprehension|writ|paragraph|math|problem|speech|articulation|social|self-regulation|task|decode|infer|accura)\w*/i.test(s);
+  const hasMeasurableMetric = /\b(\d{1,3}%|\d+\s*(?:out of|\/)\s*\d+|\d+\s*wpm|rubric|probe|trials|consecutive)\b/i.test(s);
+  const hasBaseline = /\b(from\s+\d|baseline|currently|given\s+[\w\s]+,\s+will\s+increase\s+from)\b/i.test(s);
+  const hasRelevantContext = /\b(grade[- ]level|instructional|classroom|passage|prompt|curriculum|setting)\b/i.test(s);
+  const hasTimebound = /\b(by\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2})|within\s+\d+\s*(?:weeks|months|days)|annual|end of the iep|36\s*weeks)\b/i.test(s);
+
+  return {
+    id: `goal-${index + 1}`,
+    title: `Annual Goal ${index + 1}`,
+    summary: s.length > 260 ? `${s.slice(0, 257)}...` : s,
+    S: hasSpecificSkill ? ("met" as const) : ("review" as const),
+    M: hasMeasurableMetric ? ("met" as const) : ("missing" as const),
+    A: hasBaseline ? ("met" as const) : ("review" as const),
+    R: hasRelevantContext ? ("met" as const) : ("review" as const),
+    T: hasTimebound ? ("met" as const) : ("missing" as const),
+  };
+}
+
+function extractGoalsFromIepText(iepText: string) {
+  const goals: ReturnType<typeof evaluateSmartGoalText>[] = [];
+  const lines = iepText.split(/\n+/);
+  for (const line of lines) {
+    const clean = line.trim();
+    if (
+      clean.length >= 25 &&
+      (/^(?:Annual\s+)?Goal\s*#?\d*\s*[:\-]/i.test(clean) ||
+        /\bwill\s+(?:improve|increase|demonstrate|read|write|solve|use|complete|achieve)\b/i.test(clean))
+    ) {
+      const stripped = clean.replace(/^(?:Annual\s+)?Goal\s*#?\d*\s*[:\-]\s*/i, "").trim();
+      if (!goals.some((g) => g.summary.toLowerCase() === stripped.toLowerCase())) {
+        goals.push(evaluateSmartGoalText(stripped, goals.length));
+      }
+      if (goals.length >= 10) break;
+    }
+  }
+  return goals;
+}
+
+function extractServiceMinutes(text: string, domainPattern: RegExp): number | null {
+  const lines = text.split(/\n+/);
+  for (const line of lines) {
+    if (!domainPattern.test(line)) continue;
+    const freqMin = /(\d+)\s*x\s*\/?\s*(?:wk|week).*?(\d+)\s*min/i.exec(line);
+    if (freqMin) return Number(freqMin[1]) * Number(freqMin[2]);
+    const minFreq = /(\d+)\s*min(?:utes?)?\s*(?:,|per|\/|\s)\s*(\d+)\s*(?:x|times)\s*(?:per|\/)\s*week/i.exec(line);
+    if (minFreq) return Number(minFreq[1]) * Number(minFreq[2]);
+    const rawMin = /(\d+)\s*min(?:utes?)?\s*(?:per|\/)\s*week/i.exec(line);
+    if (rawMin) return Number(rawMin[1]);
+  }
+  return null;
+}
+
+const aiIepObservationSchema = z.object({
+  keyWeaknesses: z.array(z.string()).optional(),
+  discussionQuestions: z.array(z.string()).optional(),
+});
+
+/**
+ * STATION 05: IEP INSPECTION ENGINE
+ * Inspects all 12 IEP sections, evaluates SMART goals, and runs historical IEP comparison.
+ */
+export async function runStation05IepInspection(
+  opts: RrePipelineExecutionOptions,
+  docs: RreNormalizedSourceDoc[],
+  intake: RreStation1IntakeOutput
+) {
+  const latestIep = docs.find((d) => d.fileId === intake.latestIepFileId) ?? null;
+  const previousIep =
+    intake.previousIepFileIds.length > 0
+      ? docs.find((d) => d.fileId === intake.previousIepFileIds[0]) ?? null
+      : null;
+
+  const iepText = latestIep?.fullText || "";
+  const prevText = previousIep?.fullText || "";
+
+  let aiProvider: string | null = null;
+  let aiModel: string | null = null;
+  let aiInsights: z.infer<typeof aiIepObservationSchema> = {};
+
+  if (opts.enableAiSynthesis && iepText.trim().length > 40) {
+    const aiRes = await invokeStructuredWithSchema({
+      capability: "inference",
+      schema: aiIepObservationSchema,
+      policyOverride: opts.policyOverride,
+      localWorkerExecutor: opts.localWorkerExecutor,
+      cloudExecutor: opts.cloudExecutor,
+      messages: [
+        {
+          role: "system",
+          content:
+            "Review the IEP text strictly for educational weaknesses, missing baselines, and clarifying questions. NEVER invent facts or assert legal violations without direct evidence in the text. Return JSON only.",
+        },
+        { role: "user", content: iepText.slice(0, 7000) },
+      ],
+    });
+    aiInsights = aiRes.data;
+    aiProvider = aiRes.provider;
+    aiModel = aiRes.model;
+  }
+
+  const goals = latestIep ? extractGoalsFromIepText(iepText) : [];
+
+  const sectionSpecs: Array<{
+    id: string;
+    shortTitle: string;
+    fullTitle: string;
+    iconKey:
+      | "plaafp"
+      | "eligibility"
+      | "goals"
+      | "progress"
+      | "accommodations"
+      | "modifications"
+      | "aids"
+      | "services"
+      | "lre"
+      | "esy"
+      | "transition"
+      | "special";
+    pattern: RegExp;
+    applicableDefault?: boolean;
+  }> = [
+    { id: "plaafp", shortTitle: "Present Levels (PLAAFP)", fullTitle: "Present Levels of Academic Achievement and Functional Performance (PLAAFP)", iconKey: "plaafp", pattern: /present\s+levels?|plaafp|academic\s+achievement|functional\s+performance/i },
+    { id: "eligibility", shortTitle: "Eligibility", fullTitle: "Eligibility & Disability Impact Statement", iconKey: "eligibility", pattern: /eligibility|primary\s+disability|adverse\s+educational\s+impact/i },
+    { id: "goals", shortTitle: `Annual Goals (${goals.length})`, fullTitle: "Measurable Annual Goals", iconKey: "goals", pattern: /annual\s+goals?|measurable\s+goal/i },
+    { id: "progress", shortTitle: "Progress Monitoring", fullTitle: "Progress Monitoring & Reporting Schedule", iconKey: "progress", pattern: /progress\s+(?:monitoring|reporting|report)|how\s+progress\s+will\s+be\s+measured/i },
+    { id: "accommodations", shortTitle: "Accommodations", fullTitle: "Classroom & Testing Accommodations", iconKey: "accommodations", pattern: /accommodations?|extended\s+time|text-to-speech|read\s+aloud|preferential\s+seating/i },
+    { id: "modifications", shortTitle: "Modifications", fullTitle: "Curriculum Modifications", iconKey: "modifications", pattern: /modifications?|modified\s+curriculum/i },
+    { id: "aids", shortTitle: "Supplementary Aids", fullTitle: "Supplementary Aids & Supports for School Personnel", iconKey: "aids", pattern: /supplementary\s+aids?|supports?\s+for\s+school\s+personnel|assistive\s+technology/i },
+    { id: "services", shortTitle: "Services (SPED & Related)", fullTitle: "Special Education & Related Services Matrix", iconKey: "services", pattern: /special\s+education\s+services?|related\s+services?|minutes\s+per\s+week|service\s+delivery/i },
+    { id: "lre", shortTitle: "Placement / LRE", fullTitle: "Least Restrictive Environment (LRE) & Placement", iconKey: "lre", pattern: /placement|least\s+restrictive|lre|general\s+education/i },
+    { id: "esy", shortTitle: "ESY", fullTitle: "Extended School Year (ESY) Consideration", iconKey: "esy", pattern: /\besy\b|extended\s+school\s+year|regression|recoupment/i },
+    { id: "transition", shortTitle: "Transition Planning", fullTitle: "Secondary Transition Planning", iconKey: "transition", pattern: /transition\s+(?:plan|services|assessment)|post-?secondary/i, applicableDefault: false },
+    { id: "special", shortTitle: "Special Factors", fullTitle: "IDEA Special Factors (Behavior, LEP, Blind/Deaf, Communication, AT)", iconKey: "special", pattern: /special\s+factors?|behavior\s+impedes|limited\s+english|assistive\s+technology/i },
+  ];
+
+  const sections = sectionSpecs.map((spec) => {
+    if (!latestIep) {
+      return {
+        id: spec.id,
+        shortTitle: spec.shortTitle,
+        fullTitle: spec.fullTitle,
+        iconKey: spec.iconKey,
+        status: "concern" as const,
+        whatIepSays: "Current IEP document is missing from the student vault — unable to inspect this section.",
+        observations: [
+          {
+            id: `${spec.id}-obs-missing`,
+            severity: "concern" as const,
+            text: "Upload the complete current IEP to enable grounded section analysis.",
+          },
+        ],
+        determination: null,
+        advocateNote: "",
+      };
+    }
+
+    const citation = findCitationInDocs([latestIep], spec.pattern);
+    const observations: Array<{ id: string; severity: "warning" | "concern" | "ok"; text: string }> = [];
+    let status: "compliant" | "review" | "concern" | "improved" | "na" = "compliant";
+
+    if (!citation) {
+      if (spec.applicableDefault === false) {
+        status = "na";
+        observations.push({
+          id: `${spec.id}-obs-na`,
+          severity: "ok",
+          text: "No transition section detected (confirm applicability based on student age/state threshold).",
+        });
+      } else {
+        status = spec.id === "plaafp" || spec.id === "goals" || spec.id === "services" ? "concern" : "review";
+        observations.push({
+          id: `${spec.id}-obs-missing`,
+          severity: status === "concern" ? "concern" : "warning",
+          text: `${spec.shortTitle} language was not located in ${latestIep.fileName}. Verify whether this section is incomplete or omitted.`,
+        });
+      }
+    } else {
+      observations.push({
+        id: `${spec.id}-obs-found`,
+        severity: "ok",
+        text: `Documented on p. ${citation.pageNumber} of ${latestIep.fileName}.`,
+      });
+      if (spec.id === "goals") {
+        const weakGoals = goals.filter((g) => g.M === "missing" || g.T === "missing" || g.A === "review");
+        if (goals.length === 0) {
+          status = "concern";
+          observations.push({
+            id: "goals-obs-none",
+            severity: "concern",
+            text: "No measurable annual goal statements could be extracted from the IEP text.",
+          });
+        } else if (weakGoals.length > 0) {
+          status = "review";
+          observations.push({
+            id: "goals-obs-smart",
+            severity: "warning",
+            text: `${weakGoals.length} of ${goals.length} extracted goal(s) need SMART refinement (missing baseline, measurable metric, or timeframe).`,
+          });
+        }
+      } else if (spec.id === "plaafp" && aiInsights.keyWeaknesses?.length) {
+        status = "review";
+        observations.push({
+          id: "plaafp-ai-weakness",
+          severity: "warning",
+          text: aiInsights.keyWeaknesses[0],
+        });
+      } else if (spec.id === "esy" && /not\s+(?:eligible|needed)|no\s+esy/i.test(citation.excerpt)) {
+        status = "review";
+        observations.push({
+          id: "esy-obs-data",
+          severity: "warning",
+          text: "Verify whether regression/recoupment data was reviewed to support the ESY determination.",
+        });
+      }
+    }
+
+    return {
+      id: spec.id,
+      shortTitle: spec.shortTitle,
+      fullTitle: spec.fullTitle,
+      iconKey: spec.iconKey,
+      status,
+      whatIepSays: citation
+        ? `${citation.excerpt} (${citation.shortLabel})`
+        : `Section not explicitly found in ${latestIep.fileName}.`,
+      observations,
+      determination: null,
+      advocateNote: "",
+    };
+  });
+
+  // Historical IEP Comparator (Latest IEP vs Previous IEP)
+  const keyChanges: Array<{
+    id: string;
+    category: string;
+    description: string;
+    direction: "Increased" | "Added" | "Changed" | "Decreased" | "No Change";
+  }> = [];
+
+  if (latestIep && previousIep) {
+    const domains: Array<{ label: string; pattern: RegExp }> = [
+      { label: "Reading Services", pattern: /reading|literacy/i },
+      { label: "Speech / Language Services", pattern: /speech|language|slp/i },
+      { label: "Occupational Therapy", pattern: /occupational|\bot\b/i },
+      { label: "Writing / ELA Services", pattern: /writ|english|ela/i },
+    ];
+    for (const dom of domains) {
+      const currMin = extractServiceMinutes(iepText, dom.pattern);
+      const prevMin = extractServiceMinutes(prevText, dom.pattern);
+      if (currMin !== null && prevMin !== null && currMin !== prevMin) {
+        keyChanges.push({
+          id: `chg-${dom.label.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+          category: "Services",
+          description: `${dom.label}: ${prevMin} min/wk → ${currMin} min/wk`,
+          direction: currMin > prevMin ? "Increased" : "Decreased",
+        });
+      }
+    }
+
+    const prevGoals = extractGoalsFromIepText(prevText);
+    if (prevGoals.length !== goals.length) {
+      keyChanges.push({
+        id: "chg-goals-count",
+        category: "Annual Goals",
+        description: `Extracted annual goals changed from ${prevGoals.length} in previous IEP to ${goals.length} in current IEP`,
+        direction: goals.length > prevGoals.length ? "Increased" : "Changed",
+      });
+    }
+
+    const hasTtsNow = /text-to-speech|audiobook/i.test(iepText);
+    const hasTtsPrev = /text-to-speech|audiobook/i.test(prevText);
+    if (hasTtsNow && !hasTtsPrev) {
+      keyChanges.push({
+        id: "chg-accom-tts",
+        category: "Accommodations",
+        description: "Added text-to-speech / audio access accommodation",
+        direction: "Added",
+      });
+    }
+  } else if (latestIep) {
+    keyChanges.push({
+      id: "chg-no-prev",
+      category: "Historical Comparison",
+      description: "No previous IEP in vault for year-over-year comparison — upload prior IEP if available",
+      direction: "No Change",
+    });
+  }
+
+  const step5State = {
+    currentIepDate: latestIep?.documentDate || latestIep?.uploadedAt || "No Current IEP",
+    previousIepDate: previousIep?.documentDate || previousIep?.uploadedAt || "Not on file",
+    sections,
+    goals,
+    keyChanges,
+    discussionQuestions: aiInsights.discussionQuestions ?? [],
+    updatedAt: new Date().toISOString(),
+  };
+
+  await upsertRreStageArtifact({
+    reviewId: opts.reviewId,
+    stageNumber: 5,
+    stageKey: "iep_inspection",
+    actorType: opts.actorType,
+    aiPreparedPayload: step5State,
+    workingPayload: step5State,
+    preparationStatus: latestIep ? "prepared" : "partial_with_exceptions",
+    aiProvider,
+    aiModel,
+  });
+
+  await appendRreAuditLog({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    actorType: opts.actorType,
+    actorUserId: opts.actorUserId ?? null,
+    actorName: opts.actorName,
+    action: "station_05_iep_inspected",
+    stageNumber: 5,
+    summary: latestIep
+      ? `Inspected 12 IEP sections, ${goals.length} SMART goal(s), and ${keyChanges.length} historical comparison row(s).`
+      : `IEP inspection flagged missing current IEP — no findings fabricated.`,
+  });
+
+  return step5State;
+}
+
+// ─── STATION 06: ALIGNMENT CIRCUIT BOARD ───
+
+type AlignmentCell = "addressed" | "partial" | "not_addressed" | "na";
+
+export async function runStation06AlignmentCircuit(
+  opts: RrePipelineExecutionOptions,
+  docs: RreNormalizedSourceDoc[],
+  step4State: { evaluations: Array<{ id: string; shortTitle: string; status: string; needs: string; results: Array<{ area: string; standardScore: number | null }> }> },
+  step5State: { goals: Array<{ summary: string; M: string; T: string }>; sections: Array<{ id: string; whatIepSays: string; status: string }> },
+  concerns: LivingParentConcernRecord[]
+) {
+  const latestIep = docs.find((d) => d.recordGroup === "current_iep") ?? null;
+  const progressDocs = docs.filter((d) => d.recordGroup === "progress_report");
+  const evalDocs = docs.filter((d) => d.recordGroup === "school_evaluation" || d.recordGroup === "outside_evaluation");
+  const iepText = latestIep?.fullText || "";
+  const progressText = progressDocs.map((d) => d.fullText).join("\n");
+
+  const needDomains: Array<{
+    id: string;
+    label: string;
+    iconKey: "reading" | "writing" | "emotional" | "sensory" | "speech" | "general";
+    pattern: RegExp;
+    servicePattern: RegExp;
+    accomPattern: RegExp;
+  }> = [
+    {
+      id: "reading",
+      label: "Reading Fluency & Comprehension",
+      iconKey: "reading",
+      pattern: /read|fluency|comprehension|decoding|dyslexia|phonics/i,
+      servicePattern: /reading|literacy|specialized\s+instruction.*read|orton|wilson/i,
+      accomPattern: /text-to-speech|read\s+aloud|audio|extended\s+time/i,
+    },
+    {
+      id: "writing",
+      label: "Written Expression",
+      iconKey: "writing",
+      pattern: /writ|written\s+expression|dysgraphia|spelling|composition/i,
+      servicePattern: /writing|written\s+expression|ela\s+pull-?out|specialized\s+instruction.*writ/i,
+      accomPattern: /speech-to-text|graphic\s+organizer|word\s+bank|typing|scribe|spell\s*check/i,
+    },
+    {
+      id: "emotional",
+      label: "Emotional & Behavioral Regulation",
+      iconKey: "emotional",
+      pattern: /emotional|anxiety|behavior|regulation|social|executive\s+function/i,
+      servicePattern: /counseling|social\s+work|behavior\s+support|bip|social\s+skills/i,
+      accomPattern: /breaks?|check-?in|quiet\s+space|calm|visual\s+schedule/i,
+    },
+    {
+      id: "sensory",
+      label: "Sensory & Fine Motor",
+      iconKey: "sensory",
+      pattern: /sensory|occupational|\bot\b|fine\s+motor|handwriting|overwhelm/i,
+      servicePattern: /occupational\s+therapy|\bot\s+\d|\bot\s+consult/i,
+      accomPattern: /headphones|sensory|fidget|seating|movement\s+break/i,
+    },
+    {
+      id: "speech",
+      label: "Speech & Language",
+      iconKey: "speech",
+      pattern: /speech|language|pragmatic|articulation|slp/i,
+      servicePattern: /speech(?:\s+and\s+language)?\s+therapy|slp/i,
+      accomPattern: /visual\s+cues|wait\s+time|repeat\s+directions|pre-?teach/i,
+    },
+  ];
+
+  const evalSignalText = step4State.evaluations
+    .map((e) => `${e.shortTitle} ${e.needs} ${e.results.filter((r) => (r.standardScore ?? 100) < 85).map((r) => r.area).join(" ")}`)
+    .join(" ");
+  const concernSignalText = concerns.map((c) => `${c.title} ${c.subtitle}`).join(" ");
+  const allNeedSignals = `${evalSignalText} ${concernSignalText} ${iepText}`;
+
+  const activeDomains = needDomains.filter((d) => d.pattern.test(allNeedSignals));
+  const selectedDomains = activeDomains.length > 0 ? activeDomains : needDomains.slice(0, 2);
+
+  const needs = selectedDomains.map((dom) => {
+    const inPlaafp = Boolean(latestIep && dom.pattern.test(iepText));
+    const matchingGoals = step5State.goals.filter((g) => dom.pattern.test(g.summary));
+    const hasMeasurableGoal = matchingGoals.some((g) => g.M === "met");
+    const hasService = Boolean(latestIep && dom.servicePattern.test(iepText));
+    const hasAccom = Boolean(latestIep && dom.accomPattern.test(iepText));
+    const hasProgressDoc = progressDocs.length > 0 && dom.pattern.test(progressText);
+    const showsInadequateProgress =
+      hasProgressDoc &&
+      /insufficient|below\s+expected|not\s+making|limited\s+progress|regression|no\s+progress/i.test(
+        progressText
+      );
+
+    const pillars: Record<
+      "presentLevels" | "goals" | "services" | "accommodations" | "progressData",
+      AlignmentCell
+    > = {
+      presentLevels: !latestIep ? "not_addressed" : inPlaafp ? "addressed" : "not_addressed",
+      goals: !latestIep
+        ? "not_addressed"
+        : hasMeasurableGoal
+        ? "addressed"
+        : matchingGoals.length > 0
+        ? "partial"
+        : "not_addressed",
+      services: !latestIep ? "not_addressed" : hasService ? "addressed" : "not_addressed",
+      accommodations: !latestIep ? "not_addressed" : hasAccom ? "addressed" : "partial",
+      progressData:
+        progressDocs.length === 0
+          ? "partial"
+          : showsInadequateProgress
+          ? "not_addressed"
+          : hasProgressDoc
+          ? "addressed"
+          : "partial",
+    };
+
+    const iepCite = latestIep ? findCitationInDocs([latestIep], dom.pattern) : null;
+    const evalCite = findCitationInDocs(evalDocs, dom.pattern);
+    const progCite = findCitationInDocs(progressDocs, dom.pattern);
+    const evidenceParts = [
+      iepCite ? iepCite.shortLabel : null,
+      evalCite ? evalCite.shortLabel : null,
+      progCite ? progCite.shortLabel : null,
+    ].filter(Boolean);
+
+    const missingPillars = Object.entries(pillars)
+      .filter(([, st]) => st === "not_addressed")
+      .map(([k]) => k);
+    const partialPillars = Object.entries(pillars)
+      .filter(([, st]) => st === "partial")
+      .map(([k]) => k);
+
+    const isConfirmedGap = missingPillars.length > 0;
+    const findingTitle = isConfirmedGap
+      ? `${dom.label} — Potential Alignment Gap`
+      : partialPillars.length > 0
+      ? `${dom.label} — Clarification Needed`
+      : `${dom.label} — Aligned in Current Plan`;
+    const findingBody = isConfirmedGap
+      ? `Documented need in ${dom.label.toLowerCase()} has unsupported alignment across: ${missingPillars.join(", ")}. Confirm whether goals, services, or progress monitoring should be strengthened.`
+      : partialPillars.length > 0
+      ? `${dom.label} is partially addressed, with clarification needed on: ${partialPillars.join(", ")}.`
+      : `Records show alignment across present levels, goals, services, and supports for ${dom.label.toLowerCase()}.`;
+
+    return {
+      id: dom.id,
+      label: dom.label,
+      iconKey: dom.iconKey,
+      pillars,
+      evalNote: evalCite
+        ? `Documented in ${evalCite.shortLabel}`
+        : `Referenced in parent/record needs`,
+      serviceNote: hasService
+        ? `Service language located in current IEP`
+        : `No dedicated service minutes clearly identified for ${dom.label.toLowerCase()}`,
+      evidenceSummary:
+        evidenceParts.length > 0
+          ? `Evidence: ${evidenceParts.join(", ")}`
+          : "Evidence: Pending complete record upload",
+      findingTitle,
+      findingBody,
+      findingAction: null,
+      flaggedForParent: isConfirmedGap,
+      flaggedForSchool: isConfirmedGap,
+      highlightKeywords: [dom.label.toLowerCase(), dom.id],
+    };
+  });
+
+  const step6State = {
+    needs,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await upsertRreStageArtifact({
+    reviewId: opts.reviewId,
+    stageNumber: 6,
+    stageKey: "alignment_circuit",
+    actorType: opts.actorType,
+    aiPreparedPayload: step6State,
+    workingPayload: step6State,
+    preparationStatus: latestIep ? "prepared" : "partial_with_exceptions",
+  });
+
+  await appendRreAuditLog({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    actorType: opts.actorType,
+    actorUserId: opts.actorUserId ?? null,
+    actorName: opts.actorName,
+    action: "station_06_alignment_mapped",
+    stageNumber: 6,
+    summary: `Mapped ${needs.length} documented student need(s) across 5 IDEA alignment pillars.`,
+  });
+
+  return step6State;
+}
+
+// ─── STATION 07: FINDINGS DISPATCH STATION ───
+
+export interface ConsolidatedFinding {
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  category:
+    | "procedural"
+    | "substantive"
+    | "implementation"
+    | "evaluation"
+    | "improvement"
+    | "clarification";
+  priority: "urgent" | "high" | "discussion" | "routine" | "deferred";
+  issue: string;
+  impact: string;
+  evidenceText: string;
+  ideaRule: string;
+  recommendation: string;
+  relatedConcerns: string;
+  citations: Array<{ id: string; label: string; fileId: number | null; pageNumber: number }>;
+  dispatchedTo: Array<
+    | "blueprint_call"
+    | "parent_concerns_statement"
+    | "meeting_runner"
+    | "follow_up_tasks"
+    | "hold_monitor"
+  >;
+  highlightKeywords: string[];
+  dedupKey: string;
+}
+
+export async function runStation07FindingsDispatch(
+  opts: RrePipelineExecutionOptions,
+  docs: RreNormalizedSourceDoc[],
+  intake: RreStation1IntakeOutput,
+  step4State: { evaluations: Array<{ id: string; shortTitle: string; status: string; needs: string; recommendations: string; linkedFileId?: number | null }> },
+  step5State: {
+    goals: Array<{ id: string; title: string; summary: string; M: string; T: string }>;
+    keyChanges: Array<{ category: string; description: string; direction: string }>;
+  },
+  step6State: {
+    needs: Array<{
+      id: string;
+      label: string;
+      pillars: Record<string, AlignmentCell>;
+      findingTitle: string;
+      findingBody: string;
+      evidenceSummary: string;
+    }>;
+  },
+  concerns: LivingParentConcernRecord[]
+) {
+  const candidates: Array<Omit<ConsolidatedFinding, "id" | "code">> = [];
+  const latestIep = docs.find((d) => d.fileId === intake.latestIepFileId) ?? null;
+  const matchConcerns = (kw: RegExp) =>
+    concerns
+      .filter((c) => kw.test(`${c.title} ${c.subtitle}`))
+      .map((c) => `${c.concernCode} (${c.title.slice(0, 28)})`)
+      .join(", ") || "General student growth priorities";
+
+  // 1. Missing/Unreadable critical records (Procedural / Clarification)
+  for (const m of intake.missingRecords) {
+    candidates.push({
+      title: m.label,
+      subtitle: "Missing source record limits complete analysis",
+      category: "clarification",
+      priority: m.severity === "unsupported" ? "urgent" : "high",
+      issue: m.detail,
+      impact: "Without the complete record on file, the team cannot fully verify baselines, service delivery, or compliance.",
+      evidenceText: "Vault Intake Audit — record not present in student vault",
+      ideaRule: "34 C.F.R. § 300.501(a) — Parent right to inspect and review all education records",
+      recommendation: `Submit a written education records request to obtain the ${m.label.replace(" Missing", "")} prior to the IEP meeting.`,
+      relatedConcerns: matchConcerns(/record|iep|eval|progress/i),
+      citations: [],
+      dispatchedTo: ["blueprint_call", "follow_up_tasks"],
+      highlightKeywords: ["missing", m.label.toLowerCase()],
+      dedupKey: `missing:${m.code}`,
+    });
+  }
+
+  // 2. Alignment Circuit confirmed gaps (Substantive / Implementation)
+  for (const need of step6State.needs) {
+    const missingGoal = need.pillars.goals === "not_addressed";
+    const missingServices = need.pillars.services === "not_addressed";
+    const badProgress = need.pillars.progressData === "not_addressed";
+    if (!missingGoal && !missingServices && !badProgress) continue;
+
+    const domainRe = new RegExp(need.id, "i");
+    const cite = findCitationInDocs(docs, domainRe);
+    const citations = cite
+      ? [{ id: `cite-${need.id}`, label: cite.shortLabel, fileId: cite.fileId, pageNumber: cite.pageNumber }]
+      : latestIep
+      ? [{ id: `cite-iep-${need.id}`, label: `${latestIep.fileName} (p. 1)`, fileId: latestIep.fileId, pageNumber: 1 }]
+      : [];
+
+    candidates.push({
+      title: badProgress
+        ? `${need.label} — Insufficient Progress`
+        : missingGoal
+        ? `${need.label} — Missing Measurable Goal`
+        : `${need.label} — Service Alignment Gap`,
+      subtitle: missingGoal
+        ? `No measurable annual goal aligned to documented ${need.label.toLowerCase()} need`
+        : badProgress
+        ? `Progress data indicates below-expected growth in ${need.label.toLowerCase()}`
+        : `Services do not clearly align to documented ${need.label.toLowerCase()} need`,
+      category: badProgress || missingGoal ? "substantive" : "implementation",
+      priority: badProgress || (missingGoal && missingServices) ? "urgent" : "high",
+      issue: need.findingBody,
+      impact: `Unaddressed or under-supported ${need.label.toLowerCase()} needs impede meaningful educational progress and access to grade-level curriculum.`,
+      evidenceText: need.evidenceSummary,
+      ideaRule: "34 C.F.R. § 300.320(a)(2) — IEP must contain measurable annual goals designed to meet needs resulting from the disability",
+      recommendation: missingGoal
+        ? `Propose a measurable annual goal and targeted specialized instruction addressing ${need.label.toLowerCase()} with clear baseline data.`
+        : `Request a review of intervention intensity, service minutes, and progress monitoring frequency for ${need.label.toLowerCase()}.`,
+      relatedConcerns: matchConcerns(domainRe),
+      citations,
+      dispatchedTo: ["blueprint_call", "parent_concerns_statement", "meeting_runner"],
+      highlightKeywords: [need.id, need.label.toLowerCase()],
+      dedupKey: `align:${need.id}`,
+    });
+  }
+
+  // 3. Evaluation Observatory gaps (Evaluation Concern)
+  for (const ev of step4State.evaluations) {
+    if (ev.status !== "gap" && ev.status !== "consider") continue;
+    const domainRe = new RegExp(ev.id.split("_")[0], "i");
+    candidates.push({
+      title:
+        ev.status === "gap"
+          ? `${ev.shortTitle} Evaluation Gap`
+          : `${ev.shortTitle} Reevaluation Review`,
+      subtitle:
+        ev.status === "gap"
+          ? `Area of concern without current ${ev.shortTitle.toLowerCase()} evaluation`
+          : `Existing ${ev.shortTitle.toLowerCase()} evaluation may require updated triennial data`,
+      category: "evaluation",
+      priority: ev.status === "gap" ? "high" : "discussion",
+      issue: ev.needs || `Verify whether a formal ${ev.shortTitle} evaluation is needed.`,
+      impact: "Without comprehensive evaluation data in all areas of suspected disability, the IEP team lacks objective baselines for planning services.",
+      evidenceText: ev.linkedFileId
+        ? `Evaluation Vault Record #${ev.linkedFileId}`
+        : "Evaluation Observatory Coverage Audit",
+      ideaRule: "34 C.F.R. § 300.304(c)(4) — Child must be assessed in all areas related to the suspected disability",
+      recommendation: ev.recommendations || `Discuss requesting a written ${ev.shortTitle} evaluation or IEE.`,
+      relatedConcerns: matchConcerns(domainRe),
+      citations: ev.linkedFileId
+        ? [{ id: `cite-ev-${ev.id}`, label: `${ev.shortTitle} (p. 1)`, fileId: ev.linkedFileId, pageNumber: 1 }]
+        : [],
+      dispatchedTo: ["blueprint_call", "meeting_runner", "follow_up_tasks"],
+      highlightKeywords: [ev.shortTitle.toLowerCase()],
+      dedupKey: `eval:${ev.id}`,
+    });
+  }
+
+  // 4. Historical IEP service reductions (Implementation / Substantive)
+  for (const chg of step5State.keyChanges) {
+    if (chg.direction !== "Decreased") continue;
+    candidates.push({
+      title: `Reduced Service Intensity`,
+      subtitle: chg.description,
+      category: "implementation",
+      priority: "high",
+      issue: `Comparison between previous IEP and current IEP indicates a service reduction: ${chg.description}.`,
+      impact: "Reducing service minutes without supporting mastery data or Prior Written Notice can slow student progress.",
+      evidenceText: `Historical IEP Comparison (${intake.latestIepFileName || "Current IEP"})`,
+      ideaRule: "34 C.F.R. § 300.503 — Prior Written Notice required when proposing to change educational services or placement",
+      recommendation: "Request the objective progress data and Prior Written Notice supporting any reduction in service minutes.",
+      relatedConcerns: matchConcerns(/service|minute|speech|reading|ot/i),
+      citations: latestIep
+        ? [{ id: "cite-svc-red", label: `${latestIep.fileName} (p. 1)`, fileId: latestIep.fileId, pageNumber: 1 }]
+        : [],
+      dispatchedTo: ["blueprint_call", "meeting_runner"],
+      highlightKeywords: ["services", "reduced"],
+      dedupKey: `service_reduced:${chg.description.toLowerCase().slice(0, 32)}`,
+    });
+  }
+
+  // 5. Non-SMART Goals (Educational Improvement)
+  const weakGoals = step5State.goals.filter((g) => g.M === "missing" || g.T === "missing");
+  if (weakGoals.length > 0) {
+    candidates.push({
+      title: "Goal Measurability & SMART Refinement",
+      subtitle: `${weakGoals.length} annual goal(s) missing measurable criteria or target dates`,
+      category: "improvement",
+      priority: "routine",
+      issue: `${weakGoals.length} extracted IEP goal(s) lack clear baseline percentages, objective mastery criteria, or target dates.`,
+      impact: "Vague goals prevent parents and staff from objectively tracking whether the student is making meaningful progress.",
+      evidenceText: latestIep ? `Current IEP (${latestIep.fileName})` : "IEP Goal Analysis",
+      ideaRule: "34 C.F.R. § 300.320(a)(2)(i) — Measurable annual academic and functional goals",
+      recommendation: "Propose revised SMART goal wording specifying baseline, measurable target, method of measurement, and completion date.",
+      relatedConcerns: matchConcerns(/goal|progress|measur/i),
+      citations: latestIep
+        ? [{ id: "cite-smart-goals", label: `${latestIep.fileName} (Goals)`, fileId: latestIep.fileId, pageNumber: 1 }]
+        : [],
+      dispatchedTo: ["blueprint_call", "meeting_runner"],
+      highlightKeywords: ["goal", "measurable"],
+      dedupKey: "smart:goals",
+    });
+  }
+
+  // Deduplicate by dedupKey and assign permanent sequential Finding IDs (`F-001`, `F-002`, ...)
+  const dedupedMap = new Map<string, Omit<ConsolidatedFinding, "id" | "code">>();
+  for (const c of candidates) {
+    if (!dedupedMap.has(c.dedupKey)) {
+      dedupedMap.set(c.dedupKey, c);
+    }
+  }
+
+  const findings: ConsolidatedFinding[] = Array.from(dedupedMap.values()).map((c, idx) => {
+    const code = `F-${String(idx + 1).padStart(3, "0")}`;
+    return {
+      ...c,
+      id: `finding-${opts.reviewId}-${idx + 1}`,
+      code,
+    };
+  });
+
+  const step7State = {
+    findings,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await upsertRreStageArtifact({
+    reviewId: opts.reviewId,
+    stageNumber: 7,
+    stageKey: "findings_dispatch",
+    actorType: opts.actorType,
+    aiPreparedPayload: step7State,
+    workingPayload: step7State,
+    preparationStatus: "prepared",
+  });
+
+  await appendRreAuditLog({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    actorType: opts.actorType,
+    actorUserId: opts.actorUserId ?? null,
+    actorName: opts.actorName,
+    action: "station_07_findings_consolidated",
+    stageNumber: 7,
+    summary: `Consolidated & deduplicated ${findings.length} finding(s) with permanent Finding IDs (${findings.filter((f) => f.priority === "urgent").length} urgent, ${findings.filter((f) => f.priority === "high").length} high).`,
+  });
+
+  return step7State;
+}
+
+// ─── STATION 08: QUALITY ASSURANCE INSPECTION PRESS ───
+
+export async function runStation08QualityAssurance(
+  opts: RrePipelineExecutionOptions,
+  intake: RreStation1IntakeOutput,
+  step7State: { findings: ConsolidatedFinding[] },
+  concerns: LivingParentConcernRecord[]
+) {
+  const review = await getRreReviewById(opts.reviewId);
+  const existingDbExceptions = await listRreQaExceptions(opts.reviewId);
+
+  // Check for findings missing explicit document citations
+  for (const f of step7State.findings) {
+    if (f.citations.length === 0 && f.category !== "clarification" && f.category !== "evaluation") {
+      const code = `EX-NOCITE-${f.code}`;
+      if (!existingDbExceptions.some((e) => e.exceptionCode === code)) {
+        await recordRreQaException({
+          reviewId: opts.reviewId,
+          exceptionCode: code,
+          ruleKey: "missing_citation",
+          severity: "clarify",
+          message: `${f.code} (${f.title}) requires direct page citation verification before final sign-off.`,
+        });
+      }
+    }
+  }
+
+  // Flag newly uploaded documents received after initial snapshot
+  if (intake.newDocumentsDetected.length > 0) {
+    const code = `EX-NEW-DOCS-${intake.newDocumentsDetected.length}`;
+    if (!existingDbExceptions.some((e) => e.exceptionCode === code)) {
+      await recordRreQaException({
+        reviewId: opts.reviewId,
+        exceptionCode: code,
+        ruleKey: "new_records_received",
+        severity: "clarify",
+        message: `${intake.newDocumentsDetected.length} new record(s) uploaded (${intake.newDocumentsDetected.map((d) => d.fileName).join(", ")}). Choose Incorporate or Complete with Limitation.`,
+      });
+    }
+  }
+
+  const allExceptions = await listRreQaExceptions(opts.reviewId);
+  const hasUnsupported = allExceptions.some(
+    (e) => e.status === "open" && e.severity === "unsupported"
+  );
+  const hasClarify = allExceptions.some(
+    (e) => e.status === "open" && e.severity === "clarify"
+  );
+
+  const inspections = [
+    {
+      id: "completeness",
+      label: "Completeness",
+      iconKey: "completeness" as const,
+      status:
+        intake.missingRecords.some((m) => m.severity === "unsupported")
+          ? ("unsupported" as const)
+          : intake.missingRecords.length > 0
+          ? ("clarify" as const)
+          : ("verified" as const),
+    },
+    {
+      id: "accuracy",
+      label: "Accuracy",
+      iconKey: "accuracy" as const,
+      status: intake.unreadableRecords.length > 0 ? ("unsupported" as const) : ("clarify" as const),
+    },
+    {
+      id: "consistency",
+      label: "Consistency",
+      iconKey: "consistency" as const,
+      status: step7State.findings.length > 0 ? ("verified" as const) : ("clarify" as const),
+    },
+    {
+      id: "legal",
+      label: "Legal References",
+      iconKey: "legal" as const,
+      status: "clarify" as const, // Human advocate confirms legal applicability
+    },
+    {
+      id: "concerns",
+      label: "Parent Concerns",
+      iconKey: "concerns" as const,
+      status: concerns.length > 0 ? ("verified" as const) : ("clarify" as const),
+    },
+    {
+      id: "recommendations",
+      label: "Recommendations",
+      iconKey: "recommendations" as const,
+      status: step7State.findings.every((f) => f.recommendation.trim().length > 10)
+        ? ("verified" as const)
+        : ("clarify" as const),
+    },
+    {
+      id: "routing",
+      label: "Routing & Actions",
+      iconKey: "routing" as const,
+      status: step7State.findings.every((f) => f.dispatchedTo.length > 0)
+        ? ("verified" as const)
+        : ("clarify" as const),
+    },
+    {
+      id: "outstanding",
+      label: "Outstanding Items",
+      iconKey: "outstanding" as const,
+      status: hasUnsupported
+        ? ("unsupported" as const)
+        : hasClarify
+        ? ("clarify" as const)
+        : ("verified" as const),
+    },
+  ];
+
+  // HARD INVARIANT: Automated QA preparation NEVER checks human verification boxes or approves!
+  const step8State = {
+    reviewId: review?.reviewCode || `RR-${opts.reviewId}`,
+    inspections,
+    exceptions: allExceptions.map((e) => ({
+      id: `qa-ex-${e.id}`,
+      code: e.exceptionCode,
+      title: e.ruleKey.replace(/_/g, " "),
+      note: e.message,
+      severity:
+        e.status === "resolved"
+          ? ("resolved" as const)
+          : e.severity === "unsupported"
+          ? ("unsupported" as const)
+          : ("clarify" as const),
+    })),
+    checklist: [
+      { id: "chk-1", label: "All applicable records reviewed.", checked: false },
+      { id: "chk-2", label: "Findings are supported by source documents.", checked: false },
+      { id: "chk-3", label: "Conclusions are consistent across sections.", checked: false },
+      { id: "chk-4", label: "Legal citations are current and applicable.", checked: false },
+      { id: "chk-5", label: "Parent concerns were considered and addressed.", checked: false },
+      { id: "chk-6", label: "Recommendations are clear and actionable.", checked: false },
+      { id: "chk-7", label: "Exceptions resolved or documented with limitations.", checked: false },
+    ],
+    newRecordsResolution:
+      intake.newDocumentsDetected.length > 0
+        ? ("pending" as const)
+        : ("incorporated" as const),
+    approved: false,
+    approvedByName: "",
+    approvedAt: null,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await upsertRreStageArtifact({
+    reviewId: opts.reviewId,
+    stageNumber: 8,
+    stageKey: "quality_assurance",
+    actorType: opts.actorType,
+    aiPreparedPayload: step8State,
+    workingPayload: step8State,
+    preparationStatus: hasUnsupported ? "partial_with_exceptions" : "prepared",
+  });
+
+  await appendRreAuditLog({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    actorType: opts.actorType,
+    actorUserId: opts.actorUserId ?? null,
+    actorName: opts.actorName,
+    action: "station_08_qa_prepared",
+    stageNumber: 8,
+    summary: `QA Press prepared: ${allExceptions.filter((e) => e.status === "open").length} open exception(s) surfaced. Awaiting human advocate verification & approval.`,
+  });
+
+  return step8State;
+}
+
+// ─── STATION 09: RECORDS REVIEW DISPATCH TERMINAL ───
+
+/** Strips any internal AI/automation/QA operational phrasing from parent-facing text. */
+function sanitizeParentFacingSentence(text: string): string {
+  return String(text || "")
+    .replace(/\b(AI[- ]generated|AI[- ]prepared|LLM|human[- ]verified|automated\s+pipeline|local\s+worker|QA\s+exception)\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+export interface Station09DispatchInput {
+  intake: RreStation1IntakeOutput;
+  step2Profile: unknown;
+  concerns: LivingParentConcernRecord[];
+  step5Iep: { currentIepDate: string; goals: Array<{ title: string; summary: string }> };
+  step6Alignment: { needs: Array<{ label: string; pillars: Record<string, AlignmentCell> }> };
+  step7Findings: { findings: ConsolidatedFinding[] };
+  /** false = Automated internal draft packaging; true = Human-approved release & finalization */
+  isFinalRelease: boolean;
+  expectedVersion?: number;
+  releases?: {
+    case_records?: boolean;
+    parent_portal?: boolean;
+    blueprint_call?: boolean;
+    follow_up_tasks?: boolean;
+    case_compass?: boolean;
+  };
+}
+
+/**
+ * STATION 09: RECORDS REVIEW DISPATCH TERMINAL
+ * - When `isFinalRelease === false` (Automated or Draft Prep): generates ALL internal unapproved drafts
+ *   (Comprehensive Review, Parent-Friendly Blueprint Summary draft, Parent Concerns Statement draft,
+ *   Blueprint Call package, Meeting Workspace draft, and pending Case Compass draft) WITHOUT auto-publishing
+ *   to parents or falsely recording approval!
+ * - When `isFinalRelease === true` (Human Advocate Release): enforces prior human Station 08 approval,
+ *   executes enabled release chutes, publishes clean parent-safe summary if selected, creates pending
+ *   Case Compass draft (never auto-published!), and locks review read-only!
+ */
+export async function runStation09DispatchTerminal(
+  opts: RrePipelineExecutionOptions,
+  input: Station09DispatchInput
+) {
+  const review = await getRreReviewById(opts.reviewId);
+  if (!review) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Review cycle not found." });
+  }
+
+  if (input.isFinalRelease) {
+    if (opts.actorType !== "human_advocate" || !opts.actorUserId) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Final release & publication strictly requires an authenticated human advocate.",
+      });
+    }
+    if (review.approvalStatus !== "approved" || !review.approvedByUserId) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "Review must be verified and approved by a human advocate on Station 08 before final release.",
+      });
+    }
+  }
+
+  const student = await getContactById(opts.studentContactId);
+  const studentName = input.intake.studentFullName;
+  const parentConcernsStatement = generateParentFriendlyConcernsStatement(
+    studentName,
+    input.concerns
+  );
+
+  // Clean, neutral, parent-facing Blueprint Call summary (ZERO internal AI/QA/automation labels!)
+  const discussionTopics = input.step7Findings.findings
+    .filter((f) => f.dispatchedTo.includes("blueprint_call") || f.priority !== "deferred")
+    .map((f) => ({
+      title: sanitizeParentFacingSentence(f.title),
+      summary: sanitizeParentFacingSentence(f.subtitle || f.issue),
+    }));
+
+  const proposedRecommendations = input.step7Findings.findings
+    .filter((f) => f.recommendation.trim().length > 0)
+    .map((f) => ({
+      topic: sanitizeParentFacingSentence(f.title),
+      recommendation: sanitizeParentFacingSentence(f.recommendation),
+    }));
+
+  const parentFriendlySummary = {
+    studentName,
+    preparedDate: new Date().toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }),
+    overview: `This discussion guide outlines key educational priorities, questions, and proposed recommendations to support ${studentName}'s continued growth during our upcoming Blueprint Call and IEP planning.`,
+    discussionTopics,
+    proposedRecommendations,
+    nextSteps: [
+      "Review these discussion topics together during our Blueprint Call.",
+      "Confirm priority goals, supports, and parent input items for the IEP team.",
+      "Finalize written requests and questions ahead of the school meeting.",
+    ],
+  };
+
+  const blueprintCallPackage = {
+    reviewId: opts.reviewId,
+    reviewCode: review.reviewCode,
+    studentContactId: opts.studentContactId,
+    studentName,
+    packageState: input.isFinalRelease ? "approved_ready" : "internal_draft_unapproved",
+    humanVerified: review.approvalStatus === "approved",
+    parentFriendlySummary,
+    parentConcernsStatement,
+    advocateTalkingPoints: input.step7Findings.findings.map((f) => ({
+      code: f.code,
+      title: f.title,
+      priority: f.priority,
+      issue: f.issue,
+      ideaRule: f.ideaRule,
+      recommendation: f.recommendation,
+      evidenceText: f.evidenceText,
+    })),
+    missingRecordsToRequest: input.intake.missingRecords,
+    unreadableDocuments: input.intake.unreadableRecords,
+    preparedAt: new Date().toISOString(),
+  };
+
+  const releases = {
+    case_records: input.releases?.case_records ?? true,
+    parent_portal: input.isFinalRelease ? Boolean(input.releases?.parent_portal) : false,
+    blueprint_call: input.releases?.blueprint_call ?? true,
+    follow_up_tasks: input.releases?.follow_up_tasks ?? true,
+    case_compass: input.releases?.case_compass ?? true,
+  };
+
+  // Persist all 8 deliverables cleanly separated by audience & approvalState
+  const parentApprovalState: "internal_draft" | "approved_published" =
+    input.isFinalRelease && releases.parent_portal ? "approved_published" : "internal_draft";
+
+  await persistRreDeliverable({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    deliverableKey: "comprehensive_records_review",
+    audience: "internal_advocate",
+    approvalState: input.isFinalRelease ? "approved_published" : "internal_draft",
+    title: `Comprehensive Records Review — ${studentName}`,
+    content: {
+      reviewCode: review.reviewCode,
+      intake: input.intake,
+      profile: input.step2Profile,
+      findings: input.step7Findings.findings,
+      alignment: input.step6Alignment,
+      humanApproved: review.approvalStatus === "approved",
+    },
+    createdByActor: opts.actorName,
+  });
+
+  await persistRreDeliverable({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    deliverableKey: "parent_friendly_summary",
+    audience: "parent_safe",
+    approvalState: parentApprovalState,
+    title: `Blueprint Call Discussion Guide — ${studentName}`,
+    content: parentFriendlySummary,
+    createdByActor: opts.actorName,
+  });
+
+  await persistRreDeliverable({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    deliverableKey: "parent_concerns_statement",
+    audience: "parent_safe",
+    approvalState: parentApprovalState,
+    title: `Proposed Parent Concerns Statement — ${studentName}`,
+    content: { statement: parentConcernsStatement },
+    createdByActor: opts.actorName,
+  });
+
+  await persistRreDeliverable({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    deliverableKey: "student_intelligence_update",
+    audience: "internal_advocate",
+    approvalState: input.isFinalRelease ? "approved_published" : "internal_draft",
+    title: `Student Intelligence Update — ${studentName}`,
+    content: input.step2Profile,
+    createdByActor: opts.actorName,
+  });
+
+  await persistRreDeliverable({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    deliverableKey: "advocacy_recommendations",
+    audience: "internal_advocate",
+    approvalState: input.isFinalRelease ? "approved_published" : "internal_draft",
+    title: `Advocacy Recommendations — ${studentName}`,
+    content: { recommendations: input.step7Findings.findings },
+    createdByActor: opts.actorName,
+  });
+
+  await persistRreDeliverable({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    deliverableKey: "evidence_vault_index",
+    audience: "internal_advocate",
+    approvalState: input.isFinalRelease ? "approved_published" : "internal_draft",
+    title: `Supporting Evidence Index — ${studentName}`,
+    content: {
+      sourceSnapshotHash: input.intake.sourceSnapshotHash,
+      documents: input.intake.documents,
+      findingCitations: input.step7Findings.findings.flatMap((f) =>
+        f.citations.map((c) => ({ findingCode: f.code, ...c }))
+      ),
+    },
+    createdByActor: opts.actorName,
+  });
+
+  await persistRreDeliverable({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    deliverableKey: "outstanding_information_requests",
+    audience: "internal_advocate",
+    approvalState: input.isFinalRelease ? "approved_published" : "internal_draft",
+    title: `Outstanding Information Requests — ${studentName}`,
+    content: {
+      missingRecords: input.intake.missingRecords,
+      unreadableRecords: input.intake.unreadableRecords,
+    },
+    createdByActor: opts.actorName,
+  });
+
+  await persistRreDeliverable({
+    reviewId: opts.reviewId,
+    studentContactId: opts.studentContactId,
+    deliverableKey: "blueprint_call_package",
+    audience: "internal_advocate",
+    approvalState: input.isFinalRelease ? "approved_published" : "internal_draft",
+    title: `Blueprint Call Package — ${studentName}`,
+    content: blueprintCallPackage,
+    createdByActor: opts.actorName,
+  });
+
+  // Sync internal Blueprint Call & Meeting Runner draft into Meeting Workspace (NEVER auto-approving PCS)
+  let meetingWorkspaceSynced = false;
+  if (releases.blueprint_call) {
+    try {
+      const targets = input.step7Findings.findings
+        .filter((f) => f.dispatchedTo.includes("blueprint_call") || f.dispatchedTo.includes("meeting_runner"))
+        .map((f, idx) => ({
+          id: `rre-${opts.reviewId}-${f.code}`,
+          order: idx + 1,
+          title: f.title,
+          category: f.category,
+          priority: f.priority,
+          recommendation: f.recommendation,
+          evidence: f.evidenceText,
+          status: input.isFinalRelease ? "READY" : "INTERNAL_DRAFT",
+        }));
+
+      const wsPayload = {
+        studentContactId: opts.studentContactId,
+        title: `Blueprint Call & IEP Prep — ${studentName}`,
+        status: "PREPARING" as const,
+        iepIntelFindings: JSON.stringify(input.step7Findings.findings),
+        parentIntelConcerns: JSON.stringify(
+          input.concerns.map((c) => ({
+            code: c.concernCode,
+            title: c.title,
+            subtitle: c.subtitle,
+            priority: c.priority,
+            status: c.status,
+          }))
+        ),
+        parentConcernStatement: parentConcernsStatement,
+        pcsApproved: false,
+        meetingTargets: JSON.stringify(targets),
+      };
+      const existingWs = await getWorkspaceByStudentId(opts.studentContactId);
+      if (existingWs) {
+        await updateWorkspace(existingWs.id, wsPayload);
+      } else {
+        await createWorkspace(wsPayload);
+      }
+      meetingWorkspaceSynced = true;
+    } catch (err) {
+      console.warn("[RRE Station 09] Meeting Workspace draft sync warning:", err);
+    }
+  }
+
+  // Create Pending Case Compass Draft (Decision #5: ALWAYS a pending draft, NEVER auto-published!)
+  let caseCompassDraftId: number | null = null;
+  if (releases.case_compass) {
+    try {
+      const caseId = student?.caseId || input.intake.caseId || `CASE-${opts.studentContactId}`;
+      const urgentCount = input.step7Findings.findings.filter((f) => f.priority === "urgent").length;
+      const draft = await createCaseCompassDraft({
+        caseId,
+        studentId: opts.studentContactId,
+        sourceType: "records_review_engine",
+        meetingId: `rre-review-${opts.reviewId}`,
+        currentStatus: input.isFinalRelease
+          ? `Records review finalized (${input.step7Findings.findings.length} prioritized discussion topics ready for Blueprint Call).`
+          : `Records review draft prepared (${input.step7Findings.findings.length} preliminary topics awaiting advocate review).`,
+        nextStep:
+          input.intake.missingRecords.length > 0
+            ? `Follow up on outstanding school records and review Blueprint Call priorities`
+            : `Review Blueprint Call discussion guide together`,
+        whoHasBall: "Waypoint Advocacy Team & Family",
+        ideaRiskLevel: urgentCount > 0 ? "High" : input.step7Findings.findings.length > 0 ? "Moderate" : "Low",
+        sourceReferences: JSON.stringify(
+          input.intake.documents.slice(0, 8).map((d) => ({ fileId: d.fileId, fileName: d.fileName }))
+        ),
+        unresolvedIssues: JSON.stringify(
+          input.intake.missingRecords.map((m) => m.label)
+        ),
+        createdBy: opts.actorName,
+      });
+      caseCompassDraftId = draft?.id ?? null;
+    } catch (err) {
+      console.warn("[RRE Station 09] Case Compass pending draft warning:", err);
+    }
+  }
+
+  const step9State = {
+    reviewId: review.reviewCode,
+    deliverables: [
+      { id: "comprehensive", label: "Comprehensive Records Review", iconKey: "comprehensive" as const, included: true },
+      { id: "parent_summary", label: "Parent-Friendly Review Summary", iconKey: "parent_summary" as const, included: true },
+      { id: "profile", label: "Updated Student Profile", iconKey: "profile" as const, included: true },
+      { id: "concerns", label: "Updated Parent Concerns", iconKey: "concerns" as const, included: true },
+      { id: "recommendations", label: "Advocacy Recommendations", iconKey: "recommendations" as const, included: true },
+      { id: "evidence", label: "Supporting Evidence (Vault)", iconKey: "evidence" as const, included: true },
+      { id: "requests", label: "Outstanding Information Requests", iconKey: "requests" as const, included: true },
+    ],
+    releases,
+    finalized: input.isFinalRelease,
+    finalizedAt: input.isFinalRelease ? new Date().toISOString() : null,
+    finalizedByName: input.isFinalRelease ? opts.actorName : null,
+    blueprintCallPackageReady: true,
+    meetingWorkspaceSynced,
+    caseCompassDraftId,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await upsertRreStageArtifact({
+    reviewId: opts.reviewId,
+    stageNumber: 9,
+    stageKey: "dispatch_terminal",
+    actorType: opts.actorType,
+    aiPreparedPayload: step9State,
+    workingPayload: step9State,
+    preparationStatus: "prepared",
+  });
+
+  if (input.isFinalRelease) {
+    const locked = await finalizeAndLockRreReview({
+      reviewId: opts.reviewId,
+      expectedVersion: input.expectedVersion ?? review.version,
+      actorType: "human_advocate",
+      actorUserId: opts.actorUserId!,
+      actorName: opts.actorName,
+    });
+    return {
+      step9State,
+      review: locked,
+      blueprintCallPackage,
+      parentFriendlySummary,
+      parentConcernsStatement,
+      caseCompassDraftId,
+      meetingWorkspaceSynced,
+    };
+  }
+
+  // Non-final automated packaging: set releaseStatus='draft_packaged' ONLY (NEVER finalized or approved!)
+  const refreshed = await getRreReviewById(opts.reviewId);
+  if (refreshed && !refreshed.lockedAt) {
+    await updateRreReviewWithOptimisticLock({
+      reviewId: opts.reviewId,
+      expectedVersion: refreshed.version,
+      actorType: opts.actorType,
+      actorUserId: opts.actorUserId ?? null,
+      actorName: opts.actorName,
+      patch: {
+        currentStep: 9,
+        releaseStatus: "draft_packaged",
+        sourceSnapshotHash: input.intake.sourceSnapshotHash,
+      },
+      auditSummary: `Packaged internal unapproved Records Review & Blueprint Call drafts (${input.step7Findings.findings.length} findings).`,
+    });
+  }
+
+  return {
+    step9State,
+    review: (await getRreReviewById(opts.reviewId))!,
+    blueprintCallPackage,
+    parentFriendlySummary,
+    parentConcernsStatement,
+    caseCompassDraftId,
+    meetingWorkspaceSynced,
+  };
+}

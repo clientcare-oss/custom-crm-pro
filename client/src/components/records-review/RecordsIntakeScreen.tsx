@@ -20,6 +20,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { PreparedStudentRecordsBundle } from "../../../../server/services/recordsReviewBundle";
+import {
+  RreMasterAutomationConsole,
+  type MasterOperatingMode,
+} from "./RreMasterAutomationConsole";
 
 const LAMP_ASSET_VERSION = "20261208-unified4k";
 
@@ -65,6 +69,23 @@ interface RecordsIntakeScreenProps {
   onSelectStep: (step: number) => void;
   onBackToStudent: () => void;
   onOpenDocumentsTab: () => void;
+  operatingMode?: MasterOperatingMode;
+  onSelectOperatingMode?: (mode: MasterOperatingMode) => void;
+  onRunFullReview?: () => void;
+  isSwitchingMode?: boolean;
+  isRunningFullReview?: boolean;
+  isLockedReadOnly?: boolean;
+  livingConcernsCount?: number;
+  openExceptionsCount?: number;
+  aiRoutingMode?: string;
+  activeJob?: {
+    id: number;
+    status: string;
+    currentStage: number;
+    progressPercent: number;
+    progressLabel: string;
+    aiPolicyMode: string;
+  } | null;
 }
 
 // Pixel-verified 4K coordinates for the 5 Left Indicator Key brass plates & lamp sockets
@@ -208,6 +229,16 @@ export function RecordsIntakeScreen({
   onSelectStep,
   onBackToStudent,
   onOpenDocumentsTab,
+  operatingMode = "guided",
+  onSelectOperatingMode,
+  onRunFullReview,
+  isSwitchingMode = false,
+  isRunningFullReview = false,
+  isLockedReadOnly = false,
+  livingConcernsCount = 0,
+  openExceptionsCount = 0,
+  aiRoutingMode = "cloud_approved",
+  activeJob = null,
 }: RecordsIntakeScreenProps) {
   const [highlightFilter, setHighlightFilter] = useState<TubeLedStatus | null>(null);
   const [inspectedBucket, setInspectedBucket] = useState<PneumaticBucket | null>(null);
@@ -292,7 +323,15 @@ export function RecordsIntakeScreen({
     const st1 = evalStatus(prevIepDocs, false, "No previous IEPs on file");
     const st2 = evalStatus(evalDocs, false, "No evaluations uploaded yet");
     const st3 = evalStatus(progressDocs, false, "No progress reports uploaded");
-    const st4 = evalStatus(concernDocs, false, "Completed inside Step 03 or upload notes");
+    const st4 =
+      isLoadingBundle || isRefreshingBundle || isRunningFullReview
+        ? { status: "processing" as TubeLedStatus, note: "Aggregating living parent concerns across CRM…" }
+        : livingConcernsCount > 0 || concernDocs.length > 0
+        ? {
+            status: "ready" as TubeLedStatus,
+            note: `${livingConcernsCount} living registry concern(s) · ${concernDocs.length} uploaded file(s)`,
+          }
+        : { status: "inactive" as TubeLedStatus, note: "Auto-aggregates on Step 03 or Run Full Review" };
     const st5 = evalStatus(otherDocs, false, "No uncategorized records");
 
     return [
@@ -348,13 +387,13 @@ export function RecordsIntakeScreen({
         id: "parent_concerns",
         label: "Parent Concerns",
         shortLabel:
-          concernDocs.length > 0
-            ? `Parent Concerns (${concernDocs.length})`
-            : "Parent Concerns (Intake)",
+          livingConcernsCount + concernDocs.length > 0
+            ? `Parent Concerns (${Math.max(livingConcernsCount, concernDocs.length)})`
+            : "Parent Concerns (Living)",
         centerXPct: TUBE_CENTER_XPCTS[4],
         targetBinderStep: 3,
         icon: Users,
-        count: concernDocs.length,
+        count: Math.max(livingConcernsCount, concernDocs.length),
         status: st4.status,
         files: mapFiles(concernDocs),
         statusNote: st4.note,
@@ -372,7 +411,7 @@ export function RecordsIntakeScreen({
         statusNote: st5.note,
       },
     ];
-  }, [bundle, isLoadingBundle, isRefreshingBundle]);
+  }, [bundle, isLoadingBundle, isRefreshingBundle, livingConcernsCount, isRunningFullReview]);
 
   const readiness = useMemo<{
     label: string;
@@ -562,6 +601,21 @@ export function RecordsIntakeScreen({
             <span className="truncate">Last updated {lastUpdatedText}</span>
           </div>
         </div>
+
+        {/* ── MECHANICAL MASTER AUTOMATION KEY (GUIDED | ASSISTED | FULLY AUTOMATED) + RUN FULL REVIEW ── */}
+        {onSelectOperatingMode && onRunFullReview && (
+          <RreMasterAutomationConsole
+            operatingMode={operatingMode}
+            onSelectMode={onSelectOperatingMode}
+            onRunFullReview={onRunFullReview}
+            isSwitchingMode={isSwitchingMode}
+            isRunningFullReview={isRunningFullReview}
+            isLockedReadOnly={isLockedReadOnly}
+            activeJob={activeJob}
+            openExceptionsCount={openExceptionsCount}
+            aiRoutingMode={aiRoutingMode}
+          />
+        )}
 
         {/* ── 6 GLASS PNEUMATIC TUBES + SLIM-BEZEL FACETED FRESNEL PILOT LAMPS ── */}
         {buckets.map((bucket) => {
@@ -783,12 +837,25 @@ export function RecordsIntakeScreen({
 
         <button
           type="button"
-          onClick={() => onSelectStep(2)}
+          onClick={() => {
+            if (operatingMode === "fully_automated" && onRunFullReview && !isLockedReadOnly) {
+              onRunFullReview();
+            } else {
+              onSelectStep(2);
+            }
+          }}
+          disabled={isRunningFullReview}
           style={{ left: "32.5%", top: "88.2%", width: "36.2%", height: "9.2%" }}
-          className="wp-rre-begin-btn absolute z-20 flex items-center justify-center gap-[0.6cqw] rounded-full active:scale-[0.99] transition-all cursor-pointer"
+          className="wp-rre-begin-btn absolute z-20 flex items-center justify-center gap-[0.6cqw] rounded-full active:scale-[0.99] transition-all cursor-pointer disabled:opacity-70"
         >
-          <span className="wp-rre-serif font-extrabold text-[clamp(19px,1.78cqw,34px)] tracking-[0.06em] text-[#FFF9E4] drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
-            BEGIN RECORDS REVIEW
+          <span className="wp-rre-serif font-extrabold text-[clamp(18px,1.65cqw,32px)] tracking-[0.06em] text-[#FFF9E4] drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
+            {isRunningFullReview
+              ? `RUNNING PIPELINE (${activeJob?.progressPercent ?? 10}%)`
+              : operatingMode === "fully_automated"
+              ? "RUN FULL REVIEW"
+              : operatingMode === "assisted"
+              ? "START ASSISTED REVIEW"
+              : "BEGIN RECORDS REVIEW"}
           </span>
           <ChevronRight className="w-[1.75cqw] h-[1.75cqw] text-[#FFF9E4] stroke-[2.6] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
         </button>

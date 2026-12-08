@@ -78,6 +78,11 @@ export function ParentConcernsScreen({
     { enabled: studentId > 0 }
   );
 
+  const upsertLivingConcernMutation =
+    trpc.recordsReviewEngine.upsertLivingConcern.useMutation();
+  const updateLivingConcernMutation =
+    trpc.recordsReviewEngine.updateLivingConcern.useMutation();
+
   const pdfList = useMemo(
     () => (bundle?.documents ?? []).filter((d) => d.isPdf),
     [bundle?.documents]
@@ -146,10 +151,35 @@ export function ParentConcernsScreen({
 
   const updateActiveConcernAndSave = (patch: Partial<ParentConcernItem>) => {
     if (!activeConcern) return;
+    const updatedItem = { ...activeConcern, ...patch };
     const next = concernsState.concerns.map((c) =>
-      c.id === activeConcern.id ? { ...c, ...patch } : c
+      c.id === activeConcern.id ? updatedItem : c
     );
     commitConcerns(next);
+    const registryId = Number((updatedItem as any).registryId || 0);
+    const mappedStatus =
+      updatedItem.status === "unaddressed" ? "active" : updatedItem.status;
+    if (registryId > 0) {
+      updateLivingConcernMutation.mutate({
+        studentContactId: studentId,
+        concernId: registryId,
+        title: updatedItem.title,
+        subtitle: updatedItem.subtitle,
+        priority: updatedItem.priority,
+        status: mappedStatus,
+        advocateNotes: updatedItem.advocateNotes,
+        verified: true,
+      });
+    } else {
+      upsertLivingConcernMutation.mutate({
+        studentContactId: studentId,
+        title: updatedItem.title,
+        subtitle: updatedItem.subtitle,
+        priority: updatedItem.priority,
+        status: mappedStatus,
+        advocateNotes: updatedItem.advocateNotes,
+      });
+    }
   };
 
   const handleAddConcern = () => {

@@ -23,6 +23,8 @@ import { FinalizeScreen } from "@/components/records-review/FinalizeScreen";
 import { RecordsBinderScreen } from "@/components/records-review/RecordsBinderScreen";
 import { RecordsReviewTopRail } from "@/components/records-review/RecordsReviewTopRail";
 import { OverheadPneumaticCarriers } from "@/components/records-review/OverheadPneumaticCarriers";
+import { RreGuidedDirectorPlaque } from "@/components/records-review/RreGuidedDirectorPlaque";
+import type { MasterOperatingMode } from "@/components/records-review/RreMasterAutomationConsole";
 import type { Step2ProfileState } from "@/components/records-review/studentProfileSections";
 import type { Step3ConcernsState } from "@/components/records-review/parentConcernsData";
 import type { Step4EvaluationsState } from "@/components/records-review/evaluationsData";
@@ -322,6 +324,7 @@ function RecordsReviewStudentWorkspace({
   const initializedStudentRef = useRef<number | null>(null);
   const [activeStep, setActiveStep] = useState<number>(explicitUrlStep ?? 1);
   const [carrierSignal, setCarrierSignal] = useState<number>(0);
+  const [selectedReviewId, setSelectedReviewId] = useState<number | undefined>(undefined);
 
   const sessionQuery = trpc.recordsReviewEngine.getOrCreate.useQuery(
     {
@@ -332,10 +335,104 @@ function RecordsReviewStudentWorkspace({
     { enabled: studentContactId > 0 }
   );
 
+  const workspaceStateQuery = trpc.recordsReviewEngine.getWorkspaceState.useQuery(
+    { studentContactId, reviewId: selectedReviewId },
+    {
+      enabled: studentContactId > 0,
+      refetchInterval: (query) => {
+        const st = query.state.data?.latestJob?.job?.status;
+        return st === "queued" || st === "running" ? 2500 : false;
+      },
+    }
+  );
+
   const bundleQuery = trpc.recordsReviewEngine.prepareBundle.useQuery(
     { studentContactId },
     { enabled: studentContactId > 0 }
   );
+
+  const invalidateRreQueries = () => {
+    utils.recordsReviewEngine.getOrCreate.invalidate({ studentContactId });
+    utils.recordsReviewEngine.getWorkspaceState.invalidate({ studentContactId });
+    utils.recordsReviewEngine.getSummaryByStudent.invalidate({ studentContactId });
+    utils.recordsReviewEngine.listActive.invalidate();
+  };
+
+  const setOperatingModeMutation = trpc.recordsReviewEngine.setOperatingMode.useMutation({
+    onSuccess: (updated) => {
+      invalidateRreQueries();
+      toast.success(`Master Automation Key set to ${updated.operatingMode.replace(/_/g, " ").toUpperCase()}`);
+    },
+    onError: (err) => toast.error(err.message || "Unable to switch operating mode"),
+  });
+
+  const runFullReviewMutation = trpc.recordsReviewEngine.runFullReview.useMutation({
+    onSuccess: (res) => {
+      setCarrierSignal((n) => n + 1);
+      invalidateRreQueries();
+      const jobStatus = res.snapshot?.latestJob?.job?.status || res.job.status;
+      if (jobStatus === "completed") {
+        toast.success(
+          "Full Records Review & Blueprint Call draft prepared! Open Station 08 to verify & approve."
+        );
+      } else if (jobStatus === "completed_with_exceptions") {
+        toast.warning(
+          "Full review prepared with open exceptions requiring advocate review on Station 08."
+        );
+      } else {
+        toast.info(
+          `Full Records Review queued (${res.job.aiPolicyMode}). Progress persists even if you close this tab.`
+        );
+      }
+    },
+    onError: (err) => toast.error(err.message || "Failed to initiate full Records Review"),
+  });
+
+  const prepareStationMutation = trpc.recordsReviewEngine.prepareStation.useMutation({
+    onSuccess: (res) => {
+      setCarrierSignal((n) => n + 1);
+      invalidateRreQueries();
+      toast.success(`Station ${String(res.stageNumber).padStart(2, "0")} automatically prepared.`);
+    },
+    onError: (err) => toast.error(err.message || "Station preparation failed"),
+  });
+
+  const persistVerifiedProfileMutation =
+    trpc.recordsReviewEngine.persistVerifiedStudentProfile.useMutation({
+      onSuccess: (res) => {
+        if (res.updatedFields.length > 0) {
+          toast.success(
+            `Persisted ${res.updatedFields.length} verified student profile field(s) to CRM.`
+          );
+        }
+      },
+      onError: (err) => toast.error(err.message || "Failed to persist student profile to CRM"),
+    });
+
+  const approveReviewMutation = trpc.recordsReviewEngine.approveReviewCycle.useMutation({
+    onSuccess: () => invalidateRreQueries(),
+    onError: (err) => toast.error(err.message || "Review approval blocked"),
+  });
+
+  const executeFinalDispatchMutation = trpc.recordsReviewEngine.executeFinalDispatch.useMutation({
+    onSuccess: (res) => {
+      setCarrierSignal((n) => n + 1);
+      invalidateRreQueries();
+      if (res.caseCompassDraftId) {
+        toast.info("Created pending Case Compass draft for separate approval.");
+      }
+    },
+    onError: (err) => toast.error(err.message || "Final dispatch failed"),
+  });
+
+  const createSupplementalMutation = trpc.recordsReviewEngine.createSupplementalCycle.useMutation({
+    onSuccess: (cycle) => {
+      setSelectedReviewId(cycle.id);
+      invalidateRreQueries();
+      toast.success(`Started Supplemental Review ${cycle.reviewCode} (Cycle #${cycle.cycleNumber}).`);
+    },
+    onError: (err) => toast.error(err.message || "Unable to create supplemental review"),
+  });
 
   const saveProgressMutation = trpc.recordsReviewEngine.saveProgress.useMutation({
     onSuccess: (res) => {
@@ -358,7 +455,89 @@ function RecordsReviewStudentWorkspace({
   }, [studentContactId]);
 
   useEffect(() => {
-    const session = sessionQuery.data?.session;
+    const activeReview = workspaceStateQuery.data?.review;
+  const activeOperatingMode: MasterOperatingMode =
+    activeReview?.operatingMode === "fully_automated" ||
+    activeReview?.operatingMode === "assisted"
+      ? activeReview.operatingMode
+      : "guided";
+  const isLockedReadOnly = Boolean(
+    activeReview?.lockedAt || activeReview?.releaseStatus === "finalized"
+  );
+  const openExceptions = useMemo(
+    () => (workspaceStateQuery.data?.exceptions ?? []).filter((e) => e.status === "open"),
+    [workspaceStateQuery.data?.exceptions]
+  );
+
+  const handleSelectOperatingMode = (mode: MasterOperatingMode) => {
+    if (!activeReview) return;
+    setOperatingModeMutation.mutate({
+      reviewId: activeReview.id,
+      expectedVersion: activeReview.version,
+      operatingMode: mode,
+    });
+  };
+
+  const handleRunFullReview = () => {
+    runFullReviewMutation.mutate({
+      studentContactId,
+      reviewId: activeReview?.id,
+      operatingMode: activeOperatingMode,
+      executeImmediately: true,
+    });
+  };
+
+  const handlePrepareCurrentStation = () => {
+    prepareStationMutation.mutate({
+      studentContactId,
+      reviewId: activeReview?.id,
+      stageNumber: Math.max(1, Math.min(9, activeStep)),
+      operatingMode: activeOperatingMode,
+    });
+  };
+
+  const handleApproveReviewCycle = async (params: {
+    checklistConfirmedCount: number;
+    checklistRequiredCount: number;
+    allowDocumentedLimitations: boolean;
+  }): Promise<boolean> => {
+    if (!activeReview) return true;
+    try {
+      await approveReviewMutation.mutateAsync({
+        reviewId: activeReview.id,
+        expectedVersion: activeReview.version,
+        checklistConfirmedCount: params.checklistConfirmedCount,
+        checklistRequiredCount: params.checklistRequiredCount,
+        allowDocumentedLimitations: params.allowDocumentedLimitations,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleExecuteFinalDispatch = async (releases: {
+    case_records: boolean;
+    parent_portal: boolean;
+    blueprint_call: boolean;
+    follow_up_tasks: boolean;
+    case_compass: boolean;
+  }): Promise<boolean> => {
+    if (!activeReview) return true;
+    try {
+      await executeFinalDispatchMutation.mutateAsync({
+        reviewId: activeReview.id,
+        studentContactId,
+        expectedVersion: activeReview.version,
+        releases,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const session = sessionQuery.data?.session;
     if (!session) return;
     if (initializedStudentRef.current === studentContactId) return;
     initializedStudentRef.current = studentContactId;
@@ -443,8 +622,22 @@ function RecordsReviewStudentWorkspace({
     });
   };
 
-  const handleSaveStep2Profile = (profile: Step2ProfileState, nextStep?: number) =>
+  const handleSaveStep2Profile = (profile: Step2ProfileState, nextStep?: number) => {
     handleSaveStepPayload(2, "step_2_profile", profile, nextStep);
+    if (nextStep && profile?.values) {
+      persistVerifiedProfileMutation.mutate({
+        studentContactId,
+        reviewId: workspaceStateQuery.data?.review?.id,
+        values: {
+          identity: profile.values.identity,
+          eligibility: profile.values.eligibility,
+          diagnoses: profile.values.diagnoses,
+          history: profile.values.history,
+          needs: profile.values.needs,
+        },
+      });
+    }
+  };
   const handleSaveStep3Concerns = (concernsState: Step3ConcernsState, nextStep?: number) =>
     handleSaveStepPayload(3, "step_3_concerns", concernsState, nextStep);
   const handleSaveStep4Evaluations = (evalState: Step4EvaluationsState, nextStep?: number) =>
@@ -486,6 +679,88 @@ function RecordsReviewStudentWorkspace({
       taskId,
       taskKind,
     });
+  };
+
+  const activeReview = workspaceStateQuery.data?.review;
+  const activeOperatingMode: MasterOperatingMode =
+    activeReview?.operatingMode === "fully_automated" ||
+    activeReview?.operatingMode === "assisted"
+      ? activeReview.operatingMode
+      : "guided";
+  const isLockedReadOnly = Boolean(
+    activeReview?.lockedAt || activeReview?.releaseStatus === "finalized"
+  );
+  const openExceptions = useMemo(
+    () => (workspaceStateQuery.data?.exceptions ?? []).filter((e) => e.status === "open"),
+    [workspaceStateQuery.data?.exceptions]
+  );
+
+  const handleSelectOperatingMode = (mode: MasterOperatingMode) => {
+    if (!activeReview) return;
+    setOperatingModeMutation.mutate({
+      reviewId: activeReview.id,
+      expectedVersion: activeReview.version,
+      operatingMode: mode,
+    });
+  };
+
+  const handleRunFullReview = () => {
+    runFullReviewMutation.mutate({
+      studentContactId,
+      reviewId: activeReview?.id,
+      operatingMode: activeOperatingMode,
+      executeImmediately: true,
+    });
+  };
+
+  const handlePrepareCurrentStation = () => {
+    prepareStationMutation.mutate({
+      studentContactId,
+      reviewId: activeReview?.id,
+      stageNumber: Math.max(1, Math.min(9, activeStep)),
+      operatingMode: activeOperatingMode,
+    });
+  };
+
+  const handleApproveReviewCycle = async (params: {
+    checklistConfirmedCount: number;
+    checklistRequiredCount: number;
+    allowDocumentedLimitations: boolean;
+  }): Promise<boolean> => {
+    if (!activeReview) return true;
+    try {
+      await approveReviewMutation.mutateAsync({
+        reviewId: activeReview.id,
+        expectedVersion: activeReview.version,
+        checklistConfirmedCount: params.checklistConfirmedCount,
+        checklistRequiredCount: params.checklistRequiredCount,
+        allowDocumentedLimitations: params.allowDocumentedLimitations,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleExecuteFinalDispatch = async (releases: {
+    case_records: boolean;
+    parent_portal: boolean;
+    blueprint_call: boolean;
+    follow_up_tasks: boolean;
+    case_compass: boolean;
+  }): Promise<boolean> => {
+    if (!activeReview) return true;
+    try {
+      await executeFinalDispatchMutation.mutateAsync({
+        reviewId: activeReview.id,
+        studentContactId,
+        expectedVersion: activeReview.version,
+        releases,
+      });
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const session = sessionQuery.data?.session;
@@ -572,6 +847,29 @@ function RecordsReviewStudentWorkspace({
             onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
           />
 
+          {/* Advocate-Only Top-Right Guided Workflow & Live Pipeline Status Plaque */}
+          <RreGuidedDirectorPlaque
+            activeStep={activeStep}
+            review={activeReview}
+            cycles={workspaceStateQuery.data?.cycles}
+            latestJob={workspaceStateQuery.data?.latestJob}
+            openExceptions={openExceptions}
+            aiPolicy={workspaceStateQuery.data?.aiPolicy}
+            isPreparingStation={prepareStationMutation.isPending}
+            onPrepareCurrentStation={handlePrepareCurrentStation}
+            onSelectCycle={(rid) => setSelectedReviewId(rid)}
+            onCreateSupplementalCycle={
+              activeReview
+                ? () =>
+                    createSupplementalMutation.mutate({
+                      studentContactId,
+                      parentReviewId: activeReview.id,
+                      operatingMode: "assisted",
+                    })
+                : undefined
+            }
+          />
+
           {isIntakeStep ? (
             <RecordsIntakeScreen
               studentId={studentContactId}
@@ -588,6 +886,20 @@ function RecordsReviewStudentWorkspace({
               onSelectStep={handleSelectStep}
               onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
               onOpenDocumentsTab={() => onNavigate(`/students/${studentContactId}?tab=documents`)}
+              operatingMode={activeOperatingMode}
+              onSelectOperatingMode={handleSelectOperatingMode}
+              onRunFullReview={handleRunFullReview}
+              isSwitchingMode={setOperatingModeMutation.isPending}
+              isRunningFullReview={
+                runFullReviewMutation.isPending ||
+                workspaceStateQuery.data?.latestJob?.job?.status === "running" ||
+                workspaceStateQuery.data?.latestJob?.job?.status === "queued"
+              }
+              isLockedReadOnly={isLockedReadOnly}
+              livingConcernsCount={workspaceStateQuery.data?.livingConcerns?.length ?? 0}
+              openExceptionsCount={openExceptions.length}
+              aiRoutingMode={workspaceStateQuery.data?.aiPolicy?.aiRoutingMode}
+              activeJob={workspaceStateQuery.data?.latestJob?.job ?? null}
             />
           ) : activeStep === 2 ? (
             <StudentProfileScreen
@@ -663,6 +975,7 @@ function RecordsReviewStudentWorkspace({
               }}
               onSelectStep={handleSelectStep}
               onSaveStep8Verify={handleSaveStep8Verify}
+              onApproveReviewCycle={handleApproveReviewCycle}
             />
           ) : activeStep === 9 ? (
             <FinalizeScreen
@@ -673,6 +986,8 @@ function RecordsReviewStudentWorkspace({
               isSaving={saveProgressMutation.isPending}
               onSelectStep={handleSelectStep}
               onSaveStep9Finalize={handleSaveStep9Finalize}
+              serverApproved={activeReview?.approvalStatus === "approved"}
+              onExecuteFinalDispatch={handleExecuteFinalDispatch}
               onOpenBlueprintCall={() =>
                 onNavigate(`/meeting-workspace/${studentContactId}?tab=blueprint`)
               }

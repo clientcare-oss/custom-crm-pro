@@ -96,6 +96,12 @@ async function startServer() {
           const db = await import("../db");
           await db.evaluateScheduledTimeTriggers();
           await db.processDueAutomationJobs({ workerId: `node-bg-${process.pid}` });
+          const rrePipeline = await import("../services/rrePipeline");
+          await rrePipeline.runBlueprintCallSafetyNetScan({ executeCloudStepsImmediately: false });
+          await rrePipeline.processRreCloudQueueTick({
+            workerId: `node-rre-${process.pid}`,
+            maxSteps: 4,
+          });
         } catch (err) {
           console.warn("[Background Automation Worker] Tick error:", err);
         }

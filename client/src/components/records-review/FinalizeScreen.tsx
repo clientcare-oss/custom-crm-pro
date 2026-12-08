@@ -95,6 +95,8 @@ interface FinalizeScreenProps {
   onSelectStep: (step: number) => void;
   onSaveStep9Finalize: (state: Step9FinalizeState, markCompleted: boolean) => void;
   onOpenBlueprintCall: () => void;
+  serverApproved?: boolean;
+  onExecuteFinalDispatch?: (releases: Record<ReleaseRouteId, boolean>) => Promise<boolean>;
 }
 
 /**
@@ -110,6 +112,8 @@ export function FinalizeScreen({
   onSelectStep,
   onSaveStep9Finalize,
   onOpenBlueprintCall,
+  serverApproved,
+  onExecuteFinalDispatch,
 }: FinalizeScreenProps) {
   const { user } = useAuth();
   const advocateName = user?.name?.trim() || "Byron Honea";
@@ -167,21 +171,24 @@ export function FinalizeScreen({
     [finalizeState.releases]
   );
 
+  const isHumanApproved = serverApproved ?? packageSummary.approved;
+
   const summaryChecks = useMemo(
     () => [
-      { label: "Records Review Completed", ok: true },
+      { label: "Records Review Completed", ok: packageSummary.totalVaultDocs > 0 || packageSummary.findingsCount > 0 },
       {
-        label: "All Findings Verified",
-        ok: packageSummary.approved || packageSummary.findingsCount >= 0,
+        label: "Human Advocate Verified (Station 08)",
+        ok: isHumanApproved,
       },
-      { label: "Recommendations Finalized", ok: true },
+      { label: "Recommendations Ready", ok: packageSummary.findingsCount > 0 },
       { label: "Deliverables Prepared", ok: includedDeliverablesCount > 0 },
       { label: "Routing Selections Confirmed", ok: activeRoutesCount > 0 },
-      { label: "Case Compass Update Ready", ok: finalizeState.releases.case_compass },
-      { label: "Blueprint Call Preparation Complete", ok: finalizeState.releases.blueprint_call },
+      { label: "Pending Case Compass Draft Queued", ok: finalizeState.releases.case_compass },
+      { label: "Blueprint Call Package Ready", ok: finalizeState.releases.blueprint_call },
     ],
     [
-      packageSummary.approved,
+      isHumanApproved,
+      packageSummary.totalVaultDocs,
       packageSummary.findingsCount,
       includedDeliverablesCount,
       activeRoutesCount,
@@ -217,11 +224,23 @@ export function FinalizeScreen({
     );
   };
 
-  const handleFinalizeReview = () => {
+  const handleFinalizeReview = async () => {
     if (includedDeliverablesCount === 0) {
       toast.error("Select at least one deliverable before finalizing the Records Review.");
       return;
     }
+    if (!isHumanApproved) {
+      toast.error(
+        "Complete human advocate approval on Station 08 before finalizing and locking this Records Review."
+      );
+      return;
+    }
+
+    if (onExecuteFinalDispatch) {
+      const ok = await onExecuteFinalDispatch(finalizeState.releases);
+      if (!ok) return;
+    }
+
     setIsSealing(true);
     window.setTimeout(() => setIsSealing(false), 620);
 
@@ -233,7 +252,7 @@ export function FinalizeScreen({
     };
     commitDraft(next, true);
     toast.success(
-      `Records Review ${next.reviewId} finalized (${includedDeliverablesCount} deliverables · ${activeRoutesCount} release routes).`
+      `Records Review ${next.reviewId} finalized & locked (${includedDeliverablesCount} deliverables · ${activeRoutesCount} release routes).`
     );
   };
 

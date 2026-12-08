@@ -60,6 +60,7 @@ export * from "./db/workflows";
 export * from "./db/recordsReviewEngine";
 export * from "./db/rreReviews";
 export * from "./db/rreJobs";
+export * from "./db/parentConcernsRegistry";
 export * from "./services/aiGateway/policyStore";
 export * from "./db/studentPhotos";
 

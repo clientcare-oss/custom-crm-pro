@@ -97,6 +97,11 @@ interface AdvocateVerifyScreenProps {
   onRefreshBundle: () => void;
   onSelectStep: (step: number) => void;
   onSaveStep8Verify: (state: Step8VerifyState, nextStep?: number) => void;
+  onApproveReviewCycle?: (params: {
+    checklistConfirmedCount: number;
+    checklistRequiredCount: number;
+    allowDocumentedLimitations: boolean;
+  }) => Promise<boolean>;
 }
 
 /**
@@ -112,6 +117,7 @@ export function AdvocateVerifyScreen({
   onRefreshBundle,
   onSelectStep,
   onSaveStep8Verify,
+  onApproveReviewCycle,
 }: AdvocateVerifyScreenProps) {
   const { user } = useAuth();
   const defaultApprover = user?.name?.trim() || "Byron Honea";
@@ -233,17 +239,40 @@ export function AdvocateVerifyScreen({
     toast.info("Documented review scope limitation in audit record.");
   };
 
-  const triggerSealApproval = (advanceToFinalize: boolean) => {
+  const triggerSealApproval = async (advanceToFinalize: boolean) => {
+    const confirmedCount = verifyState.checklist.filter((c) => c.checked).length;
+    const requiredCount = verifyState.checklist.length;
+    if (confirmedCount < requiredCount) {
+      toast.error(
+        `Confirm all ${requiredCount} verification checklist items before pressing the Approval Seal (${confirmedCount}/${requiredCount} checked).`
+      );
+      return;
+    }
+
+    const allowLimitations =
+      verifyState.newRecordsResolution === "completed_with_limitation" ||
+      metrics.unsupportedCount === 0;
+
+    if (onApproveReviewCycle) {
+      const serverApproved = await onApproveReviewCycle({
+        checklistConfirmedCount: confirmedCount,
+        checklistRequiredCount: requiredCount,
+        allowDocumentedLimitations: allowLimitations,
+      });
+      if (!serverApproved) return;
+    }
+
     setIsEmbossing(true);
     window.setTimeout(() => setIsEmbossing(false), 550);
     const next: Step8VerifyState = {
       ...verifyState,
       approved: true,
+      approvedByName: defaultApprover,
       approvedAt: new Date().toISOString(),
     };
     commitState(next, advanceToFinalize ? 9 : undefined);
     toast.success(
-      `Records Review ${verifyState.reviewId} sealed & approved by ${verifyState.approvedByName}`
+      `Records Review ${verifyState.reviewId} verified & sealed by ${defaultApprover}`
     );
   };
 

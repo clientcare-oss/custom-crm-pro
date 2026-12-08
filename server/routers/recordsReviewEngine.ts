@@ -1,8 +1,26 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, staffProcedure, adminProcedure } from "../_core/trpc";
+import {
+  router,
+  protectedProcedure,
+  staffProcedure,
+  adminProcedure,
+  assertClientContactOwnership,
+} from "../_core/trpc";
 import { checkBackendCaseAccess, type StaffAccessProfile } from "../_core/staffAccess";
 import { formatAdminAiPolicyView } from "../services/aiGateway/policyStore";
+import {
+  enqueueFullRecordsReviewPipeline,
+  getFullReviewWorkspaceSnapshot,
+  getOrInitializeActiveReviewCycle,
+  getPublishedParentSafeBlueprintSummary,
+  listRecentRreNotifications,
+  persistVerifiedStudentProfileToCrm,
+  prepareSingleStation,
+  processRreCloudQueueTick,
+  runBlueprintCallSafetyNetScan,
+  runStation09DispatchTerminal,
+} from "../services/rrePipeline";
 import * as db from "../db";
 import {
   findAuthorizedStudentVaultFile,
@@ -837,5 +855,408 @@ export const recordsReviewEngineRouter = router({
         actorEmployeeId: ctx.staffAccess?.employeeId ?? null,
         actorName: actor.userName,
       });
+    }),
+
+  // ─── Phases 02–04: Interconnected 9-Station Pipeline, Living Concerns, Full Automation & Parent Isolation ───
+
+  /** Gets or initializes the active v2 multi-cycle review + full live stage artifacts, jobs, exceptions & notifications (Staff-only). */
+  getWorkspaceState: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        reviewId: z.number().int().positive().optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "view");
+      const actor = getActorInfo(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const review = input.reviewId
+        ? await db.getRreReviewById(input.reviewId)
+        : await getOrInitializeActiveReviewCycle({
+            studentContactId: resolvedId,
+            operatingMode: "guided",
+            triggerSource: "manual",
+            actorType: "human_advocate",
+            actorUserId: actor.userId,
+            actorName: actor.userName,
+          });
+      if (!review) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Review cycle not found." });
+      }
+      const [snapshot, cycles, concerns, policyConfig] = await Promise.all([
+        getFullReviewWorkspaceSnapshot(review.id),
+        db.listReviewCyclesForStudent(resolvedId),
+        db.listParentConcernsForStudent(resolvedId),
+        db.getRreAiPolicyConfig(),
+      ]);
+      return {
+        ...snapshot,
+        cycles,
+        livingConcerns: concerns,
+        aiPolicy: formatAdminAiPolicyView(policyConfig),
+        notifications: listRecentRreNotifications(resolvedId),
+      };
+    }),
+
+  /** Sets the Master Automation Key operating position (`guided` | `assisted` | `fully_automated`) on the active review (Staff-only). */
+  setOperatingMode: staffProcedure
+    .input(
+      z.object({
+        reviewId: z.number().int().positive(),
+        expectedVersion: z.number().int().positive(),
+        operatingMode: z.enum(["guided", "assisted", "fully_automated"]),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      return await db.updateRreReviewWithOptimisticLock({
+        reviewId: input.reviewId,
+        expectedVersion: input.expectedVersion,
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        actorEmployeeId: ctx.staffAccess?.employeeId ?? null,
+        actorName: actor.userName,
+        patch: { operatingMode: input.operatingMode },
+        auditSummary: `Switched Master Automation Key to ${input.operatingMode.toUpperCase()}`,
+      });
+    }),
+
+  /**
+   * Primary "Run Full Review" action (Staff-only).
+   * Enqueues the complete 9-stage durable pipeline & immediately kicks off cloud steps
+   * (while strictly queuing local steps for the authenticated outbound pull-worker in local_only_ai mode).
+   */
+  runFullReview: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        reviewId: z.number().int().positive().optional(),
+        operatingMode: z.enum(["guided", "assisted", "fully_automated"]).default("fully_automated"),
+        enableAiSynthesis: z.boolean().optional(),
+        executeImmediately: z.boolean().default(true),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const runKey = `rre-manual-${resolvedId}-${input.reviewId ?? "active"}-${Date.now()}`;
+
+      const enqueued = await enqueueFullRecordsReviewPipeline({
+        studentContactId: resolvedId,
+        reviewId: input.reviewId,
+        operatingMode: input.operatingMode,
+        triggerSource: "manual",
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        actorName: actor.userName,
+        idempotencyKey: runKey,
+        enableAiSynthesis: input.enableAiSynthesis,
+      });
+
+      let tickResult = { processedSteps: 0, timedOutLocalSteps: 0 };
+      if (input.executeImmediately) {
+        tickResult = await processRreCloudQueueTick({
+          workerId: `rre-immediate-${enqueued.job.id}`,
+          maxSteps: 10,
+          enableAiSynthesis: input.enableAiSynthesis,
+        });
+      }
+
+      const snapshot = await getFullReviewWorkspaceSnapshot(enqueued.review.id);
+      return {
+        ...enqueued,
+        ...tickResult,
+        snapshot,
+      };
+    }),
+
+  /** Prepares a single station (`1..9`) using the shared pipeline engine (powers Guided & Assisted modes, Staff-only). */
+  prepareStation: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        reviewId: z.number().int().positive().optional(),
+        stageNumber: z.number().int().min(1).max(9),
+        operatingMode: z.enum(["guided", "assisted", "fully_automated"]).default("guided"),
+        enableAiSynthesis: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const review = input.reviewId
+        ? await db.getRreReviewById(input.reviewId)
+        : await getOrInitializeActiveReviewCycle({
+            studentContactId: resolvedId,
+            operatingMode: input.operatingMode,
+            triggerSource: "manual",
+            actorType: "human_advocate",
+            actorUserId: actor.userId,
+            actorName: actor.userName,
+          });
+      if (!review) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Review cycle not found." });
+      }
+      return await prepareSingleStation({
+        reviewId: review.id,
+        studentContactId: resolvedId,
+        stageNumber: input.stageNumber,
+        operatingMode: input.operatingMode,
+        actorUserId: actor.userId,
+        actorName: actor.userName,
+        enableAiSynthesis: input.enableAiSynthesis,
+      });
+    }),
+
+  /** Persists human-verified Student Intelligence fields (Station 02) back to the CRM contact record (Staff-only). */
+  persistVerifiedStudentProfile: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        reviewId: z.number().int().positive().optional(),
+        values: z.object({
+          identity: z.record(z.string(), z.string()).optional(),
+          eligibility: z.record(z.string(), z.string()).optional(),
+          diagnoses: z.record(z.string(), z.string()).optional(),
+          history: z.record(z.string(), z.string()).optional(),
+          needs: z.record(z.string(), z.string()).optional(),
+        }),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await persistVerifiedStudentProfileToCrm({
+        studentContactId: resolvedId,
+        reviewId: input.reviewId,
+        actorUserId: actor.userId ?? 0,
+        actorName: actor.userName,
+        values: input.values,
+      });
+    }),
+
+  // ─── Living Parent Concerns Registry Procedures (Staff-only) ───
+
+  listLivingConcerns: staffProcedure
+    .input(z.object({ studentContactId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "view");
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.listParentConcernsForStudent(resolvedId);
+    }),
+
+  aggregateLivingConcerns: staffProcedure
+    .input(z.object({ studentContactId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.aggregateParentConcernsFromCrmSources(resolvedId);
+    }),
+
+  upsertLivingConcern: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        title: z.string().min(2).max(200),
+        subtitle: z.string().max(1000).optional(),
+        priority: z.enum(["High", "Medium", "Low"]).optional(),
+        status: z
+          .enum(["active", "in_progress", "awaiting_implementation", "resolved", "archived"])
+          .optional(),
+        advocateNotes: z.string().max(4000).optional(),
+        sourceLabel: z.string().max(200).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
+      return await db.upsertOrDeduplicateParentConcern({
+        studentContactId: resolvedId,
+        parentContactId: student.parentContactId,
+        title: input.title,
+        subtitle: input.subtitle,
+        priority: input.priority,
+        status: input.status,
+        advocateNotes: input.advocateNotes,
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        source: {
+          sourceKind: "manual",
+          sourceRefId: `manual-${Date.now()}`,
+          sourceLabel: input.sourceLabel || `Advocate Entry (${actor.userName})`,
+          sourceDate: new Date().toISOString(),
+          excerpt: input.subtitle || input.title,
+        },
+      });
+    }),
+
+  updateLivingConcern: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        concernId: z.number().int().positive(),
+        title: z.string().min(2).max(200).optional(),
+        subtitle: z.string().max(1000).optional(),
+        priority: z.enum(["High", "Medium", "Low"]).optional(),
+        status: z
+          .enum(["active", "in_progress", "awaiting_implementation", "resolved", "archived"])
+          .optional(),
+        advocateNotes: z.string().max(4000).optional(),
+        verified: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.updateParentConcern({
+        concernId: input.concernId,
+        studentContactId: resolvedId,
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        patch: {
+          title: input.title,
+          subtitle: input.subtitle,
+          priority: input.priority,
+          status: input.status,
+          advocateNotes: input.advocateNotes,
+          verified: input.verified,
+        },
+      });
+    }),
+
+  combineLivingConcerns: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        primaryConcernId: z.number().int().positive(),
+        duplicateConcernIds: z.array(z.number().int().positive()).min(1),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.combineParentConcerns({
+        studentContactId: resolvedId,
+        primaryConcernId: input.primaryConcernId,
+        duplicateConcernIds: input.duplicateConcernIds,
+        actorUserId: actor.userId ?? 0,
+      });
+    }),
+
+  /** Station 09 Human-Approved Release & Final Dispatch (Staff-only; requires Station 08 human approval). */
+  executeFinalDispatch: staffProcedure
+    .input(
+      z.object({
+        reviewId: z.number().int().positive(),
+        studentContactId: z.number().int().positive(),
+        expectedVersion: z.number().int().positive(),
+        releases: z.object({
+          case_records: z.boolean(),
+          parent_portal: z.boolean(),
+          blueprint_call: z.boolean(),
+          follow_up_tasks: z.boolean(),
+          case_compass: z.boolean(),
+        }),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      if (!actor.userId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Authenticated human user ID is required to release a Records Review.",
+        });
+      }
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const snap = await getFullReviewWorkspaceSnapshot(input.reviewId);
+      if (!snap || !snap.review) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Review cycle not found." });
+      }
+      const concerns = await db.listParentConcernsForStudent(resolvedId);
+      const art1 = (snap.stageArtifacts[1] as any)?.workingData;
+      const art2 = (snap.stageArtifacts[2] as any)?.workingData || {};
+      const art5 = (snap.stageArtifacts[5] as any)?.workingData || { currentIepDate: "", goals: [] };
+      const art6 = (snap.stageArtifacts[6] as any)?.workingData || { needs: [] };
+      const art7 = (snap.stageArtifacts[7] as any)?.workingData || { findings: [] };
+
+      const intake = art1 || {
+        studentContactId: resolvedId,
+        studentFullName: `Student #${resolvedId}`,
+        parentContactId: null,
+        caseId: null,
+        siblingStudentIds: [],
+        sourceSnapshotHash: snap.review.sourceSnapshotHash || "",
+        latestIepFileId: null,
+        latestIepFileName: null,
+        latestIepDate: null,
+        previousIepFileIds: [],
+        evaluationFileIds: [],
+        progressReportFileIds: [],
+        pwnFileIds: [],
+        documents: [],
+        bucketCounts: { currentIep: 0, previousIeps: 0, evaluations: 0, progressReports: 0, pwnsAndNotices: 0, parentConcerns: concerns.length },
+        missingRecords: [],
+        unreadableRecords: [],
+        newDocumentsDetected: [],
+        readinessPercent: 100,
+        preparedAt: new Date().toISOString(),
+      };
+
+      return await runStation09DispatchTerminal(
+        {
+          reviewId: input.reviewId,
+          studentContactId: resolvedId,
+          operatingMode: snap.review.operatingMode,
+          actorType: "human_advocate",
+          actorUserId: actor.userId,
+          actorName: actor.userName,
+        },
+        {
+          intake,
+          step2Profile: art2,
+          concerns,
+          step5Iep: art5,
+          step6Alignment: art6,
+          step7Findings: art7,
+          isFinalRelease: true,
+          expectedVersion: input.expectedVersion,
+          releases: input.releases,
+        }
+      );
+    }),
+
+  /** Triggers Blueprint Call Automatic Preparation Safety Net scan manually (Admin/Staff). */
+  runBlueprintSafetyNet: staffProcedure
+    .input(z.object({ executeCloudStepsImmediately: z.boolean().default(true) }).optional())
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      return await runBlueprintCallSafetyNetScan({
+        executeCloudStepsImmediately: input?.executeCloudStepsImmediately ?? true,
+      });
+    }),
+
+  /**
+   * Parent-Safe Blueprint Call Summary Endpoint (`protectedProcedure` + family ownership enforced).
+   * Strictly returns ONLY human-approved & parent-published neutral discussion topics and proposed
+   * recommendations — ZERO internal AI provider info, automation state, QA exceptions, or private notes!
+   */
+  getParentSafeBlueprintSummary: protectedProcedure
+    .input(z.object({ studentContactId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      if (ctx.staffAccess?.isStaff) {
+        assertAdvocateOrStaff(ctx, "view");
+      } else {
+        await assertClientContactOwnership(ctx, input.studentContactId);
+      }
+      return await getPublishedParentSafeBlueprintSummary(input.studentContactId);
     }),
 });

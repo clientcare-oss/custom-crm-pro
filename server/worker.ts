@@ -631,7 +631,16 @@ export default {
           now: scheduledTime,
           workerId: `cf-cron-${scheduledTime.getTime()}`,
         });
-        await db.markTimedOutLocalStepsUnavailable(scheduledTime.getTime());
+        const rrePipeline = await import("./services/rrePipeline");
+        await rrePipeline.runBlueprintCallSafetyNetScan({
+          nowMs: scheduledTime.getTime(),
+          executeCloudStepsImmediately: false,
+        });
+        await rrePipeline.processRreCloudQueueTick({
+          workerId: `cf-rre-cron-${scheduledTime.getTime()}`,
+          maxSteps: 6,
+          nowMs: scheduledTime.getTime(),
+        });
         const { runScheduledWaypointPlacesRefresh } = await import(
           "./services/waypointPlacesDataEngine"
         );
