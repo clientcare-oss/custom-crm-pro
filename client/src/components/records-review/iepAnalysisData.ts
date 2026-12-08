@@ -172,11 +172,8 @@ export function buildInitialStep5IepAnalysisState(
         currentIepDate: obj.currentIepDate || "Current IEP",
         previousIepDate: obj.previousIepDate || "Previous IEP",
         sections: obj.sections,
-        goals: Array.isArray(obj.goals) && obj.goals.length > 0 ? obj.goals : buildDefaultGoals(student),
-        keyChanges:
-          Array.isArray(obj.keyChanges) && obj.keyChanges.length > 0
-            ? obj.keyChanges
-            : buildDefaultKeyChanges(),
+        goals: Array.isArray(obj.goals) ? obj.goals : [],
+        keyChanges: Array.isArray(obj.keyChanges) ? obj.keyChanges : [],
         updatedAt: obj.updatedAt,
       };
     }
@@ -431,87 +428,10 @@ export function buildInitialStep5IepAnalysisState(
   ];
 
   return {
-    currentIepDate: currentIep ? formatIepDate(currentIep.documentDate, "Current IEP") : "Current IEP",
-    previousIepDate: prevIep ? formatIepDate(prevIep.documentDate, "Prior IEP") : "Prior IEP",
+    currentIepDate: currentIep ? formatIepDate(currentIep.documentDate, "Current IEP") : "No Current IEP",
+    previousIepDate: prevIep ? formatIepDate(prevIep.documentDate, "Prior IEP") : "None on file",
     sections,
-    goals: buildDefaultGoals(student),
-    keyChanges: buildDefaultKeyChanges(),
+    goals: [],
+    keyChanges: [],
   };
-}
-
-function buildDefaultGoals(
-  student: { firstName?: string | null; fullName?: string | null } | undefined
-): SmartGoalItem[] {
-  const firstName = student?.firstName?.trim() || student?.fullName?.split(" ")[0] || "Student";
-  return [
-    {
-      id: "goal-1",
-      title: "Reading Decoding & Fluency",
-      summary: `${firstName} will read grade-level instructional passages with 92% decoding accuracy and 110 WCPM on 4 of 5 bi-weekly curriculum probes by annual review.`,
-      S: "met",
-      M: "met",
-      A: "met",
-      R: "met",
-      T: "met",
-    },
-    {
-      id: "goal-2",
-      title: "Reading Comprehension",
-      summary: `${firstName} will improve reading comprehension from 70% to 85% accuracy on grade-level passages, as measured by weekly probes, by the annual IEP review date.`,
-      S: "met",
-      M: "met",
-      A: "review",
-      R: "met",
-      T: "missing",
-    },
-    {
-      id: "goal-3",
-      title: "Written Expression",
-      summary: `${firstName} will plan and compose a structured 3-paragraph response with topic sentence, supporting details, and conventions scoring 80% on rubric in 3 of 4 trials.`,
-      S: "met",
-      M: "review",
-      A: "met",
-      R: "met",
-      T: "review",
-    },
-    {
-      id: "goal-4",
-      title: "Self-Regulation & Task Initiation",
-      summary: `${firstName} will independently initiate classroom tasks within 3 minutes using a visual checklist and approved break card in 4 of 5 observed sessions.`,
-      S: "met",
-      M: "met",
-      A: "met",
-      R: "met",
-      T: "review",
-    },
-  ];
-}
-
-function buildDefaultKeyChanges(): IepKeyChangeRow[] {
-  return [
-    {
-      id: "chg-services",
-      category: "Services",
-      description: "Reading support frequency / minutes",
-      direction: "Increased",
-    },
-    {
-      id: "chg-accomm",
-      category: "Accommodations",
-      description: "Added text-to-speech & extended time",
-      direction: "Added",
-    },
-    {
-      id: "chg-goals",
-      category: "Annual Goals",
-      description: "Review revised, new, and discontinued goals",
-      direction: "Changed",
-    },
-    {
-      id: "chg-placement",
-      category: "Placement",
-      description: "Remains General Education (LRE)",
-      direction: "No Change",
-    },
-  ];
 }

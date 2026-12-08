@@ -899,7 +899,15 @@ async function recomputeParentJobAndReviewStatus(
     | "partial_with_exceptions"
     | "failed" = "running";
 
-  if (failedSteps.length > 0 && activeSteps.length === 0) {
+  const runningSteps = steps.filter((s) => s.status === "running");
+  const earliestFailedOrder =
+    failedSteps.length > 0 ? Math.min(...failedSteps.map((s) => s.stepOrder)) : Infinity;
+  const allRemainingBlockedByFailure =
+    failedSteps.length > 0 &&
+    runningSteps.length === 0 &&
+    activeSteps.every((s) => s.stepOrder > earliestFailedOrder);
+
+  if (failedSteps.length > 0 && (activeSteps.length === 0 || allRemainingBlockedByFailure)) {
     nextJobStatus =
       completedCount > 0 ? "completed_with_exceptions" : "failed";
     nextProgressLabel = failedSteps.some((s) => s.status === "worker_unavailable")
@@ -909,12 +917,19 @@ async function recomputeParentJobAndReviewStatus(
     nextReviewPrepStatus =
       completedCount > 0 ? "partial_with_exceptions" : "failed";
   } else if (completedCount === total) {
-    const openExceptions = (await listRreQaExceptions(job.reviewId)).filter(
-      (e) => e.status === "open"
+    const blockingProcessingExceptions = (await listRreQaExceptions(job.reviewId)).filter(
+      (e) =>
+        e.status === "open" &&
+        (e.severity === "unsupported" ||
+          e.ruleKey === "missing_record" ||
+          e.ruleKey === "unreadable_record" ||
+          e.ruleKey === "local_worker_unavailable" ||
+          e.ruleKey === "step_execution_error" ||
+          e.ruleKey === "ocr_failed")
     );
-    if (openExceptions.length > 0) {
+    if (blockingProcessingExceptions.length > 0) {
       nextJobStatus = "completed_with_exceptions";
-      nextProgressLabel = `Preparation complete with ${openExceptions.length} open exception(s)`;
+      nextProgressLabel = `Preparation complete with ${blockingProcessingExceptions.length} open exception(s)`;
       nextReviewPrepStatus = "partial_with_exceptions";
     } else {
       nextJobStatus = "completed";

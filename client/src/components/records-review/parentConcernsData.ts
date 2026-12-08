@@ -372,24 +372,6 @@ export function buildInitialStep3ConcernsState(
     });
   }
 
-  // Fill remaining registry slots up to a crisp structured starting set if CRM had none
-  if (items.length === 0) {
-    for (let i = 0; i < DEFAULT_IEP_CONCERN_TEMPLATES.length; i++) {
-      const tpl = DEFAULT_IEP_CONCERN_TEMPLATES[i];
-      items.push({
-        id: `tpl-concern-${i + 1}`,
-        title: tpl.title,
-        subtitle: tpl.subtitle,
-        priority: tpl.priority,
-        status: tpl.status,
-        firstRaised: firstEmail ? formatShortConcernDate(firstEmail.date) : today,
-        lastDiscussed: firstCall ? formatShortConcernDate(firstCall.date) : today,
-        advocateNotes: tpl.notes,
-        evidence: i === 0 ? defaultEvidence : defaultEvidence.slice(0, 1),
-        highlightKeywords: deriveKeywords(tpl.title, tpl.subtitle),
-      });
-    }
-  }
-
+  // Never fabricate default template concerns (or pre-resolved concerns) when none exist yet
   return { concerns: items };
 }

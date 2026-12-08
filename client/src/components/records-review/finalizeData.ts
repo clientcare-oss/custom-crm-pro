@@ -156,7 +156,7 @@ export function compileReviewPackageSummary(
     approvedByName: step8?.approvedByName ?? null,
     approved: Boolean(step8?.approved),
     topFindings: findings.slice(0, 6).map((f, idx) => ({
-      code: String(f.code || `F-0${37 + idx}`),
+      code: String(f.code || `F-${String(idx + 1).padStart(3, "0")}`),
       title: String(f.title || "Finding"),
       recommendation: String(f.recommendation || "Review with IEP team."),
     })),

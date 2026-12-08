@@ -31,6 +31,8 @@ export default {
       (globalThis as any).__CF_ENV_AI__ = env.AI;
     }
     (globalThis as any).__CF_ENV__ = env;
+    (globalThis as any).__CF_WAIT_UNTIL__ =
+      ctx && typeof ctx.waitUntil === "function" ? ctx.waitUntil.bind(ctx) : undefined;
     process.env.DISABLE_DEV_AUTH_FALLBACK = "true";
     if (env) {
       for (const key of Object.keys(env)) {
@@ -613,6 +615,8 @@ export default {
       (globalThis as any).__CF_ENV_AI__ = env.AI;
     }
     (globalThis as any).__CF_ENV__ = env;
+    (globalThis as any).__CF_WAIT_UNTIL__ =
+      ctx && typeof ctx.waitUntil === "function" ? ctx.waitUntil.bind(ctx) : undefined;
     process.env.DISABLE_DEV_AUTH_FALLBACK = "true";
     if (env) {
       for (const key of Object.keys(env)) {

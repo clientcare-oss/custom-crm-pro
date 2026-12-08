@@ -41,16 +41,16 @@ function normalizeRecordGroupExtended(
   docType: string
 ): RreNormalizedSourceDoc["recordGroup"] {
   const combined = `${fileName} ${docType}`.toLowerCase();
+  if (/\b(progress|report card|quarterly|probe|data sheet)\b/.test(combined)) {
+    return "progress_report";
+  }
+  if (/\b(pwn|prior written notice|procedural safeguard|consent form|meeting notice)\b/.test(combined)) {
+    return "pwn_notice";
+  }
   if (rawGroup === "current_iep") return "current_iep";
   if (rawGroup === "historical_iep") return "historical_iep";
   if (rawGroup === "school_evaluation") return "school_evaluation";
   if (rawGroup === "outside_evaluation") return "outside_evaluation";
-  if (/\b(progress|report card|quarterly|probe|data sheet)\b/.test(combined)) {
-    return "progress_report";
-  }
-  if (/\b(pwn|prior written notice|notice|consent|procedural|draft iep)\b/.test(combined)) {
-    return "pwn_notice";
-  }
   if (/\b(eval|psychoed|wisc|wiat|wj-iv|speech|slp|ot |occupational|fba|neuropsych)\b/.test(combined)) {
     return /\b(private|outside|independent|iee|clinic|neuropsych)\b/.test(combined)
       ? "outside_evaluation"
@@ -114,12 +114,19 @@ export async function loadStudentPipelineDocuments(
       pageCount = loaded.pageCount;
 
       if (loaded.index && Array.isArray(loaded.index.pages)) {
-        pages = loaded.index.pages.map((p: any) => ({
-          pageNumber: Number(p.pageNumber || 1),
-          text: String(p.text || ""),
-          readable: p.status === "readable" || p.status === "partial" || String(p.text || "").trim().length > 20,
-          ocrRecovered: Boolean(p.ocrRecovered),
-        }));
+        pages = loaded.index.pages.map((p: any, idx: number) => {
+          const pageText = String(p.extractedText ?? p.text ?? "");
+          return {
+            pageNumber: Number(p.pdfPageNumber ?? p.pageNumber ?? idx + 1),
+            text: pageText,
+            readable:
+              p.status === "readable" ||
+              p.status === "partial" ||
+              pageText.trim().length > 20,
+            ocrRecovered:
+              p.extractionMethod === "ocr_fallback" || Boolean(p.ocrRecovered),
+          };
+        });
         readablePageCount = loaded.index.readablePageCount ?? pages.filter((p) => p.readable).length;
         unreadablePageCount = loaded.index.unreadablePageCount ?? pages.filter((p) => !p.readable).length;
         ocrRecoveredPageCount = pages.filter((p) => p.ocrRecovered).length;
@@ -467,7 +474,21 @@ export async function runStation02StudentIntelligence(
       `Student #${opts.studentContactId}`
     : `Student #${opts.studentContactId}`;
 
-  const combinedText = docs.map((d) => d.fullText).join("\n\n");
+  const groupRank: Record<string, number> = {
+    current_iep: 1,
+    school_evaluation: 2,
+    outside_evaluation: 3,
+    progress_report: 4,
+    pwn_notice: 5,
+    historical_iep: 6,
+    other: 7,
+  };
+  const prioritizedDocs = [...docs].sort(
+    (a, b) => (groupRank[a.recordGroup] ?? 9) - (groupRank[b.recordGroup] ?? 9)
+  );
+  const combinedText = prioritizedDocs
+    .map((d) => `=== DOCUMENT: ${d.fileName} (${d.recordGroup}) ===\n${d.fullText}`)
+    .join("\n\n");
 
   // Deterministic grounded extraction from indexed text
   const extractedDob =
@@ -501,41 +522,51 @@ export async function runStation02StudentIntelligence(
       /(?:Medical\s+Diagnos(?:is|es)|Clinical\s+Diagnos(?:is|es)|Diagnos(?:is|es))\s*[:\-]\s*([^\n]{3,120})/i,
     ]) ||
     "";
+  const currentIepDoc = docs.find((d) => d.recordGroup === "current_iep") ?? null;
+  const currentIepText = currentIepDoc?.fullText || combinedText;
+  const datePattern =
+    "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}|\\d{4}-\\d{2}-\\d{2}";
+
   const extractedPlacement =
-    extractFirstMatch(combinedText, [
-      /(?:Placement|LRE|Least\s+Restrictive\s+Environment)\s*[:\-]\s*([^\n]{4,120})/i,
+    extractFirstMatch(currentIepText, [
+      /(?:PLACEMENT\s*\/\s*LEAST\s+RESTRICTIVE\s+ENVIRONMENT\s*\(LRE\)|Placement\s*\/\s*LRE|Least\s+Restrictive\s+Environment)\s*[:\-]\s*([^\n]{6,140})/i,
+      /(?:Placement|LRE)\s*[:\-]\s*([^\n]{6,140})/i,
     ]) || "";
   const extractedCoreServices =
-    extractFirstMatch(combinedText, [
-      /(?:Special\s+Education\s+Services?|Specialized\s+Instruction)\s*[:\-]\s*([^\n]{5,140})/i,
+    extractFirstMatch(currentIepText, [
+      /(?:Special\s+Education\s+Services?)\s*[:\-]\s*([^\n]{5,150})/i,
     ]) || "";
   const extractedRelatedServices =
-    extractFirstMatch(combinedText, [
-      /(?:Related\s+Services?)\s*[:\-]\s*([^\n]{4,140})/i,
+    extractFirstMatch(currentIepText, [
+      /(?:Related\s+Services?)\s*[:\-]\s*([^\n]{5,150})/i,
     ]) || "";
   const extractedStrengths =
+    extractFirstMatch(currentIepText, [
+      /(?:Student\s+Strengths?|Strengths)\s*[:\-]\s*([^\n]{5,200})/i,
+    ]) ||
     extractFirstMatch(combinedText, [
-      /(?:Student\s+Strengths?|Strengths)\s*[:\-]\s*([^\n]{5,180})/i,
-    ]) || "";
+      /(?:Student\s+Strengths?|Strengths)\s*[:\-]\s*([^\n]{5,200})/i,
+    ]) ||
+    "";
   const extractedNeeds =
     student?.challenges ||
-    extractFirstMatch(combinedText, [
-      /(?:Areas?\s+of\s+Need|Identified\s+Needs?|Academic\s+Needs?)\s*[:\-]\s*([^\n]{5,180})/i,
+    extractFirstMatch(currentIepText, [
+      /(?:Areas?\s+of\s+Need|Identified\s+Needs?|Academic\s+Needs?)\s*[:\-]\s*([^\n]{5,200})/i,
     ]) ||
     "";
   const extractedIepDate =
-    extractFirstMatch(combinedText, [
-      /(?:IEP\s+(?:Meeting\s+)?Date|Plan\s+Date)\s*[:\-]\s*([A-Za-z0-9,/\-\s]{6,24})/i,
+    extractFirstMatch(currentIepText, [
+      new RegExp(`(?:IEP\\s+(?:Meeting\\s+)?Date|Plan\\s+Date)\\s*[:\\-]\\s*(${datePattern})`, "i"),
     ]) ||
-    docs.find((d) => d.recordGroup === "current_iep")?.documentDate ||
+    currentIepDoc?.documentDate ||
     "";
   const extractedAnnualDue =
-    extractFirstMatch(combinedText, [
-      /(?:Annual\s+Review\s+Due|Next\s+Annual\s+Review)\s*[:\-]\s*([A-Za-z0-9,/\-\s]{6,24})/i,
+    extractFirstMatch(currentIepText, [
+      new RegExp(`(?:Annual\\s+Review\\s+Due|Next\\s+Annual\\s+Review)\\s*[:\\-]\\s*(${datePattern})`, "i"),
     ]) || "";
   const extractedTriennialDue =
-    extractFirstMatch(combinedText, [
-      /(?:Triennial\s+(?:Re-?evaluation\s+)?Due|Reevaluation\s+Due)\s*[:\-]\s*([A-Za-z0-9,/\-\s]{6,24})/i,
+    extractFirstMatch(currentIepText, [
+      new RegExp(`(?:Triennial\\s+(?:Re-?evaluation\\s+)?Due|Reevaluation\\s+Due)\\s*[:\\-]\\s*(${datePattern})`, "i"),
     ]) || "";
 
   let aiProvider: string | null = null;
@@ -861,24 +892,45 @@ function extractScoresFromText(text: string): Array<{
   area: string;
   standardScore: number;
   percentile: string;
+  inlinePreviousScore: number | null;
+  inlinePreviousDate: string;
 }> {
-  const results: Array<{ area: string; standardScore: number; percentile: string }> = [];
-  // Match patterns like "Reading Fluency: SS 76 (5th percentile)" or "Written Expression - Standard Score: 74, 4th %ile"
+  const results: Array<{
+    area: string;
+    standardScore: number;
+    percentile: string;
+    inlinePreviousScore: number | null;
+    inlinePreviousDate: string;
+  }> = [];
+  // Collapse wrapped PDF lines around parenthesized "(Prior YYYY Score: NN)" so inline prior scores stay attached
+  const normalizedText = text
+    .replace(/\r\n/g, "\n")
+    .replace(/\(([^)\n]{2,35})\n([^)\n]{2,35})\)/g, "($1 $2)")
+    .replace(/(Below\s+Average|Low\s+Average|Above\s+Average|Average)\s*\n\s*\((Prior|Previous)/gi, "$1 ($2");
+
+  // Match patterns like "Reading Fluency: Standard Score 74 (4th percentile) - Below Average (Prior 2023 Score: 78)"
   const scoreRegex =
-    /([A-Z][A-Za-z &/\-]{2,36})\s*[:\-–]\s*(?:Standard\s+Score|SS|Composite|Index)?\s*[:=]?\s*(\d{2,3})(?:\s*\(?(\d{1,2}(?:st|nd|rd|th)?)\s*(?:percentile|%ile|%)\)?)?/g;
+    /([A-Z][A-Za-z &/\-]{2,36})\s*[:\-–]\s*(?:Standard\s+Score|SS|Composite|Index)?\s*[:=]?\s*(\d{2,3})(?:\s*\(?(\d{1,2}(?:st|nd|rd|th)?)\s*(?:percentile|%ile|%)\)?)?([^\n]{0,120})/g;
   let m: RegExpExecArray | null;
   const seen = new Set<string>();
-  while ((m = scoreRegex.exec(text)) !== null) {
+  while ((m = scoreRegex.exec(normalizedText)) !== null) {
     const area = m[1].trim();
     const score = Number(m[2]);
     if (score < 40 || score > 160) continue;
+    if (/^(?:prior|previous|score|standard\s+score|date|page|grade|age|student|school)/i.test(area)) continue;
     const key = area.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
+    const tail = m[4] || "";
+    const priorMatch = /(?:prior|previous)\s*(20\d{2})?\s*(?:score|ss)?\s*[:=]?\s*(\d{2,3})/i.exec(tail);
+    const inlinePrev = priorMatch ? Number(priorMatch[2]) : null;
     results.push({
       area,
       standardScore: score,
       percentile: m[3] ? `${m[3].replace(/[^0-9]/g, "")}%` : "--",
+      inlinePreviousScore:
+        inlinePrev !== null && inlinePrev >= 40 && inlinePrev <= 160 ? inlinePrev : null,
+      inlinePreviousDate: priorMatch?.[1] || "",
     });
     if (results.length >= 12) break;
   }
@@ -953,7 +1005,7 @@ export async function runStation04EvaluationObservatory(
       shortTitle: "Assistive Tech",
       fullTitle: "Assistive Technology Evaluation",
       pattern: /assistive tech|\bat eval|aac|text-to-speech|speech-to-text/i,
-      concernTrigger: /assistive|text-to-speech|aac|dysgraphia|typed|typing/i,
+      concernTrigger: /assistive|text-to-speech|speech-to-text|\bat\b|audiobook|aac|dysgraphia|typed|typing/i,
     },
     {
       id: "other_clinical",
@@ -992,11 +1044,12 @@ export async function runStation04EvaluationObservatory(
   }
 
   const evaluations = categorySpecs.map((spec) => {
+    // Match specialty strictly on fileName, documentType, or report title header (not body recommendations/limitations!)
     const matchingDocs = evalDocs.filter(
       (d) =>
         spec.pattern.test(d.fileName) ||
         spec.pattern.test(d.documentType) ||
-        spec.pattern.test(d.fullText.slice(0, 1500))
+        spec.pattern.test(d.fullText.slice(0, 260))
     );
     const latestDoc = matchingDocs[0] ?? null;
     const previousDoc = matchingDocs[1] ?? null;
@@ -1042,9 +1095,9 @@ export async function runStation04EvaluationObservatory(
         standardScore: s.standardScore,
         percentile: s.percentile,
         classification: classifyScore(s.standardScore),
-        previousScore: prev ? prev.standardScore : null,
+        previousScore: prev ? prev.standardScore : s.inlinePreviousScore,
         previousPercentile: prev ? prev.percentile : "--",
-        previousDate: previousDoc?.documentDate || "",
+        previousDate: previousDoc?.documentDate || s.inlinePreviousDate || "",
       };
     });
 

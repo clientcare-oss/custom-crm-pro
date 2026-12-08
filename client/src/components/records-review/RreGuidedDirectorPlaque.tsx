@@ -89,7 +89,7 @@ export const STATION_GUIDE_MAP: Record<number, StationGuideCopy> = {
     stationNumber: 8,
     title: "08 · Quality Assurance Inspection Press",
     whyHere: "Complete mandatory human advocate verification before releasing or publishing any Records Review deliverable.",
-    whatToDo: "Resolve or document all QA exceptions (including missing records or newly uploaded documents), confirm all 7 checklist items, and press the Seal of Review.",
+    whatToDo: "Resolve or document all QA exceptions (including missing records or newly uploaded documents), confirm all 8 checklist items, and press the Seal of Review.",
     howToComplete: "Click Approve Records Review (records your authenticated advocate identity and cryptographic approval snapshot).",
     whatHappensNext: "Station 09 assembles and dispatches the finalized Records Review package, Blueprint Call plan, and pending Case Compass draft.",
   },
@@ -162,6 +162,7 @@ interface RreGuidedDirectorPlaqueProps {
   onPrepareCurrentStation: () => void;
   onSelectCycle?: (reviewId: number) => void;
   onCreateSupplementalCycle?: () => void;
+  onOpenPreliminaryBlueprint?: () => void;
 }
 
 /**
@@ -181,6 +182,7 @@ export function RreGuidedDirectorPlaque({
   onPrepareCurrentStation,
   onSelectCycle,
   onCreateSupplementalCycle,
+  onOpenPreliminaryBlueprint,
 }: RreGuidedDirectorPlaqueProps) {
   const [open, setOpen] = useState(false);
   const guide = STATION_GUIDE_MAP[Math.max(1, Math.min(9, activeStep))] ?? STATION_GUIDE_MAP[1];
@@ -302,21 +304,39 @@ export function RreGuidedDirectorPlaque({
               </div>
             </div>
 
-            {/* Station Preparation Action */}
+            {/* Station Preparation & Preliminary Blueprint Access */}
             {!isLocked && (
               <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-[#081C38]/80 border border-[#C5A059]/45">
                 <div className="text-xs text-[#D8C7A5]">
                   Run or refresh automatic preparation for Station {String(activeStep).padStart(2, "0")} without overwriting human-confirmed edits.
                 </div>
-                <button
-                  type="button"
-                  onClick={onPrepareCurrentStation}
-                  disabled={isPreparingStation}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-gradient-to-r from-[#DFBE77] to-[#B08A3E] text-[#07162B] font-bold text-xs cursor-pointer hover:brightness-105 disabled:opacity-60"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isPreparingStation ? "animate-spin" : ""}`} />
-                  {isPreparingStation ? "Preparing…" : `Auto-Prepare Station ${String(activeStep).padStart(2, "0")}`}
-                </button>
+                <div className="flex items-center gap-2">
+                  {onOpenPreliminaryBlueprint &&
+                    (review?.releaseStatus === "draft_packaged" ||
+                      latestJob?.job.status === "completed" ||
+                      latestJob?.job.status === "completed_with_exceptions") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpen(false);
+                          onOpenPreliminaryBlueprint();
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-emerald-400/60 bg-emerald-950/75 text-emerald-200 font-bold text-xs cursor-pointer hover:bg-emerald-900/80"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Open Preliminary Blueprint
+                      </button>
+                    )}
+                  <button
+                    type="button"
+                    onClick={onPrepareCurrentStation}
+                    disabled={isPreparingStation}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-gradient-to-r from-[#DFBE77] to-[#B08A3E] text-[#07162B] font-bold text-xs cursor-pointer hover:brightness-105 disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isPreparingStation ? "animate-spin" : ""}`} />
+                    {isPreparingStation ? "Preparing…" : `Auto-Prepare Station ${String(activeStep).padStart(2, "0")}`}
+                  </button>
+                </div>
               </div>
             )}
 

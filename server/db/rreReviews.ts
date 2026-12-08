@@ -197,6 +197,9 @@ const RRE_CORE_DDL = [
     version INTEGER NOT NULL DEFAULT 1,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_rre_stage_artifacts_review_stage ON rre_stage_artifacts (review_id, stage_number)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_rre_source_snapshots_review_ver ON rre_source_snapshots (review_id, snapshot_version)`,
+  `CREATE INDEX IF NOT EXISTS idx_rre_reviews_student_cycle ON rre_reviews (student_contact_id, cycle_number)`,
   `CREATE TABLE IF NOT EXISTS rre_qa_exceptions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     review_id INTEGER NOT NULL,

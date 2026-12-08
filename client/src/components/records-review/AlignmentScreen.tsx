@@ -155,8 +155,8 @@ export function AlignmentScreen({
     { enabled: Boolean(activePdf?.fileId) }
   );
 
-  const activeNeed: AlignmentNeedRow =
-    alignState.needs.find((n) => n.id === selectedNeedId) ?? alignState.needs[0];
+  const activeNeed: AlignmentNeedRow | null =
+    alignState.needs.find((n) => n.id === selectedNeedId) ?? alignState.needs[0] ?? null;
 
   const metrics = useMemo(
     () => computeAlignmentSummaryMetrics(alignState.needs),
@@ -175,6 +175,7 @@ export function AlignmentScreen({
   };
 
   const updateActiveNeed = (patch: Partial<AlignmentNeedRow>, commit = false) => {
+    if (!activeNeed) return;
     const next: Step6AlignmentState = {
       ...alignState,
       needs: alignState.needs.map((n) => (n.id === activeNeed.id ? { ...n, ...patch } : n)),
@@ -224,6 +225,7 @@ export function AlignmentScreen({
   };
 
   const handleFindingAction = (action: FindingAdvocateAction) => {
+    if (!activeNeed) return;
     updateActiveNeed({ findingAction: action }, true);
     if (action === "confirm") {
       toast.success(`Confirmed finding for "${activeNeed.label}"`);
@@ -247,7 +249,7 @@ export function AlignmentScreen({
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const activeOverall = computeOverallAlignment(activeNeed.pillars);
+  const activeOverall = activeNeed ? computeOverallAlignment(activeNeed.pillars) : "partial";
 
   return (
     <>
@@ -315,7 +317,7 @@ export function AlignmentScreen({
         className="wp-rre-dark-scroll absolute z-20 overflow-y-auto px-[0.26cqw] py-[0.22cqw] flex flex-col justify-between gap-[0.22cqw]"
       >
         {alignState.needs.map((need) => {
-          const isSelected = need.id === activeNeed.id;
+          const isSelected = need.id === activeNeed?.id;
           const overall = computeOverallAlignment(need.pillars);
           const lamp = mapAlignmentStatusToLamp(overall);
           return (
@@ -395,7 +397,7 @@ export function AlignmentScreen({
       <AlignmentMatrixPanel
         style={MATRIX_STYLE}
         needs={alignState.needs}
-        selectedNeedId={activeNeed.id}
+        selectedNeedId={activeNeed?.id ?? ""}
         selectedPillar={selectedPillar}
         onSelectNeed={setSelectedNeedId}
         onSelectPillar={setSelectedPillar}
@@ -416,6 +418,17 @@ export function AlignmentScreen({
         style={{ left: "24.4%", top: "68.4%", width: "22.2%", height: "17.6%" }}
         className="wp-rre-parchment-scroll absolute z-20 overflow-y-auto px-[0.55cqw] py-[0.35cqw] text-[#1A1004] space-y-[0.2cqw]"
       >
+        {!activeNeed ? (
+          <div className="h-full flex flex-col items-center justify-center text-center text-[#4E3514] gap-1.5 px-2">
+            <span className="wp-rre-serif font-extrabold text-[clamp(11px,0.92cqw,16.5px)]">
+              No Needs Mapped Yet
+            </span>
+            <span className="text-[clamp(9.5px,0.78cqw,14px)] leading-snug">
+              Run Station 01 preparation or click “+” to map a student need across the 5 IDEA pillars.
+            </span>
+          </div>
+        ) : (
+        <>
         <div className="flex items-center gap-[0.32cqw] border-b border-[#8C6D3B]/35 pb-[0.18cqw]">
           {renderNeedIcon(activeNeed.iconKey, "w-[1.25cqw] h-[1.25cqw] text-[#2A1906] shrink-0")}
           <input
@@ -457,6 +470,8 @@ export function AlignmentScreen({
             <span className="truncate">Evidence: {activeNeed.evidenceSummary}</span>
           </div>
         </div>
+        </>
+        )}
       </section>
 
       {/* ── LOWER-CENTER-RIGHT: FINDING (AI PROPOSED) + 5 ADVOCATE ACTIONS ── */}
@@ -473,6 +488,12 @@ export function AlignmentScreen({
         style={{ left: "48.6%", top: "68.4%", width: "24.4%", height: "17.6%" }}
         className="absolute z-20 px-[0.55cqw] py-[0.35cqw] text-[#1A1004] flex flex-col justify-between gap-[0.26cqw] overflow-hidden"
       >
+        {!activeNeed ? (
+          <div className="h-full flex items-center justify-center text-center text-[#4E3514] text-[clamp(10px,0.82cqw,14.5px)] px-2">
+            Select or prepare a student need to review proposed alignment gaps.
+          </div>
+        ) : (
+        <>
         <div className="flex items-center gap-[0.28cqw] shrink-0">
           {activeOverall === "addressed" ? (
             <CheckCircle2 className="w-[1.2cqw] h-[1.2cqw] text-[#15803D] fill-[#DCFCE7] shrink-0" />
@@ -572,6 +593,8 @@ export function AlignmentScreen({
             </button>
           </div>
         </div>
+        </>
+        )}
       </section>
 
       {/* ── RIGHT COLUMN: LIVE ALIGNMENT SCORE GAUGE + SUMMARY + EVIDENCE VIEWER ── */}

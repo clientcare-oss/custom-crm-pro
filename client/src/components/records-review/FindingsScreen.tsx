@@ -108,7 +108,7 @@ export function FindingsScreen({
   const [findingsState, setFindingsState] = useState<Step7FindingsState>(() =>
     buildInitialStep7FindingsState(null, null, bundle)
   );
-  const [selectedFindingId, setSelectedFindingId] = useState<string>("fnd-037");
+  const [selectedFindingId, setSelectedFindingId] = useState<string>("");
   const [categoryFilter, setCategoryFilter] = useState<FindingCategoryId | null>(null);
   const [priorityFilter, setPriorityFilter] = useState<FindingPriorityId | null>(null);
   const [isCarriagePulsing, setIsCarriagePulsing] = useState(false);
@@ -166,10 +166,11 @@ export function FindingsScreen({
     });
   }, [findingsState.findings, categoryFilter, priorityFilter]);
 
-  const activeFinding: ReviewFindingItem =
+  const activeFinding: ReviewFindingItem | null =
     findingsState.findings.find((f) => f.id === selectedFindingId) ??
     filteredFindings[0] ??
-    findingsState.findings[0];
+    findingsState.findings[0] ??
+    null;
 
   const categoryCounts = useMemo(
     () => computeFindingCategoryCounts(findingsState.findings),
@@ -188,6 +189,7 @@ export function FindingsScreen({
   };
 
   const updateActiveFinding = (patch: Partial<ReviewFindingItem>, commit = false) => {
+    if (!activeFinding) return;
     const next: Step7FindingsState = {
       ...findingsState,
       findings: findingsState.findings.map((f) =>
@@ -199,7 +201,7 @@ export function FindingsScreen({
   };
 
   const handleAddFinding = () => {
-    const nextNum = 37 + findingsState.findings.length;
+    const nextNum = 1 + findingsState.findings.length;
     const code = `F-${String(nextNum).padStart(3, "0")}`;
     const newItem: ReviewFindingItem = {
       id: `fnd-${Date.now()}`,
@@ -227,6 +229,7 @@ export function FindingsScreen({
   };
 
   const handleToggleDispatch = (route: DispatchRouteId) => {
+    if (!activeFinding) return;
     setIsCarriagePulsing(true);
     window.setTimeout(() => setIsCarriagePulsing(false), 380);
     const has = activeFinding.dispatchedTo.includes(route);
@@ -424,21 +427,35 @@ export function FindingsScreen({
       >
         {filteredFindings.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center text-[#C6B697] p-2 gap-2">
-            <span className="text-[clamp(11px,0.86cqw,16px)]">No findings match active filter.</span>
-            <button
-              type="button"
-              onClick={() => {
-                setCategoryFilter(null);
-                setPriorityFilter(null);
-              }}
-              className="px-2.5 py-1 rounded bg-[#DFBE77] text-[#07162B] font-bold text-[clamp(10px,0.8cqw,14px)] cursor-pointer"
-            >
-              Show All
-            </button>
+            <span className="text-[clamp(11px,0.86cqw,16px)]">
+              {findingsState.findings.length === 0
+                ? "No findings prepared yet. Run Full Review on Station 01 or add a finding."
+                : "No findings match active filter."}
+            </span>
+            {findingsState.findings.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCategoryFilter(null);
+                  setPriorityFilter(null);
+                }}
+                className="px-2.5 py-1 rounded bg-[#DFBE77] text-[#07162B] font-bold text-[clamp(10px,0.8cqw,14px)] cursor-pointer"
+              >
+                Show All
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleAddFinding}
+                className="px-2.5 py-1 rounded bg-[#DFBE77] text-[#07162B] font-bold text-[clamp(10px,0.8cqw,14px)] cursor-pointer"
+              >
+                + Add Finding
+              </button>
+            )}
           </div>
         ) : (
           filteredFindings.map((f) => {
-            const isSel = f.id === activeFinding.id;
+            const isSel = f.id === activeFinding?.id;
             const lamp = mapPriorityToLamp(f.priority);
             return (
               <button
@@ -488,7 +505,7 @@ export function FindingsScreen({
         className="pointer-events-none absolute z-20 flex items-center justify-between px-[0.45cqw]"
       >
         <span className="wp-rre-serif font-extrabold text-[clamp(10px,0.86cqw,16px)] text-[#1A1004] truncate">
-          Finding ID: {activeFinding.code}
+          Finding ID: {activeFinding?.code ?? "—"}
         </span>
         <div aria-hidden="true" className="flex items-stretch gap-[1.5px] h-[58%] opacity-80 shrink-0">
           {[2, 1, 3, 1, 2, 1, 2, 3, 1, 2].map((w, i) => (
@@ -502,6 +519,18 @@ export function FindingsScreen({
         style={{ left: "47.4%", top: "34.0%", width: "33.8%", height: "35.6%" }}
         className="wp-rre-parchment-scroll absolute z-20 overflow-y-auto px-[0.65cqw] py-[0.42cqw] text-[#1A1004] flex flex-col justify-between gap-[0.3cqw]"
       >
+        {!activeFinding ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center text-[#4E3514] px-4 gap-2">
+            <BookOpen className="w-[2.2cqw] h-[2.2cqw] text-[#6B4A1B]" />
+            <div className="wp-rre-serif font-extrabold text-[clamp(12px,1.05cqw,19px)]">
+              Awaiting Student-Specific Findings
+            </div>
+            <p className="text-[clamp(10px,0.82cqw,15px)] leading-snug max-w-[90%]">
+              Run Station 01 preparation or click “+ Add Finding” to consolidate grounded IEP, evaluation, and parent concern findings.
+            </p>
+          </div>
+        ) : (
+        <>
         {/* Title + Category & Priority Controls */}
         <div className="space-y-[0.24cqw] border-b border-[#8C6D3B]/35 pb-[0.3cqw] shrink-0">
           <div className="flex items-center gap-[0.4cqw]">
@@ -594,26 +623,28 @@ export function FindingsScreen({
             );
           })}
         </div>
+        </>
+        )}
       </main>
 
       {/* ── RIGHT SUB-BAY: SUPPORTING EVIDENCE + LIVE MINI PDF READER ── */}
       <FindingsSupportingEvidencePanel
         coords={EVIDENCE_COORDS}
-        citations={activeFinding.citations}
+        citations={activeFinding?.citations ?? []}
         activeFileId={activeFileId}
         viewerPage={viewerPage}
         onSelectCitation={handleSelectCitation}
         onChangeViewerPage={setViewerPage}
         activeDoc={docQuery.data}
         isLoadingDoc={docQuery.isLoading}
-        highlightKeywords={activeFinding.highlightKeywords}
+        highlightKeywords={activeFinding?.highlightKeywords ?? []}
       />
 
       {/* ── LOWER MECHANICAL CONSOLE: DISPATCH & ACTION ROUTING ── */}
       <FindingsDispatchConsole
         coords={DISPATCH_COORDS}
-        activeFindingCode={activeFinding.code}
-        dispatchedTo={activeFinding.dispatchedTo}
+        activeFindingCode={activeFinding?.code ?? "—"}
+        dispatchedTo={activeFinding?.dispatchedTo ?? []}
         isCarriagePulsing={isCarriagePulsing}
         onToggleRoute={handleToggleDispatch}
       />

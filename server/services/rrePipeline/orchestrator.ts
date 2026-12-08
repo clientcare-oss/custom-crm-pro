@@ -12,7 +12,7 @@
  */
 import { queryCloudflareD1, getLocalDbClient } from "../../_core/d1Client";
 import { notifyOwner } from "../../_core/notification";
-import { getStudentsByParentContactId } from "../../db/contacts";
+import { getContactById, getStudentsByParentContactId } from "../../db/contacts";
 import {
   getOrCreateRecordsReviewSession,
   saveRecordsReviewSessionProgress,
@@ -245,8 +245,11 @@ export async function getOrInitializeActiveReviewCycle(params: {
     return latest;
   }
 
+  const student = await getContactById(params.studentContactId).catch(() => null);
   return await createRreReviewCycle({
     studentContactId: params.studentContactId,
+    parentContactId: student?.parentContactId ?? null,
+    caseId: student?.caseId ?? null,
     parentReviewId: latest && params.createSupplementalIfFinalized ? latest.id : null,
     reviewKind: latest && params.createSupplementalIfFinalized ? "supplemental" : "comprehensive",
     operatingMode: params.operatingMode,
@@ -926,11 +929,11 @@ export async function runBlueprintCallSafetyNetScan(params?: {
     if (!isTest || (globalThis as any).__CF_ENV_DB__) {
       try {
         const cfDb = (globalThis as any).__CF_ENV_DB__;
-        const sql = `SELECT id, title, contact_id, start_time, status
+        const sql = `SELECT id, title, clientId, parentContactId, startTime, status, meetingType
                      FROM appointments
                      WHERE status IN ('scheduled', 'confirmed', 'pending')
-                       AND LOWER(COALESCE(title, '')) LIKE '%blueprint%'
-                     ORDER BY start_time ASC LIMIT 50`;
+                       AND (LOWER(COALESCE(title, '')) LIKE '%blueprint%' OR LOWER(COALESCE(meetingType, '')) LIKE '%blueprint%')
+                     ORDER BY startTime ASC LIMIT 50`;
         let rows: any[] = [];
         if (cfDb) {
           const res = await cfDb.prepare(sql).all();
@@ -946,9 +949,14 @@ export async function runBlueprintCallSafetyNetScan(params?: {
         }
         appointmentsList = rows.map((r: any) => ({
           id: Number(r.id),
-          title: String(r.title || ""),
-          contactId: r.contact_id != null ? Number(r.contact_id) : null,
-          startTime: String(r.start_time || ""),
+          title: String(r.title || r.meetingType || "Blueprint Call"),
+          contactId:
+            r.clientId != null
+              ? Number(r.clientId)
+              : r.parentContactId != null
+              ? Number(r.parentContactId)
+              : null,
+          startTime: String(r.startTime || ""),
           status: String(r.status || "scheduled"),
         }));
       } catch (err) {

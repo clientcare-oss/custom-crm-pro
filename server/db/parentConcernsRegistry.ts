@@ -901,14 +901,26 @@ function extractCandidateConcernClauses(rawText: string): string[] {
 }
 
 function summarizeConcernTitle(clause: string): { title: string; subtitle: string } {
-  const trimmed = clause.trim();
+  // Strip transcript speaker prefixes (e.g., "Nadia Mercer: ", "Parent: ", "Mother: ", "Advocate: ")
+  const stripped = clause
+    .trim()
+    .replace(/^(?:Parent|Mother|Father|Guardian|Advocate|Caller|[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\s*:\s*/i, "")
+    .trim();
+  const trimmed = stripped || clause.trim();
   const cat = inferConcernCategory(trimmed);
   const colonIdx = trimmed.indexOf(":");
   if (colonIdx > 3 && colonIdx < 56) {
-    return {
-      title: trimmed.slice(0, colonIdx).trim(),
-      subtitle: trimmed.slice(colonIdx + 1).trim(),
-    };
+    const candidatePrefix = trimmed.slice(0, colonIdx).trim();
+    // Avoid mistaking a person's name or short non-topic prefix for a concern title
+    const looksLikeTopic = /\b(read|writ|math|speech|sensory|ot|at|goal|service|accomm|eval|progress|behavior|iep|pwn|support|plan|placement|assistive)\b/i.test(
+      candidatePrefix
+    );
+    if (looksLikeTopic) {
+      return {
+        title: candidatePrefix,
+        subtitle: trimmed.slice(colonIdx + 1).trim(),
+      };
+    }
   }
   const titleByCat: Record<string, string> = {
     reading: "Reading Fluency & Comprehension Growth",
@@ -922,11 +934,27 @@ function summarizeConcernTitle(clause: string): { title: string; subtitle: strin
     services: "IEP Service Delivery & Minutes",
     compliance: "Procedural Safeguards & Parent Participation",
   };
-  if (trimmed.length <= 54) {
-    return { title: trimmed, subtitle: trimmed };
+  if (/ot\s+sensory|occupational\s+therapy|sensory\s+eval/i.test(trimmed)) {
+    return { title: "Occupational Therapy & Sensory Evaluation Needed", subtitle: trimmed };
+  }
+  if (/speech[- ]?to[- ]?text|text[- ]?to[- ]?speech|assistive\s+tech|\bat\s+trial/i.test(trimmed)) {
+    return { title: "Assistive Technology Access & Evaluation", subtitle: trimmed };
+  }
+  if (/speech[- ]?language|speech\s+therapy/i.test(trimmed) && /\b(cut|reduc|decreas|30\s*min|1x)\b/i.test(trimmed)) {
+    return { title: "Speech & Language Service Reduction", subtitle: trimmed };
+  }
+  if (titleByCat[cat]) {
+    return {
+      title: titleByCat[cat],
+      subtitle: trimmed,
+    };
+  }
+  const capitalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  if (capitalized.length <= 54) {
+    return { title: capitalized, subtitle: trimmed };
   }
   return {
-    title: titleByCat[cat] || `${trimmed.slice(0, 48).trim()}...`,
+    title: `${capitalized.slice(0, 48).trim()}...`,
     subtitle: trimmed,
   };
 }
@@ -1013,24 +1041,35 @@ export async function aggregateParentConcernsFromCrmSources(
     }
   } catch {}
 
-  // 3. Discovery worksheets, Project Notes & Call Logs (live DB when not in Vitest memory mode)
+  // 3. Discovery Calls, Project Notes & Call Logs (live DB using canonical Drizzle camelCase tables)
   if (!useMemoryStore()) {
     const idsToCheck = [studentContactId, ...(parentContactId ? [parentContactId] : [])];
     const placeholders = idsToCheck.map(() => "?").join(",");
 
     try {
-      const dwRows = await execSql(
-        `SELECT id, title, answers_json, updated_at FROM discovery_worksheets WHERE contact_id IN (${placeholders}) ORDER BY updated_at DESC LIMIT 5`,
-        idsToCheck
+      const dcRows = await execSql(
+        `SELECT id, theirStoryNotes, questionNotes, additionalNotes, callScriptNotes, completedAt, updatedAt
+         FROM discoveryCalls
+         WHERE studentContactId IN (${placeholders}) OR contactId IN (${placeholders})
+         ORDER BY updatedAt DESC LIMIT 5`,
+        [...idsToCheck, ...idsToCheck]
       );
-      for (const row of dwRows) {
-        if (row.answers_json) {
+      for (const row of dcRows) {
+        const combined = [
+          row.theirStoryNotes,
+          row.questionNotes,
+          row.additionalNotes,
+          row.callScriptNotes,
+        ]
+          .filter((v) => v && String(v).trim().length > 0)
+          .join("\n");
+        if (combined.length >= 12) {
           signals.push({
             sourceKind: "discovery_call",
-            sourceRefId: `discovery-ws-${row.id}`,
-            sourceLabel: String(row.title || "Discovery Call Worksheet"),
-            sourceDate: String(row.updated_at || nowIso),
-            text: String(row.answers_json).slice(0, 1000),
+            sourceRefId: `discovery-call-${row.id}`,
+            sourceLabel: "Discovery Call Notes",
+            sourceDate: String(row.completedAt || row.updatedAt || nowIso),
+            text: combined.slice(0, 1400),
             priority: "High",
           });
         }
@@ -1039,7 +1078,11 @@ export async function aggregateParentConcernsFromCrmSources(
 
     try {
       const noteRows = await execSql(
-        `SELECT id, content, created_at FROM project_notes WHERE client_id IN (${placeholders}) ORDER BY created_at DESC LIMIT 10`,
+        `SELECT pn.id, pn.title, pn.content, pn.createdAt
+         FROM projectNotes pn
+         INNER JOIN projects p ON p.id = pn.projectId
+         WHERE p.clientId IN (${placeholders})
+         ORDER BY pn.createdAt DESC LIMIT 10`,
         idsToCheck
       );
       for (const row of noteRows) {
@@ -1047,8 +1090,8 @@ export async function aggregateParentConcernsFromCrmSources(
           signals.push({
             sourceKind: "advocate_note",
             sourceRefId: `project-note-${row.id}`,
-            sourceLabel: "Advocate Case Note",
-            sourceDate: String(row.created_at || nowIso),
+            sourceLabel: String(row.title || "Advocate Case Note"),
+            sourceDate: String(row.createdAt || nowIso),
             text: String(row.content).slice(0, 800),
           });
         }
@@ -1057,17 +1100,20 @@ export async function aggregateParentConcernsFromCrmSources(
 
     try {
       const callRows = await execSql(
-        `SELECT id, notes, transcript, created_at FROM call_logs WHERE contact_id IN (${placeholders}) ORDER BY created_at DESC LIMIT 8`,
-        idsToCheck
+        `SELECT id, summary, transcript, createdAt
+         FROM callLogs
+         WHERE studentId IN (${placeholders}) OR contactId IN (${placeholders})
+         ORDER BY createdAt DESC LIMIT 8`,
+        [...idsToCheck, ...idsToCheck]
       );
       for (const row of callRows) {
-        const txt = String(row.transcript || row.notes || "").trim();
+        const txt = String(row.transcript || row.summary || "").trim();
         if (txt.length >= 15) {
           signals.push({
             sourceKind: row.transcript ? "transcript" : "phone_call",
             sourceRefId: `call-log-${row.id}`,
-            sourceLabel: row.transcript ? "Parent Call Transcript" : "Parent Call Notes",
-            sourceDate: String(row.created_at || nowIso),
+            sourceLabel: row.transcript ? "Parent Call Transcript" : "Parent Call Summary",
+            sourceDate: String(row.createdAt || nowIso),
             text: txt.slice(0, 800),
           });
         }

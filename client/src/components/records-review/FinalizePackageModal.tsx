@@ -1,5 +1,5 @@
-import React from "react";
-import { CheckCircle2, Compass, FileText, Printer, X } from "lucide-react";
+import React, { useState } from "react";
+import { CheckCircle2, Compass, Eye, FileText, Printer, Shield, X } from "lucide-react";
 import {
   RELEASE_CONTROL_DEFS,
   type CompiledReviewPackageSummary,
@@ -37,10 +37,17 @@ export function FinalizePackageModal({
   studentDistrict,
   studentGrade,
 }: FinalizePackageModalProps) {
+  const [viewMode, setViewMode] = useState<"advocate" | "parent_presentation">("advocate");
   if (!open) return null;
 
+  const isParentMode = viewMode === "parent_presentation";
   const includedDeliverables = finalizeState.deliverables.filter((d) => d.included);
   const activeRoutes = RELEASE_CONTROL_DEFS.filter((r) => finalizeState.releases[r.id]);
+  const sanitizeParentText = (s: string) =>
+    String(s || "")
+      .replace(/\b(AI[- ]generated|AI[- ]prepared|LLM|human[- ]verified|automated\s+pipeline|local\s+worker|QA\s+exception)\b/gi, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
 
   const handlePrintPdf = () => {
     const win = window.open("", "_blank", "noopener,noreferrer,width=920,height=760");
@@ -139,6 +146,20 @@ export function FinalizePackageModal({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() =>
+                setViewMode((m) => (m === "advocate" ? "parent_presentation" : "advocate"))
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-bold cursor-pointer transition-colors ${
+                isParentMode
+                  ? "border-emerald-400/60 bg-emerald-950/80 text-emerald-200"
+                  : "border-[#C5A059]/60 bg-[#020A17] text-[#FFE394] hover:bg-[#0D2547]"
+              }`}
+            >
+              {isParentMode ? <Shield className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {isParentMode ? "Exit Parent Presentation" : "Parent Presentation Mode"}
+            </button>
+            <button
+              type="button"
               onClick={handlePrintPdf}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] text-xs font-bold cursor-pointer hover:brightness-110"
             >
@@ -157,6 +178,60 @@ export function FinalizePackageModal({
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
+          {isParentMode ? (
+            <div className="space-y-4">
+              <div className="rounded-lg bg-emerald-950/35 border border-emerald-500/40 p-4 space-y-1">
+                <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  Blueprint Call Discussion Guide · {summary.studentName}
+                </div>
+                <p className="text-sm text-[#EADBB9]">
+                  Below are proposed discussion topics and recommendations prepared for our upcoming conversation. Items remain <strong>Proposed Recommendations</strong> until reviewed and confirmed together as <strong>Agreed Decisions</strong>.
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-[#020A17]/80 border border-[#3A2C18] p-4 space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#FFE394]">
+                  Proposed Recommendations for Discussion ({summary.topFindings.length})
+                </h3>
+                {summary.topFindings.length === 0 ? (
+                  <p className="text-sm text-[#C6B697]">
+                    Discussion topics are being prepared from {summary.studentName}&apos;s school records.
+                  </p>
+                ) : (
+                  summary.topFindings.map((f, idx) => (
+                    <div
+                      key={f.code}
+                      className="rounded-md bg-[#05142B] border border-[#3A2C18]/80 px-3.5 py-2.5 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-[#FFF4D4]">
+                          {idx + 1}. {sanitizeParentText(f.title)}
+                        </span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-amber-400/50 bg-amber-950/50 text-amber-200 shrink-0">
+                          Proposed Recommendation
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#D8C7A5]">
+                        {sanitizeParentText(f.recommendation)}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="rounded-lg bg-[#020A17]/80 border border-emerald-500/35 p-4 space-y-1.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  Agreed Decisions (Confirmed Together)
+                </h3>
+                <p className="text-xs text-[#C6B697]">
+                  {finalizeState.finalized
+                    ? "Confirmed family priorities from this finalized review are recorded in your Blueprint plan."
+                    : "No decisions have been finalized yet — we will confirm which recommendations to include during our Blueprint Call."}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div className="rounded-lg bg-[#020A17]/85 border border-[#3A2C18] p-3">
               <div className="text-[11px] uppercase tracking-wider text-[#A69371]">Vault Records</div>
@@ -248,6 +323,8 @@ export function FinalizePackageModal({
               </div>
             )}
           </div>
+            </>
+          )}
         </div>
       </div>
     </div>

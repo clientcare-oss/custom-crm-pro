@@ -73,7 +73,7 @@ export function EvaluationsHistoricalMachine({
       : delta > 0
       ? "text-[#6EE7B7]"
       : delta < 0
-      ? "text-[#A7F3D0]"
+      ? "text-[#FCA5A5]"
       : "text-[#FDE68A]";
 
   const parseScoreInput = (val: string): number | null => {

@@ -67,14 +67,14 @@ export function ParentFriendlyPreviewModal({
                   <HeartHandshake className="h-4 w-4" />
                 </span>
                 <DialogTitle className="text-base sm:text-lg font-bold text-white tracking-wide truncate">
-                  Parent-Friendly Preview · Meeting Blueprint
+                  Parent Presentation Mode · Blueprint Call Discussion Guide
                 </DialogTitle>
                 <Badge variant="outline" className="border-emerald-500/40 text-emerald-300 bg-emerald-950/50 text-[10px] uppercase font-bold shrink-0">
-                  Client-Safe View
+                  Parent-Safe View
                 </Badge>
               </div>
               <p className="text-xs text-blue-200/80 truncate">
-                {studentName} · {meetingType} · {meetingDate} · {targets.length} Prepared Requests
+                {studentName} · {meetingType} · {meetingDate} · {targets.length} Discussion Topic(s)
               </p>
             </div>
 
@@ -104,51 +104,77 @@ export function ParentFriendlyPreviewModal({
           <div className="p-6 overflow-y-auto flex-1 space-y-5 bg-[#000820]">
             {/* Explanatory Banner */}
             <div className="p-4 rounded-xl bg-[#092244]/80 border border-[#144A7E] text-xs text-blue-200 leading-relaxed">
-              <span className="font-bold text-white block mb-1">Parent & Family Roadmap</span>
-              This preview reflects what the family sees: a clear, empowering breakdown of each request, the student need behind it, and supporting evidence in plain language. Internal advocate notes, negotiation strategies, and internal CRM flags are omitted.
+              <span className="font-bold text-white block mb-1">Parent &amp; Family Discussion Guide</span>
+              This presentation highlights proposed discussion topics and recommendations alongside any agreed family decisions in plain, collaborative language. Internal workflow notes, technical flags, and operational status indicators are hidden.
             </div>
 
-            {/* Target Items List */}
+            {/* Target Items List — Explicitly Distinguishing Agreed Decisions vs. Proposed Recommendations */}
             <div className="space-y-4">
               {targets.map((target, idx) => {
-                const whatWeFound =
+                const isAgreedDecision =
+                  target.parentReviewStatus === "parent_approved" ||
+                  target.parentReviewStatus === "ready_for_meeting" ||
+                  (target as any).status === "AGREED" ||
+                  (target as any).status === "APPROVED";
+                const sanitize = (s: string) =>
+                  s
+                    .replace(/\b(AI[- ]generated|AI[- ]prepared|LLM|human[- ]verified|automated\s+pipeline|local\s+worker|QA\s+exception)\b/gi, "")
+                    .replace(/\s{2,}/g, " ")
+                    .trim();
+                const whatWeFound = sanitize(
                   target.parentWhatWeFound ||
-                  target.parentSupportingEvidence ||
-                  target.supportingEvidence ||
-                  target.fullAdvocateScript ||
-                  "Documented need identified during records review.";
-                const whatWeWant =
+                    target.parentSupportingEvidence ||
+                    target.supportingEvidence ||
+                    "Educational area identified for collaborative team discussion."
+                );
+                const whatWeWant = sanitize(
                   target.parentWhatWeWant ||
-                  target.quickAdvocateSayThis ||
-                  target.targetName;
-                const whyWeWantIt =
+                    target.targetName
+                );
+                const whyWeWantIt = sanitize(
                   target.parentWhyWeWantIt ||
-                  target.whyWeWantIt ||
-                  "To support meaningful educational progress and access in the classroom.";
+                    target.whyWeWantIt ||
+                    "To support meaningful educational progress and access in the classroom."
+                );
                 const parentInput =
                   target.parentInput ||
-                  "Does this match what you are seeing? Is this a priority for you?";
-                const evidence =
+                  "Does this match what you are seeing at home and school? Would you like to include this in our plan?";
+                const evidence = sanitize(
                   target.parentSupportingEvidence ||
-                  target.supportingEvidence ||
-                  "Observations, progress reports, and educational evaluations.";
+                    target.supportingEvidence ||
+                    "Observations, progress reports, and educational evaluations."
+                );
 
                 return (
                   <div
                     key={target.id}
                     className="bg-[#0B1E36] border border-[#103E70] rounded-xl p-5 shadow-lg space-y-3.5"
                   >
-                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-[#0E3E75]">
+                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-[#0E3E75] flex-wrap">
                       <div className="flex items-center gap-2.5">
                         <span className="w-6 h-6 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
-                        <h3 className="text-base font-bold text-white">{target.targetName}</h3>
+                        <h3 className="text-base font-bold text-white">{sanitize(target.targetName)}</h3>
                       </div>
-                      <Badge variant="outline" className="border-[#144A7E] text-blue-300 bg-[#071C3C] text-[10.5px] shrink-0 gap-1">
-                        <Bookmark className="w-3 h-3 text-blue-400" />
-                        {target.iepSection || "Accommodations"}
-                      </Badge>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Badge
+                          variant="outline"
+                          className={
+                            isAgreedDecision
+                              ? "border-emerald-500/50 text-emerald-300 bg-emerald-950/60 text-[10.5px] font-bold"
+                              : "border-amber-400/50 text-amber-200 bg-amber-950/50 text-[10.5px] font-bold"
+                          }
+                        >
+                          {isAgreedDecision
+                            ? "Agreed Decision"
+                            : "Proposed Recommendation · For Discussion"}
+                        </Badge>
+                        <Badge variant="outline" className="border-[#144A7E] text-blue-300 bg-[#071C3C] text-[10.5px] shrink-0 gap-1">
+                          <Bookmark className="w-3 h-3 text-blue-400" />
+                          {target.iepSection || "Educational Plan"}
+                        </Badge>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

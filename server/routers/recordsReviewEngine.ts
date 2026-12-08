@@ -936,12 +936,15 @@ export const recordsReviewEngineRouter = router({
         operatingMode: z.enum(["guided", "assisted", "fully_automated"]).default("fully_automated"),
         enableAiSynthesis: z.boolean().optional(),
         executeImmediately: z.boolean().default(true),
+        background: z.boolean().default(true),
       })
     )
     .mutation(async ({ ctx, input }) => {
       assertAdvocateOrStaff(ctx, "edit");
       const actor = getActorInfo(ctx);
       const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const isVitest = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+      const useAi = input.enableAiSynthesis ?? !isVitest;
       const runKey = `rre-manual-${resolvedId}-${input.reviewId ?? "active"}-${Date.now()}`;
 
       const enqueued = await enqueueFullRecordsReviewPipeline({
@@ -953,16 +956,37 @@ export const recordsReviewEngineRouter = router({
         actorUserId: actor.userId,
         actorName: actor.userName,
         idempotencyKey: runKey,
-        enableAiSynthesis: input.enableAiSynthesis,
+        enableAiSynthesis: useAi,
       });
 
       let tickResult = { processedSteps: 0, timedOutLocalSteps: 0 };
       if (input.executeImmediately) {
-        tickResult = await processRreCloudQueueTick({
-          workerId: `rre-immediate-${enqueued.job.id}`,
-          maxSteps: 10,
-          enableAiSynthesis: input.enableAiSynthesis,
-        });
+        if (input.background && !isVitest) {
+          // Run Stage 01 immediately for instant intake feedback, then continue Stages 02-09
+          // asynchronously in the background so leaving the page or closing the browser never halts the run!
+          tickResult = await processRreCloudQueueTick({
+            workerId: `rre-stage1-${enqueued.job.id}`,
+            maxSteps: 1,
+            enableAiSynthesis: useAi,
+          });
+          const bgTask = processRreCloudQueueTick({
+            workerId: `rre-bg-${enqueued.job.id}`,
+            maxSteps: 10,
+            enableAiSynthesis: useAi,
+          }).catch((err) => {
+            console.error("[RRE Background Pipeline Error]", err);
+          });
+          const cfWaitUntil = (globalThis as any).__CF_WAIT_UNTIL__;
+          if (typeof cfWaitUntil === "function") {
+            cfWaitUntil(bgTask);
+          }
+        } else {
+          tickResult = await processRreCloudQueueTick({
+            workerId: `rre-immediate-${enqueued.job.id}`,
+            maxSteps: 10,
+            enableAiSynthesis: useAi,
+          });
+        }
       }
 
       const snapshot = await getFullReviewWorkspaceSnapshot(enqueued.review.id);
@@ -988,6 +1012,8 @@ export const recordsReviewEngineRouter = router({
       assertAdvocateOrStaff(ctx, "edit");
       const actor = getActorInfo(ctx);
       const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const isVitest = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+      const useAi = input.enableAiSynthesis ?? !isVitest;
       const review = input.reviewId
         ? await db.getRreReviewById(input.reviewId)
         : await getOrInitializeActiveReviewCycle({
@@ -1008,7 +1034,7 @@ export const recordsReviewEngineRouter = router({
         operatingMode: input.operatingMode,
         actorUserId: actor.userId,
         actorName: actor.userName,
-        enableAiSynthesis: input.enableAiSynthesis,
+        enableAiSynthesis: useAi,
       });
     }),
 

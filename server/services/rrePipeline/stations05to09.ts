@@ -341,7 +341,7 @@ function evaluateSmartGoalText(goalText: string, index: number) {
   const hasMeasurableMetric = /\b(\d{1,3}%|\d+\s*(?:out of|\/)\s*\d+|\d+\s*wpm|rubric|probe|trials|consecutive)\b/i.test(s);
   const hasBaseline = /\b(from\s+\d|baseline|currently|given\s+[\w\s]+,\s+will\s+increase\s+from)\b/i.test(s);
   const hasRelevantContext = /\b(grade[- ]level|instructional|classroom|passage|prompt|curriculum|setting)\b/i.test(s);
-  const hasTimebound = /\b(by\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2})|within\s+\d+\s*(?:weeks|months|days)|annual|end of the iep|36\s*weeks)\b/i.test(s);
+  const hasTimebound = /\b(by\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d{1,2}\/\d{1,2})|within\s+\d+\s*(?:weeks|months|days)|annual|end of the iep|36\s*weeks)\b/i.test(s);
 
   return {
     id: `goal-${index + 1}`,
@@ -357,28 +357,55 @@ function evaluateSmartGoalText(goalText: string, index: number) {
 
 function extractGoalsFromIepText(iepText: string) {
   const goals: ReturnType<typeof evaluateSmartGoalText>[] = [];
-  const lines = iepText.split(/\n+/);
-  for (const line of lines) {
-    const clean = line.trim();
-    if (
-      clean.length >= 25 &&
-      (/^(?:Annual\s+)?Goal\s*#?\d*\s*[:\-]/i.test(clean) ||
-        /\bwill\s+(?:improve|increase|demonstrate|read|write|solve|use|complete|achieve)\b/i.test(clean))
-    ) {
-      const stripped = clean.replace(/^(?:Annual\s+)?Goal\s*#?\d*\s*[:\-]\s*/i, "").trim();
-      if (!goals.some((g) => g.summary.toLowerCase() === stripped.toLowerCase())) {
-        goals.push(evaluateSmartGoalText(stripped, goals.length));
+  // Normalize wrapped PDF lines by joining single linebreaks unless the next line starts a header/bullet/Goal
+  const normalized = iepText
+    .replace(/\r\n/g, "\n")
+    .replace(/\n(?!\s*(?:\[Page|\d+\.|Annual\s+Goal|Goal\s*#?\d|[A-Z][A-Z0-9 /()&-]{4,}:|\[Note:))/g, " ");
+
+  // First try explicit "Annual Goal N (Domain): ..." blocks
+  const explicitGoalRe = /(?:Annual\s+)?Goal\s*#?\d*\s*(?:\([^)]{2,40}\))?\s*[:\-]\s*([^\n]{18,450})/gi;
+  let m: RegExpExecArray | null;
+  while ((m = explicitGoalRe.exec(normalized)) !== null) {
+    const body = m[1].replace(/\s+/g, " ").trim();
+    if (!goals.some((g) => g.summary.toLowerCase() === body.toLowerCase())) {
+      const labelMatch = /\(([^)]{2,40})\)/.exec(m[0]);
+      const evaluated = evaluateSmartGoalText(body, goals.length);
+      if (labelMatch) {
+        evaluated.title = `Annual Goal ${goals.length + 1} (${labelMatch[1].trim()})`;
       }
-      if (goals.length >= 10) break;
+      goals.push(evaluated);
+    }
+    if (goals.length >= 10) break;
+  }
+
+  // Fallback for unstructured IEP goal sentences ("Student will improve/increase/demonstrate...")
+  if (goals.length === 0) {
+    const lines = normalized.split(/\n+/);
+    for (const line of lines) {
+      const clean = line.replace(/\s+/g, " ").trim();
+      if (
+        clean.length >= 25 &&
+        /\bwill\s+(?:improve|increase|demonstrate|read|write|compose|solve|use|complete|achieve|answer)\b/i.test(clean)
+      ) {
+        if (!goals.some((g) => g.summary.toLowerCase() === clean.toLowerCase())) {
+          goals.push(evaluateSmartGoalText(clean, goals.length));
+        }
+        if (goals.length >= 10) break;
+      }
     }
   }
   return goals;
 }
 
 function extractServiceMinutes(text: string, domainPattern: RegExp): number | null {
-  const lines = text.split(/\n+/);
+  // Split strictly on service clause labels so one domain never borrows minutes from an adjacent service line
+  const normalized = text
+    .replace(/\r\n/g, "\n")
+    .replace(/(Special\s+Education\s+Services?|Related\s+Services?|Supplementary\s+Aids|Placement\s*\/|Accommodations|Annual\s+Goal)/gi, "\n$1");
+  const lines = normalized.split(/\n+/);
   for (const line of lines) {
     if (!domainPattern.test(line)) continue;
+    // Skip lines that are clearly another service type (e.g., Speech line shouldn't match Writing)
     const freqMin = /(\d+)\s*x\s*\/?\s*(?:wk|week).*?(\d+)\s*min/i.exec(line);
     if (freqMin) return Number(freqMin[1]) * Number(freqMin[2]);
     const minFreq = /(\d+)\s*min(?:utes?)?\s*(?:,|per|\/|\s)\s*(\d+)\s*(?:x|times)\s*(?:per|\/)\s*week/i.exec(line);
@@ -392,6 +419,16 @@ function extractServiceMinutes(text: string, domainPattern: RegExp): number | nu
 const aiIepObservationSchema = z.object({
   keyWeaknesses: z.array(z.string()).optional(),
   discussionQuestions: z.array(z.string()).optional(),
+  sectionNotes: z
+    .array(
+      z.object({
+        sectionId: z.string().optional(),
+        summary: z.string().optional(),
+        observation: z.string().optional(),
+        severity: z.enum(["ok", "warning", "concern"]).optional(),
+      })
+    )
+    .optional(),
 });
 
 /**
@@ -417,24 +454,38 @@ export async function runStation05IepInspection(
   let aiInsights: z.infer<typeof aiIepObservationSchema> = {};
 
   if (opts.enableAiSynthesis && iepText.trim().length > 40) {
-    const aiRes = await invokeStructuredWithSchema({
-      capability: "inference",
-      schema: aiIepObservationSchema,
-      policyOverride: opts.policyOverride,
-      localWorkerExecutor: opts.localWorkerExecutor,
-      cloudExecutor: opts.cloudExecutor,
-      messages: [
-        {
-          role: "system",
-          content:
-            "Review the IEP text strictly for educational weaknesses, missing baselines, and clarifying questions. NEVER invent facts or assert legal violations without direct evidence in the text. Return JSON only.",
-        },
-        { role: "user", content: iepText.slice(0, 7000) },
-      ],
-    });
-    aiInsights = aiRes.data;
-    aiProvider = aiRes.provider;
-    aiModel = aiRes.model;
+    try {
+      const aiRes = await invokeStructuredWithSchema({
+        capability: "inference",
+        schema: aiIepObservationSchema,
+        policyOverride: opts.policyOverride,
+        localWorkerExecutor: opts.localWorkerExecutor,
+        cloudExecutor: opts.cloudExecutor,
+        messages: [
+          {
+            role: "system",
+            content:
+              'You are a special education IEP analyst. Review the Current IEP and Previous IEP strictly for factual content, weaknesses, missing baselines, service changes, and clarifying questions. NEVER invent facts or assert legal violations without direct evidence in the text. Return strictly valid JSON matching this exact shape: {"keyWeaknesses":["..."],"discussionQuestions":["..."],"sectionNotes":[{"sectionId":"plaafp","summary":"...","observation":"...","severity":"warning"}]}. Valid sectionId values: plaafp, eligibility, goals, progress, accommodations, modifications, aids, services, lre, esy, transition, special.',
+          },
+          {
+            role: "user",
+            content: `CURRENT IEP (${latestIep?.fileName || "Current IEP"}):\n${iepText.slice(0, 5500)}${
+              prevText
+                ? `\n\nPREVIOUS IEP (${previousIep?.fileName || "Previous IEP"}):\n${prevText.slice(0, 2500)}`
+                : ""
+            }`,
+          },
+        ],
+      });
+      aiInsights = aiRes.data;
+      aiProvider = aiRes.provider;
+      aiModel = aiRes.model;
+    } catch (err: any) {
+      if (err?.code === "LOCAL_WORKER_UNAVAILABLE" || err?.code === "AI_POLICY_VIOLATION" || err?.code === "PRECONDITION_FAILED") {
+        throw err;
+      }
+      console.warn("[RRE Station 05] Optional AI enrichment warning:", err?.message || err);
+    }
   }
 
   const goals = latestIep ? extractGoalsFromIepText(iepText) : [];
@@ -554,6 +605,22 @@ export async function runStation05IepInspection(
       }
     }
 
+    const aiNote = aiInsights.sectionNotes?.find(
+      (n) => (n.sectionId || "").toLowerCase() === spec.id.toLowerCase()
+    );
+    if (aiNote && citation && aiNote.observation) {
+      observations.push({
+        id: `${spec.id}-ai-obs`,
+        severity: aiNote.severity || "warning",
+        text: aiNote.observation,
+      });
+      if (aiNote.severity === "concern" && status === "compliant") {
+        status = "concern";
+      } else if (aiNote.severity === "warning" && status === "compliant") {
+        status = "review";
+      }
+    }
+
     return {
       id: spec.id,
       shortTitle: spec.shortTitle,
@@ -561,7 +628,9 @@ export async function runStation05IepInspection(
       iconKey: spec.iconKey,
       status,
       whatIepSays: citation
-        ? `${citation.excerpt} (${citation.shortLabel})`
+        ? aiNote?.summary
+          ? `${aiNote.summary} (${citation.shortLabel})`
+          : `${citation.excerpt} (${citation.shortLabel})`
         : `Section not explicitly found in ${latestIep.fileName}.`,
       observations,
       determination: null,
@@ -582,7 +651,7 @@ export async function runStation05IepInspection(
       { label: "Reading Services", pattern: /reading|literacy/i },
       { label: "Speech / Language Services", pattern: /speech|language|slp/i },
       { label: "Occupational Therapy", pattern: /occupational|\bot\b/i },
-      { label: "Writing / ELA Services", pattern: /writ|english|ela/i },
+      { label: "Writing / ELA Services", pattern: /writ|\benglish\b|\bela\b/i },
     ];
     for (const dom of domains) {
       const currMin = extractServiceMinutes(iepText, dom.pattern);
@@ -603,18 +672,37 @@ export async function runStation05IepInspection(
         id: "chg-goals-count",
         category: "Annual Goals",
         description: `Extracted annual goals changed from ${prevGoals.length} in previous IEP to ${goals.length} in current IEP`,
-        direction: goals.length > prevGoals.length ? "Increased" : "Changed",
+        direction: goals.length > prevGoals.length ? "Increased" : "Decreased",
       });
     }
 
-    const hasTtsNow = /text-to-speech|audiobook/i.test(iepText);
-    const hasTtsPrev = /text-to-speech|audiobook/i.test(prevText);
+    const prevHadWritingGoal = prevGoals.some((g) => /writ|paragraph|compos/i.test(`${g.title} ${g.summary}`));
+    const currHasWritingGoal = goals.some((g) => /writ|paragraph|compos/i.test(`${g.title} ${g.summary}`));
+    if (prevHadWritingGoal && !currHasWritingGoal) {
+      keyChanges.push({
+        id: "chg-writing-goal-removed",
+        category: "Annual Goals",
+        description: "Written Expression annual goal present in previous IEP was removed in current IEP without documented mastery",
+        direction: "Decreased",
+      });
+    }
+
+    const cleanNowNoNegation = iepText.replace(/[^.\n]*(?:not\s+listed|no\s+longer|removed|checked\s+no)[^.\n]*/gi, "");
+    const hasTtsNow = /text-to-speech|audio\s*books?/i.test(cleanNowNoNegation);
+    const hasTtsPrev = /text-to-speech|audio\s*books?/i.test(prevText);
     if (hasTtsNow && !hasTtsPrev) {
       keyChanges.push({
         id: "chg-accom-tts",
         category: "Accommodations",
         description: "Added text-to-speech / audio access accommodation",
         direction: "Added",
+      });
+    } else if (!hasTtsNow && hasTtsPrev) {
+      keyChanges.push({
+        id: "chg-accom-tts-removed",
+        category: "Accommodations",
+        description: "Audiobook / text-to-speech accommodation present in previous IEP is omitted in current IEP",
+        direction: "Decreased",
       });
     }
   } else if (latestIep) {
@@ -732,10 +820,13 @@ export async function runStation06AlignmentCircuit(
   ];
 
   const evalSignalText = step4State.evaluations
+    .filter((e) => e.status !== "na")
     .map((e) => `${e.shortTitle} ${e.needs} ${e.results.filter((r) => (r.standardScore ?? 100) < 85).map((r) => r.area).join(" ")}`)
     .join(" ");
   const concernSignalText = concerns.map((c) => `${c.title} ${c.subtitle}`).join(" ");
-  const allNeedSignals = `${evalSignalText} ${concernSignalText} ${iepText}`;
+  // Strip explicit negative statements like "Behavior impedes learning: No" before checking active need signals
+  const cleanedIepNeedText = iepText.replace(/[^.\n]*(?:behavior\s+impedes\s+learning\s*[:\-]\s*no|no\s+behavior(?:al)?\s+(?:concerns?|needs?))[^.\n]*/gi, "");
+  const allNeedSignals = `${evalSignalText} ${concernSignalText} ${cleanedIepNeedText}`;
 
   const activeDomains = needDomains.filter((d) => d.pattern.test(allNeedSignals));
   const selectedDomains = activeDomains.length > 0 ? activeDomains : needDomains.slice(0, 2);
@@ -898,7 +989,7 @@ export async function runStation07FindingsDispatch(
   step4State: { evaluations: Array<{ id: string; shortTitle: string; status: string; needs: string; recommendations: string; linkedFileId?: number | null }> },
   step5State: {
     goals: Array<{ id: string; title: string; summary: string; M: string; T: string }>;
-    keyChanges: Array<{ category: string; description: string; direction: string }>;
+    keyChanges: Array<{ id?: string; category: string; description: string; direction: string }>;
   },
   step6State: {
     needs: Array<{
@@ -986,7 +1077,13 @@ export async function runStation07FindingsDispatch(
   // 3. Evaluation Observatory gaps (Evaluation Concern)
   for (const ev of step4State.evaluations) {
     if (ev.status !== "gap" && ev.status !== "consider") continue;
-    const domainRe = new RegExp(ev.id.split("_")[0], "i");
+    const domainRe = new RegExp(ev.id.replace("_", "|"), "i");
+    const evalCite = findCitationInDocs(docs, domainRe);
+    const gapCitations = ev.linkedFileId
+      ? [{ id: `cite-ev-${ev.id}`, label: `${ev.shortTitle} (p. 1)`, fileId: ev.linkedFileId, pageNumber: 1 }]
+      : evalCite
+      ? [{ id: `cite-ev-gap-${ev.id}`, label: evalCite.shortLabel, fileId: evalCite.fileId, pageNumber: evalCite.pageNumber }]
+      : [];
     candidates.push({
       title:
         ev.status === "gap"
@@ -1000,47 +1097,77 @@ export async function runStation07FindingsDispatch(
       priority: ev.status === "gap" ? "high" : "discussion",
       issue: ev.needs || `Verify whether a formal ${ev.shortTitle} evaluation is needed.`,
       impact: "Without comprehensive evaluation data in all areas of suspected disability, the IEP team lacks objective baselines for planning services.",
-      evidenceText: ev.linkedFileId
+      evidenceText: evalCite
+        ? `${evalCite.shortLabel} (${evalCite.fileName})`
+        : ev.linkedFileId
         ? `Evaluation Vault Record #${ev.linkedFileId}`
         : "Evaluation Observatory Coverage Audit",
       ideaRule: "34 C.F.R. § 300.304(c)(4) — Child must be assessed in all areas related to the suspected disability",
       recommendation: ev.recommendations || `Discuss requesting a written ${ev.shortTitle} evaluation or IEE.`,
       relatedConcerns: matchConcerns(domainRe),
-      citations: ev.linkedFileId
-        ? [{ id: `cite-ev-${ev.id}`, label: `${ev.shortTitle} (p. 1)`, fileId: ev.linkedFileId, pageNumber: 1 }]
-        : [],
+      citations: gapCitations,
       dispatchedTo: ["blueprint_call", "meeting_runner", "follow_up_tasks"],
       highlightKeywords: [ev.shortTitle.toLowerCase()],
       dedupKey: `eval:${ev.id}`,
     });
   }
 
-  // 4. Historical IEP service reductions (Implementation / Substantive)
+  // 4. Historical IEP reductions (Services, Discontinued Goals, Removed Accommodations)
+  const prevIepDoc =
+    intake.previousIepFileIds.length > 0
+      ? docs.find((d) => d.fileId === intake.previousIepFileIds[0]) ?? null
+      : null;
+  const hasSpecificGoalDrop = step5State.keyChanges.some((c) => c.id === "chg-writing-goal-removed");
   for (const chg of step5State.keyChanges) {
     if (chg.direction !== "Decreased") continue;
+    if (chg.id === "chg-goals-count" && hasSpecificGoalDrop) continue;
+    const isGoalDrop = chg.category === "Annual Goals";
+    const isAccomDrop = chg.category === "Accommodations";
+    const searchRe = isGoalDrop
+      ? /No\s+Written\s+Expression|Annual\s+Goal\s+3\s*\(Written|MEASURABLE\s+ANNUAL\s+GOALS/i
+      : isAccomDrop
+      ? /text-to-speech|audio\s*book|ACCOMMODATIONS/i
+      : /Speech\s+and\s+Language\s+Therapy|RELATED\s+SERVICES|SERVICES\s+DELIVERY/i;
+    const currCite = latestIep ? findCitationInDocs([latestIep], searchRe) : null;
+    const prevCite = prevIepDoc ? findCitationInDocs([prevIepDoc], searchRe) : null;
+    const chgId = chg.id || chg.description.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
+    const changeCitations = [
+      ...(currCite ? [{ id: `cite-curr-${chgId}`, label: currCite.shortLabel, fileId: currCite.fileId, pageNumber: currCite.pageNumber }] : []),
+      ...(prevCite ? [{ id: `cite-prev-${chgId}`, label: prevCite.shortLabel, fileId: prevCite.fileId, pageNumber: prevCite.pageNumber }] : []),
+    ];
+    const evidenceParts = [currCite?.shortLabel, prevCite?.shortLabel].filter(Boolean);
     candidates.push({
-      title: `Reduced Service Intensity`,
+      title: isGoalDrop
+        ? "Discontinued Annual Goal Without Documented Mastery"
+        : isAccomDrop
+        ? "Removed Classroom Accommodation Support"
+        : "Reduced Service Intensity",
       subtitle: chg.description,
-      category: "implementation",
-      priority: "high",
-      issue: `Comparison between previous IEP and current IEP indicates a service reduction: ${chg.description}.`,
-      impact: "Reducing service minutes without supporting mastery data or Prior Written Notice can slow student progress.",
-      evidenceText: `Historical IEP Comparison (${intake.latestIepFileName || "Current IEP"})`,
-      ideaRule: "34 C.F.R. § 300.503 — Prior Written Notice required when proposing to change educational services or placement",
-      recommendation: "Request the objective progress data and Prior Written Notice supporting any reduction in service minutes.",
-      relatedConcerns: matchConcerns(/service|minute|speech|reading|ot/i),
-      citations: latestIep
-        ? [{ id: "cite-svc-red", label: `${latestIep.fileName} (p. 1)`, fileId: latestIep.fileId, pageNumber: 1 }]
-        : [],
+      category: isGoalDrop ? "substantive" : "implementation",
+      priority: isGoalDrop ? "urgent" : "high",
+      issue: `Comparison between previous IEP and current IEP indicates a reduction/omission: ${chg.description}.`,
+      impact: "Reducing services, goals, or accommodations without supporting mastery data or Prior Written Notice can impede educational progress.",
+      evidenceText:
+        evidenceParts.length > 0
+          ? evidenceParts.join(", ")
+          : `Historical IEP Comparison (${intake.latestIepFileName || "Current IEP"})`,
+      ideaRule: "34 C.F.R. § 300.503 — Prior Written Notice required when proposing to change educational services, goals, or placement",
+      recommendation:
+        "Request the objective mastery data and Prior Written Notice supporting this reduction, and propose restoration if needs remain.",
+      relatedConcerns: matchConcerns(/service|minute|speech|reading|writ|accomm|audio|assistive/i),
+      citations: changeCitations,
       dispatchedTo: ["blueprint_call", "meeting_runner"],
-      highlightKeywords: ["services", "reduced"],
-      dedupKey: `service_reduced:${chg.description.toLowerCase().slice(0, 32)}`,
+      highlightKeywords: ["services", "reduced", chg.category.toLowerCase()],
+      dedupKey: `service_reduced:${chgId}`,
     });
   }
 
   // 5. Non-SMART Goals (Educational Improvement)
   const weakGoals = step5State.goals.filter((g) => g.M === "missing" || g.T === "missing");
   if (weakGoals.length > 0) {
+    const goalCite = latestIep
+      ? findCitationInDocs([latestIep], /MEASURABLE\s+ANNUAL\s+GOALS|Annual\s+Goal/i)
+      : null;
     candidates.push({
       title: "Goal Measurability & SMART Refinement",
       subtitle: `${weakGoals.length} annual goal(s) missing measurable criteria or target dates`,
@@ -1048,12 +1175,18 @@ export async function runStation07FindingsDispatch(
       priority: "routine",
       issue: `${weakGoals.length} extracted IEP goal(s) lack clear baseline percentages, objective mastery criteria, or target dates.`,
       impact: "Vague goals prevent parents and staff from objectively tracking whether the student is making meaningful progress.",
-      evidenceText: latestIep ? `Current IEP (${latestIep.fileName})` : "IEP Goal Analysis",
+      evidenceText: goalCite
+        ? `${goalCite.shortLabel} (${goalCite.fileName})`
+        : latestIep
+        ? `Current IEP (${latestIep.fileName})`
+        : "IEP Goal Analysis",
       ideaRule: "34 C.F.R. § 300.320(a)(2)(i) — Measurable annual academic and functional goals",
       recommendation: "Propose revised SMART goal wording specifying baseline, measurable target, method of measurement, and completion date.",
       relatedConcerns: matchConcerns(/goal|progress|measur/i),
-      citations: latestIep
-        ? [{ id: "cite-smart-goals", label: `${latestIep.fileName} (Goals)`, fileId: latestIep.fileId, pageNumber: 1 }]
+      citations: goalCite
+        ? [{ id: "cite-smart-goals", label: goalCite.shortLabel, fileId: goalCite.fileId, pageNumber: goalCite.pageNumber }]
+        : latestIep
+        ? [{ id: "cite-smart-goals", label: `${latestIep.fileName} (p. 2)`, fileId: latestIep.fileId, pageNumber: 2 }]
         : [],
       dispatchedTo: ["blueprint_call", "meeting_runner"],
       highlightKeywords: ["goal", "measurable"],
@@ -1069,7 +1202,7 @@ export async function runStation07FindingsDispatch(
     }
   }
 
-  const findings: ConsolidatedFinding[] = Array.from(dedupedMap.values()).map((c, idx) => {
+  let findings: ConsolidatedFinding[] = Array.from(dedupedMap.values()).map((c, idx) => {
     const code = `F-${String(idx + 1).padStart(3, "0")}`;
     return {
       ...c,
@@ -1077,6 +1210,76 @@ export async function runStation07FindingsDispatch(
       code,
     };
   });
+
+  let aiProvider: string | null = null;
+  let aiModel: string | null = null;
+  if (opts.enableAiSynthesis && findings.length > 0) {
+    const aiFindingsRefineSchema = z.object({
+      refined: z
+        .array(
+          z.object({
+            code: z.string(),
+            issue: z.string().optional(),
+            impact: z.string().optional(),
+            recommendation: z.string().optional(),
+          })
+        )
+        .optional(),
+    });
+    try {
+      const aiRes = await invokeStructuredWithSchema({
+        capability: "document_analysis",
+        schema: aiFindingsRefineSchema,
+        policyOverride: opts.policyOverride,
+        localWorkerExecutor: opts.localWorkerExecutor,
+        cloudExecutor: opts.cloudExecutor,
+        messages: [
+          {
+            role: "system",
+            content:
+              'Refine these special education Records Review findings so each issue, educational impact, and proposed recommendation is student-specific, grounded strictly in the provided evidence excerpts and student name, and free of generic boilerplate. NEVER invent scores, dates, or citations not present in the input. Return strictly valid JSON matching: {"refined":[{"code":"F-001","issue":"...","impact":"...","recommendation":"..."}]}.',
+          },
+          {
+            role: "user",
+            content: JSON.stringify({
+              studentName: intake.studentFullName,
+              concerns: concerns.map((c) => `${c.concernCode}: ${c.title} — ${c.subtitle}`),
+              findings: findings.map((f) => ({
+                code: f.code,
+                title: f.title,
+                evidenceText: f.evidenceText,
+                issue: f.issue,
+                impact: f.impact,
+                recommendation: f.recommendation,
+              })),
+              sourceExcerpts: docs.slice(0, 4).map((d) => ({
+                fileName: d.fileName,
+                excerpt: d.fullText.slice(0, 1400),
+              })),
+            }),
+          },
+        ],
+      });
+      aiProvider = aiRes.provider;
+      aiModel = aiRes.model;
+      const byCode = new Map((aiRes.data.refined ?? []).map((r) => [r.code, r]));
+      findings = findings.map((f) => {
+        const r = byCode.get(f.code);
+        if (!r) return f;
+        return {
+          ...f,
+          issue: r.issue?.trim() || f.issue,
+          impact: r.impact?.trim() || f.impact,
+          recommendation: r.recommendation?.trim() || f.recommendation,
+        };
+      });
+    } catch (err: any) {
+      if (err?.code === "LOCAL_WORKER_UNAVAILABLE" || err?.code === "AI_POLICY_VIOLATION" || err?.code === "PRECONDITION_FAILED") {
+        throw err;
+      }
+      console.warn("[RRE Station 07] Optional AI finding refinement warning:", err?.message || err);
+    }
+  }
 
   const step7State = {
     findings,
@@ -1091,6 +1294,8 @@ export async function runStation07FindingsDispatch(
     aiPreparedPayload: step7State,
     workingPayload: step7State,
     preparationStatus: "prepared",
+    aiProvider,
+    aiModel,
   });
 
   await appendRreAuditLog({
@@ -1131,6 +1336,26 @@ export async function runStation08QualityAssurance(
           message: `${f.code} (${f.title}) requires direct page citation verification before final sign-off.`,
         });
       }
+    }
+  }
+
+  // Flag missing Prior Written Notice when service/goal reductions are identified without any PWN on file
+  const hasReductionFinding = step7State.findings.some(
+    (f) =>
+      f.dedupKey.startsWith("service_reduced:") ||
+      /reduced\s+service|discontinued\s+annual\s+goal|removed\s+classroom/i.test(f.title)
+  );
+  if (hasReductionFinding && intake.pwnFileIds.length === 0) {
+    const code = "EX-PWN-MISSING";
+    if (!existingDbExceptions.some((e) => e.exceptionCode === code)) {
+      await recordRreQaException({
+        reviewId: opts.reviewId,
+        exceptionCode: code,
+        ruleKey: "missing_prior_written_notice",
+        severity: "clarify",
+        message:
+          "Service, goal, or accommodation reductions were identified without a Prior Written Notice (34 C.F.R. § 300.503) in the vault. Confirm with parent whether PWN was provided.",
+      });
     }
   }
 
@@ -1243,7 +1468,8 @@ export async function runStation08QualityAssurance(
       { id: "chk-4", label: "Legal citations are current and applicable.", checked: false },
       { id: "chk-5", label: "Parent concerns were considered and addressed.", checked: false },
       { id: "chk-6", label: "Recommendations are clear and actionable.", checked: false },
-      { id: "chk-7", label: "Exceptions resolved or documented with limitations.", checked: false },
+      { id: "chk-7", label: "Findings have been routed to the correct next steps.", checked: false },
+      { id: "chk-8", label: "Exceptions resolved or documented with limitations.", checked: false },
     ],
     newRecordsResolution:
       intake.newDocumentsDetected.length > 0
@@ -1362,6 +1588,8 @@ export async function runStation09DispatchTerminal(
     .map((f) => ({
       topic: sanitizeParentFacingSentence(f.title),
       recommendation: sanitizeParentFacingSentence(f.recommendation),
+      status: "proposed_recommendation" as const,
+      citations: f.citations.map((c) => c.label),
     }));
 
   const parentFriendlySummary = {
@@ -1371,12 +1599,13 @@ export async function runStation09DispatchTerminal(
       day: "numeric",
       year: "numeric",
     }),
-    overview: `This discussion guide outlines key educational priorities, questions, and proposed recommendations to support ${studentName}'s continued growth during our upcoming Blueprint Call and IEP planning.`,
+    overview: `This discussion guide outlines proposed educational priorities, questions, and recommendations for ${studentName} to review together during our Blueprint Call. Items remain proposed recommendations until we discuss and confirm agreed decisions together.`,
     discussionTopics,
     proposedRecommendations,
+    agreedDecisions: [] as Array<{ topic: string; decision: string }>,
     nextSteps: [
-      "Review these discussion topics together during our Blueprint Call.",
-      "Confirm priority goals, supports, and parent input items for the IEP team.",
+      "Review these proposed discussion topics together during our Blueprint Call.",
+      "Confirm which recommendations become agreed family priorities for the IEP team.",
       "Finalize written requests and questions ahead of the school meeting.",
     ],
   };
@@ -1520,37 +1749,92 @@ export async function runStation09DispatchTerminal(
     createdByActor: opts.actorName,
   });
 
-  // Sync internal Blueprint Call & Meeting Runner draft into Meeting Workspace (NEVER auto-approving PCS)
+  // Sync internal Blueprint Call & Meeting Runner draft into Meeting Workspace (native MeetingTarget schema, NEVER auto-approving PCS)
   let meetingWorkspaceSynced = false;
   if (releases.blueprint_call) {
     try {
+      const sectionMap: Record<string, string> = {
+        substantive: "Annual Goals",
+        implementation: "Special Education & Related Services",
+        evaluation: "Evaluations & Assessments",
+        procedural: "Procedural Safeguards & Parent Participation",
+        improvement: "Annual Goals",
+        clarification: "Present Levels (PLAAFP)",
+      };
       const targets = input.step7Findings.findings
         .filter((f) => f.dispatchedTo.includes("blueprint_call") || f.dispatchedTo.includes("meeting_runner"))
-        .map((f, idx) => ({
-          id: `rre-${opts.reviewId}-${f.code}`,
-          order: idx + 1,
-          title: f.title,
-          category: f.category,
-          priority: f.priority,
-          recommendation: f.recommendation,
-          evidence: f.evidenceText,
-          status: input.isFinalRelease ? "READY" : "INTERNAL_DRAFT",
-        }));
+        .map((f, idx) => {
+          const cleanTitle = sanitizeParentFacingSentence(f.title);
+          const cleanIssue = sanitizeParentFacingSentence(f.issue);
+          const cleanImpact = sanitizeParentFacingSentence(f.impact);
+          const cleanRec = sanitizeParentFacingSentence(f.recommendation);
+          const sourceList =
+            f.citations.length > 0
+              ? f.citations.map((c) => c.label)
+              : [f.evidenceText || "Records Review"];
+          const iepSection = sectionMap[f.category] || "Annual Goals";
+          return {
+            id: `rre-${opts.reviewId}-${f.code}`,
+            externalTargetId: f.code,
+            targetName: cleanTitle,
+            iepSection,
+            sectionOrder: idx + 1,
+            targetOrder: idx + 1,
+            quickAdvocateSayThis: cleanRec,
+            fullAdvocateScript: `${f.code} (${f.priority.toUpperCase()}): ${f.issue} ${f.ideaRule ? `Reference: ${f.ideaRule}. ` : ""}Proposed request: ${f.recommendation}`,
+            putItHereLocation: iepSection,
+            possibleIepWording: cleanRec,
+            whyWeWantIt: cleanImpact,
+            supportingEvidence: `${f.evidenceText}${sourceList.length > 0 ? ` (${sourceList.join("; ")})` : ""}`,
+            sources: sourceList,
+            ifTeamDisagrees: "Request Prior Written Notice (34 C.F.R. § 300.503) documenting the specific data relied upon and attach parent concerns to the IEP.",
+            parentWhatWeFound: cleanIssue,
+            parentWhyWeWantIt: cleanImpact,
+            parentWhatWeWant: cleanRec,
+            parentInput: "Does this match what you are seeing at home and school? Would you like to include this recommendation in our meeting plan?",
+            parentSupportingEvidence: sourceList.join(" · "),
+            parentReviewStatus: "review_with_parent",
+            blueprintDestination: "keep_in_blueprint",
+            status: "NOT_DISCUSSED",
+          };
+        });
+
+      const intelFindings = input.step7Findings.findings.map((f) => ({
+        id: f.id,
+        category: f.category,
+        section: sectionMap[f.category] || "Present Levels",
+        text: `${f.code}: ${f.title} — ${f.issue}`,
+        quote: f.evidenceText,
+        status: f.priority === "urgent" ? "important" : "keep",
+        advocateConfirmed: input.isFinalRelease,
+        aiGeneratedDraft: !input.isFinalRelease,
+        priority: f.priority === "urgent" || f.priority === "high" ? "high" : "medium",
+        proposedQuestion: f.recommendation,
+        whyItMatters: f.impact,
+        sourceRef: f.citations[0]
+          ? {
+              documentId: f.citations[0].fileId ?? 0,
+              fileName: f.citations[0].label,
+              pdfPageNumber: f.citations[0].pageNumber,
+              verificationStatus: f.citations[0].fileId ? "verified" : "unverified",
+            }
+          : undefined,
+      }));
+
+      const parentIntel = input.concerns.map((c) => ({
+        id: `pc-${c.id}`,
+        topic: `${c.concernCode} · ${c.title}`,
+        concern: c.subtitle || c.title,
+        source: c.sources.map((s) => s.sourceLabel).join(", "),
+        status: "keep",
+      }));
 
       const wsPayload = {
         studentContactId: opts.studentContactId,
         title: `Blueprint Call & IEP Prep — ${studentName}`,
         status: "PREPARING" as const,
-        iepIntelFindings: JSON.stringify(input.step7Findings.findings),
-        parentIntelConcerns: JSON.stringify(
-          input.concerns.map((c) => ({
-            code: c.concernCode,
-            title: c.title,
-            subtitle: c.subtitle,
-            priority: c.priority,
-            status: c.status,
-          }))
-        ),
+        iepIntelFindings: JSON.stringify(intelFindings),
+        parentIntelConcerns: JSON.stringify(parentIntel),
         parentConcernStatement: parentConcernsStatement,
         pcsApproved: false,
         meetingTargets: JSON.stringify(targets),

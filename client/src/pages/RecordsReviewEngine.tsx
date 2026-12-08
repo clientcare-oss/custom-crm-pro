@@ -454,8 +454,7 @@ function RecordsReviewStudentWorkspace({
     }
   }, [studentContactId]);
 
-  useEffect(() => {
-    const activeReview = workspaceStateQuery.data?.review;
+  const activeReview = workspaceStateQuery.data?.review;
   const activeOperatingMode: MasterOperatingMode =
     activeReview?.operatingMode === "fully_automated" ||
     activeReview?.operatingMode === "assisted"
@@ -483,7 +482,9 @@ function RecordsReviewStudentWorkspace({
       studentContactId,
       reviewId: activeReview?.id,
       operatingMode: activeOperatingMode,
+      enableAiSynthesis: true,
       executeImmediately: true,
+      background: true,
     });
   };
 
@@ -493,6 +494,7 @@ function RecordsReviewStudentWorkspace({
       reviewId: activeReview?.id,
       stageNumber: Math.max(1, Math.min(9, activeStep)),
       operatingMode: activeOperatingMode,
+      enableAiSynthesis: true,
     });
   };
 
@@ -537,7 +539,44 @@ function RecordsReviewStudentWorkspace({
     }
   };
 
-  const session = sessionQuery.data?.session;
+  const rawSession = sessionQuery.data?.session;
+  const session = useMemo(() => {
+    const artifacts = workspaceStateQuery.data?.stageArtifacts as
+      | Record<number, { workingData?: unknown }>
+      | undefined;
+    if (!rawSession && !artifacts) return rawSession;
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = rawSession?.stepDataJson ? JSON.parse(rawSession.stepDataJson) : {};
+    } catch {
+      parsed = {};
+    }
+    const stageKeyMap: Record<number, string> = {
+      1: "step_1_intake",
+      2: "step_2_profile",
+      3: "step_3_concerns",
+      4: "step_4_evaluations",
+      5: "step_5_iep_analysis",
+      6: "step_6_alignment",
+      7: "step_7_findings",
+      8: "step_8_verify",
+      9: "step_9_finalize",
+    };
+    if (artifacts) {
+      for (const [numStr, key] of Object.entries(stageKeyMap)) {
+        const wd = artifacts[Number(numStr)]?.workingData;
+        if (wd && typeof wd === "object") {
+          parsed[key] = wd;
+        }
+      }
+    }
+    return {
+      ...(rawSession ?? {}),
+      stepDataJson: JSON.stringify(parsed),
+    } as typeof rawSession;
+  }, [rawSession, workspaceStateQuery.data?.stageArtifacts]);
+
+  useEffect(() => {
     if (!session) return;
     if (initializedStudentRef.current === studentContactId) return;
     initializedStudentRef.current = studentContactId;
@@ -681,89 +720,6 @@ function RecordsReviewStudentWorkspace({
     });
   };
 
-  const activeReview = workspaceStateQuery.data?.review;
-  const activeOperatingMode: MasterOperatingMode =
-    activeReview?.operatingMode === "fully_automated" ||
-    activeReview?.operatingMode === "assisted"
-      ? activeReview.operatingMode
-      : "guided";
-  const isLockedReadOnly = Boolean(
-    activeReview?.lockedAt || activeReview?.releaseStatus === "finalized"
-  );
-  const openExceptions = useMemo(
-    () => (workspaceStateQuery.data?.exceptions ?? []).filter((e) => e.status === "open"),
-    [workspaceStateQuery.data?.exceptions]
-  );
-
-  const handleSelectOperatingMode = (mode: MasterOperatingMode) => {
-    if (!activeReview) return;
-    setOperatingModeMutation.mutate({
-      reviewId: activeReview.id,
-      expectedVersion: activeReview.version,
-      operatingMode: mode,
-    });
-  };
-
-  const handleRunFullReview = () => {
-    runFullReviewMutation.mutate({
-      studentContactId,
-      reviewId: activeReview?.id,
-      operatingMode: activeOperatingMode,
-      executeImmediately: true,
-    });
-  };
-
-  const handlePrepareCurrentStation = () => {
-    prepareStationMutation.mutate({
-      studentContactId,
-      reviewId: activeReview?.id,
-      stageNumber: Math.max(1, Math.min(9, activeStep)),
-      operatingMode: activeOperatingMode,
-    });
-  };
-
-  const handleApproveReviewCycle = async (params: {
-    checklistConfirmedCount: number;
-    checklistRequiredCount: number;
-    allowDocumentedLimitations: boolean;
-  }): Promise<boolean> => {
-    if (!activeReview) return true;
-    try {
-      await approveReviewMutation.mutateAsync({
-        reviewId: activeReview.id,
-        expectedVersion: activeReview.version,
-        checklistConfirmedCount: params.checklistConfirmedCount,
-        checklistRequiredCount: params.checklistRequiredCount,
-        allowDocumentedLimitations: params.allowDocumentedLimitations,
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  const handleExecuteFinalDispatch = async (releases: {
-    case_records: boolean;
-    parent_portal: boolean;
-    blueprint_call: boolean;
-    follow_up_tasks: boolean;
-    case_compass: boolean;
-  }): Promise<boolean> => {
-    if (!activeReview) return true;
-    try {
-      await executeFinalDispatchMutation.mutateAsync({
-        reviewId: activeReview.id,
-        studentContactId,
-        expectedVersion: activeReview.version,
-        releases,
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  const session = sessionQuery.data?.session;
   const student = sessionQuery.data?.student;
   const studentFullName = student?.fullName || `Student #${studentContactId}`;
   const isIntakeStep = activeStep <= 1;
@@ -858,6 +814,9 @@ function RecordsReviewStudentWorkspace({
             isPreparingStation={prepareStationMutation.isPending}
             onPrepareCurrentStation={handlePrepareCurrentStation}
             onSelectCycle={(rid) => setSelectedReviewId(rid)}
+            onOpenPreliminaryBlueprint={() =>
+              onNavigate(`/meeting-workspace/${studentContactId}?tab=blueprint`)
+            }
             onCreateSupplementalCycle={
               activeReview
                 ? () =>

@@ -211,90 +211,59 @@ export function buildInitialStep8VerifyState(
       }>)
     : [];
 
-  const derivedExceptions: VerificationExceptionItem[] =
-    step7Findings.length > 0
-      ? step7Findings
-          .filter(
-            (f) =>
-              f.priority === "high" ||
-              f.priority === "discussion" ||
-              !f.dispatchedTo ||
-              f.dispatchedTo.length === 0
-          )
-          .slice(0, 4)
-          .map((f, idx) => ({
-            id: `ex-${f.id || idx}`,
-            code: String(f.code || `F-0${39 + idx}`),
-            title: String(f.title || "Finding Check"),
-            note: String(f.subtitle || "Verify supporting citation & routing"),
-            severity: idx === 0 ? "unsupported" : "clarify",
-          }))
-      : [
-          {
-            id: "ex-1",
-            code: "F-039",
-            title: "Sensory Needs",
-            note: "Confirm OT evaluation citation",
-            severity: "unsupported",
-          },
-          {
-            id: "ex-2",
-            code: "F-041",
-            title: "Progress Data",
-            note: "Clarify data source & probe dates",
-            severity: "clarify",
-          },
-          {
-            id: "ex-3",
-            code: "F-042",
-            title: "Parent Participation",
-            note: "Confirm draft IEP timeline",
-            severity: "clarify",
-          },
-          {
-            id: "ex-4",
-            code: "F-043",
-            title: "Goal Improvement",
-            note: "Refine SMART measurement criteria",
-            severity: "clarify",
-          },
-        ];
+  const derivedExceptions: VerificationExceptionItem[] = step7Findings
+    .filter(
+      (f) =>
+        f.priority === "high" ||
+        f.priority === "discussion" ||
+        !f.dispatchedTo ||
+        f.dispatchedTo.length === 0
+    )
+    .slice(0, 6)
+    .map((f, idx) => ({
+      id: `ex-${f.id || idx}`,
+      code: String(f.code || `F-${String(idx + 1).padStart(3, "0")}`),
+      title: String(f.title || "Finding Verification"),
+      note: String(f.subtitle || "Verify supporting citation & routing"),
+      severity: "clarify",
+    }));
 
+  // Never pre-verify QA domains or pre-check human verification boxes before an advocate reviews them
   return {
     reviewId: `RR-${new Date().getFullYear()}-${String(1000 + studentId)}`,
     inspections: [
-      { id: "insp-comp", label: "Completeness", iconKey: "completeness", status: "verified" },
-      { id: "insp-acc", label: "Accuracy", iconKey: "accuracy", status: "verified" },
-      { id: "insp-cons", label: "Consistency", iconKey: "consistency", status: "verified" },
-      { id: "insp-leg", label: "Legal References", iconKey: "legal", status: "verified" },
-      { id: "insp-pc", label: "Parent Concerns", iconKey: "concerns", status: "verified" },
-      { id: "insp-rec", label: "Recommendations", iconKey: "recommendations", status: "verified" },
-      { id: "insp-rt", label: "Routing & Actions", iconKey: "routing", status: "verified" },
+      { id: "insp-comp", label: "Completeness", iconKey: "completeness", status: "clarify" },
+      { id: "insp-acc", label: "Accuracy", iconKey: "accuracy", status: "clarify" },
+      { id: "insp-cons", label: "Consistency", iconKey: "consistency", status: "clarify" },
+      { id: "insp-leg", label: "Legal References", iconKey: "legal", status: "clarify" },
+      { id: "insp-pc", label: "Parent Concerns", iconKey: "concerns", status: "clarify" },
+      { id: "insp-rec", label: "Recommendations", iconKey: "recommendations", status: "clarify" },
+      { id: "insp-rt", label: "Routing & Actions", iconKey: "routing", status: "clarify" },
       {
         id: "insp-out",
         label: "Outstanding Items",
         iconKey: "outstanding",
-        status: derivedExceptions.length > 0 ? "clarify" : "verified",
+        status: derivedExceptions.length > 0 ? "clarify" : "na",
       },
     ],
     exceptions: derivedExceptions,
     checklist: buildDefaultChecklist(),
     newRecordsResolution: "pending",
     approved: false,
-    approvedByName: defaultApproverName,
+    approvedByName: "",
     approvedAt: null,
   };
 }
 
 function buildDefaultChecklist(): VerificationChecklistItem[] {
   return [
-    { id: "chk-1", label: "All applicable records reviewed.", checked: true },
-    { id: "chk-2", label: "Findings are supported by source documents.", checked: true },
-    { id: "chk-3", label: "Conclusions are consistent across sections.", checked: true },
-    { id: "chk-4", label: "Legal citations are current and applicable.", checked: true },
-    { id: "chk-5", label: "Parent concerns were considered and addressed.", checked: true },
-    { id: "chk-6", label: "Recommendations are clear and actionable.", checked: true },
-    { id: "chk-7", label: "Findings have been routed to the correct next steps.", checked: true },
+    { id: "chk-1", label: "All applicable records reviewed.", checked: false },
+    { id: "chk-2", label: "Findings are supported by source documents.", checked: false },
+    { id: "chk-3", label: "Conclusions are consistent across sections.", checked: false },
+    { id: "chk-4", label: "Legal citations are current and applicable.", checked: false },
+    { id: "chk-5", label: "Parent concerns were considered and addressed.", checked: false },
+    { id: "chk-6", label: "Recommendations are clear and actionable.", checked: false },
+    { id: "chk-7", label: "Findings have been routed to the correct next steps.", checked: false },
     { id: "chk-8", label: "Exceptions resolved or documented with limitations.", checked: false },
   ];
 }

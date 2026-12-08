@@ -207,115 +207,31 @@ export function buildInitialStep6AlignmentState(
     ? ((stepDataRoot?.step_3_concerns as any).concerns as Array<{ title?: string; status?: string }>)
     : [];
 
-  const defaultNeeds: AlignmentNeedRow[] = [
-    {
-      id: "need-reading",
-      label: "Reading Fluency",
-      iconKey: "reading",
+  // Never fabricate sample alignment needs — derive only from real Step 03 concerns until pipeline analysis runs
+  const seededNeeds: AlignmentNeedRow[] = step3Concerns.slice(0, 6).map((c, idx) => {
+    const label = String(c?.title || "").trim() || `Documented Need ${idx + 1}`;
+    return {
+      id: `need-s3-${idx + 1}`,
+      label,
+      iconKey: inferIcon(label),
       pillars: {
-        presentLevels: "addressed",
-        goals: "addressed",
-        services: "addressed",
-        accommodations: "addressed",
-        progressData: "partial",
+        presentLevels: "na",
+        goals: "na",
+        services: "na",
+        accommodations: "na",
+        progressData: "na",
       },
-      evalNote: "Identified in Evaluations",
-      serviceNote: "Reading service minutes aligned in IEP",
-      evidenceSummary: `${evidenceBase} · PLAAFP & Goals`,
-      findingTitle: "Reading Fluency – Monitor Rate of Growth",
-      findingBody:
-        "Reading fluency is documented in Present Levels with goals and direct services, but progress monitoring data should be verified to confirm adequate rate of growth.",
-      findingAction: "confirm",
-      flaggedForParent: false,
-      flaggedForSchool: true,
-      highlightKeywords: ["reading", "fluency", "decoding", "comprehension", "progress"],
-    },
-    {
-      id: "need-writing",
-      label: "Written Expression",
-      iconKey: "writing",
-      pillars: {
-        presentLevels: "addressed",
-        goals: "not_addressed",
-        services: "not_addressed",
-        accommodations: "partial",
-        progressData: "not_addressed",
-      },
-      evalNote: "Significant need documented in evaluations",
-      serviceNote: "No dedicated written expression service minutes",
-      evidenceSummary: `${evidenceBase} · PLAAFP & Services`,
-      findingTitle: "Written Expression – Potential Gap",
-      findingBody:
-        "Evaluation and present levels identify significant needs in written expression, but the IEP goal and services do not adequately address the area.",
-      findingAction: null,
-      flaggedForParent: true,
-      flaggedForSchool: true,
-      highlightKeywords: ["written", "writing", "organizing", "grammar", "sentence"],
-    },
-    {
-      id: "need-emotional",
-      label: "Emotional Regulation",
-      iconKey: "emotional",
-      pillars: {
-        presentLevels: "addressed",
-        goals: "addressed",
-        services: "partial",
-        accommodations: "addressed",
-        progressData: "partial",
-      },
-      evalNote: "Behavioral / self-regulation needs documented",
-      serviceNote: "Verify counseling / check-in service fidelity",
-      evidenceSummary: `${evidenceBase} · Special Factors`,
-      findingTitle: "Emotional Regulation – Partial Alignment",
-      findingBody:
-        "Present levels, goals, and classroom accommodations address emotional regulation, but service delivery consistency and progress tracking require review.",
+      evalNote: "Awaiting Station 06 alignment analysis",
+      serviceNote: "Click Auto-Prepare Station 06 or Run Full Review",
+      evidenceSummary: evidenceBase || "Pending records analysis",
+      findingTitle: `${label} – Pending Alignment Analysis`,
+      findingBody: `Run alignment analysis to evaluate whether Present Levels, Annual Goals, Services, Accommodations, and Progress Monitoring address "${label}".`,
       findingAction: null,
       flaggedForParent: false,
-      flaggedForSchool: true,
-      highlightKeywords: ["emotional", "regulation", "behavior", "transition", "coping"],
-    },
-    {
-      id: "need-sensory",
-      label: "Sensory Regulation",
-      iconKey: "sensory",
-      pillars: {
-        presentLevels: "not_addressed",
-        goals: "not_addressed",
-        services: "partial",
-        accommodations: "addressed",
-        progressData: "not_addressed",
-      },
-      evalNote: "Sensory needs raised — check OT evaluation coverage",
-      serviceNote: "Classroom tools listed without OT consultation/data",
-      evidenceSummary: `${evidenceBase} · Accommodations`,
-      findingTitle: "Sensory Regulation – Missing Baseline & Data",
-      findingBody:
-        "Sensory accommodations appear in the IEP, but baseline sensory needs in Present Levels, measurable tracking, and OT evaluation support are missing.",
-      findingAction: null,
-      flaggedForParent: true,
       flaggedForSchool: false,
-      highlightKeywords: ["sensory", "occupational", "breaks", "attention", "regulation"],
-    },
-  ];
+      highlightKeywords: label.split(/\s+/).filter((w) => w.length >= 3),
+    };
+  });
 
-  // If Step 03 has a distinct custom top concern not already represented, weave it in cleanly
-  if (step3Concerns.length > 0) {
-    const firstTitle = String(step3Concerns[0]?.title || "").trim();
-    if (
-      firstTitle.length >= 3 &&
-      !defaultNeeds.some((n) => n.label.toLowerCase().includes(firstTitle.toLowerCase().slice(0, 6)))
-    ) {
-      defaultNeeds[3] = {
-        ...defaultNeeds[3],
-        id: `need-s3-1`,
-        label: firstTitle,
-        iconKey: inferIcon(firstTitle),
-        findingTitle: `${firstTitle} – Alignment Review`,
-        findingBody: `Parent concern "${firstTitle}" was logged in Step 03 — confirm whether Present Levels, Annual Goals, Services, and Progress Monitoring adequately address it.`,
-        highlightKeywords: firstTitle.split(/\s+/).filter((w) => w.length >= 4),
-      };
-    }
-  }
-
-  return { needs: defaultNeeds };
+  return { needs: seededNeeds };
 }
