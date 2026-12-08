@@ -445,6 +445,8 @@ function StudentMechanicalAssemblyInner({
           }}
         >
           <StudentProfileCardBody
+            studentId={Number(displayedStudent?.id) || undefined}
+            studentFirstName={displayedStudent?.firstName || undefined}
             studentFullName={resolvedProfile.studentFullName}
             planLine={resolvedProfile.planLine}
             ledgerRows={resolvedProfile.ledgerRows}

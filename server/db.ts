@@ -58,6 +58,7 @@ export * from "./db/waypointPlaces";
 export * from "./db/studio";
 export * from "./db/workflows";
 export * from "./db/recordsReviewEngine";
+export * from "./db/studentPhotos";
 
 import { ENV } from './_core/env';
 

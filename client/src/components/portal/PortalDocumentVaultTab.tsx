@@ -35,11 +35,13 @@ import PageIdBadge from "@/components/PageIdBadge";
 import { CameraScannerModal } from "@/components/portal/CameraScannerModal";
 import { trpc } from "@/lib/trpc";
 import { PreEnrollmentAcknowledgmentModal } from "@/components/portal/vault/PreEnrollmentAcknowledgmentModal";
-import { StatusAwareUploadModal } from "@/components/portal/vault/StatusAwareUploadModal";
+import { StatusAwareUploadModal, type VaultUploadPreset } from "@/components/portal/vault/StatusAwareUploadModal";
 import { ViewAcknowledgmentModal } from "@/components/portal/vault/ViewAcknowledgmentModal";
 import { AiDocumentAnalysisModal } from "@/components/portal/vault/AiDocumentAnalysisModal";
 import { VaultIepBinderVisual } from "@/components/portal/vault/VaultIepBinderVisual";
 import { VaultSafeDepositCabinet } from "@/components/portal/vault/VaultSafeDepositCabinet";
+import { VaultGuidedGatherSection } from "@/components/portal/vault/VaultGuidedGatherSection";
+import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
 import { VaultLockGate } from "@/components/portal/vault/VaultLockGate";
 import { AdmiraltyVaultDoor, type VaultDoorMode } from "@/components/portal/vault/AdmiraltyVaultDoor";
 import {
@@ -332,17 +334,31 @@ export default function PortalDocumentVaultTab({
   const [analysisModalFileName, setAnalysisModalFileName] = useState<string>("");
   const [localAckAccepted, setLocalAckAccepted] = useState(false);
   const [showCameraScannerModal, setShowCameraScannerModal] = useState(false);
+  const [uploadPreset, setUploadPreset] = useState<VaultUploadPreset | null>(null);
 
   const isRelationshipActive = vaultStatus?.isRelationshipActive ?? false;
   const isAckAccepted = isRelationshipActive || localAckAccepted || (vaultStatus?.preEnrollmentAcknowledgmentAccepted ?? false);
 
   const handleInitiateUpload = useCallback(() => {
+    setUploadPreset(null);
     if (!isRelationshipActive && !isAckAccepted) {
       setShowPreEnrollmentAckModal(true);
     } else {
       setShowStatusAwareUploadModal(true);
     }
   }, [isRelationshipActive, isAckAccepted]);
+
+  const handleInitiateGuidedUpload = useCallback(
+    (preset: VaultUploadPreset) => {
+      setUploadPreset(preset);
+      if (!isRelationshipActive && !isAckAccepted) {
+        setShowPreEnrollmentAckModal(true);
+      } else {
+        setShowStatusAwareUploadModal(true);
+      }
+    },
+    [isRelationshipActive, isAckAccepted]
+  );
 
   // Synchronize server-side uploaded files into local documents state
   useEffect(() => {
@@ -945,6 +961,21 @@ export default function PortalDocumentVaultTab({
       {/* Main Lower Vault Content Viewport (released to float smoothly up into place once vault opens & lights up!) */}
       {isVaultUnlocked && (
       <main className="max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 mt-7 sm:mt-8 space-y-8 relative z-[30]">
+        {/* ── GUIDED DOCUMENT GATHERER (Collapsible when not needed) ── */}
+        <div className={justUnlocked ? "adm-vault-float-release adm-vault-float-2" : ""}>
+          <ScopedErrorBoundary moduleName="Guided Document Gatherer">
+            <VaultGuidedGatherSection
+              studentId={studentId}
+              studentFirstName={studentFirstName}
+              studentFullName={studentFullName}
+              documents={documents}
+              hasCurrentIep={hasAuthoritativePlan}
+              onRequestUpload={handleInitiateGuidedUpload}
+              onOpenCameraScanner={() => setShowCameraScannerModal(true)}
+            />
+          </ScopedErrorBoundary>
+        </div>
+
         {/* ── ZONE 2: DOCUMENT FOLDERS — SAFE DEPOSIT DRAWER CABINET ── */}
         <div
           data-testid="vault-folders-section"
@@ -1492,11 +1523,15 @@ export default function PortalDocumentVaultTab({
       {/* Modal 7: Status-Aware Upload Modal */}
       <StatusAwareUploadModal
         open={showStatusAwareUploadModal}
-        onOpenChange={setShowStatusAwareUploadModal}
+        onOpenChange={(open) => {
+          setShowStatusAwareUploadModal(open);
+          if (!open) setUploadPreset(null);
+        }}
         studentId={studentId}
         studentName={studentFullName}
         isRelationshipActive={isRelationshipActive}
         hasCurrentPlan={isRelationshipActive}
+        initialPreset={uploadPreset}
         onViewAcknowledgment={() => setShowViewAckModal(true)}
         onUploadComplete={() => {
           refetchVaultFiles();

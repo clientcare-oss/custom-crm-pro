@@ -6,6 +6,7 @@ import {
   Check, X, Loader2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { StudentPolaroidPhoto } from "@/components/shared/StudentPolaroidPhoto";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { autoCapStudentNameInput, formatCapitalizedName } from "@/lib/studentUtils";
@@ -367,15 +368,19 @@ export function StudentProfileDossier({
         transform: `translate(${offset.x}px, ${offset.y}px)`,
       }}
     >
-      {/* Golden Glowing Avatar Badge Centered on Top */}
+      {/* Brass-Clipped Student Polaroid / Golden Initials Badge Centered on Top */}
       <div className="flex flex-col items-center text-center mb-2.5">
-        <div className="relative mb-1.5 mt-0.5">
-          <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full border-2 border-[#D4AF37] bg-gradient-to-br from-[#122847] to-[#081628] flex items-center justify-center text-[#F4D068] font-bold text-xl shadow-[0_0_20px_rgba(212,175,55,0.4)] ring-4 ring-[#081b35]/50">
-            {isEditing && (formState.firstName || formState.lastName)
+        <StudentPolaroidPhoto
+          studentId={Number(student?.id)}
+          studentFirstName={formatCapitalizedName(student?.firstName) || fullName.split(" ")[0] || "Student"}
+          studentFullName={fullName}
+          studentInitials={
+            isEditing && (formState.firstName || formState.lastName)
               ? ((formState.firstName?.[0] || "") + (formState.lastName?.[0] || "")).toUpperCase() || studentInitials
-              : studentInitials}
-          </div>
-        </div>
+              : studentInitials
+          }
+          variant="advocate"
+        />
 
         {/* Student Name — Display in View Mode, Inline Inputs in Edit Mode */}
         {!isEditing ? (

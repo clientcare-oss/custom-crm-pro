@@ -1,0 +1,135 @@
+/* ============================================================================
+ * Records Review Engine (PG-056 · PG-056-S01 through PG-056-S10)
+ * True 4K Photorealistic Admiralty Pneumatic Intake Deck & Brass-Bound Case Binder
+ * ============================================================================ */
+
+.wp-rre-viewport {
+  position: relative;
+  width: 100%;
+  min-height: calc(100vh - 3.5rem);
+  background: radial-gradient(ellipse at 50% 0%, #091b34 0%, #030a16 62%, #02060e 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem;
+  user-select: none;
+}
+
+.wp-rre-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1680px;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(197, 160, 89, 0.38);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 227, 148, 0.16);
+  background: #040d1d;
+}
+
+.wp-rre-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.wp-rre-serif {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+/* ── Photorealistic 4K Faceted Fresnel-Grid Pilot Lamps ── */
+@keyframes wpRreLampPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.72)) brightness(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 13px rgba(96, 165, 250, 0.98)) brightness(1.14);
+  }
+}
+
+.wp-rre-lamp {
+  display: block;
+  object-fit: contain;
+  border-radius: 9999px;
+  transition: transform 180ms ease, filter 180ms ease, opacity 180ms ease;
+}
+
+.wp-rre-lamp-ready {
+  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.72));
+}
+
+.wp-rre-lamp-processing {
+  animation: wpRreLampPulse 1.8s ease-in-out infinite;
+}
+
+.wp-rre-lamp-attention {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.78));
+}
+
+.wp-rre-lamp-missing {
+  filter: drop-shadow(0 0 8px rgba(220, 38, 38, 0.78));
+}
+
+.wp-rre-lamp-inactive {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75)) brightness(0.92);
+}
+
+/* Active Glowing Brass Step Ring on 9-Stage Horizontal Rail */
+.wp-rre-step-pill {
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+
+.wp-rre-step-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+}
+
+.wp-rre-step-active-glow {
+  box-shadow:
+    0 0 18px rgba(251, 191, 36, 0.92),
+    0 0 6px rgba(255, 243, 196, 0.9),
+    inset 0 0 10px rgba(251, 191, 36, 0.45);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.24) 0%, rgba(9, 24, 48, 0.72) 72%);
+}
+
+/* Vintage Polaroid paper texture finish */
+.wp-rre-polaroid-paper {
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.35), transparent 60%),
+    linear-gradient(180deg, #fbf6eb 0%, #f3ead6 58%, #e5d6b7 100%);
+}
+
+/* Parchment interior subtle scrollbar */
+.wp-rre-parchment-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.wp-rre-parchment-scroll::-webkit-scrollbar-track {
+  background: rgba(120, 86, 36, 0.12);
+}
+
+.wp-rre-parchment-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 86, 36, 0.42);
+  border-radius: 9999px;
+}
+
+.wp-rre-dark-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.wp-rre-dark-scroll::-webkit-scrollbar-track {
+  background: rgba(6, 16, 34, 0.5);
+}
+
+.wp-rre-dark-scroll::-webkit-scrollbar-thumb {
+  background: rgba(197, 160, 89, 0.42);
+  border-radius: 9999px;
+}

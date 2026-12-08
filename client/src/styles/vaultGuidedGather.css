@@ -1,0 +1,273 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WAYPOINT CLIENT PORTAL — GUIDED DOCUMENT GATHERER ("Gather your documents")
+   Admiralty midnight-navy pebbled stitched leather wall pockets, aged manila
+   folder tabs, riveted brushed-brass shelf rail, and mechanical clockwork gears.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.wp-vg-shell {
+  position: relative;
+  border-radius: 16px;
+  border: 1.25px solid rgba(197, 160, 89, 0.34);
+  background:
+    radial-gradient(ellipse 68% 58% at 18% 0%, rgba(36, 76, 128, 0.28) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 55% at 85% 100%, rgba(2, 8, 20, 0.84) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(9, 25, 48, 0.94) 0%, rgba(5, 16, 33, 0.97) 58%, rgba(3, 11, 24, 0.99) 100%),
+    url('/assets/pos/navy-leather-pebble.png');
+  background-blend-mode: normal, normal, normal, soft-light;
+  background-size: auto, auto, auto, 240px 240px;
+  box-shadow:
+    0 20px 44px -8px rgba(0, 3, 12, 0.85),
+    0 4px 12px rgba(0, 3, 12, 0.65),
+    inset 0 1px 0 rgba(255, 232, 168, 0.16),
+    inset 0 -1px 0 rgba(0, 4, 12, 0.92);
+  overflow: hidden;
+}
+
+.wp-vg-collapsed-bar {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid rgba(197, 160, 89, 0.36);
+  background:
+    radial-gradient(ellipse 70% 100% at 15% 50%, rgba(32, 68, 116, 0.26) 0%, transparent 75%),
+    linear-gradient(180deg, #0a1f3d 0%, #051328 100%),
+    url('/assets/pos/navy-leather-pebble.png');
+  background-blend-mode: normal, normal, soft-light;
+  background-size: auto, auto, 220px 220px;
+  box-shadow:
+    0 12px 26px -6px rgba(0, 3, 12, 0.72),
+    inset 0 1px 0 rgba(255, 232, 168, 0.16);
+}
+
+.wp-vg-serif {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+/* Engraved Champagne-Gold Headings */
+.wp-vg-gold-title {
+  background: linear-gradient(180deg, #fffdf5 0%, #f8e2a6 38%, #deb866 78%, #b88b37 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 1px 0 rgba(1, 5, 13, 0.95))
+    drop-shadow(0 4px 10px rgba(0, 2, 8, 0.85));
+}
+
+/* Brushed Brass Student Nameplate Plaque */
+.wp-vg-nameplate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 18px;
+  border-radius: 6px;
+  border: 1px solid #f0d28b;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 224, 0.24) 0%, transparent 48%, rgba(58, 36, 6, 0.25) 100%),
+    url('/assets/portal-students/mech-antique-brass-4k.webp'),
+    linear-gradient(180deg, #e7c982 0%, #c9a14e 52%, #a27a2d 100%);
+  background-size: auto, 260px auto, auto;
+  color: #1c1205;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 249, 226, 0.75),
+    inset 0 -1px 0 rgba(78, 50, 12, 0.7);
+}
+
+/* Machined Brushed-Brass Beveled CTA Buttons */
+.wp-vg-brass-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 7px;
+  border: 1px solid #f5da98;
+  background:
+    linear-gradient(180deg, rgba(255, 250, 228, 0.28) 0%, transparent 48%, rgba(62, 38, 6, 0.24) 100%),
+    url('/assets/portal-students/mech-antique-brass-4k.webp'),
+    linear-gradient(180deg, #ecd08e 0%, #cfa857 52%, #ab8233 100%);
+  background-size: auto, 280px auto, auto;
+  color: #191003;
+  font-weight: 700;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.68),
+    0 0 0 2px rgba(20, 13, 4, 0.75),
+    inset 0 1px 0 rgba(255, 251, 232, 0.8),
+    inset 0 -1.5px 0 rgba(88, 57, 13, 0.72);
+  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+}
+
+.wp-vg-brass-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.75),
+    0 0 0 2px rgba(240, 204, 122, 0.35),
+    inset 0 1px 0 rgba(255, 252, 236, 0.9);
+}
+
+.wp-vg-brass-btn:active {
+  transform: translateY(0.5px);
+  filter: brightness(0.96);
+}
+
+/* Aged Manila Parchment Folder Tabs */
+.wp-vg-tab-back {
+  background: linear-gradient(180deg, #ede0c3 0%, #d8c296 100%);
+  border: 1px solid rgba(132, 102, 54, 0.65);
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 252, 240, 0.65);
+}
+
+.wp-vg-tab-front {
+  position: relative;
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 18%, rgba(255, 252, 244, 0.65) 0%, transparent 72%),
+    linear-gradient(180deg, #f9eed7 0%, #ecd6ab 58%, #dfbe87 100%);
+  border: 1px solid rgba(154, 118, 60, 0.8);
+  border-bottom: none;
+  border-radius: 9px 9px 0 0;
+  box-shadow:
+    0 -3px 10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 248, 0.88);
+  color: #1c1306;
+}
+
+/* Stepped Die-Cut Top Ear on Manila Tab */
+.wp-vg-tab-ear {
+  background: linear-gradient(180deg, #fcf4e3 0%, #f1dfb9 100%);
+  border: 1px solid rgba(154, 118, 60, 0.72);
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+}
+
+/* Deep Midnight-Navy Stitched Pebbled Leather Pocket */
+.wp-vg-pocket-leather {
+  position: relative;
+  background:
+    linear-gradient(90deg, rgba(1, 5, 13, 0.52) 0%, rgba(255, 255, 255, 0.05) 14%, transparent 50%, rgba(255, 255, 255, 0.04) 86%, rgba(1, 5, 13, 0.56) 100%),
+    linear-gradient(180deg, #0d2342 0%, #07162e 55%, #040e1f 100%),
+    url('/assets/pos/navy-leather-pebble.png');
+  background-blend-mode: normal, normal, soft-light;
+  background-size: auto, auto, 180px 180px;
+  border: 1.5px solid #c59b49;
+  border-top: 2.5px solid #e7c67b;
+  box-shadow:
+    0 12px 26px rgba(0, 2, 10, 0.78),
+    inset 0 2px 3px rgba(255, 236, 178, 0.36),
+    inset 0 -4px 10px rgba(0, 3, 10, 0.8);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.wp-vg-pocket-stitch {
+  position: absolute;
+  inset: 7px 6px 6px 6px;
+  border-radius: 6px;
+  border: 1px dashed rgba(188, 152, 86, 0.36);
+  pointer-events: none;
+}
+
+.wp-vg-pocket-interactive:hover,
+.wp-vg-pocket-drag {
+  border-color: #ffe298;
+  box-shadow:
+    0 14px 30px rgba(0, 2, 10, 0.85),
+    0 0 18px rgba(232, 192, 104, 0.28),
+    inset 0 2px 3px rgba(255, 240, 192, 0.52);
+  transform: translateY(-2px);
+}
+
+/* Full-Width Brushed-Brass Riveted Shelf Rail */
+.wp-vg-brass-rail {
+  position: relative;
+  height: 18px;
+  border-radius: 0 0 8px 8px;
+  border: 1px solid #8a6423;
+  border-top: 1.5px solid #fce4a2;
+  background:
+    linear-gradient(180deg, #f3d794 0%, #cfA652 46%, #8c6623 100%),
+    url('/assets/portal-students/mech-antique-brass-4k.webp');
+  background-blend-mode: overlay, normal;
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 250, 224, 0.75);
+}
+
+/* Brass Mounting Lugs on Hero Pocket */
+.wp-vg-brass-lug {
+  background: linear-gradient(180deg, #eed28e 0%, #b88e3c 60%, #7d5b1d 100%);
+  border: 1px solid #f7de9c;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+}
+
+/* Recessed Brass Mechanical Clockwork Window inside Evaluations Pocket */
+.wp-vg-gear-window {
+  position: relative;
+  border-radius: 5px;
+  border: 2px solid #c99f4d;
+  background: radial-gradient(circle at 42% 52%, #241909 0%, #0e0903 78%, #050301 100%);
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.95),
+    inset 0 0 0 1px rgba(68, 45, 11, 0.9),
+    0 2px 6px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+@keyframes wpVgGearCw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wpVgGearCcw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.wp-vg-gear-cw {
+  animation: wpVgGearCw 22s linear infinite;
+}
+
+.wp-vg-gear-ccw {
+  animation: wpVgGearCcw 14s linear infinite;
+}
+
+.wp-vg-pocket-interactive:hover .wp-vg-gear-cw {
+  animation-duration: 9s;
+}
+
+.wp-vg-pocket-interactive:hover .wp-vg-gear-ccw {
+  animation-duration: 5.5s;
+}
+
+/* Brushed brass toothed gear rack next to gears */
+.wp-vg-gear-rack {
+  background: repeating-linear-gradient(
+    180deg,
+    #d6ae5a 0px,
+    #d6ae5a 3px,
+    #4b340e 3px,
+    #4b340e 6px
+  );
+  border-left: 1px solid rgba(255, 232, 168, 0.5);
+  box-shadow: -2px 0 4px rgba(0, 0, 0, 0.7);
+}
+
+.wp-vg-rivet {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fff4cb 0%, #d1a64e 55%, #654713 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.75);
+}

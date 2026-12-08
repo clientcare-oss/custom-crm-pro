@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +46,12 @@ interface QueuedFile {
   error?: string;
 }
 
+export interface VaultUploadPreset {
+  isCurrentIep?: boolean;
+  targetFolder?: string;
+  documentType?: string;
+}
+
 interface StatusAwareUploadModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -54,6 +60,7 @@ interface StatusAwareUploadModalProps {
   isRelationshipActive: boolean;
   hasCurrentPlan: boolean;
   currentPlanLabel?: string | null;
+  initialPreset?: VaultUploadPreset | null;
   onViewAcknowledgment?: () => void;
   onUploadComplete?: () => void;
   isLight?: boolean;
@@ -78,6 +85,7 @@ export function StatusAwareUploadModal({
   isRelationshipActive,
   hasCurrentPlan,
   currentPlanLabel,
+  initialPreset,
   onViewAcknowledgment,
   onUploadComplete,
   isLight = false,
@@ -89,6 +97,20 @@ export function StatusAwareUploadModal({
   const [isUpdatingIep, setIsUpdatingIep] = useState<boolean>(true);
   const [targetFolder, setTargetFolder] = useState<string>("auto");
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open || !initialPreset) return;
+    if (initialPreset.isCurrentIep === true) {
+      setIsUpdatingIep(true);
+      setTargetFolder("ieps-504s");
+    } else if (initialPreset.targetFolder) {
+      setIsUpdatingIep(false);
+      setTargetFolder(initialPreset.targetFolder);
+    } else {
+      setIsUpdatingIep(false);
+      setTargetFolder("auto");
+    }
+  }, [open, initialPreset]);
 
   const uploadMutation = trpc.clientFiles.upload.useMutation();
 
@@ -190,6 +212,9 @@ export function StatusAwareUploadModal({
           const cat = VAULT_CATEGORIES.find((c) => c.id === targetFolder);
           category = targetFolder;
           categoryName = cat?.name || targetFolder;
+          if (initialPreset?.documentType) {
+            documentType = initialPreset.documentType;
+          }
         }
 
         newItems.push({
@@ -210,7 +235,7 @@ export function StatusAwareUploadModal({
     }
 
     setFileQueue((prev) => [...prev, ...newItems]);
-  }, [isUpdatingIep, targetFolder]);
+  }, [isUpdatingIep, targetFolder, initialPreset?.documentType]);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();

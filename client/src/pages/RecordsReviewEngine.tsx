@@ -1,19 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useRoute } from "wouter";
-import { ArrowLeft, CheckCircle2, Loader2, RotateCcw, Search } from "lucide-react";
+import { ArrowLeft, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
 import PageIdBadge from "@/components/PageIdBadge";
 import {
-  RECORDS_REVIEW_STEP_IDS,
   broadcastPageId,
   resolveRecordsReviewStepId,
 } from "@/lib/pageIdRegistry";
 import { buildRecordsReviewPath } from "@/lib/recordsReviewLaunch";
-
-const STEP_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+import { RecordsIntakeScreen } from "@/components/records-review/RecordsIntakeScreen";
+import { RecordsBinderScreen } from "@/components/records-review/RecordsBinderScreen";
+import "@/styles/recordsReviewEngine.css";
 
 function parseStepNumber(raw: string | undefined | null): number | null {
   if (!raw) return null;
@@ -115,7 +115,7 @@ function RecordsReviewEngineContent() {
   }
 
   return (
-    <RecordsReviewStudentShell
+    <RecordsReviewStudentWorkspace
       studentContactId={numericStudentId}
       explicitUrlStep={explicitUrlStep}
       taskId={taskId}
@@ -164,28 +164,30 @@ function RecordsReviewStudentIndex({
   const activeSessions = activeData?.sessions ?? [];
 
   return (
-    <div className="min-h-[85vh] bg-background text-foreground p-6 max-w-5xl mx-auto space-y-6">
+    <div className="min-h-[85vh] bg-[#07162B] text-[#FFF4D4] p-6 max-w-5xl mx-auto space-y-6 rounded-xl border border-[#3A2C18] my-4">
       <PageIdBadge id="PG-056" name="Records Review Engine" />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3A2C18] pb-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium hover:bg-accent cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#3A2C18] bg-[#020A17] text-xs font-medium text-[#D8C7A5] hover:text-[#FFF4D4] cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Tools
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-semibold">Records Review Engine</h1>
-              <span className="text-xs font-mono px-2 py-0.5 rounded border text-muted-foreground">
+              <h1 className="text-lg font-serif font-bold text-[#FFF4D4]">
+                Records Review Engine
+              </h1>
+              <span className="text-xs font-mono px-2 py-0.5 rounded border border-[#C5A059]/60 text-[#FFE394]">
                 PG-056
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Advocate-only 10-screen workspace · Select a student to start or resume a review
+            <p className="text-xs text-[#C6B697]">
+              Advocate-only multi-screen workspace · Select a student to start or resume a review
               {taskId ? ` (Task #${taskId}${taskKind ? ` · ${taskKind}` : ""})` : ""}
             </p>
           </div>
@@ -194,7 +196,7 @@ function RecordsReviewStudentIndex({
 
       {activeSessions.length > 0 && (
         <div className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#C6B697]">
             Resume Active Student Reviews
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -205,19 +207,19 @@ function RecordsReviewStudentIndex({
                   key={s.id}
                   type="button"
                   onClick={() => onSelectStudent(s.studentContactId)}
-                  className="text-left p-3 rounded-lg border hover:bg-accent/50 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                  className="text-left p-3 rounded-lg bg-[#05142B]/90 border border-[#3A2C18] hover:border-[#C5A059]/75 transition-colors cursor-pointer flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-medium truncate">
+                    <div className="text-sm font-medium truncate text-[#FFF4D4]">
                       {s.studentName}
                       {s.caseId ? ` · #${s.caseId}` : ""}
                     </div>
-                    <div className="text-xs text-muted-foreground truncate mt-0.5">
-                      Screen {s.currentStep} of 10 · {formatStatusLabel(s.status)}
+                    <div className="text-xs text-[#C6B697] truncate mt-0.5">
+                      Screen {s.currentStep} · {formatStatusLabel(s.status)}
                       {s.lastEditedByName ? ` · Last: ${s.lastEditedByName}` : ""}
                     </div>
                   </div>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded border shrink-0">
+                  <span className="text-xs font-mono px-2 py-0.5 rounded border border-[#C5A059]/50 text-[#FFE394] shrink-0">
                     {stepInfo.id}
                   </span>
                 </button>
@@ -229,28 +231,28 @@ function RecordsReviewStudentIndex({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#C6B697]">
             All Students
           </h2>
           <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#A69371] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search student name or case ID..."
-              className="w-full h-8 pl-8 pr-3 rounded-md border bg-background text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+              className="w-full h-8 pl-8 pr-3 rounded-md border border-[#3A2C18] bg-[#020A17] text-xs text-[#FFF4D4] focus:outline-none focus:border-[#C5A059]"
             />
           </div>
         </div>
 
         {loadingSessions || loadingContacts ? (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground py-6">
+          <div className="flex items-center gap-2 text-xs text-[#C6B697] py-6">
             <Loader2 className="w-4 h-4 animate-spin" />
             Loading students...
           </div>
         ) : students.length === 0 ? (
-          <div className="text-xs text-muted-foreground border rounded-lg p-6 text-center">
+          <div className="text-xs text-[#C6B697] border border-[#3A2C18] rounded-lg p-6 text-center">
             No matching students found.
           </div>
         ) : (
@@ -264,10 +266,10 @@ function RecordsReviewStudentIndex({
                   key={sid}
                   type="button"
                   onClick={() => onSelectStudent(sid)}
-                  className="text-left px-3 py-2.5 rounded-lg border hover:bg-accent/50 transition-colors cursor-pointer"
+                  className="text-left px-3 py-2.5 rounded-lg bg-[#05142B]/85 border border-[#3A2C18] hover:border-[#C5A059]/75 transition-colors cursor-pointer"
                 >
-                  <div className="text-sm font-medium truncate">{name}</div>
-                  <div className="text-xs text-muted-foreground truncate">
+                  <div className="text-sm font-medium truncate text-[#FFF4D4]">{name}</div>
+                  <div className="text-xs text-[#C6B697] truncate">
                     {c.caseId ? `Case #${c.caseId}` : `ID #${sid}`}
                     {c.gradeLevel ? ` · Grade ${c.gradeLevel}` : ""}
                   </div>
@@ -281,7 +283,7 @@ function RecordsReviewStudentIndex({
   );
 }
 
-function RecordsReviewStudentShell({
+function RecordsReviewStudentWorkspace({
   studentContactId,
   explicitUrlStep,
   taskId,
@@ -307,6 +309,11 @@ function RecordsReviewStudentShell({
     { enabled: studentContactId > 0 }
   );
 
+  const bundleQuery = trpc.recordsReviewEngine.prepareBundle.useQuery(
+    { studentContactId },
+    { enabled: studentContactId > 0 }
+  );
+
   const saveProgressMutation = trpc.recordsReviewEngine.saveProgress.useMutation({
     onSuccess: (res) => {
       utils.recordsReviewEngine.getOrCreate.invalidate({ studentContactId });
@@ -321,14 +328,12 @@ function RecordsReviewStudentShell({
     },
   });
 
-  // Reset per-student initialization ref when navigating between students
   useEffect(() => {
     if (initializedStudentRef.current !== studentContactId) {
       initializedStudentRef.current = null;
     }
   }, [studentContactId]);
 
-  // Restore saved step on load (unless explicit URL step was requested)
   useEffect(() => {
     const session = sessionQuery.data?.session;
     if (!session) return;
@@ -375,6 +380,20 @@ function RecordsReviewStudentShell({
     });
   };
 
+  const handleSaveNotes = (step: number, notes: string) => {
+    saveProgressMutation.mutate({
+      studentContactId,
+      currentStep: step,
+      status:
+        sessionQuery.data?.session?.status === "completed"
+          ? "completed"
+          : "in_progress",
+      taskId,
+      taskKind,
+      stepDataPatch: { [`step_${step}_notes`]: notes },
+    });
+  };
+
   const handleToggleComplete = () => {
     const isCompleted = sessionQuery.data?.session?.status === "completed";
     saveProgressMutation.mutate({
@@ -388,127 +407,39 @@ function RecordsReviewStudentShell({
 
   const session = sessionQuery.data?.session;
   const student = sessionQuery.data?.student;
-  const isCompleted = session?.status === "completed";
+  const studentFullName = student?.fullName || `Student #${studentContactId}`;
 
   return (
-    <div className="min-h-[85vh] bg-background text-foreground flex flex-col">
+    <>
       <PageIdBadge id={currentStepInfo.id} name={currentStepInfo.name} />
-
-      {/* Minimal bare-bones structural shell header (no design styling yet) */}
-      <header className="border-b px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => onNavigate(`/students/${studentContactId}?tab=more`)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs hover:bg-accent cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Student More Hub
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate("/tools")}
-            className="px-2.5 py-1 rounded border text-xs text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
-          >
-            Tools
-          </button>
-
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm font-semibold truncate">
-                {student?.fullName || `Student #${studentContactId}`} — Records Review Engine
-              </h1>
-              {student?.caseId && (
-                <span className="text-xs text-muted-foreground">#{student.caseId}</span>
-              )}
-              <span className="text-xs font-mono px-2 py-0.5 rounded border">
-                {currentStepInfo.id}
-              </span>
-            </div>
-
-            <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-              <span>Screen {activeStep} of 10</span>
-              <span>Status: {formatStatusLabel(session?.status)}</span>
-              {session?.lastEditedByName && (
-                <span>Last advocate: {session.lastEditedByName}</span>
-              )}
-              {taskId && <span>Linked Task #{taskId}</span>}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {saveProgressMutation.isPending && (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Saving
-            </span>
-          )}
-          <button
-            type="button"
-            disabled={saveProgressMutation.isPending || sessionQuery.isLoading}
-            onClick={handleToggleComplete}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded border text-xs font-medium hover:bg-accent cursor-pointer disabled:opacity-50"
-          >
-            {isCompleted ? (
-              <>
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reopen Review
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Mark Complete
-              </>
-            )}
-          </button>
-        </div>
-      </header>
-
-      {/* Minimal 1..10 Sub-Page Bar */}
-      <nav
-        aria-label="Records Review Engine Screens"
-        className="border-b px-5 py-2 flex flex-wrap items-center gap-1.5"
-      >
-        {STEP_NUMBERS.map((num) => {
-          const info = RECORDS_REVIEW_STEP_IDS[num];
-          const isCurrent = activeStep === num;
-          return (
-            <button
-              key={num}
-              type="button"
-              onClick={() => handleSelectStep(num)}
-              className={`px-2.5 py-1 rounded border text-xs font-mono cursor-pointer transition-colors ${
-                isCurrent
-                  ? "bg-primary text-primary-foreground border-primary font-semibold"
-                  : "bg-background text-muted-foreground hover:text-foreground hover:bg-accent"
-              }`}
-              title={`${info.id} · ${info.name}`}
-            >
-              {num} ({info.id})
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Intentionally Blank Canvas Area (awaiting user design) */}
-      <main className="flex-1 min-h-[70vh] flex items-center justify-center p-8">
-        {sessionQuery.isLoading ? (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Loading review state...
-          </div>
-        ) : (
-          <div className="text-center space-y-1 text-muted-foreground">
-            <div className="text-xs font-mono">{currentStepInfo.id}</div>
-            <p className="text-sm">
-              Records Review Engine — Screen {activeStep} of 10 · Blank canvas ready for design
-            </p>
-          </div>
-        )}
-      </main>
-    </div>
+      {activeStep <= 1 ? (
+        <RecordsIntakeScreen
+          studentId={studentContactId}
+          studentFullName={studentFullName}
+          activePageId={currentStepInfo.id}
+          session={session}
+          bundle={bundleQuery.data}
+          isLoadingBundle={bundleQuery.isLoading}
+          onSelectStep={handleSelectStep}
+          onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
+          onOpenDocumentsTab={() => onNavigate(`/students/${studentContactId}?tab=documents`)}
+        />
+      ) : (
+        <RecordsBinderScreen
+          studentId={studentContactId}
+          student={student}
+          activeStep={activeStep}
+          activePageId={currentStepInfo.id}
+          session={session}
+          bundle={bundleQuery.data}
+          isSaving={saveProgressMutation.isPending}
+          onSelectStep={handleSelectStep}
+          onSaveNotes={handleSaveNotes}
+          onToggleComplete={handleToggleComplete}
+          onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
+        />
+      )}
+    </>
   );
 }
 

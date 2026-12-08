@@ -80,8 +80,10 @@ import { studioRouter } from "./routers/studio";
 import { paymentStationRouter } from "./routers/paymentStation";
 import { waypointRadioRouter } from "./routers/waypointRadio";
 import { recordsReviewEngineRouter } from "./routers/recordsReviewEngine";
+import { studentPhotosRouter } from "./routers/studentPhotos";
 
 export const appRouter = router({
+  studentPhotos: studentPhotosRouter,
   recordsReviewEngine: recordsReviewEngineRouter,
   paymentStation: paymentStationRouter,
   studio: studioRouter,

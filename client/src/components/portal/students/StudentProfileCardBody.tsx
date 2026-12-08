@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle, Calendar, Mail } from "lucide-react";
+import { StudentPolaroidPhoto } from "@/components/shared/StudentPolaroidPhoto";
 
 export interface StudentProfileLedgerRow {
   label: string;
@@ -14,6 +15,8 @@ export interface StudentProfileAppointmentItem {
 }
 
 export interface StudentProfileCardBodyProps {
+  studentId?: number;
+  studentFirstName?: string;
   studentFullName: string;
   planLine: string;
   ledgerRows: StudentProfileLedgerRow[];
@@ -30,6 +33,8 @@ export interface StudentProfileCardBodyProps {
  * & contact fields, raised warm champagne-gold serif typography, and existing actions.
  */
 export function StudentProfileCardBody({
+  studentId,
+  studentFirstName,
   studentFullName,
   planLine,
   ledgerRows,
@@ -41,20 +46,29 @@ export function StudentProfileCardBody({
 }: StudentProfileCardBodyProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
-      {/* LEFT COLUMN: Raised Champagne-Gold Student Profile + Clean 10-Row Ledger */}
+      {/* LEFT COLUMN: Raised Champagne-Gold Student Profile + Brass-Clipped Polaroid + Clean 10-Row Ledger */}
       <div className="lg:col-span-6 flex flex-col justify-between min-w-0">
-        <div>
-          <div className="adm-mech-eyebrow">Student Profile</div>
-          <h2 data-testid="dossier-student-name" className="adm-mech-student-name">
-            {studentFullName}
-          </h2>
-          <p className="adm-mech-plan-line">{planLine}</p>
-          <div className="adm-mech-status-row">
-            <span aria-hidden="true" className="adm-mech-status-dot" />
-            <span className="text-[#d2e2f2]">Case Connected</span>
-            <span className="text-white/30">|</span>
-            <span className="text-[#e2c68c] font-medium">Active</span>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="adm-mech-eyebrow">Student Profile</div>
+            <h2 data-testid="dossier-student-name" className="adm-mech-student-name">
+              {studentFullName}
+            </h2>
+            <p className="adm-mech-plan-line">{planLine}</p>
+            <div className="adm-mech-status-row">
+              <span aria-hidden="true" className="adm-mech-status-dot" />
+              <span className="text-[#d2e2f2]">Case Connected</span>
+              <span className="text-white/30">|</span>
+              <span className="text-[#e2c68c] font-medium">Active</span>
+            </div>
           </div>
+
+          <StudentPolaroidPhoto
+            studentId={studentId}
+            studentFirstName={studentFirstName}
+            studentFullName={studentFullName}
+            variant="portal"
+          />
         </div>
 
         <dl className="adm-mech-ledger">
