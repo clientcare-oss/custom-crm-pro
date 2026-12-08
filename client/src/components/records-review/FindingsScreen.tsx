@@ -105,9 +105,19 @@ export function FindingsScreen({
   onSaveStep7Findings,
 }: FindingsScreenProps) {
   const hydratedSigRef = useRef<string>("");
-  const [findingsState, setFindingsState] = useState<Step7FindingsState>(() =>
-    buildInitialStep7FindingsState(null, null, bundle)
-  );
+  const [findingsState, setFindingsState] = useState<Step7FindingsState>(() => {
+    let parsedRoot: Record<string, unknown> | null = null;
+    try {
+      parsedRoot = session?.stepDataJson ? JSON.parse(session.stepDataJson) : null;
+    } catch {
+      parsedRoot = null;
+    }
+    return buildInitialStep7FindingsState(
+      parsedRoot?.step_7_findings ?? null,
+      parsedRoot,
+      bundle
+    );
+  });
   const [selectedFindingId, setSelectedFindingId] = useState<string>("");
   const [categoryFilter, setCategoryFilter] = useState<FindingCategoryId | null>(null);
   const [priorityFilter, setPriorityFilter] = useState<FindingPriorityId | null>(null);
@@ -731,7 +741,7 @@ export function FindingsScreen({
           FINDING
         </span>
         <span className="font-mono font-black text-[clamp(9.5px,0.78cqw,14.5px)] text-[#1A1004]">
-          {activeFinding.code}
+          {activeFinding?.code ?? "—"}
         </span>
       </div>
     </>
