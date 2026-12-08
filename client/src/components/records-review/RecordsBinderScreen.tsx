@@ -196,10 +196,10 @@ export function RecordsBinderScreen({
         >
           <div className="space-y-[0.45cqw] min-h-0 flex-1 flex flex-col">
             <div className="border-b border-[#C5A059]/35 pb-[0.35cqw]">
-              <div className="wp-rre-serif font-bold text-[0.82cqw] text-[#FFE394] uppercase tracking-wider">
+              <div className="wp-rre-serif font-bold text-[clamp(13.5px,1.18cqw,22px)] text-[#FFE394] uppercase tracking-wider">
                 Vault Documents
               </div>
-              <div className="text-[0.65cqw] text-[#B9C7DD] truncate">
+              <div className="text-[clamp(12px,0.94cqw,17px)] text-[#B9C7DD] truncate">
                 {session?.lastEditedByName
                   ? `Last: ${session.lastEditedByName}`
                   : "Shared Advocate Workspace"}
@@ -208,7 +208,7 @@ export function RecordsBinderScreen({
 
             <div className="wp-rre-dark-scroll flex-1 overflow-y-auto space-y-[0.28cqw] pr-[0.2cqw]">
               {pdfList.length === 0 ? (
-                <p className="text-[0.68cqw] text-[#94A3B8] italic pt-2">
+                <p className="text-[clamp(12.5px,0.98cqw,18px)] text-[#94A3B8] italic pt-2">
                   No PDF records found yet for {studentFullName}.
                 </p>
               ) : (
@@ -222,17 +222,17 @@ export function RecordsBinderScreen({
                         setSelectedFileId(doc.fileId);
                         setViewerPage(1);
                       }}
-                      className={`w-full text-left px-[0.45cqw] py-[0.3cqw] rounded border text-[0.68cqw] cursor-pointer transition-colors ${
+                      className={`w-full text-left px-[0.45cqw] py-[0.34cqw] rounded border text-[clamp(12.5px,1.0cqw,18px)] cursor-pointer transition-colors ${
                         selected
                           ? "bg-[#DFBE77]/20 border-[#FFE394] text-[#FFF4D4]"
                           : "bg-[#041022]/75 border-[#3A2C18]/75 text-[#CBD5E1] hover:border-[#C5A059]/70"
                       }`}
                     >
-                      <div className="flex items-center gap-[0.3cqw] font-medium truncate">
-                        <FileText className="w-[0.75cqw] h-[0.75cqw] text-[#DFBE77] shrink-0" />
+                      <div className="flex items-center gap-[0.32cqw] font-medium truncate">
+                        <FileText className="w-[1.0cqw] h-[1.0cqw] text-[#DFBE77] shrink-0" />
                         <span className="truncate">{doc.fileName}</span>
                       </div>
-                      <div className="text-[0.58cqw] text-[#9FB0CB] truncate pl-[1.0cqw]">
+                      <div className="text-[clamp(11.5px,0.86cqw,16px)] text-[#9FB0CB] truncate pl-[1.25cqw]">
                         {doc.documentType}
                       </div>
                     </button>
@@ -248,34 +248,34 @@ export function RecordsBinderScreen({
               <button
                 type="button"
                 onClick={() => onSelectStep(Math.max(1, activeStep - 1))}
-                className="flex-1 h-[2.0cqw] rounded border border-[#C5A059]/60 bg-[#05142B] hover:bg-[#0B2246] text-[0.68cqw] font-semibold flex items-center justify-center gap-[0.15cqw] cursor-pointer"
+                className="flex-1 h-[2.5cqw] rounded border border-[#C5A059]/60 bg-[#05142B] hover:bg-[#0B2246] text-[clamp(12.5px,1.0cqw,18px)] font-semibold flex items-center justify-center gap-[0.15cqw] cursor-pointer"
               >
-                <ChevronLeft className="w-[0.8cqw] h-[0.8cqw]" />
+                <ChevronLeft className="w-[1.05cqw] h-[1.05cqw]" />
                 Prev
               </button>
               {activeStep < 9 ? (
                 <button
                   type="button"
                   onClick={() => onSelectStep(activeStep + 1)}
-                  className="flex-1 h-[2.0cqw] rounded bg-gradient-to-r from-[#DFBE77] to-[#B08A42] text-[#07162B] font-bold text-[0.68cqw] flex items-center justify-center gap-[0.15cqw] cursor-pointer hover:brightness-105"
+                  className="flex-1 h-[2.5cqw] rounded bg-gradient-to-r from-[#DFBE77] to-[#B08A42] text-[#07162B] font-bold text-[clamp(12.5px,1.0cqw,18px)] flex items-center justify-center gap-[0.15cqw] cursor-pointer hover:brightness-105"
                 >
                   Next
-                  <ChevronRight className="w-[0.8cqw] h-[0.8cqw]" />
+                  <ChevronRight className="w-[1.05cqw] h-[1.05cqw]" />
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={onToggleComplete}
-                  className="flex-1 h-[2.0cqw] rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[0.66cqw] flex items-center justify-center gap-[0.2cqw] cursor-pointer"
+                  className="flex-1 h-[2.5cqw] rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[clamp(12.5px,0.98cqw,18px)] flex items-center justify-center gap-[0.2cqw] cursor-pointer"
                 >
                   {isCompleted ? (
                     <>
-                      <RotateCcw className="w-[0.75cqw] h-[0.75cqw]" />
+                      <RotateCcw className="w-[0.9cqw] h-[0.9cqw]" />
                       Reopen
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="w-[0.75cqw] h-[0.75cqw]" />
+                      <CheckCircle2 className="w-[0.9cqw] h-[0.9cqw]" />
                       Complete
                     </>
                   )}
@@ -290,10 +290,10 @@ export function RecordsBinderScreen({
           style={{ left: "30.8%", top: "25.0%", width: "33.4%", height: "6.2%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-between px-[0.8cqw]"
         >
-          <span className="wp-rre-serif font-bold text-[1.02cqw] text-[#FFF1CC] truncate drop-shadow">
+          <span className="wp-rre-serif font-bold text-[clamp(17px,1.5cqw,28px)] text-[#FFF1CC] truncate drop-shadow">
             {stepMeta.shortNum} · {stepMeta.label}
           </span>
-          <span className="text-[0.74cqw] font-medium text-[#DFBE77] truncate pl-[0.5cqw]">
+          <span className="text-[clamp(13px,1.08cqw,20px)] font-medium text-[#DFBE77] truncate pl-[0.5cqw]">
             {studentFullName}
           </span>
         </div>
@@ -315,7 +315,7 @@ export function RecordsBinderScreen({
                   : "hover:bg-amber-200/20 text-[#3E2A12]"
               }`}
             >
-              <span className="wp-rre-serif text-[0.56cqw] font-bold [writing-mode:vertical-rl] tracking-wider uppercase">
+              <span className="wp-rre-serif text-[clamp(11px,0.84cqw,16px)] font-bold [writing-mode:vertical-rl] tracking-wider uppercase">
                 {t.label}
               </span>
             </button>
@@ -330,10 +330,10 @@ export function RecordsBinderScreen({
           <div className="space-y-[0.7cqw]">
             {/* Parchment Step Header (Clears Top-Right Lighthouse Illustration) */}
             <div className="border-b border-[#8C6D3B]/35 pb-[0.42cqw] pr-[10.8cqw]">
-              <h2 className="wp-rre-serif font-bold text-[1.16cqw] text-[#1A1004] leading-tight">
+              <h2 className="wp-rre-serif font-bold text-[clamp(18px,1.62cqw,30px)] text-[#1A1004] leading-tight">
                 {promptMeta.subtitle}
               </h2>
-              <p className="text-[0.73cqw] text-[#4E381B] mt-[0.14cqw] leading-snug">
+              <p className="text-[clamp(13px,1.08cqw,20px)] text-[#4E381B] mt-[0.18cqw] leading-snug">
                 {promptMeta.guidance}
               </p>
             </div>
@@ -341,27 +341,27 @@ export function RecordsBinderScreen({
             {/* Step 02 Features Pinned Brass-Clipped Polaroid + Student Demographics */}
             {activeStep === 2 && (
               <div className="flex items-start justify-between gap-[1cqw] bg-[#FBF2DB]/55 border border-[#8C6D3B]/30 rounded-lg p-[0.75cqw]">
-                <dl className="grid grid-cols-2 gap-x-[0.9cqw] gap-y-[0.35cqw] text-[0.76cqw] flex-1">
+                <dl className="grid grid-cols-2 gap-x-[0.9cqw] gap-y-[0.35cqw] text-[clamp(13px,1.04cqw,19px)] flex-1">
                   <div>
-                    <dt className="text-[0.62cqw] uppercase tracking-wider text-[#6E5026] font-semibold">
+                    <dt className="text-[clamp(11px,0.86cqw,15px)] uppercase tracking-wider text-[#6E5026] font-semibold">
                       Student
                     </dt>
                     <dd className="font-bold text-[#1B1105]">{studentFullName}</dd>
                   </div>
                   <div>
-                    <dt className="text-[0.62cqw] uppercase tracking-wider text-[#6E5026] font-semibold">
+                    <dt className="text-[clamp(11px,0.86cqw,15px)] uppercase tracking-wider text-[#6E5026] font-semibold">
                       Case ID
                     </dt>
                     <dd className="font-semibold text-[#1B1105]">{student?.caseId || `#${studentId}`}</dd>
                   </div>
                   <div>
-                    <dt className="text-[0.62cqw] uppercase tracking-wider text-[#6E5026] font-semibold">
+                    <dt className="text-[clamp(11px,0.86cqw,15px)] uppercase tracking-wider text-[#6E5026] font-semibold">
                       Grade
                     </dt>
                     <dd className="font-semibold text-[#1B1105]">{student?.gradeLevel || "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-[0.62cqw] uppercase tracking-wider text-[#6E5026] font-semibold">
+                    <dt className="text-[clamp(11px,0.86cqw,15px)] uppercase tracking-wider text-[#6E5026] font-semibold">
                       School
                     </dt>
                     <dd className="font-semibold text-[#1B1105] truncate">
@@ -382,19 +382,19 @@ export function RecordsBinderScreen({
             {/* Persistent Advocate Step Notes (Synced per student & screen 02..09) */}
             <div className="space-y-[0.35cqw]">
               <div className="flex items-center justify-between">
-                <label className="wp-rre-serif font-bold text-[0.82cqw] text-[#2B1C08]">
+                <label className="wp-rre-serif font-bold text-[clamp(13.5px,1.14cqw,21px)] text-[#2B1C08]">
                   {stepMeta.label} Notes ({activePageId})
                 </label>
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => onSaveNotes(activeStep, notesDraft)}
-                  className="inline-flex items-center gap-[0.3cqw] px-[0.65cqw] py-[0.22cqw] rounded bg-[#182947] hover:bg-[#223B66] text-[#FFF4D4] text-[0.68cqw] font-semibold cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-[0.3cqw] px-[0.75cqw] py-[0.3cqw] rounded bg-[#182947] hover:bg-[#223B66] text-[#FFF4D4] text-[clamp(12.5px,0.98cqw,18px)] font-semibold cursor-pointer shadow-xs"
                 >
                   {isSaving ? (
-                    <Loader2 className="w-[0.7cqw] h-[0.7cqw] animate-spin" />
+                    <Loader2 className="w-[0.95cqw] h-[0.95cqw] animate-spin" />
                   ) : (
-                    <Save className="w-[0.7cqw] h-[0.7cqw]" />
+                    <Save className="w-[0.95cqw] h-[0.95cqw]" />
                   )}
                   Save Step Notes
                 </button>
@@ -405,12 +405,12 @@ export function RecordsBinderScreen({
                 onBlur={() => onSaveNotes(activeStep, notesDraft)}
                 rows={activeStep === 2 ? 4 : 7}
                 placeholder={`Record ${stepMeta.label.toLowerCase()} notes for ${studentFullName} (auto-saved on blur so any teammate can pick up here)…`}
-                className="w-full rounded-md border border-[#8C6D3B]/45 bg-[#FFF9EB]/85 p-[0.6cqw] text-[0.78cqw] text-[#1D1206] placeholder:text-[#7D6542]/70 focus:outline-none focus:ring-1 focus:ring-[#8C6D3B]"
+                className="w-full rounded-md border border-[#8C6D3B]/45 bg-[#FFF9EB]/85 p-[0.65cqw] text-[clamp(14px,1.12cqw,21px)] text-[#1D1206] placeholder:text-[#7D6542]/70 focus:outline-none focus:ring-1 focus:ring-[#8C6D3B]"
               />
             </div>
           </div>
 
-          <div className="pt-[0.35cqw] border-t border-[#8C6D3B]/25 flex items-center justify-between text-[0.66cqw] text-[#5C4321]">
+          <div className="pt-[0.35cqw] border-t border-[#8C6D3B]/25 flex items-center justify-between text-[clamp(12px,0.94cqw,17px)] text-[#5C4321]">
             <span>Saved to Student Dossier · Screen {activeStep} of 9</span>
             <span>Status: {isCompleted ? "Completed" : "In Progress"}</span>
           </div>
@@ -422,15 +422,15 @@ export function RecordsBinderScreen({
           className="absolute z-20 flex flex-col p-[0.52cqw] text-[#0F172A]"
         >
           <div className="flex items-center justify-between gap-[0.35cqw] border-b border-slate-300 pb-[0.3cqw]">
-            <span className="font-bold text-[0.72cqw] truncate">
+            <span className="font-bold text-[clamp(13px,1.04cqw,19px)] truncate">
               {activeDoc ? activeDoc.fileName : "Select PDF"}
             </span>
             {activePages.length > 0 && (
-              <div className="flex items-center gap-[0.2cqw] shrink-0 text-[0.64cqw]">
+              <div className="flex items-center gap-[0.22cqw] shrink-0 text-[clamp(12px,0.94cqw,17px)]">
                 <button
                   type="button"
                   onClick={() => setViewerPage((p) => Math.max(1, p - 1))}
-                  className="px-[0.3cqw] rounded border border-slate-300 hover:bg-slate-200 cursor-pointer"
+                  className="px-[0.38cqw] rounded border border-slate-300 hover:bg-slate-200 cursor-pointer"
                 >
                   ‹
                 </button>
@@ -440,7 +440,7 @@ export function RecordsBinderScreen({
                 <button
                   type="button"
                   onClick={() => setViewerPage((p) => Math.min(activePages.length, p + 1))}
-                  className="px-[0.3cqw] rounded border border-slate-300 hover:bg-slate-200 cursor-pointer"
+                  className="px-[0.38cqw] rounded border border-slate-300 hover:bg-slate-200 cursor-pointer"
                 >
                   ›
                 </button>
@@ -449,24 +449,24 @@ export function RecordsBinderScreen({
           </div>
 
           <div className="relative my-[0.3cqw]">
-            <Search className="w-[0.7cqw] h-[0.7cqw] text-slate-400 absolute left-[0.4cqw] top-1/2 -translate-y-1/2" />
+            <Search className="w-[0.95cqw] h-[0.95cqw] text-slate-400 absolute left-[0.4cqw] top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search pages (native + OCR)…"
-              className="w-full h-[1.6cqw] pl-[1.35cqw] pr-[0.4cqw] rounded border border-slate-300 bg-white/90 text-[0.64cqw] focus:outline-none"
+              className="w-full h-[2.05cqw] pl-[1.6cqw] pr-[0.4cqw] rounded border border-slate-300 bg-white/90 text-[clamp(12.5px,0.96cqw,17px)] focus:outline-none"
             />
           </div>
 
-          <div className="flex-1 overflow-y-auto text-[0.66cqw] leading-snug text-slate-800 pr-[0.2cqw]">
+          <div className="flex-1 overflow-y-auto text-[clamp(13px,1.04cqw,19px)] leading-snug text-slate-800 pr-[0.2cqw]">
             {docQuery.isLoading ? (
               <div className="flex items-center gap-1.5 text-slate-500 pt-2">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Resolving & indexing PDF…
+                <Loader2 className="w-4 h-4 animate-spin" /> Resolving & indexing PDF…
               </div>
             ) : searchTerm.trim().length >= 2 && searchQuery.data ? (
               <div className="space-y-[0.3cqw]">
-                <div className="font-semibold text-[0.64cqw] text-sky-800">
+                <div className="font-semibold text-[clamp(12px,0.94cqw,17px)] text-sky-800">
                   {searchQuery.data.totalMatches} match(es)
                 </div>
                 {searchQuery.data.hits.slice(0, 4).map((hit, idx) => (
@@ -477,7 +477,7 @@ export function RecordsBinderScreen({
                       setViewerPage(hit.pdfPageNumber);
                       setSearchTerm("");
                     }}
-                    className="w-full text-left p-[0.3cqw] rounded bg-amber-100/80 border border-amber-300 hover:bg-amber-200 cursor-pointer"
+                    className="w-full text-left p-[0.32cqw] rounded bg-amber-100/80 border border-amber-300 hover:bg-amber-200 cursor-pointer"
                   >
                     <span className="font-bold">p.{hit.pdfPageNumber}:</span> {hit.contextSnippet}
                   </button>
@@ -486,7 +486,7 @@ export function RecordsBinderScreen({
             ) : currentPageObj ? (
               <div className="whitespace-pre-wrap">
                 {currentPageObj.extractionMethod === "ocr_fallback" && (
-                  <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-semibold text-[0.58cqw]">
+                  <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-semibold text-[clamp(11px,0.82cqw,14px)]">
                     OCR Extracted Page
                   </span>
                 )}
@@ -506,8 +506,8 @@ export function RecordsBinderScreen({
           className="absolute z-20 flex flex-col justify-between p-[0.45cqw] text-[#EFE6D2]"
         >
           <div className="flex items-center justify-between gap-1 border-b border-[#C5A059]/30 pb-[0.2cqw]">
-            <span className="wp-rre-serif font-bold text-[0.72cqw] text-[#FFE394] flex items-center gap-[0.28cqw]">
-              <Sparkles className="w-[0.75cqw] h-[0.75cqw]" />
+            <span className="wp-rre-serif font-bold text-[clamp(13px,1.06cqw,19px)] text-[#FFE394] flex items-center gap-[0.28cqw]">
+              <Sparkles className="w-[1.0cqw] h-[1.0cqw]" />
               First Mate AI Review
             </span>
             <div className="flex items-center gap-[0.22cqw]">
@@ -515,7 +515,7 @@ export function RecordsBinderScreen({
                 type="button"
                 disabled={aiMutation.isPending}
                 onClick={() => handleRunAi("explain_passage")}
-                className="px-[0.4cqw] py-[0.1cqw] rounded bg-[#DFBE77] text-[#07162B] font-bold text-[0.58cqw] cursor-pointer hover:brightness-105"
+                className="px-[0.45cqw] py-[0.14cqw] rounded bg-[#DFBE77] text-[#07162B] font-bold text-[clamp(11.5px,0.9cqw,16px)] cursor-pointer hover:brightness-105"
               >
                 Explain Page
               </button>
@@ -523,17 +523,17 @@ export function RecordsBinderScreen({
                 type="button"
                 disabled={aiMutation.isPending}
                 onClick={() => handleRunAi("find_recommendations")}
-                className="px-[0.4cqw] py-[0.1cqw] rounded border border-[#C5A059]/70 text-[#FFE394] font-semibold text-[0.58cqw] cursor-pointer hover:bg-white/10"
+                className="px-[0.45cqw] py-[0.14cqw] rounded border border-[#C5A059]/70 text-[#FFE394] font-semibold text-[clamp(11.5px,0.9cqw,16px)] cursor-pointer hover:bg-white/10"
               >
                 Recs
               </button>
             </div>
           </div>
 
-          <div className="wp-rre-dark-scroll flex-1 overflow-y-auto text-[0.62cqw] leading-snug text-[#DCE5F2] py-[0.18cqw] pr-[0.2cqw]">
+          <div className="wp-rre-dark-scroll flex-1 overflow-y-auto text-[clamp(12.5px,0.98cqw,18px)] leading-snug text-[#DCE5F2] py-[0.18cqw] pr-[0.2cqw]">
             {aiMutation.isPending ? (
               <div className="flex items-center gap-1.5 text-[#FFE394] pt-1">
-                <Loader2 className="w-3 h-3 animate-spin" /> Running AI Review on live records…
+                <Loader2 className="w-4 h-4 animate-spin" /> Running AI Review on live records…
               </div>
             ) : aiMutation.data ? (
               <p className="whitespace-pre-wrap">{aiMutation.data.answerSummary}</p>
@@ -556,12 +556,12 @@ export function RecordsBinderScreen({
               value={aiQuestion}
               onChange={(e) => setAiQuestion(e.target.value)}
               placeholder="Ask AI Review a question…"
-              className="flex-1 h-[1.5cqw] px-[0.4cqw] rounded bg-[#030D1D] border border-[#C5A059]/45 text-[0.62cqw] text-white focus:outline-none"
+              className="flex-1 h-[2.05cqw] px-[0.45cqw] rounded bg-[#030D1D] border border-[#C5A059]/45 text-[clamp(12.5px,0.96cqw,18px)] text-white focus:outline-none"
             />
             <button
               type="submit"
               disabled={aiMutation.isPending}
-              className="h-[1.5cqw] px-[0.5cqw] rounded bg-gradient-to-r from-[#DFBE77] to-[#A8823A] text-[#07162B] font-bold text-[0.6cqw] cursor-pointer"
+              className="h-[2.05cqw] px-[0.65cqw] rounded bg-gradient-to-r from-[#DFBE77] to-[#A8823A] text-[#07162B] font-bold text-[clamp(12.5px,0.94cqw,17px)] cursor-pointer"
             >
               Ask
             </button>

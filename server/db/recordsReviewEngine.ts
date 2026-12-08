@@ -576,3 +576,81 @@ export async function saveRecordsReviewSessionProgress(params: {
     contributorHistoryJson: nextHistory,
   });
 }
+
+export interface StudentReviewCallLogRow {
+  id: number;
+  direction: string;
+  summary: string | null;
+  transcript: string | null;
+  voicemailTranscript: string | null;
+  smsBody: string | null;
+  fromNumber: string | null;
+  toNumber: string | null;
+  durationSeconds: number | null;
+  createdAt: string | null;
+}
+
+/**
+ * Safely lists phone/SMS call log entries associated with a student or parent contact
+ * for Step 03 Parent Concerns Source Viewer. Never throws if table is absent in local/test DB.
+ */
+export async function listStudentCallLogsForReview(
+  studentContactId: number,
+  parentContactId?: number | null
+): Promise<StudentReviewCallLogRow[]> {
+  if (isVitestRuntime()) return [];
+
+  const ids = Array.from(
+    new Set([studentContactId, parentContactId].filter((n): n is number => Number.isFinite(Number(n)) && Number(n) > 0))
+  );
+  if (ids.length === 0) return [];
+
+  const placeholders = ids.map(() => "?").join(", ");
+  const sql = `
+    SELECT id, direction, summary, transcript, voicemailTranscript, smsBody,
+           fromNumber, toNumber, durationSeconds, createdAt
+    FROM callLogs
+    WHERE studentId IN (${placeholders}) OR contactId IN (${placeholders})
+    ORDER BY createdAt DESC
+    LIMIT 15
+  `;
+  const args = [...ids, ...ids];
+
+  const mapRows = (rows: unknown[]): StudentReviewCallLogRow[] =>
+    rows.map((raw) => {
+      const r = (raw || {}) as Record<string, unknown>;
+      return {
+        id: Number(r.id ?? 0),
+        direction: String(r.direction || "inbound"),
+        summary: r.summary ? String(r.summary) : null,
+        transcript: r.transcript ? String(r.transcript) : null,
+        voicemailTranscript: r.voicemailTranscript ? String(r.voicemailTranscript) : null,
+        smsBody: r.smsBody ? String(r.smsBody) : null,
+        fromNumber: r.fromNumber ? String(r.fromNumber) : null,
+        toNumber: r.toNumber ? String(r.toNumber) : null,
+        durationSeconds: toNullableNumber(r.durationSeconds),
+        createdAt: r.createdAt ? String(r.createdAt) : null,
+      };
+    });
+
+  const cfDb = (globalThis as Record<string, any>).__CF_ENV_DB__;
+  if (cfDb) {
+    try {
+      const { results } = await cfDb.prepare(sql).bind(...args).all();
+      if (Array.isArray(results)) return mapRows(results);
+    } catch {}
+  }
+
+  try {
+    const rows = await queryCloudflareD1(sql, args);
+    if (Array.isArray(rows) && rows.length > 0) return mapRows(rows);
+  } catch {}
+
+  try {
+    const local = getLocalDbClient();
+    const res = await local.execute({ sql, args });
+    if (Array.isArray(res.rows)) return mapRows(res.rows);
+  } catch {}
+
+  return [];
+}

@@ -17,6 +17,7 @@ import {
   type VaultFileRecordLike,
 } from "../services/recordsReviewBundle";
 import { classifyDocument } from "../services/documentClassifier";
+import { listEmailsAndThreads } from "../services/gmailCommunicationHub";
 
 function assertAdvocateOrStaff(ctx: { user?: { role?: string | null } | null }) {
   if (!ctx.user || ctx.user.role === "client") {
@@ -57,9 +58,20 @@ async function resolveStudentRecord(studentContactId: number) {
       lastName: contact?.lastName ?? null,
       fullName,
       caseId: contact?.caseId ?? null,
+      dateOfBirth: contact?.dateOfBirth ?? null,
       gradeLevel: contact?.gradeLevel ?? null,
       schoolName: contact?.schoolName ?? null,
+      countyDistrict: contact?.countyDistrict ?? null,
+      iepEligibility: contact?.iepEligibility ?? null,
+      diagnosis: contact?.diagnosis ?? null,
+      medicalDiagnoses: contact?.medicalDiagnoses ?? null,
+      challenges: contact?.challenges ?? null,
+      previousSchool: contact?.previousSchool ?? null,
+      goingToSchool: contact?.goingToSchool ?? null,
+      planType: contact?.planType ?? null,
       parentContactId: contact?.parentContactId ?? null,
+      notes: contact?.notes ?? null,
+      email: contact?.email ?? null,
     },
   };
 }
@@ -159,6 +171,144 @@ export const recordsReviewEngineRouter = router({
         stepDataPatch: input.stepDataPatch,
       });
       return { session };
+    }),
+
+  /** Fetches real synced emails, discovery calls, and call logs for PG-056-S03 Parent Concerns Source Viewer. */
+  getParentConcernSources: protectedProcedure
+    .input(z.object({ studentContactId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
+
+      let parentContact: Awaited<ReturnType<typeof db.getContactById>> | null = null;
+      if (student.parentContactId) {
+        try {
+          parentContact = await db.getContactById(student.parentContactId);
+        } catch {
+          parentContact = null;
+        }
+      }
+
+      // 1) Synced Gmail / Communication Hub emails linked to this student or parent
+      const emails: Array<{
+        id: string;
+        from: string;
+        date: string;
+        subject: string;
+        bodyText: string;
+        snippet: string;
+      }> = [];
+      try {
+        const res = await listEmailsAndThreads({
+          folder: "all",
+          studentContactId: resolvedId,
+          parentContactId: student.parentContactId ?? undefined,
+          limit: 15,
+        });
+        for (const em of res.emails ?? []) {
+          emails.push({
+            id: em.id,
+            from: em.fromName ? `${em.fromName} <${em.fromEmail}>` : em.fromEmail,
+            date: em.timestamp || "",
+            subject: em.subject || "Parent Correspondence",
+            bodyText: em.bodyText || em.snippet || "",
+            snippet: em.snippet || "",
+          });
+        }
+      } catch {}
+
+      // 2) Real Discovery Calls + Phone Call Logs
+      const calls: Array<{
+        id: string;
+        kind: "discovery_call" | "phone_call";
+        title: string;
+        date: string;
+        participants: string;
+        bodyText: string;
+      }> = [];
+
+      try {
+        const discCalls = await db.listDiscoveryCalls({
+          studentContactId: resolvedId,
+          contactId: student.parentContactId ?? undefined,
+        });
+        for (const dc of discCalls ?? []) {
+          const sections: string[] = [];
+          if (dc.theirStoryNotes) sections.push(`Parent Story:\n${dc.theirStoryNotes}`);
+          if (dc.callScriptNotes) sections.push(`Call Notes:\n${dc.callScriptNotes}`);
+          if (dc.questionNotes) {
+            try {
+              const parsed =
+                typeof dc.questionNotes === "string"
+                  ? JSON.parse(dc.questionNotes)
+                  : dc.questionNotes;
+              if (parsed && typeof parsed === "object") {
+                const lines = Object.values(parsed)
+                  .map((v) => String(v || "").trim())
+                  .filter(Boolean);
+                if (lines.length > 0) sections.push(`Discovery Questions:\n${lines.join("\n")}`);
+              }
+            } catch {
+              sections.push(`Discovery Notes:\n${String(dc.questionNotes)}`);
+            }
+          }
+          if (dc.additionalNotes) sections.push(`Additional Notes:\n${dc.additionalNotes}`);
+          if (dc.privateNotes) sections.push(`Advocate Notes:\n${dc.privateNotes}`);
+
+          calls.push({
+            id: `disc-${dc.id}`,
+            kind: "discovery_call",
+            title: `Discovery Call (${dc.status || "Completed"})`,
+            date: dc.completedAt
+              ? String(dc.completedAt)
+              : dc.scheduledAt
+              ? String(dc.scheduledAt)
+              : dc.createdAt
+              ? String(dc.createdAt)
+              : "",
+            participants: parentContact
+              ? `${parentContact.firstName || ""} ${parentContact.lastName || ""}`.trim() || "Parent"
+              : "Parent / Guardian",
+            bodyText:
+              sections.join("\n\n").trim() ||
+              "Discovery call logged for this student without written notes yet.",
+          });
+        }
+      } catch {}
+
+      try {
+        const logs = await db.listStudentCallLogsForReview(resolvedId, student.parentContactId);
+        for (const lg of logs) {
+          const body =
+            lg.summary ||
+            lg.transcript ||
+            lg.voicemailTranscript ||
+            lg.smsBody ||
+            "Phone call recorded on file.";
+          calls.push({
+            id: `call-${lg.id}`,
+            kind: "phone_call",
+            title: lg.direction === "outbound" ? "Outbound Parent Call" : "Inbound Parent Call",
+            date: lg.createdAt || "",
+            participants: lg.fromNumber || lg.toNumber || "Parent Phone",
+            bodyText: body,
+          });
+        }
+      } catch {}
+
+      const parentName = parentContact
+        ? `${parentContact.firstName || ""} ${parentContact.lastName || ""}`.trim() || null
+        : null;
+
+      return {
+        studentContactId: resolvedId,
+        parentName,
+        parentEmail: parentContact?.email ?? student.email ?? null,
+        crmChallenges: student.challenges ?? null,
+        crmNotes: student.notes ?? null,
+        emails,
+        calls,
+      };
     }),
 
   /** Lists classified student vault documents available for Records Review Engine. */

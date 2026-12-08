@@ -12,12 +12,28 @@ import {
 } from "@/lib/pageIdRegistry";
 import { buildRecordsReviewPath } from "@/lib/recordsReviewLaunch";
 import { RecordsIntakeScreen } from "@/components/records-review/RecordsIntakeScreen";
+import { StudentProfileScreen } from "@/components/records-review/StudentProfileScreen";
+import { ParentConcernsScreen } from "@/components/records-review/ParentConcernsScreen";
+import { EvaluationsScreen } from "@/components/records-review/EvaluationsScreen";
+import { IepAnalysisScreen } from "@/components/records-review/IepAnalysisScreen";
+import { AlignmentScreen } from "@/components/records-review/AlignmentScreen";
+import { FindingsScreen } from "@/components/records-review/FindingsScreen";
+import { AdvocateVerifyScreen } from "@/components/records-review/AdvocateVerifyScreen";
+import { FinalizeScreen } from "@/components/records-review/FinalizeScreen";
 import { RecordsBinderScreen } from "@/components/records-review/RecordsBinderScreen";
 import { RecordsReviewTopRail } from "@/components/records-review/RecordsReviewTopRail";
 import { OverheadPneumaticCarriers } from "@/components/records-review/OverheadPneumaticCarriers";
+import type { Step2ProfileState } from "@/components/records-review/studentProfileSections";
+import type { Step3ConcernsState } from "@/components/records-review/parentConcernsData";
+import type { Step4EvaluationsState } from "@/components/records-review/evaluationsData";
+import type { Step5IepAnalysisState } from "@/components/records-review/iepAnalysisData";
+import type { Step6AlignmentState } from "@/components/records-review/alignmentData";
+import type { Step7FindingsState } from "@/components/records-review/findingsData";
+import type { Step8VerifyState } from "@/components/records-review/advocateVerifyData";
+import type { Step9FinalizeState } from "@/components/records-review/finalizeData";
 import "@/styles/recordsReviewEngine.css";
 
-const RRE_ASSET_VERSION = "20261208-unified4k";
+const RRE_ASSET_VERSION = "20261208-ovals4k";
 
 function parseStepNumber(raw: string | undefined | null): number | null {
   if (!raw) return null;
@@ -177,21 +193,21 @@ function RecordsReviewStudentIndex({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#3A2C18] bg-[#020A17] text-xs font-medium text-[#D8C7A5] hover:text-[#FFF4D4] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#3A2C18] bg-[#020A17] text-sm font-medium text-[#D8C7A5] hover:text-[#FFF4D4] cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
             Tools
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-serif font-bold text-[#FFF4D4]">
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl font-serif font-bold text-[#FFF4D4]">
                 Records Review Engine
               </h1>
-              <span className="text-xs font-mono px-2 py-0.5 rounded border border-[#C5A059]/60 text-[#FFE394]">
+              <span className="text-sm font-mono px-2.5 py-0.5 rounded border border-[#C5A059]/60 text-[#FFE394]">
                 PG-056
               </span>
             </div>
-            <p className="text-xs text-[#C6B697]">
+            <p className="text-sm text-[#C6B697] mt-0.5">
               Advocate-only multi-screen workspace · Select a student to start or resume a review
               {taskId ? ` (Task #${taskId}${taskKind ? ` · ${taskKind}` : ""})` : ""}
             </p>
@@ -200,11 +216,11 @@ function RecordsReviewStudentIndex({
       </div>
 
       {activeSessions.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#C6B697]">
+        <div className="space-y-2.5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#C6B697]">
             Resume Active Student Reviews
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {activeSessions.map((s) => {
               const stepInfo = resolveRecordsReviewStepId(s.currentStep);
               return (
@@ -212,19 +228,19 @@ function RecordsReviewStudentIndex({
                   key={s.id}
                   type="button"
                   onClick={() => onSelectStudent(s.studentContactId)}
-                  className="text-left p-3 rounded-lg bg-[#05142B]/90 border border-[#3A2C18] hover:border-[#C5A059]/75 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                  className="text-left p-3.5 rounded-lg bg-[#05142B]/90 border border-[#3A2C18] hover:border-[#C5A059]/75 transition-colors cursor-pointer flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-medium truncate text-[#FFF4D4]">
+                    <div className="text-base font-medium truncate text-[#FFF4D4]">
                       {s.studentName}
                       {s.caseId ? ` · #${s.caseId}` : ""}
                     </div>
-                    <div className="text-xs text-[#C6B697] truncate mt-0.5">
+                    <div className="text-sm text-[#C6B697] truncate mt-0.5">
                       Screen {s.currentStep} · {formatStatusLabel(s.status)}
                       {s.lastEditedByName ? ` · Last: ${s.lastEditedByName}` : ""}
                     </div>
                   </div>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded border border-[#C5A059]/50 text-[#FFE394] shrink-0">
+                  <span className="text-sm font-mono px-2.5 py-0.5 rounded border border-[#C5A059]/50 text-[#FFE394] shrink-0">
                     {stepInfo.id}
                   </span>
                 </button>
@@ -236,32 +252,32 @@ function RecordsReviewStudentIndex({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#C6B697]">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#C6B697]">
             All Students
           </h2>
-          <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 text-[#A69371] absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <div className="relative w-72">
+            <Search className="w-4 h-4 text-[#A69371] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search student name or case ID..."
-              className="w-full h-8 pl-8 pr-3 rounded-md border border-[#3A2C18] bg-[#020A17] text-xs text-[#FFF4D4] focus:outline-none focus:border-[#C5A059]"
+              className="w-full h-10 pl-9 pr-3 rounded-md border border-[#3A2C18] bg-[#020A17] text-sm text-[#FFF4D4] focus:outline-none focus:border-[#C5A059]"
             />
           </div>
         </div>
 
         {loadingSessions || loadingContacts ? (
-          <div className="flex items-center gap-2 text-xs text-[#C6B697] py-6">
+          <div className="flex items-center gap-2 text-sm text-[#C6B697] py-6">
             <Loader2 className="w-4 h-4 animate-spin" />
             Loading students...
           </div>
         ) : students.length === 0 ? (
-          <div className="text-xs text-[#C6B697] border border-[#3A2C18] rounded-lg p-6 text-center">
+          <div className="text-sm text-[#C6B697] border border-[#3A2C18] rounded-lg p-6 text-center">
             No matching students found.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {students.map((c) => {
               const sid = Number(c.id);
               const name =
@@ -271,10 +287,10 @@ function RecordsReviewStudentIndex({
                   key={sid}
                   type="button"
                   onClick={() => onSelectStudent(sid)}
-                  className="text-left px-3 py-2.5 rounded-lg bg-[#05142B]/85 border border-[#3A2C18] hover:border-[#C5A059]/75 transition-colors cursor-pointer"
+                  className="text-left px-3.5 py-3 rounded-lg bg-[#05142B]/85 border border-[#3A2C18] hover:border-[#C5A059]/75 transition-colors cursor-pointer"
                 >
-                  <div className="text-sm font-medium truncate text-[#FFF4D4]">{name}</div>
-                  <div className="text-xs text-[#C6B697] truncate">
+                  <div className="text-base font-medium truncate text-[#FFF4D4]">{name}</div>
+                  <div className="text-sm text-[#C6B697] truncate mt-0.5">
                     {c.caseId ? `Case #${c.caseId}` : `ID #${sid}`}
                     {c.gradeLevel ? ` · Grade ${c.gradeLevel}` : ""}
                   </div>
@@ -402,6 +418,65 @@ function RecordsReviewStudentWorkspace({
     });
   };
 
+  const handleSaveStepPayload = (
+    stepNum: number,
+    patchKey: string,
+    payload: unknown,
+    nextStep?: number
+  ) => {
+    const targetStep = nextStep ? Math.max(1, Math.min(10, nextStep)) : stepNum;
+    if (nextStep) {
+      setActiveStep(targetStep);
+      setCarrierSignal((n) => n + 1);
+      onNavigate(buildRecordsReviewPath(studentContactId, { step: targetStep, taskId, taskKind }));
+    }
+    saveProgressMutation.mutate({
+      studentContactId,
+      currentStep: targetStep,
+      status:
+        sessionQuery.data?.session?.status === "completed"
+          ? "completed"
+          : "in_progress",
+      taskId,
+      taskKind,
+      stepDataPatch: { [patchKey]: payload },
+    });
+  };
+
+  const handleSaveStep2Profile = (profile: Step2ProfileState, nextStep?: number) =>
+    handleSaveStepPayload(2, "step_2_profile", profile, nextStep);
+  const handleSaveStep3Concerns = (concernsState: Step3ConcernsState, nextStep?: number) =>
+    handleSaveStepPayload(3, "step_3_concerns", concernsState, nextStep);
+  const handleSaveStep4Evaluations = (evalState: Step4EvaluationsState, nextStep?: number) =>
+    handleSaveStepPayload(4, "step_4_evaluations", evalState, nextStep);
+  const handleSaveStep5IepAnalysis = (iepState: Step5IepAnalysisState, nextStep?: number) =>
+    handleSaveStepPayload(5, "step_5_iep_analysis", iepState, nextStep);
+  const handleSaveStep6Alignment = (alignState: Step6AlignmentState, nextStep?: number) =>
+    handleSaveStepPayload(6, "step_6_alignment", alignState, nextStep);
+  const handleSaveStep7Findings = (findingsState: Step7FindingsState, nextStep?: number) =>
+    handleSaveStepPayload(7, "step_7_findings", findingsState, nextStep);
+  const handleSaveStep8Verify = (verifyState: Step8VerifyState, nextStep?: number) =>
+    handleSaveStepPayload(8, "step_8_verify", verifyState, nextStep);
+  const handleSaveStep9Finalize = (
+    finalizeState: Step9FinalizeState,
+    markCompleted: boolean
+  ) => {
+    if (markCompleted) {
+      setCarrierSignal((n) => n + 1);
+    }
+    saveProgressMutation.mutate({
+      studentContactId,
+      currentStep: 9,
+      status:
+        markCompleted || sessionQuery.data?.session?.status === "completed"
+          ? "completed"
+          : "in_progress",
+      taskId,
+      taskKind,
+      stepDataPatch: { step_9_finalize: finalizeState },
+    });
+  };
+
   const handleToggleComplete = () => {
     const isCompleted = sessionQuery.data?.session?.status === "completed";
     saveProgressMutation.mutate({
@@ -417,13 +492,20 @@ function RecordsReviewStudentWorkspace({
   const student = sessionQuery.data?.student;
   const studentFullName = student?.fullName || `Student #${studentContactId}`;
   const isIntakeStep = activeStep <= 1;
+  const isConcernsStep = activeStep === 3;
+  const isEvaluationsStep = activeStep === 4;
+  const isIepAnalysisStep = activeStep === 5;
+  const isAlignmentStep = activeStep === 6;
+  const isFindingsStep = activeStep === 7;
+  const isVerifyStep = activeStep === 8;
+  const isFinalizeStep = activeStep === 9;
 
   return (
     <>
       <PageIdBadge id={currentStepInfo.id} name={currentStepInfo.name} />
       <div className="wp-rre-viewport">
         <div className="wp-rre-stage">
-          {/* Both 4K shells stay mounted with identical 0%..21.4% top rail for 0.0px shift & 0ms switch */}
+          {/* All 4K shells stay mounted with identical 0%..21.4% top rail for 0.0px shift & 0ms switch */}
           <img
             src={`/assets/records-review/rre-intake-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
             alt="Waypoint Advocates Records Intake Pneumatic Cockpit"
@@ -431,16 +513,58 @@ function RecordsReviewStudentWorkspace({
             draggable={false}
           />
           <img
+            src={`/assets/records-review/rre-concerns-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates Parent Concerns Station"
+            className={`wp-rre-backdrop-img ${isConcernsStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+          <img
+            src={`/assets/records-review/rre-evaluations-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates Evaluation Analysis Station"
+            className={`wp-rre-backdrop-img ${isEvaluationsStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+          <img
+            src={`/assets/records-review/rre-iep-analysis-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates IEP Analysis Station"
+            className={`wp-rre-backdrop-img ${isIepAnalysisStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+          <img
+            src={`/assets/records-review/rre-alignment-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates Alignment Station"
+            className={`wp-rre-backdrop-img ${isAlignmentStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+          <img
+            src={`/assets/records-review/rre-findings-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates Findings & Recommendations Station"
+            className={`wp-rre-backdrop-img ${isFindingsStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+          <img
+            src={`/assets/records-review/rre-verify-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates Advocate Verification Station"
+            className={`wp-rre-backdrop-img ${isVerifyStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+          <img
+            src={`/assets/records-review/rre-finalize-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates Records Review Finalization Station"
+            className={`wp-rre-backdrop-img ${isFinalizeStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+          <img
             src={`/assets/records-review/rre-binder-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
             alt="Waypoint Advocates Case Binder"
-            className={`wp-rre-backdrop-img ${!isIntakeStep ? "opacity-100" : "opacity-0"}`}
+            className={`wp-rre-backdrop-img ${!isIntakeStep && !isConcernsStep && !isEvaluationsStep && !isIepAnalysisStep && !isAlignmentStep && !isFindingsStep && !isVerifyStep && !isFinalizeStep ? "opacity-100" : "opacity-0"}`}
             draggable={false}
           />
 
           {/* Ambient 4K Pneumatic Tube Carriers zipping occasionally through the overhead glass tube */}
           <OverheadPneumaticCarriers dispatchTrigger={carrierSignal} />
 
-          {/* Single Permanent Top Header + 9-Medallion Brass Stepper Rail Carried Through All 9 Pages */}
+          {/* Single Permanent Top Header + 9-Oval Brass Stepper Rail Carried Through All 9 Pages */}
           <RecordsReviewTopRail
             activeStep={activeStep}
             activePageId={currentStepInfo.id}
@@ -464,6 +588,94 @@ function RecordsReviewStudentWorkspace({
               onSelectStep={handleSelectStep}
               onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
               onOpenDocumentsTab={() => onNavigate(`/students/${studentContactId}?tab=documents`)}
+            />
+          ) : activeStep === 2 ? (
+            <StudentProfileScreen
+              studentId={studentContactId}
+              student={student}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onSelectStep={handleSelectStep}
+              onSaveStep2Profile={handleSaveStep2Profile}
+            />
+          ) : activeStep === 3 ? (
+            <ParentConcernsScreen
+              studentId={studentContactId}
+              studentFullName={studentFullName}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onSaveStep3Concerns={handleSaveStep3Concerns}
+            />
+          ) : activeStep === 4 ? (
+            <EvaluationsScreen
+              studentId={studentContactId}
+              studentFullName={studentFullName}
+              student={student}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onSelectStep={handleSelectStep}
+              onSaveStep4Evaluations={handleSaveStep4Evaluations}
+            />
+          ) : activeStep === 5 ? (
+            <IepAnalysisScreen
+              studentId={studentContactId}
+              studentFullName={studentFullName}
+              student={student}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onSelectStep={handleSelectStep}
+              onSaveStep5IepAnalysis={handleSaveStep5IepAnalysis}
+            />
+          ) : activeStep === 6 ? (
+            <AlignmentScreen
+              studentId={studentContactId}
+              student={student}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onSelectStep={handleSelectStep}
+              onSaveStep6Alignment={handleSaveStep6Alignment}
+            />
+          ) : activeStep === 7 ? (
+            <FindingsScreen
+              studentId={studentContactId}
+              student={student}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onSelectStep={handleSelectStep}
+              onSaveStep7Findings={handleSaveStep7Findings}
+            />
+          ) : activeStep === 8 ? (
+            <AdvocateVerifyScreen
+              studentId={studentContactId}
+              student={student}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onRefreshBundle={() => {
+                setCarrierSignal((n) => n + 1);
+                bundleQuery.refetch();
+              }}
+              onSelectStep={handleSelectStep}
+              onSaveStep8Verify={handleSaveStep8Verify}
+            />
+          ) : activeStep === 9 ? (
+            <FinalizeScreen
+              studentId={studentContactId}
+              student={student}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onSelectStep={handleSelectStep}
+              onSaveStep9Finalize={handleSaveStep9Finalize}
+              onOpenBlueprintCall={() =>
+                onNavigate(`/meeting-workspace/${studentContactId}?tab=blueprint`)
+              }
             />
           ) : (
             <RecordsBinderScreen

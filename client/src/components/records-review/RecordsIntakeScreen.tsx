@@ -468,7 +468,7 @@ export function RecordsIntakeScreen({
           style={{ left: "2.1%", top: "25.2%", width: "15.1%", height: "5.8%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-bold text-[1.05cqw] tracking-[0.07em] text-[#FCE6AA] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+          <span className="wp-rre-serif font-bold text-[clamp(14px,1.32cqw,26px)] tracking-[0.06em] text-[#FCE6AA] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
             INDICATOR KEY
           </span>
         </div>
@@ -513,13 +513,13 @@ export function RecordsIntakeScreen({
               >
                 <span
                   style={{ left: "32.5%", width: "63%" }}
-                  className="absolute text-left wp-rre-serif font-extrabold text-[0.9cqw] leading-[1.08] text-[#1C1104] drop-shadow-[0_1px_0_rgba(255,244,210,0.6)]"
+                  className="absolute text-left wp-rre-serif font-extrabold text-[clamp(13.5px,1.2cqw,23px)] leading-[1.05] text-[#1C1104] drop-shadow-[0_1px_0_rgba(255,244,210,0.6)]"
                 >
                   = {item.label}
                 </span>
                 {matchCount > 0 && (
                   <span
-                    className={`absolute right-[0.45cqw] top-[0.35cqw] px-[0.32cqw] py-[0.04cqw] rounded-full font-mono text-[0.55cqw] font-bold leading-none ${
+                    className={`absolute right-[0.4cqw] top-[0.3cqw] px-[0.36cqw] py-[0.06cqw] rounded-full font-mono text-[clamp(11px,0.82cqw,15px)] font-bold leading-none ${
                       isActiveFilter
                         ? "bg-[#1C1104] text-[#FFE598]"
                         : "bg-[#1C1104]/15 text-[#2D1C08]"
@@ -538,7 +538,7 @@ export function RecordsIntakeScreen({
           style={{ left: "34.8%", top: "23.0%", width: "26.2%", height: "5.0%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center text-center"
         >
-          <h1 className="wp-rre-serif font-bold text-[1.72cqw] text-[#FFF4D2] tracking-wide drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
+          <h1 className="wp-rre-serif font-bold text-[clamp(22px,2.2cqw,42px)] text-[#FFF4D2] tracking-wide drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
             Records Intake
           </h1>
         </div>
@@ -547,7 +547,7 @@ export function RecordsIntakeScreen({
           style={{ left: "37.7%", top: "29.0%", width: "20.6%", height: "3.7%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center text-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[1.24cqw] text-[#1A1004] truncate px-[0.75cqw] drop-shadow-[0_1px_0_rgba(255,246,216,0.65)]">
+          <span className="wp-rre-serif font-extrabold text-[clamp(17px,1.68cqw,32px)] text-[#1A1004] truncate px-[0.65cqw] drop-shadow-[0_1px_0_rgba(255,246,216,0.65)]">
             {studentFullName}
           </span>
         </div>
@@ -557,8 +557,8 @@ export function RecordsIntakeScreen({
           style={{ left: "37.7%", top: "33.3%", width: "20.6%", height: "2.8%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <div className="inline-flex items-center gap-[0.35cqw] px-[0.65cqw] py-[0.12cqw] rounded-full bg-[#040D1B]/72 border border-[#DFBE77]/22 text-[0.74cqw] text-[#F2E6C9] drop-shadow">
-            <Calendar className="w-[0.78cqw] h-[0.78cqw] text-[#E6C574] shrink-0" />
+          <div className="inline-flex items-center gap-[0.38cqw] px-[0.75cqw] py-[0.16cqw] rounded-full bg-[#040D1B]/76 border border-[#DFBE77]/28 text-[clamp(12.5px,1.05cqw,20px)] text-[#F2E6C9] drop-shadow">
+            <Calendar className="w-[1.05cqw] h-[1.05cqw] text-[#E6C574] shrink-0" />
             <span className="truncate">Last updated {lastUpdatedText}</span>
           </div>
         </div>
@@ -575,21 +575,21 @@ export function RecordsIntakeScreen({
                 type="button"
                 onClick={() => setInspectedBucket(bucket)}
                 style={{
-                  left: `${bucket.centerXPct - 3.05}%`,
+                  left: `${bucket.centerXPct - 3.4}%`,
                   top: "53.5%",
-                  width: "6.1%",
+                  width: "6.8%",
                   height: "17.5%",
                 }}
                 title={`${bucket.label}: ${bucket.statusNote}`}
-                className={`group absolute z-20 rounded-sm flex flex-col items-center justify-center px-[0.25cqw] text-center cursor-pointer transition-all hover:bg-amber-950/[0.08] ${
+                className={`group absolute z-20 rounded-sm flex flex-col items-center justify-center px-[0.2cqw] text-center cursor-pointer transition-all hover:bg-amber-950/[0.08] ${
                   dimmed ? "opacity-30" : isEmpty ? "opacity-80 hover:opacity-100" : "opacity-100"
                 }`}
               >
-                <Icon className="w-[1.85cqw] h-[1.85cqw] stroke-[1.85] text-[#221608] mb-[0.42cqw] group-hover:scale-105 transition-transform drop-shadow-[0_1px_0_rgba(255,248,225,0.5)]" />
-                <span className="wp-rre-serif font-extrabold text-[0.82cqw] leading-[1.12] text-[#1A1004]">
+                <Icon className="w-[2.1cqw] h-[2.1cqw] stroke-[1.9] text-[#221608] mb-[0.32cqw] group-hover:scale-105 transition-transform drop-shadow-[0_1px_0_rgba(255,248,225,0.5)]" />
+                <span className="wp-rre-serif font-extrabold text-[clamp(12.5px,1.1cqw,21px)] leading-[1.08] text-[#1A1004]">
                   {bucket.label}
                 </span>
-                <span className="mt-[0.35cqw] text-[0.62cqw] font-semibold tracking-wide text-[#4E3514]/90">
+                <span className="mt-[0.28cqw] text-[clamp(11.5px,0.9cqw,17px)] font-bold tracking-wide text-[#4E3514]">
                   {bucket.count > 0
                     ? `${bucket.count} ${bucket.count === 1 ? "file" : "files"}`
                     : "None yet"}
@@ -620,7 +620,7 @@ export function RecordsIntakeScreen({
           style={{ left: "36.2%", top: "82.8%", width: "24.8%", height: "2.8%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[0.86cqw] text-[#1B1105] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)]">
+          <span className="wp-rre-serif font-extrabold text-[clamp(13.5px,1.18cqw,22px)] text-[#1B1105] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)]">
             {preparedLabel}
           </span>
         </div>
@@ -643,7 +643,7 @@ export function RecordsIntakeScreen({
           style={{ left: "77.6%", top: "24.7%", width: "16.4%", height: "3.4%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-bold text-[0.88cqw] tracking-[0.07em] text-[#FCE6AA] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+          <span className="wp-rre-serif font-bold text-[clamp(13px,1.18cqw,23px)] tracking-[0.06em] text-[#FCE6AA] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
             RECORDS READINESS
           </span>
         </div>
@@ -681,7 +681,7 @@ export function RecordsIntakeScreen({
           style={{ left: "80.5%", top: "43.3%", width: "14.5%", height: "4.9%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[0.88cqw] tracking-wide text-[#1A1004] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)] truncate">
+          <span className="wp-rre-serif font-extrabold text-[clamp(13px,1.16cqw,22px)] tracking-wide text-[#1A1004] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)] truncate">
             {readiness.label}
           </span>
         </div>
@@ -691,7 +691,7 @@ export function RecordsIntakeScreen({
           style={{ left: "77.2%", top: "51.4%", width: "17.0%", height: "3.5%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[0.86cqw] tracking-[0.06em] text-[#1A1004] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)]">
+          <span className="wp-rre-serif font-extrabold text-[clamp(13px,1.16cqw,22px)] tracking-[0.06em] text-[#1A1004] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)]">
             {rightPanelView === "inventory" ? "REVIEW INVENTORY" : "READINESS SUMMARY"}
           </span>
         </div>
@@ -710,32 +710,32 @@ export function RecordsIntakeScreen({
                   onClick={() => setInspectedBucket(b)}
                   className="w-full flex-1 flex items-center justify-between gap-[0.45cqw] px-[0.45cqw] hover:bg-white/[0.08] text-left cursor-pointer transition-colors"
                 >
-                  <span className="wp-rre-serif text-[0.85cqw] font-medium text-[#F4EBD6] truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+                  <span className="wp-rre-serif text-[clamp(13.5px,1.2cqw,22px)] font-medium text-[#F4EBD6] truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
                     {b.shortLabel}
                   </span>
                   <FacetedPilotLamp
                     status={b.status}
-                    className="w-[1.38cqw] h-[1.38cqw] shrink-0"
+                    className="w-[1.52cqw] h-[1.52cqw] shrink-0"
                   />
                 </button>
               ))}
             </div>
           ) : (
             <div className="flex-1 flex flex-col justify-between px-[0.4cqw] py-[0.3cqw] text-[#EFE6D2]">
-              <div className="space-y-[0.45cqw] text-[0.78cqw]">
-                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.3cqw]">
+              <div className="space-y-[0.4cqw] text-[clamp(13px,1.08cqw,20px)]">
+                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.26cqw]">
                   <span className="text-[#C8B99B]">Indexed Documents</span>
                   <span className="font-mono font-bold text-[#8CF5B8]">
                     {readyDocs} / {totalDocs}
                   </span>
                 </div>
-                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.3cqw]">
+                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.26cqw]">
                   <span className="text-[#C8B99B]">Readable Pages</span>
                   <span className="font-mono font-bold text-[#FFF3D1]">
                     {totalReadablePages}
                   </span>
                 </div>
-                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.3cqw]">
+                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.26cqw]">
                   <span className="text-[#C8B99B]">OCR Scanned Pages</span>
                   <span className="font-mono font-bold text-[#93C5FD]">
                     {ocrRecoveredPages}
@@ -754,10 +754,10 @@ export function RecordsIntakeScreen({
                   type="button"
                   onClick={onRefreshBundle}
                   disabled={isRefreshingBundle}
-                  className="w-full h-[2.1cqw] rounded border border-[#C5A059]/60 bg-[#081C38] hover:bg-[#102E57] text-[#FFE394] font-semibold text-[0.74cqw] flex items-center justify-center gap-[0.35cqw] cursor-pointer transition-colors"
+                  className="w-full h-[2.45cqw] rounded border border-[#C5A059]/60 bg-[#081C38] hover:bg-[#102E57] text-[#FFE394] font-semibold text-[clamp(12.5px,1.02cqw,19px)] flex items-center justify-center gap-[0.35cqw] cursor-pointer transition-colors"
                 >
                   <RefreshCw
-                    className={`w-[0.8cqw] h-[0.8cqw] ${isRefreshingBundle ? "animate-spin" : ""}`}
+                    className={`w-[0.95cqw] h-[0.95cqw] ${isRefreshingBundle ? "animate-spin" : ""}`}
                   />
                   <span>{isRefreshingBundle ? "Re-scanning Vault…" : "Re-scan Vault PDFs"}</span>
                 </button>
@@ -771,10 +771,10 @@ export function RecordsIntakeScreen({
           type="button"
           onClick={onOpenDocumentsTab}
           style={{ left: "20.0%", top: "89.2%", width: "11.4%", height: "7.4%" }}
-          className="absolute z-20 flex items-center justify-center gap-[0.42cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.55cqw]"
+          className="absolute z-20 flex items-center justify-center gap-[0.42cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.45cqw]"
         >
-          <Settings className="w-[1.35cqw] h-[1.35cqw] text-[#1A1004] shrink-0" />
-          <span className="wp-rre-serif font-extrabold text-[0.78cqw] leading-[1.08] text-[#1A1004] text-left drop-shadow-[0_1px_0_rgba(255,245,214,0.55)]">
+          <Settings className="w-[1.55cqw] h-[1.55cqw] text-[#1A1004] shrink-0" />
+          <span className="wp-rre-serif font-extrabold text-[clamp(12.5px,1.08cqw,20px)] leading-[1.06] text-[#1A1004] text-left drop-shadow-[0_1px_0_rgba(255,245,214,0.55)]">
             Manage
             <br />
             Documents
@@ -787,20 +787,20 @@ export function RecordsIntakeScreen({
           style={{ left: "32.5%", top: "88.2%", width: "36.2%", height: "9.2%" }}
           className="wp-rre-begin-btn absolute z-20 flex items-center justify-center gap-[0.6cqw] rounded-full active:scale-[0.99] transition-all cursor-pointer"
         >
-          <span className="wp-rre-serif font-extrabold text-[1.34cqw] tracking-[0.06em] text-[#FFF9E4] drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
+          <span className="wp-rre-serif font-extrabold text-[clamp(19px,1.78cqw,34px)] tracking-[0.06em] text-[#FFF9E4] drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
             BEGIN RECORDS REVIEW
           </span>
-          <ChevronRight className="w-[1.45cqw] h-[1.45cqw] text-[#FFF9E4] stroke-[2.6] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
+          <ChevronRight className="w-[1.75cqw] h-[1.75cqw] text-[#FFF9E4] stroke-[2.6] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
         </button>
 
         <button
           type="button"
           onClick={() => setHistoryOpen(true)}
           style={{ left: "70.0%", top: "89.2%", width: "13.0%", height: "7.4%" }}
-          className="absolute z-20 flex items-center justify-center gap-[0.42cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.55cqw]"
+          className="absolute z-20 flex items-center justify-center gap-[0.42cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.45cqw]"
         >
-          <History className="w-[1.35cqw] h-[1.35cqw] text-[#1A1004] shrink-0" />
-          <span className="wp-rre-serif font-extrabold text-[0.78cqw] leading-[1.08] text-[#1A1004] text-left drop-shadow-[0_1px_0_rgba(255,245,214,0.55)]">
+          <History className="w-[1.55cqw] h-[1.55cqw] text-[#1A1004] shrink-0" />
+          <span className="wp-rre-serif font-extrabold text-[clamp(12.5px,1.08cqw,20px)] leading-[1.06] text-[#1A1004] text-left drop-shadow-[0_1px_0_rgba(255,245,214,0.55)]">
             Review
             <br />
             History
@@ -811,7 +811,7 @@ export function RecordsIntakeScreen({
       <Dialog open={Boolean(inspectedBucket)} onOpenChange={(o) => !o && setInspectedBucket(null)}>
         <DialogContent className="bg-[#06152B] border border-[#C5A059]/60 text-[#FFF4D4] max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg text-[#FFF4D4] flex items-center gap-2.5">
+            <DialogTitle className="font-serif text-xl text-[#FFF4D4] flex items-center gap-2.5">
               {inspectedBucket && (
                 <FacetedPilotLamp status={inspectedBucket.status} className="w-6 h-6 shrink-0" />
               )}
@@ -819,7 +819,7 @@ export function RecordsIntakeScreen({
                 {inspectedBucket?.label} ({inspectedBucket?.count ?? 0})
               </span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#C6B697]">
+            <DialogDescription className="text-sm text-[#C6B697]">
               {inspectedBucket?.statusNote}
             </DialogDescription>
           </DialogHeader>
@@ -832,10 +832,10 @@ export function RecordsIntakeScreen({
                   className="p-3 rounded-lg bg-[#030D1C] border border-[#3A2C18] flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-[#FFF4D4] truncate">
+                    <div className="text-base font-medium text-[#FFF4D4] truncate">
                       {f.fileName}
                     </div>
-                    <div className="text-xs text-[#C6B697]">
+                    <div className="text-sm text-[#C6B697]">
                       {f.documentType}
                       {f.documentDate ? ` · ${f.documentDate}` : ""}
                       {typeof f.readablePages === "number"
@@ -850,14 +850,14 @@ export function RecordsIntakeScreen({
                       setInspectedBucket(null);
                       onSelectStep(target);
                     }}
-                    className="px-2.5 py-1 rounded bg-[#DFBE77] text-[#07162B] font-bold text-xs cursor-pointer shrink-0 hover:brightness-105"
+                    className="px-3 py-1.5 rounded bg-[#DFBE77] text-[#07162B] font-bold text-sm cursor-pointer shrink-0 hover:brightness-105"
                   >
                     Read in Binder
                   </button>
                 </div>
               ))
             ) : (
-              <div className="p-4 rounded-lg bg-[#030D1C] border border-[#3A2C18] text-xs text-[#C6B697]">
+              <div className="p-4 rounded-lg bg-[#030D1C] border border-[#3A2C18] text-sm text-[#C6B697]">
                 No files in this pneumatic vault tube yet. Click Manage Documents to upload files into {studentFullName}&apos;s vault.
               </div>
             )}
@@ -869,9 +869,9 @@ export function RecordsIntakeScreen({
                 type="button"
                 onClick={onRefreshBundle}
                 disabled={isRefreshingBundle}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 text-xs text-[#C8D6E8] hover:bg-white/10 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-white/15 text-sm text-[#C8D6E8] hover:bg-white/10 cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingBundle ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-4 h-4 ${isRefreshingBundle ? "animate-spin" : ""}`} />
                 Re-scan Vault
               </button>
             ) : (
@@ -881,7 +881,7 @@ export function RecordsIntakeScreen({
             <button
               type="button"
               onClick={onOpenDocumentsTab}
-              className="px-3 py-1.5 rounded-lg border border-[#C5A059]/60 text-xs text-[#FFE394] hover:bg-white/10 cursor-pointer"
+              className="px-3.5 py-2 rounded-lg border border-[#C5A059]/60 text-sm text-[#FFE394] hover:bg-white/10 cursor-pointer"
             >
               Open Student Documents
             </button>
@@ -893,10 +893,10 @@ export function RecordsIntakeScreen({
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="bg-[#06152B] border border-[#C5A059]/60 text-[#FFF4D4] max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg text-[#FFF4D4]">
+            <DialogTitle className="font-serif text-xl text-[#FFF4D4]">
               Review History &amp; Advocate Handoff
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#C6B697]">
+            <DialogDescription className="text-sm text-[#C6B697]">
               {studentFullName} · Started by {session?.startedByName || "Advocate"} · Last updated by{" "}
               {session?.lastEditedByName || "Advocate"}
               {session?.linkedTaskId ? ` · Linked Task #${session.linkedTaskId}` : ""}
@@ -908,7 +908,7 @@ export function RecordsIntakeScreen({
               [...historyEntries].reverse().map((h: any, idx: number) => (
                 <div
                   key={idx}
-                  className="px-3 py-2 rounded-lg bg-[#030D1C] border border-[#3A2C18] flex items-center justify-between gap-2 text-xs"
+                  className="px-3 py-2.5 rounded-lg bg-[#030D1C] border border-[#3A2C18] flex items-center justify-between gap-2 text-sm"
                 >
                   <div>
                     <span className="font-semibold text-[#FFE394]">{h.userName}</span>
@@ -917,13 +917,13 @@ export function RecordsIntakeScreen({
                       · Step {String(h.step).padStart(2, "0")} ({h.status})
                     </span>
                   </div>
-                  <span className="text-[11px] text-[#94A3B8] shrink-0">
+                  <span className="text-xs text-[#94A3B8] shrink-0">
                     {formatShortDate(h.at)}
                   </span>
                 </div>
               ))
             ) : (
-              <p className="text-xs text-[#C6B697] py-3">
+              <p className="text-sm text-[#C6B697] py-3">
                 Initial session created for {studentFullName}. Step transitions save automatically for seamless advocate handoff.
               </p>
             )}

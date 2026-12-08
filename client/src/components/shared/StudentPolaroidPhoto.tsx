@@ -188,7 +188,9 @@ export function StudentPolaroidPhoto({
       ? "w-[116px] sm:w-[132px]"
       : variant === "advocate"
       ? "w-[104px] sm:w-[114px]"
-      : "w-[112px] sm:w-[126px]";
+      : "w-[8.2cqw]";
+
+  const isBinder = variant === "binder";
 
   const promptTitle =
     variant === "portal"
@@ -205,9 +207,17 @@ export function StudentPolaroidPhoto({
         onChange={handleFileChange}
       />
 
-      <div className={`relative shrink-0 pt-4 ${variant === "advocate" ? "mb-2 mt-1" : ""}`}>
+      <div
+        className={`relative shrink-0 ${
+          isBinder ? "pt-[1.15cqw]" : "pt-4"
+        } ${variant === "advocate" ? "mb-2 mt-1" : ""}`}
+      >
         {/* 4K Antique Brass Clip gripping the top center edge of the square Polaroid frame */}
-        <BrassBulldogClip className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 w-8 h-8 z-20 object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.7)]" />
+        <BrassBulldogClip
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.7)] ${
+            isBinder ? "-top-[0.25cqw] w-[2.3cqw] h-[2.3cqw]" : "-top-1 w-8 h-8"
+          }`}
+        />
 
         <button
           type="button"
@@ -215,7 +225,9 @@ export function StudentPolaroidPhoto({
           disabled={uploadMutation.isPending}
           title={promptTitle}
           data-testid={`student-polaroid-${variant}`}
-          className={`group relative block ${sizeClass} wp-rre-polaroid-paper p-[6px] pb-[18px] border border-[#C6B18B] shadow-[0_14px_28px_rgba(0,0,0,0.65),0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.88)] -rotate-2 hover:rotate-0 transition-transform duration-200 cursor-pointer text-left rounded-none`}
+          className={`group relative block ${sizeClass} wp-rre-polaroid-paper ${
+            isBinder ? "p-[0.38cqw] pb-[0.95cqw]" : "p-[6px] pb-[18px]"
+          } border border-[#C6B18B] shadow-[0_14px_28px_rgba(0,0,0,0.65),0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.88)] -rotate-2 hover:rotate-0 transition-transform duration-200 cursor-pointer text-left rounded-none`}
         >
           <div className="relative w-full aspect-square bg-[#18273D] border border-[#3E301B]/45 overflow-hidden flex items-center justify-center rounded-none">
             {uploadMutation.isPending ? (
@@ -255,11 +267,13 @@ export function StudentPolaroidPhoto({
           </div>
 
           {/* Warm handwritten Polaroid bottom chin */}
-          <div className="mt-1.5 px-0.5 flex items-center justify-center">
-            <span className="font-serif italic text-[9.5px] leading-none text-[#4A3B22] truncate">
-              {photo ? studentFirstName || studentFullName : "Upload Student Photo"}
-            </span>
-          </div>
+          {!isBinder && (
+            <div className="mt-1.5 px-0.5 flex items-center justify-center">
+              <span className="font-serif italic text-[9.5px] leading-none text-[#4A3B22] truncate">
+                {photo ? studentFirstName || studentFullName : "Upload Student Photo"}
+              </span>
+            </div>
+          )}
         </button>
       </div>
 

@@ -20,9 +20,7 @@ export const RECORDS_REVIEW_STEPS: StepDefinition[] = [
   { step: 9, shortNum: "09", label: "Finalize", pageId: "PG-056-S09" },
 ];
 
-// Pixel-verified centers of the unified 9 brass-rimmed step medallions across all 9 pages
-const STEP_RAIL_CENTERS_PCT = [16.65, 25.45, 34.35, 43.25, 52.15, 60.95, 69.7, 78.15, 86.45];
-
+// Unified 9-step wide Admiralty brass oval rail spans cleanly inside the cleaned brass trough
 interface RecordsReviewTopRailProps {
   mode?: "intake" | "binder";
   activeStep: number;
@@ -32,11 +30,11 @@ interface RecordsReviewTopRailProps {
 }
 
 /**
- * Unified 4K Admiralty Top Header & 9-Medallion Stepper Rail carried identically
- * across ALL 9 pages (PG-056-S01 through PG-056-S09) with 0.0px shift:
+ * Unified 4K Admiralty Top Header & 9-Station Wide Brass Oval Stepper Rail carried
+ * identically across ALL 9 pages (PG-056-S01 through PG-056-S09) with 0.0px shift:
  * - Flush Top-Left Records Review return plaque inside the capsule bezel
  * - Top-Center WAYPOINT ADVOCATES / RECORDS REVIEW header cleared from brass compass rose
- * - 9 circular brass-rimmed step medallions (01..09) with warm amber active glow
+ * - 9 wide horizontal Admiralty brushed-brass oval capsules (01..09) with warm amber active glow
  */
 export function RecordsReviewTopRail({
   activeStep,
@@ -59,8 +57,8 @@ export function RecordsReviewTopRail({
         }}
         className="group absolute z-20 flex items-center justify-center gap-[0.38cqw] rounded-full bg-transparent hover:bg-white/[0.08] px-[0.75cqw] text-[#FAF0D7] hover:text-white transition-colors cursor-pointer"
       >
-        <ArrowLeft className="w-[0.88cqw] h-[0.88cqw] text-[#DFBE77] opacity-80 group-hover:opacity-100 group-hover:-translate-x-[0.12cqw] transition-all shrink-0" />
-        <span className="wp-rre-serif font-semibold text-[0.94cqw] tracking-wide truncate drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+        <ArrowLeft className="w-[1.05cqw] h-[1.05cqw] text-[#DFBE77] opacity-80 group-hover:opacity-100 group-hover:-translate-x-[0.12cqw] transition-all shrink-0" />
+        <span className="wp-rre-serif font-semibold text-[clamp(14px,1.24cqw,24px)] tracking-wide truncate drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
           Records Review
         </span>
       </button>
@@ -75,63 +73,85 @@ export function RecordsReviewTopRail({
         }}
         className="pointer-events-none absolute z-20 flex flex-col items-center justify-center text-center px-[0.4cqw]"
       >
-        <div className="wp-rre-serif font-bold text-[1.24cqw] tracking-[0.09em] text-[#FFF3D1] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] leading-none">
+        <div className="wp-rre-serif font-bold text-[clamp(18px,1.64cqw,32px)] tracking-[0.08em] text-[#FFF3D1] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] leading-none">
           WAYPOINT ADVOCATES
         </div>
-        <div className="mt-[0.26cqw] flex items-center justify-center gap-[0.55cqw] w-[88%]">
+        <div className="mt-[0.22cqw] flex items-center justify-center gap-[0.5cqw] w-[92%]">
           <span className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#DFBE77]/80" />
-          <span className="wp-rre-serif text-[0.72cqw] tracking-[0.2em] text-[#F1D898] uppercase font-semibold leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+          <span className="wp-rre-serif text-[clamp(11.5px,0.96cqw,19px)] tracking-[0.18em] text-[#F1D898] uppercase font-semibold leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
             RECORDS REVIEW
           </span>
           <span className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#DFBE77]/80" />
         </div>
       </div>
 
-      {/* Unified 9-Station Circular Brass Medallion Stepper Rail (Carried Through All 9 Pages) */}
-      <nav aria-label="Records Review Steps" className="contents">
-        {RECORDS_REVIEW_STEPS.map((s, idx) => {
-          const isActive = activeStep === s.step;
-          const isPast = s.step < activeStep;
-          return (
-            <button
-              key={s.step}
-              type="button"
-              onClick={() => onSelectStep(s.step)}
-              title={`${s.shortNum} ${s.label} (${s.pageId})`}
-              style={{
-                left: `${STEP_RAIL_CENTERS_PCT[idx]}%`,
-                top: "15.5%",
-                width: "min(4.95cqw, 8.8cqh)",
-                height: "min(4.95cqw, 8.8cqh)",
-                transform: "translate(-50%, -50%)",
-              }}
-              className={`wp-rre-step-pill absolute z-20 rounded-full flex flex-col items-center justify-center px-[0.22cqw] text-center cursor-pointer ${
-                isActive
-                  ? "wp-rre-step-active-glow border-[1.5px] border-[#FFE598]"
-                  : "border border-transparent hover:border-[#F0D182]/75 hover:bg-white/[0.05]"
-              }`}
-            >
-              <span
-                className={`wp-rre-serif font-bold text-[0.96cqw] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
-                  isActive
-                    ? "text-[#8CF5B8]"
-                    : isPast
-                    ? "text-[#6EE7B7]"
-                    : "text-[#F2DCAB]"
-                }`}
-              >
-                {s.shortNum}
-              </span>
-              <span
-                className={`wp-rre-serif text-[0.54cqw] leading-[1.06] font-semibold mt-[0.18cqw] line-clamp-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
-                  isActive ? "text-[#FFF9E6]" : "text-[#E3ECF7]"
-                }`}
-              >
-                {s.label}
-              </span>
-            </button>
-          );
-        })}
+      {/* Unified 9-Station Wide Brass Oval Stepper Rail (Carried Through All 9 Pages) */}
+      <nav
+        aria-label="Records Review Steps"
+        style={{
+          left: "12.55%",
+          top: "12.25%",
+          width: "76.4%",
+          height: "6.5%",
+        }}
+        className="absolute z-20 flex items-center"
+      >
+        {/* Subtle horizontal antique-brass conduit bar connecting all 9 oval stations */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-[1.5%] right-[1.5%] top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-[#8E6A2C]/70 via-[#E7C679]/85 to-[#8E6A2C]/70 shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
+        />
+
+        <div className="relative z-10 w-full h-full flex items-center justify-between gap-[0.12cqw]">
+          {RECORDS_REVIEW_STEPS.map((s, idx) => {
+            const isActive = activeStep === s.step;
+            const isPast = s.step < activeStep;
+            return (
+              <React.Fragment key={s.step}>
+                <button
+                  type="button"
+                  onClick={() => onSelectStep(s.step)}
+                  title={`${s.shortNum} ${s.label} (${s.pageId})`}
+                  className={`wp-rre-step-oval flex-1 min-w-0 h-full rounded-[1.35cqw] flex flex-col items-center justify-center px-[0.34cqw] py-[0.1cqw] text-center cursor-pointer overflow-hidden ${
+                    isActive
+                      ? "wp-rre-step-oval-active"
+                      : isPast
+                      ? "wp-rre-step-oval-past"
+                      : "wp-rre-step-oval-idle"
+                  }`}
+                >
+                  <span
+                    className={`wp-rre-serif font-extrabold text-[clamp(11px,1.0cqw,18.5px)] leading-none tracking-[0.06em] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
+                      isActive
+                        ? "text-[#9BF8C3]"
+                        : isPast
+                        ? "text-[#6EE7B7]"
+                        : "text-[#F2DCAB]"
+                    }`}
+                  >
+                    {s.shortNum}
+                  </span>
+                  <span
+                    className={`wp-rre-serif text-[clamp(10px,0.8cqw,15.5px)] leading-[1.06] font-semibold mt-[0.14cqw] max-w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
+                      isActive ? "text-[#FFFDF2]" : "text-[#E6EEF9]"
+                    }`}
+                  >
+                    {s.label}
+                  </span>
+                </button>
+
+                {idx < RECORDS_REVIEW_STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none shrink-0 text-[clamp(8px,0.65cqw,12px)] font-bold leading-none text-[#DFBE77]/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] select-none"
+                  >
+                    ▸
+                  </span>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
       </nav>
     </>
   );
