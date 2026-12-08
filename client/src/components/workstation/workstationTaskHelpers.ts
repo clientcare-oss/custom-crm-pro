@@ -1,4 +1,5 @@
 import type { AssignmentFilterValue } from "@/components/tasks/TaskAssignmentArea";
+import { resolveRecordsReviewTaskTarget } from "@/lib/recordsReviewLaunch";
 import type { WorkstationInternalTask, WorkstationStudentTask } from "./WorkstationTaskRow";
 
 export type UnifiedStatusFilter =
@@ -63,7 +64,7 @@ export interface WorkstationTaskItem {
 }
 
 export interface TaskWorkAction {
-  kind: "call" | "meeting" | "student" | "file" | "messages";
+  kind: "call" | "meeting" | "student" | "file" | "messages" | "records_review";
   label: string;
   targetPath?: string;
   externalUrl?: string;
@@ -295,13 +296,44 @@ export function buildUnifiedTaskItems(
  */
 export function resolveTaskWorkAction(
   item: WorkstationTaskItem,
-  contacts: Array<{ id: number; phone?: string | null; firstName?: string | null; lastName?: string | null }>
+  contacts: Array<{
+    id: number;
+    phone?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    jobTitle?: string | null;
+    parentContactId?: number | null;
+    studentStatus?: string | null;
+    caseId?: string | null;
+  }>
 ): TaskWorkAction | null {
   const haystack = `${item.title} ${item.description ?? ""}`.toLowerCase();
   const linkedContact = item.linkedStudentId
     ? contacts.find((c) => c.id === item.linkedStudentId)
     : undefined;
   const phone = linkedContact?.phone?.trim() || "";
+
+  const recordsReviewTarget = resolveRecordsReviewTaskTarget(
+    {
+      id: item.id,
+      kind: item.kind,
+      title: item.title,
+      description: item.description,
+      linkedStudentId: item.linkedStudentId,
+      studentName: item.linkedStudentName,
+    },
+    contacts
+  );
+  if (recordsReviewTarget) {
+    return {
+      kind: "records_review",
+      label: item.normalizedStatus === "in_progress" ? "Resume Records Review" : "Start Records Review",
+      targetPath: recordsReviewTarget.path,
+      subtitle: recordsReviewTarget.studentName
+        ? `Open Records Review Engine for ${recordsReviewTarget.studentName}`
+        : "Choose student in Records Review Engine",
+    };
+  }
 
   if (/\b(call|callback|call back|phone|voicemail|dial|ring)\b/.test(haystack)) {
     return {

@@ -79,8 +79,10 @@ import { waypointPlacesRouter } from "./routers/waypointPlaces";
 import { studioRouter } from "./routers/studio";
 import { paymentStationRouter } from "./routers/paymentStation";
 import { waypointRadioRouter } from "./routers/waypointRadio";
+import { recordsReviewEngineRouter } from "./routers/recordsReviewEngine";
 
 export const appRouter = router({
+  recordsReviewEngine: recordsReviewEngineRouter,
   paymentStation: paymentStationRouter,
   studio: studioRouter,
   waypointPlaces: waypointPlacesRouter,

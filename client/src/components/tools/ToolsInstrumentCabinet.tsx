@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { Search, X, ChevronLeft, ChevronRight, HelpCircle, MoreHorizontal } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
 import PageIdBadge from "@/components/PageIdBadge";
 import {
   buildAllInstruments,
@@ -36,6 +37,8 @@ export function ToolsInstrumentCabinet({
   >("Meeting");
   const [questionIndex, setQuestionIndex] = useState<number>(2);
   const [requestModalOpen, setRequestModalOpen] = useState<boolean>(false);
+  const { user } = useAuth();
+  const includeAdvocateOnly = user?.role !== "client";
 
   const allInstruments = useMemo(
     () =>
@@ -44,8 +47,9 @@ export function ToolsInstrumentCabinet({
         setLocation,
         onOpenIepComparisonModal,
         onOpenRecorderModal,
+        includeAdvocateOnly,
       }),
-    [contactId, setLocation, onOpenIepComparisonModal, onOpenRecorderModal]
+    [contactId, setLocation, onOpenIepComparisonModal, onOpenRecorderModal, includeAdvocateOnly]
   );
 
   const filteredInstruments = useMemo(() => {

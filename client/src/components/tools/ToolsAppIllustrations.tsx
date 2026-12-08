@@ -492,6 +492,46 @@ export function Tool3DAppIcon({
     );
   }
 
+  // Records Review Engine — Deep Navy & Brass Folder + Magnifying Glass Badge
+  if (id === "records-review-engine") {
+    return (
+      <svg viewBox="0 0 96 96" fill="none" className={`${dims} shrink-0 select-none`}>
+        <defs>
+          <radialGradient id="rreBg" cx="28%" cy="18%" r="85%">
+            <stop offset="0%" stopColor="#264C88" />
+            <stop offset="52%" stopColor="#0E254D" />
+            <stop offset="100%" stopColor="#050F24" />
+          </radialGradient>
+          <linearGradient id="rreFolder" x1="16" y1="22" x2="78" y2="76" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFF0C4" />
+            <stop offset="50%" stopColor="#DFBE77" />
+            <stop offset="100%" stopColor="#9E7D3B" />
+          </linearGradient>
+        </defs>
+        <rect
+          x="2"
+          y="2"
+          width="92"
+          height="92"
+          rx="22"
+          fill="url(#rreBg)"
+          stroke="#DFBE77"
+          strokeOpacity="0.65"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M16 30C16 26.7 18.7 24 22 24H39L44 30H74C77.3 30 80 32.7 80 36V68C80 71.3 77.3 74 74 74H22C18.7 74 16 71.3 16 68V30Z"
+          fill="url(#rreFolder)"
+          stroke="#FFF4D4"
+          strokeOpacity="0.7"
+          strokeWidth="1.2"
+        />
+        <circle cx="54" cy="52" r="12" fill="#07162B" stroke="#FFF4D4" strokeWidth="2.5" />
+        <line x1="63" y1="61" x2="72" y2="70" stroke="#FFF4D4" strokeWidth="3.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
   // Remaining Waypoint Tools 3D Glossy Badge
   return (
     <svg viewBox="0 0 96 96" fill="none" className={`${dims} shrink-0 select-none`}>

@@ -20,6 +20,7 @@ import {
   type PlacedRadarShip,
   type RadarTaskItem,
 } from "@/lib/harborRadarTasks";
+import { isRecordsReviewTask } from "@/lib/recordsReviewLaunch";
 
 /** Crisp miniature maritime ship icon for the left Harbor Status header row */
 function MiniShipGlyph() {
@@ -289,14 +290,17 @@ export function TaskCommandDrawer({
 
       {/* Primary Action Buttons */}
       <div className="flex items-center gap-2 mt-3.5">
-        {!task.isInProgress && (
+        {(!task.isInProgress || isRecordsReviewTask(task.title, task.description)) && (
           <button
             type="button"
             disabled={isBusy}
             onClick={() => onStartTask(task)}
             className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-bold bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border border-[#FFE394]/50 hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
           >
-            <Play className="w-3.5 h-3.5 fill-current" /> Start Now
+            <Play className="w-3.5 h-3.5 fill-current" />{" "}
+            {isRecordsReviewTask(task.title, task.description) && task.isInProgress
+              ? "Resume Review"
+              : "Start Now"}
           </button>
         )}
         <button

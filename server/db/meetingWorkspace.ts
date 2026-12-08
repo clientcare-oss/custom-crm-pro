@@ -2,6 +2,7 @@ import { eq, desc } from "drizzle-orm";
 import { getDb } from "./connection";
 import { queryCloudflareD1, getLocalDbClient } from "../_core/d1Client";
 import { meetingWorkspaces, type MeetingWorkspace, type InsertMeetingWorkspace } from "../../drizzle/schema";
+import { resolveStudentVaultFileBinary } from "../services/vaultBinaryResolver";
 
 /**
  * Ensures the meeting_workspaces table exists in D1/SQLite.
@@ -567,7 +568,8 @@ export async function isFileLinkedToStudent(
 }
 
 /**
- * Resolves the binary PDF buffer for an authorized vault file from memory, local uploads/, or D1/SQLite file_blobs.
+ * Resolves the binary PDF buffer for an authorized vault file across memory, data URLs,
+ * local uploads/, D1/SQLite file_blobs (`key` & legacy `file_key`), Cloudflare R2, and HTTPS URLs.
  * Never exposes public storage URLs or credentials.
  */
 export async function resolveVaultFileBinary(fileRecord: {
@@ -578,70 +580,7 @@ export async function resolveVaultFileBinary(fileRecord: {
   pdfBuffer?: Buffer | Uint8Array;
   base64Data?: string;
 }): Promise<Buffer | null> {
-  if (fileRecord.pdfBuffer) {
-    return Buffer.from(fileRecord.pdfBuffer);
-  }
-  if (fileRecord.base64Data) {
-    return Buffer.from(fileRecord.base64Data, "base64");
-  }
-
-  const candidateKeys = new Set<string>();
-  if (fileRecord.fileKey && String(fileRecord.fileKey).trim()) {
-    candidateKeys.add(String(fileRecord.fileKey).trim().replace(/^\/+/, ""));
-  }
-  if (fileRecord.fileUrl && String(fileRecord.fileUrl).trim()) {
-    const urlStr = String(fileRecord.fileUrl).trim();
-    if (urlStr.startsWith("/api/storage/")) {
-      candidateKeys.add(
-        decodeURIComponent(urlStr.replace(/^\/api\/storage\//, "")).replace(
-          /^\/+/,
-          ""
-        )
-      );
-    } else if (urlStr.startsWith("/")) {
-      candidateKeys.add(urlStr.replace(/^\/+/, ""));
-    }
-  }
-  if (fileRecord.fileName && String(fileRecord.fileName).trim()) {
-    const rawName = String(fileRecord.fileName).trim();
-    const normalizedName = rawName.replace(/\s+/g, "_");
-    candidateKeys.add(`iep-documents/${normalizedName}`);
-    candidateKeys.add(`iep-documents/${rawName}`);
-  }
-
-  // 1. Check local uploads/ directory safely (preventing path traversal)
-  try {
-    const fs = await import("fs");
-    const path = await import("path");
-    const uploadsBase = path.resolve(process.cwd(), "uploads");
-    for (const key of Array.from(candidateKeys)) {
-      const safeRel = key.replace(/\.\./g, "");
-      const candidatePath = path.resolve(uploadsBase, safeRel);
-      if (
-        candidatePath.startsWith(uploadsBase) &&
-        fs.existsSync(candidatePath) &&
-        fs.statSync(candidatePath).isFile()
-      ) {
-        return fs.readFileSync(candidatePath);
-      }
-    }
-  } catch {}
-
-  // 2. Check file_blobs table in D1 / local SQLite
-  try {
-    for (const key of Array.from(candidateKeys)) {
-      const rows = await queryCloudflareD1(
-        "SELECT * FROM file_blobs WHERE file_key = ? LIMIT 1",
-        [key]
-      );
-      const row = rows?.[0] as Record<string, any> | undefined;
-      const blobBase64 = row?.data || row?.base64_data || row?.blob_data;
-      if (blobBase64) {
-        return Buffer.from(String(blobBase64), "base64");
-      }
-    }
-  } catch {}
-
-  return null;
+  const resolved = await resolveStudentVaultFileBinary(fileRecord);
+  return resolved?.buffer ?? null;
 }
 

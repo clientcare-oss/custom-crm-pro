@@ -61,12 +61,74 @@ export function buildAllInstruments({
   setLocation,
   onOpenIepComparisonModal,
   onOpenRecorderModal,
+  includeAdvocateOnly = true,
 }: {
   contactId?: number;
   setLocation: (path: string) => void;
   onOpenIepComparisonModal: () => void;
   onOpenRecorderModal: () => void;
+  includeAdvocateOnly?: boolean;
 }): InstrumentDefinition[] {
+  const advocateOnlyInstruments: InstrumentDefinition[] = includeAdvocateOnly
+    ? [
+        {
+          id: "records-review-engine",
+          sku: "PG-056 · ADVOCATE ONLY",
+          drawerTitle: "Records Review Engine",
+          drawerSubtitle: "10-screen student records review with team handoff.",
+          icon: Search,
+          categoryOverline: "ADVOCATE WORKSPACE · RECORDS REVIEW",
+          stageTitle: "Records Review Engine",
+          stageSubtitle:
+            "Advocate-only student-specific 10-screen workflow where any advocate can pick up and finish.",
+          inspectorSubtitle: "Resumable multi-advocate records review",
+          valueHeadline: "Pick up any student's review right where the team left off.",
+          valueSubheadline:
+            "Every screen (PG-056-S01 through PG-056-S10) saves per-student state automatically.",
+          includedLabel: "Advocate Side Only",
+          previewCardTitle: "Handoff & Resume",
+          previewLines: [
+            {
+              speaker: "Student Link:",
+              text: "Each student case tracks its own 10-screen progress inside Student More Hub (PG-030-MORE).",
+            },
+            {
+              speaker: "Task Launch:",
+              text: "Starting a records review task takes you straight into that student's session.",
+            },
+          ],
+          placardHeader: "WORKFLOW HANDOFF",
+          placardQuote:
+            "Return anytime to resume your screen, or let another advocate finish seamlessly.",
+          ctaLabel: "Open Records Review Engine",
+          capabilities: [
+            "Student-specific resume",
+            "10 numbered sub-pages",
+            "Multi-advocate handoff",
+          ],
+          howItWorksSteps: [
+            {
+              title: "1. Open from a Student or Task",
+              detail:
+                "Launch from Student Workspace → More Hub or any Records Review task.",
+            },
+            {
+              title: "2. Step through Screens 1–10",
+              detail:
+                "Progress and advocate attribution save continuously across PG-056-S01 through PG-056-S10.",
+            },
+          ],
+          taskCategory: "document",
+          onOpen: () =>
+            setLocation(
+              contactId
+                ? `/students/${contactId}/records-review`
+                : "/tools/records-review-engine"
+            ),
+        },
+      ]
+    : [];
+
   return [
     // 1. First Mate
     {
@@ -227,6 +289,8 @@ export function buildAllInstruments({
             : "/tools/pwn-decoder"
         ),
     },
+
+    ...advocateOnlyInstruments,
 
     // 3. Parent Concerns (Worksheet Studio)
     {

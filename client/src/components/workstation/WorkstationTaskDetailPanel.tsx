@@ -5,6 +5,7 @@ import {
   Circle,
   Clock,
   ExternalLink,
+  FileSearch,
   FileText,
   FolderOpen,
   MessageSquare,
@@ -236,6 +237,17 @@ export function WorkstationTaskDetailPanel({
 
   const handleTriggerWorkAction = () => {
     if (!workAction) return;
+    if (workAction.kind === "records_review") {
+      if (item.kind === "general" && item.normalizedStatus !== "in_progress" && item.normalizedStatus !== "complete") {
+        updateInternal.mutate({ id: item.id, status: "in_progress" });
+      } else if (item.kind === "project" && item.normalizedStatus !== "in_progress" && item.normalizedStatus !== "complete") {
+        updateProject.mutate({ id: item.id, status: "In Progress" });
+      }
+      if (workAction.targetPath) {
+        onNavigate(workAction.targetPath);
+      }
+      return;
+    }
     if (workAction.telHref) {
       window.open(workAction.telHref, "_self");
       return;
@@ -351,6 +363,8 @@ export function WorkstationTaskDetailPanel({
       ? Phone
       : workAction?.kind === "meeting"
       ? Video
+      : workAction?.kind === "records_review"
+      ? FileSearch
       : workAction?.kind === "file"
       ? FileText
       : workAction?.kind === "messages"

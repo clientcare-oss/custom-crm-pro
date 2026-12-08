@@ -1,0 +1,432 @@
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { router, protectedProcedure } from "../_core/trpc";
+import * as db from "../db";
+import {
+  findAuthorizedStudentVaultFile,
+  listStudentReviewDocuments,
+  loadAndIndexStudentReviewDocument,
+  prepareStudentRecordsReviewBundle,
+  runEvaluationsToIepComparison,
+  runFirstMateRecordsReview,
+  searchIndexedDocument,
+  updateVaultRecordMetadata,
+  verifySourceReferenceAgainstIndex,
+  resolveRecordGroup,
+  type IndexedDocumentResult,
+  type VaultFileRecordLike,
+} from "../services/recordsReviewBundle";
+import { classifyDocument } from "../services/documentClassifier";
+
+function assertAdvocateOrStaff(ctx: { user?: { role?: string | null } | null }) {
+  if (!ctx.user || ctx.user.role === "client") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Records Review Engine is restricted to Waypoint advocates and staff.",
+    });
+  }
+}
+
+async function resolveStudentRecord(studentContactId: number) {
+  let resolvedId = studentContactId;
+  let contact = await db.getContactById(studentContactId);
+
+  if (
+    contact &&
+    (contact.jobTitle === "Parent" ||
+      (!contact.gradeLevel && (contact.parentContactId ?? null) === null))
+  ) {
+    try {
+      const children = await db.getStudentsByParentContactId(studentContactId);
+      if (Array.isArray(children) && children.length > 0 && children[0]) {
+        contact = children[0];
+        resolvedId = children[0].id;
+      }
+    } catch {}
+  }
+
+  const fullName = contact
+    ? `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || `Student #${resolvedId}`
+    : `Student #${resolvedId}`;
+
+  return {
+    resolvedId,
+    student: {
+      id: resolvedId,
+      firstName: contact?.firstName ?? null,
+      lastName: contact?.lastName ?? null,
+      fullName,
+      caseId: contact?.caseId ?? null,
+      gradeLevel: contact?.gradeLevel ?? null,
+      schoolName: contact?.schoolName ?? null,
+      parentContactId: contact?.parentContactId ?? null,
+    },
+  };
+}
+
+function getActorInfo(ctx: { user?: { id?: number | null; name?: string | null; email?: string | null } | null }) {
+  return {
+    userId: ctx.user?.id ?? null,
+    userName: ctx.user?.name?.trim() || ctx.user?.email?.trim() || "Advocate",
+  };
+}
+
+export const recordsReviewEngineRouter = router({
+  /** Gets or initializes a persistent student-specific Records Review Engine session. */
+  getOrCreate: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        taskId: z.number().optional(),
+        taskKind: z.enum(["general", "project"]).optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const actor = getActorInfo(ctx);
+      const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
+      const session = await db.getOrCreateRecordsReviewSession({
+        studentContactId: resolvedId,
+        actorUserId: actor.userId,
+        actorName: actor.userName,
+        linkedTaskId: input.taskId ?? null,
+        linkedTaskKind: input.taskKind ?? null,
+      });
+      return { session, student };
+    }),
+
+  /** Lightweight read-only session lookup for PG-030-MORE status display without side effects. */
+  getSummaryByStudent: protectedProcedure
+    .input(z.object({ studentContactId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const session = await db.getRecordsReviewSessionByStudentId(resolvedId);
+      return { session };
+    }),
+
+  /** Lists active/saved Records Review Engine sessions across all students for advocate pickup. */
+  listActive: protectedProcedure.query(async ({ ctx }) => {
+    assertAdvocateOrStaff(ctx);
+    const sessions = await db.listRecordsReviewSessions();
+    const contacts = await db.getContactsByOwner().catch(() => []);
+    const byId = new Map<number, (typeof contacts)[number]>();
+    for (const c of contacts) {
+      byId.set(c.id, c);
+    }
+
+    return {
+      sessions: sessions.map((s) => {
+        const c = byId.get(s.studentContactId);
+        const studentName = c
+          ? `${c.firstName || ""} ${c.lastName || ""}`.trim() || `Student #${s.studentContactId}`
+          : `Student #${s.studentContactId}`;
+        return {
+          ...s,
+          studentName,
+          caseId: c?.caseId ?? null,
+        };
+      }),
+    };
+  }),
+
+  /** Saves progress/step state for a student review so the same or another advocate can resume later. */
+  saveProgress: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        currentStep: z.number().int().min(1).max(10).optional(),
+        status: z.enum(["not_started", "in_progress", "completed"]).optional(),
+        taskId: z.number().optional(),
+        taskKind: z.enum(["general", "project"]).optional(),
+        handoffNotes: z.string().max(2000).nullable().optional(),
+        stepDataPatch: z.record(z.string(), z.unknown()).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const actor = getActorInfo(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const session = await db.saveRecordsReviewSessionProgress({
+        studentContactId: resolvedId,
+        actorUserId: actor.userId,
+        actorName: actor.userName,
+        currentStep: input.currentStep,
+        status: input.status,
+        linkedTaskId: input.taskId ?? null,
+        linkedTaskKind: input.taskKind ?? null,
+        handoffNotes: input.handoffNotes,
+        stepDataPatch: input.stepDataPatch,
+      });
+      return { session };
+    }),
+
+  /** Lists classified student vault documents available for Records Review Engine. */
+  listDocuments: protectedProcedure
+    .input(z.object({ studentContactId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const records = await listStudentReviewDocuments(resolvedId);
+      return {
+        studentContactId: resolvedId,
+        documents: records.map((r) => {
+          const fileName = String(r.fileName || "Document");
+          const classified = classifyDocument(fileName);
+          return {
+            fileId: Number(r.id),
+            fileName,
+            recordGroup: resolveRecordGroup(r),
+            documentType: String(r.documentType || classified.documentType),
+            category: r.category ?? null,
+            documentDate: r.documentDate ?? classified.extractedDate ?? null,
+            uploadedAt: r.uploadedAt ? String(r.uploadedAt) : null,
+            isCurrentPlan: r.isCurrentPlan === 1 || r.isCurrentPlan === true,
+          };
+        }),
+      };
+    }),
+
+  /** Prepares the complete document inventory + indexed/OCR bundle for a student. */
+  prepareBundle: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        fileIds: z.array(z.number()).optional(),
+        forceReindex: z.boolean().optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return prepareStudentRecordsReviewBundle({
+        ctx,
+        studentContactId: resolvedId,
+        fileIds: input.fileIds,
+        forceReindex: input.forceReindex,
+      });
+    }),
+
+  /** Loads, resolves binary (disk/D1/R2), and OCR-indexes a single student vault document. */
+  getDocument: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        fileId: z.number(),
+        workspaceId: z.number().optional(),
+        forceReindex: z.boolean().optional(),
+        includePdfBase64: z.boolean().optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return loadAndIndexStudentReviewDocument({
+        ctx,
+        studentContactId: resolvedId,
+        fileId: input.fileId,
+        workspaceId: input.workspaceId ?? null,
+        forceReindex: input.forceReindex,
+        includePdfBase64: input.includePdfBase64,
+      });
+    }),
+
+  /** Searches across all indexed/OCR pages of a student vault PDF. */
+  searchDocument: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        fileId: z.number(),
+        query: z.string(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const loaded = await loadAndIndexStudentReviewDocument({
+        ctx,
+        studentContactId: resolvedId,
+        fileId: input.fileId,
+        includePdfBase64: false,
+      });
+      if (!loaded.index) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: loaded.message || `Document "${loaded.fileName}" is unavailable for search.`,
+        });
+      }
+      return searchIndexedDocument(loaded.index, input.query);
+    }),
+
+  /** Verifies a quoted excerpt or citation against an indexed/OCR PDF page. */
+  verifyCitation: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        fileId: z.number(),
+        pdfPageNumber: z.number().nullable().optional(),
+        excerpt: z.string().nullable().optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      const loaded = await loadAndIndexStudentReviewDocument({
+        ctx,
+        studentContactId: resolvedId,
+        fileId: input.fileId,
+        includePdfBase64: false,
+      });
+      if (!loaded.index) {
+        return {
+          documentId: loaded.fileId,
+          fileName: loaded.fileName,
+          contentFingerprint: "",
+          pdfPageNumber: input.pdfPageNumber ?? null,
+          printedPageLabel: null,
+          excerpt: input.excerpt ?? null,
+          boundingBoxes: [],
+          verificationStatus: "unverified" as const,
+          verificationReason: loaded.message || "Source needs verification — document binary unavailable",
+        };
+      }
+      return verifySourceReferenceAgainstIndex(loaded.index, {
+        pdfPageNumber: input.pdfPageNumber,
+        excerpt: input.excerpt,
+      });
+    }),
+
+  /** Updates record group categorization or documented date for a student vault document. */
+  updateDocumentMetadata: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        fileId: z.number(),
+        recordGroup: z.enum([
+          "current_iep",
+          "school_evaluation",
+          "outside_evaluation",
+          "historical_iep",
+        ]),
+        documentDate: z.string().nullable().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      await findAuthorizedStudentVaultFile(ctx, resolvedId, input.fileId);
+      return updateVaultRecordMetadata({
+        studentContactId: resolvedId,
+        fileId: input.fileId,
+        recordGroup: input.recordGroup,
+        documentDate: input.documentDate,
+      });
+    }),
+
+  /** Compares selected evaluations against the designated Current IEP using full resolved/OCR indexes. */
+  compareEvaluationsWithIep: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        currentIepFileId: z.number(),
+        evaluationFileIds: z.array(z.number()),
+        sectionFilter: z.string().optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
+      const currentIep = await loadAndIndexStudentReviewDocument({
+        ctx,
+        studentContactId: resolvedId,
+        fileId: input.currentIepFileId,
+        includePdfBase64: false,
+      });
+      const evals: Array<{
+        fileRecord: VaultFileRecordLike;
+        index: IndexedDocumentResult | null;
+        status: "ready" | "unavailable" | "unsupported";
+      }> = [];
+      for (const evalId of input.evaluationFileIds) {
+        if (evalId === input.currentIepFileId) continue;
+        const loaded = await loadAndIndexStudentReviewDocument({
+          ctx,
+          studentContactId: resolvedId,
+          fileId: evalId,
+          includePdfBase64: false,
+        });
+        evals.push({
+          fileRecord: loaded.fileRecord,
+          index: loaded.index,
+          status: loaded.status,
+        });
+      }
+      return runEvaluationsToIepComparison({
+        studentName: student.fullName,
+        currentIepFile: currentIep.fileRecord,
+        currentIepIndex: currentIep.index,
+        currentIepStatus: currentIep.status,
+        evaluations: evals,
+        sectionFilter: input.sectionFilter,
+      });
+    }),
+
+  /** Runs contextual AI Review grounded in the student's selected records (with live R2 + OCR support). */
+  runAiReview: protectedProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        action: z.enum([
+          "explain_passage",
+          "compare_eval_with_iep",
+          "find_recommendations",
+          "turn_into_question",
+          "custom_question",
+        ]),
+        selectedFileIds: z.array(z.number()),
+        activeFileId: z.number().nullable().optional(),
+        activePageNumber: z.number().nullable().optional(),
+        selectedPassageText: z.string().nullable().optional(),
+        customPrompt: z.string().nullable().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx);
+      const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
+      const uniqueIds = Array.from(
+        new Set(
+          [
+            ...input.selectedFileIds,
+            ...(input.activeFileId ? [input.activeFileId] : []),
+          ].filter((id) => id > 0)
+        )
+      );
+      const loadedRecords: Array<{
+        fileRecord: VaultFileRecordLike;
+        index: IndexedDocumentResult | null;
+        status: "ready" | "unavailable" | "unsupported";
+      }> = [];
+      for (const fid of uniqueIds) {
+        const loaded = await loadAndIndexStudentReviewDocument({
+          ctx,
+          studentContactId: resolvedId,
+          fileId: fid,
+          includePdfBase64: false,
+        });
+        loadedRecords.push({
+          fileRecord: loaded.fileRecord,
+          index: loaded.index,
+          status: loaded.status,
+        });
+      }
+      return runFirstMateRecordsReview({
+        studentName: student.fullName,
+        action: input.action,
+        records: loadedRecords,
+        activeFileId: input.activeFileId,
+        activePageNumber: input.activePageNumber,
+        selectedPassageText: input.selectedPassageText,
+        customPrompt: input.customPrompt,
+      });
+    }),
+});

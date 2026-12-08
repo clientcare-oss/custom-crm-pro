@@ -11,6 +11,14 @@
 
 import crypto from "crypto";
 import { queryCloudflareD1 } from "../_core/d1Client";
+import {
+  extractScannedPageJpegs,
+  isValidPdfBuffer,
+  tryScannedPdfImageOcr,
+  tryWorkersAiToMarkdown,
+  type MarkdownConversionOptions,
+  type OcrImageExtractorFn,
+} from "./pdfOcrFallback";
 
 export type PageReadabilityStatus = "readable" | "partial" | "unreadable";
 export type PageExtractionMethod = "native_pdf" | "ocr_fallback" | "none";
@@ -367,6 +375,8 @@ export async function extractAndIndexPdfDocument(params: {
   uploadedAt?: string | null;
   fallbackMetadataDate?: string | null;
   forceReindex?: boolean;
+  ocrImageExtractor?: OcrImageExtractorFn;
+  toMarkdownOverride?: MarkdownConversionOptions["toMarkdownOverride"];
 }): Promise<IndexedDocumentResult> {
   await ensureIntelDocumentExtractionsTable();
 
@@ -517,24 +527,101 @@ export async function extractAndIndexPdfDocument(params: {
     }
   } catch (docErr) {
     console.warn("[IntelDocumentIndex] PDF parse failed:", docErr);
-    return {
-      fileId: params.fileId,
-      studentContactId: params.studentContactId,
-      workspaceId: params.workspaceId ?? null,
-      fileName: params.fileName,
-      contentFingerprint,
-      iepDocumentDate: params.fallbackMetadataDate ?? null,
-      iepDocumentDateLabel: null,
-      uploadedAt: params.uploadedAt ?? null,
-      pageCount: 0,
-      readablePageCount: 0,
-      partialPageCount: 0,
-      unreadablePageCount: 0,
-      failedPages: [],
-      overallStatus: "failed",
-      pages: [],
-      cached: false,
+    if (!isValidPdfBuffer(params.pdfBuffer)) {
+      return {
+        fileId: params.fileId,
+        studentContactId: params.studentContactId,
+        workspaceId: params.workspaceId ?? null,
+        fileName: params.fileName,
+        contentFingerprint,
+        iepDocumentDate: params.fallbackMetadataDate ?? null,
+        iepDocumentDateLabel: null,
+        uploadedAt: params.uploadedAt ?? null,
+        pageCount: 0,
+        readablePageCount: 0,
+        partialPageCount: 0,
+        unreadablePageCount: 0,
+        failedPages: [],
+        overallStatus: "failed",
+        pages: [],
+        cached: false,
+      };
+    }
+
+    // Worker-runtime resilience: recover page count & text via toMarkdown / Vision OCR
+    const { totalPages } = await extractScannedPageJpegs(params.pdfBuffer, [1]);
+    const estimatedPages = Math.max(totalPages, 1);
+    pageCount = estimatedPages;
+    for (let pageNum = 1; pageNum <= estimatedPages; pageNum++) {
+      pages.push({
+        pdfPageNumber: pageNum,
+        printedPageLabel: null,
+        status: "unreadable",
+        extractionMethod: "none",
+        extractedText: "",
+        textItems: [],
+        charCount: 0,
+        wordCount: 0,
+      });
+    }
+  }
+
+  // Apply Tier 2 (toMarkdown) & Tier 3 (Scanned JPEG Vision OCR) on unreadable/partial pages for valid PDFs
+  if (isValidPdfBuffer(params.pdfBuffer) && pages.length > 0) {
+    const applyRecoveredText = (page: IndexedPdfPage, text: string) => {
+      const cleaned = text.trim();
+      if (!cleaned) return;
+      const charCount = cleaned.length;
+      const wordCount = cleaned
+        .split(/\s+/)
+        .filter((w) => w.length > 0 && /[A-Za-z0-9]/.test(w)).length;
+      page.extractedText = cleaned;
+      page.charCount = charCount;
+      page.wordCount = wordCount;
+      page.extractionMethod = "ocr_fallback";
+      page.status =
+        charCount >= 40 && wordCount >= 6
+          ? "readable"
+          : charCount > 0
+          ? "partial"
+          : "unreadable";
     };
+
+    const pagesNeedingRecovery = pages
+      .filter((p) => p.status !== "readable")
+      .map((p) => p.pdfPageNumber);
+
+    if (pagesNeedingRecovery.length > 0) {
+      const mdByPage = await tryWorkersAiToMarkdown(
+        params.pdfBuffer,
+        params.fileName,
+        { toMarkdownOverride: params.toMarkdownOverride }
+      );
+      for (const page of pages) {
+        if (page.status !== "readable") {
+          const recovered = mdByPage.get(page.pdfPageNumber);
+          if (recovered) applyRecoveredText(page, recovered);
+        }
+      }
+
+      const stillUnreadable = pages
+        .filter((p) => p.status === "unreadable")
+        .map((p) => p.pdfPageNumber);
+
+      if (stillUnreadable.length > 0) {
+        const ocrByPage = await tryScannedPdfImageOcr(
+          params.pdfBuffer,
+          stillUnreadable,
+          params.ocrImageExtractor
+        );
+        for (const page of pages) {
+          if (page.status === "unreadable") {
+            const recovered = ocrByPage.get(page.pdfPageNumber);
+            if (recovered) applyRecoveredText(page, recovered);
+          }
+        }
+      }
+    }
   }
 
   const readablePageCount = pages.filter((p) => p.status === "readable").length;

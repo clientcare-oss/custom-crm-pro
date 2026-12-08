@@ -87,6 +87,7 @@ import Metrics from "./pages/Metrics";
 import AdvocacyPipeline from "./pages/AdvocacyPipeline";
 import MeetingWorkspace from "./pages/MeetingWorkspace";
 import PostMeetingReview from "./pages/PostMeetingReview";
+import RecordsReviewEngine from "./pages/RecordsReviewEngine";
 import PwnDecoder from "./pages/PwnDecoder";
 import ReceiptView from "./pages/ReceiptView";
 import LegacyStudentWorkspace from "./pages/archived/LegacyStudentWorkspace";
@@ -293,6 +294,15 @@ function Router() {
           <Route path="/archived/students/:id" component={LegacyStudentWorkspace} />
           <Route path="/archived/student-workspace/:id" component={LegacyStudentWorkspace} />
           <Route path="/archived/contacts/:id" component={LegacyStudentWorkspace} />
+          <Route path="/students/:studentId/records-review/step/:step" component={RecordsReviewEngine} />
+          <Route path="/students/:studentId/records-review" component={RecordsReviewEngine} />
+          <Route path="/contacts/:studentId/records-review/step/:step" component={RecordsReviewEngine} />
+          <Route path="/contacts/:studentId/records-review" component={RecordsReviewEngine} />
+          <Route path="/records-review/:studentId/step/:step" component={RecordsReviewEngine} />
+          <Route path="/records-review/:studentId" component={RecordsReviewEngine} />
+          <Route path="/tools/records-review-engine" component={RecordsReviewEngine} />
+          <Route path="/records-review-engine" component={RecordsReviewEngine} />
+          <Route path="/records-review" component={RecordsReviewEngine} />
           <Route path="/contacts/:id" component={StudentWorkspace} />
           <Route path="/students/:id" component={StudentWorkspace} />
           <Route path="/project-workspace/:id" component={StudentWorkspace} />

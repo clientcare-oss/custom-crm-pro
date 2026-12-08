@@ -4,8 +4,9 @@ import {
   SquarePen, Compass, Users, 
   UsersRound, ClipboardCheck, Landmark, Wrench, 
   CalendarDays, Clock, Coins, Link2, Star, Shield,
-  MoreHorizontal, FileSearch
+  MoreHorizontal, FileSearch, FolderSearch
 } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import PageIdBadge from "@/components/PageIdBadge";
 import { StudentReviewTrackerView } from "./reviews/StudentReviewTrackerView";
@@ -83,8 +84,15 @@ export function StudentWorkspaceMoreTab({
   onOpenContactHistory,
 }: StudentWorkspaceMoreTabProps) {
   const [, setLocation] = useLocation();
-  const [selectedId, setSelectedId] = useState<string>("records-iep-review");
+  const [selectedId, setSelectedId] = useState<string>("records-review-engine");
   const [activeSubView, setActiveSubView] = useState<"grid" | "reviews" | "compass">(initialSubView);
+
+  const numericStudentId = Number(studentId);
+  const { data: reviewSummaryData } = trpc.recordsReviewEngine.getSummaryByStudent.useQuery(
+    { studentContactId: numericStudentId },
+    { enabled: Number.isFinite(numericStudentId) && numericStudentId > 0 }
+  );
+  const reviewSession = reviewSummaryData?.session ?? null;
 
   useEffect(() => {
     if (initialSubView) {
@@ -92,7 +100,40 @@ export function StudentWorkspaceMoreTab({
     }
   }, [initialSubView]);
 
+  const recordsReviewDescription = useMemo(() => {
+    if (!reviewSession) {
+      return "Open this student's dedicated 10-screen records review.";
+    }
+    if (reviewSession.status === "completed") {
+      return `Completed (Screen ${reviewSession.currentStep}/10) — reopen anytime.`;
+    }
+    if (reviewSession.status === "in_progress" || reviewSession.currentStep > 1) {
+      const editorSuffix = reviewSession.lastEditedByName
+        ? ` · Last: ${reviewSession.lastEditedByName}`
+        : "";
+      return `Resume Screen ${reviewSession.currentStep} of 10${editorSuffix}.`;
+    }
+    return "Open this student's dedicated 10-screen records review.";
+  }, [reviewSession]);
+
   const items: WorkspaceItem[] = useMemo(() => [
+    {
+      id: "records-review-engine",
+      title: "Records Review Engine",
+      description: recordsReviewDescription,
+      icon: FolderSearch,
+      onClick: () => {
+        setSelectedId("records-review-engine");
+        if (studentId) {
+          sessionStorage.setItem("lastStudentProfileUrl", `/students/${studentId}?tab=more`);
+          sessionStorage.setItem("lastStudentProfileId", String(studentId));
+          if (studentName) {
+            sessionStorage.setItem("lastStudentProfileName", studentName);
+          }
+        }
+        setLocation(`/students/${studentId}/records-review`);
+      },
+    },
     {
       id: "records-iep-review",
       title: "Records & IEP Review",
@@ -272,7 +313,7 @@ export function StudentWorkspaceMoreTab({
         onSubViewChange?.("reviews");
       },
     },
-  ], [studentId, caseId, studentName, setLocation, onOpenContactHistory, onSubViewChange]);
+  ], [studentId, caseId, studentName, setLocation, onOpenContactHistory, onSubViewChange, recordsReviewDescription]);
 
   if (activeSubView === "reviews") {
     return (

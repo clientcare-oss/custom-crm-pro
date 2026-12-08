@@ -25,6 +25,7 @@ import {
   type HarborViewMode,
   type RadarTaskItem,
 } from "@/lib/harborRadarTasks";
+import { resolveRecordsReviewTaskTarget } from "@/lib/recordsReviewLaunch";
 import "@/styles/workstationRadar.css";
 
 const HARBOR_MODES: Array<{ mode: HarborViewMode; label: string; top: string }> = [
@@ -80,6 +81,10 @@ export default function HarborRadarPage() {
   const { data: unreadClientMsgs = [] } = trpc.messages.unread.useQuery(undefined, {
     enabled: Boolean(user),
     refetchInterval: 20000,
+  });
+  const { data: contactsList = [] } = trpc.contacts.list.useQuery(undefined, {
+    enabled: isStaff,
+    refetchInterval: 60000,
   });
 
   // Mutations with clean toast error handling (Rule B)
@@ -140,6 +145,7 @@ export default function HarborRadarPage() {
         status,
         priority,
         dueDate: validDue,
+        linkedStudentId: t.linkedStudentId ? Number(t.linkedStudentId) : null,
         studentName: t.linkedStudentName ? String(t.linkedStudentName) : null,
         projectName: t.projectName ? String(t.projectName) : null,
         bucket,
@@ -171,6 +177,7 @@ export default function HarborRadarPage() {
         status,
         priority,
         dueDate: validDue,
+        linkedStudentId: t.studentContactId ? Number(t.studentContactId) : null,
         studentName: t.studentName ? String(t.studentName) : null,
         projectName: t.projectName ? String(t.projectName) : null,
         bucket,
@@ -222,16 +229,42 @@ export default function HarborRadarPage() {
   };
 
   const handleStartTask = (task: RadarTaskItem) => {
+    const recordsTarget = resolveRecordsReviewTaskTarget(
+      {
+        id: task.rawId,
+        kind: task.source === "internal" ? "general" : "project",
+        title: task.title,
+        description: task.description,
+        linkedStudentId: task.linkedStudentId,
+        studentName: task.studentName,
+      },
+      contactsList as Array<{
+        id: number;
+        firstName?: string | null;
+        lastName?: string | null;
+        jobTitle?: string | null;
+        parentContactId?: number | null;
+        studentStatus?: string | null;
+        caseId?: string | null;
+      }>
+    );
+
     if (task.source === "internal") {
-      updateInternalMutation.mutate(
-        { id: task.rawId, status: "in_progress" },
-        { onSuccess: () => toast.success(`Started "${task.title}"`) }
-      );
-    } else {
+      if (!task.isInProgress) {
+        updateInternalMutation.mutate(
+          { id: task.rawId, status: "in_progress" },
+          { onSuccess: () => toast.success(`Started "${task.title}"`) }
+        );
+      }
+    } else if (!task.isInProgress) {
       updateCaseTaskMutation.mutate(
         { id: task.rawId, status: "In Progress" },
         { onSuccess: () => toast.success(`Started "${task.title}"`) }
       );
+    }
+
+    if (recordsTarget) {
+      setLocation(recordsTarget.path);
     }
   };
 

@@ -60,6 +60,44 @@ export async function getR2SignedDownloadUrl(
   return await getSignedUrl(r2Client, command, { expiresIn });
 }
 
+const MAX_R2_DOWNLOAD_BYTES = 30 * 1024 * 1024;
+
+/**
+ * Downloads an object from R2 as a Buffer via signed URL. Returns null on test runs, 404, or size limit exceed.
+ */
+export async function downloadFromR2(key: string): Promise<Buffer | null> {
+  if (process.env.NODE_ENV === "test" || process.env.VITEST) {
+    return null;
+  }
+
+  const normalizedKey = String(key || "").trim().replace(/^\/+/, "");
+  if (!normalizedKey) return null;
+
+  try {
+    const signedUrl = await getR2SignedDownloadUrl(normalizedKey, 300);
+    const res = await fetch(signedUrl);
+    if (!res.ok) {
+      if (res.status !== 404) {
+        console.warn(`[R2Client] downloadFromR2 HTTP ${res.status} for key ${normalizedKey}`);
+      }
+      return null;
+    }
+    const contentLength = Number(res.headers.get("content-length") || 0);
+    if (contentLength > MAX_R2_DOWNLOAD_BYTES) {
+      console.warn(`[R2Client] downloadFromR2 skipped key ${normalizedKey}: exceeds ${MAX_R2_DOWNLOAD_BYTES} bytes`);
+      return null;
+    }
+    const arrayBuf = await res.arrayBuffer();
+    if (!arrayBuf || arrayBuf.byteLength === 0 || arrayBuf.byteLength > MAX_R2_DOWNLOAD_BYTES) {
+      return null;
+    }
+    return Buffer.from(arrayBuf);
+  } catch (err) {
+    console.warn(`[R2Client] downloadFromR2 failed for key ${normalizedKey}:`, err);
+    return null;
+  }
+}
+
 export async function uploadToR2(
   key: string,
   data: Buffer | Uint8Array | string,

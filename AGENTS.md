@@ -153,6 +153,8 @@ Welcome! This repository contains **Waypoint Advocates — Custom CRM Pro**, an 
   - `PG-045`: Client Messages (`/messages`)
   - `PG-046`: Agreements Engine (`/agreements`)
   - `PG-047`: Waypoint Payment Receipt Experience (`/receipt/:id`, `/portal/receipt/:id`)
+  - `PG-056`: Records Review Engine (`/tools/records-review-engine`, `/students/:studentId/records-review`)
+  - `PG-056-S01` to `PG-056-S10`: Records Review Engine Screens 1–10 (`/students/:studentId/records-review/step/:step`)
   - `PG-404`: Not Found (`/404`)
 
 ### 🚫 Rule F: Mandatory Brand Terminology Guardrail — Strict Prohibition of "Master Coach"

@@ -16,6 +16,7 @@ export interface RadarTaskItem {
   status: string;
   priority: "urgent" | "high" | "medium" | "low";
   dueDate: Date | null;
+  linkedStudentId: number | null;
   studentName: string | null;
   projectName: string | null;
   bucket: DurationBucket;

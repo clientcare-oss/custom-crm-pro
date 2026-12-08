@@ -61,6 +61,9 @@ export const PAGE_IDS: Record<string, PageIdInfo> = {
   "/tools/iep-comparator":            { id: "PG-010-IEP", name: "IEP Comparator", category: "Tools" },
   "/tools/pwn-decoder":               { id: "PG-010-PWN", name: "🧭 PWN Decoder", category: "Tools", description: "Decode what the district proposed, refused, explained, and may have missed" },
   "/pwn-decoder":                     { id: "PG-010-PWN", name: "🧭 PWN Decoder", category: "Tools", description: "Decode what the district proposed, refused, explained, and may have missed" },
+  "/tools/records-review-engine":     { id: "PG-056", name: "Records Review Engine", category: "Advocacy", description: "Advocate-only multi-screen student records review workspace with resumable cross-advocate handoff" },
+  "/records-review":                  { id: "PG-056", name: "Records Review Engine", category: "Advocacy", description: "Advocate-only multi-screen student records review workspace with resumable cross-advocate handoff" },
+  "/records-review-engine":           { id: "PG-056", name: "Records Review Engine", category: "Advocacy", description: "Advocate-only multi-screen student records review workspace with resumable cross-advocate handoff" },
   "/meeting-workspace":               { id: "PG-043", name: "⚡ Meeting Workspace", category: "Advocacy", description: "Dedicated live meeting workspace for advocate IEP sessions" },
   "/tools/lawyer-prep":               { id: "PG-030-LP", name: "AI Lawyer Prep Workspace", category: "Advocacy", description: "Case-level attorney preparation, evidence indexing, and legal compliance summary" },
   
@@ -293,6 +296,12 @@ export const DYNAMIC_ROUTES: DynamicRoutePattern[] = [
 
   // Contact / Student Detail Pages
   {
+    matcher: (path) => /^\/(?:students|contacts)\/[^/]+\/records-review(?:\/|$)/.test(path) || /^\/records-review\/[^/]+/.test(path),
+    id: "PG-056",
+    name: "Records Review Engine",
+    category: "Advocacy",
+  },
+  {
     matcher: (path) => /^\/archived\/[^/]+/.test(path),
     id: "PG-030-ARC",
     name: "Legacy Student Workspace",
@@ -523,7 +532,33 @@ export function getRegisteredSubpagesForPageId(pageId: string): PageIdInfo[] {
       PORTAL_TAB_IDS["smart-docs"],
     ];
   }
+  if (upper === "PG-056" || upper.startsWith("PG-056-")) {
+    return Object.values(RECORDS_REVIEW_STEP_IDS);
+  }
   return [];
+}
+
+// ─── Records Review Engine (PG-056) Sub-ID Mappings (Screens 1 to 10) ────────
+export const RECORDS_REVIEW_STEP_IDS: Record<number, PageIdInfo> = {
+  1:  { id: "PG-056-S01", name: "Records Review Engine → Screen 1",  category: "Advocacy", description: "Records Review Engine sub-page 1 of 10" },
+  2:  { id: "PG-056-S02", name: "Records Review Engine → Screen 2",  category: "Advocacy", description: "Records Review Engine sub-page 2 of 10" },
+  3:  { id: "PG-056-S03", name: "Records Review Engine → Screen 3",  category: "Advocacy", description: "Records Review Engine sub-page 3 of 10" },
+  4:  { id: "PG-056-S04", name: "Records Review Engine → Screen 4",  category: "Advocacy", description: "Records Review Engine sub-page 4 of 10" },
+  5:  { id: "PG-056-S05", name: "Records Review Engine → Screen 5",  category: "Advocacy", description: "Records Review Engine sub-page 5 of 10" },
+  6:  { id: "PG-056-S06", name: "Records Review Engine → Screen 6",  category: "Advocacy", description: "Records Review Engine sub-page 6 of 10" },
+  7:  { id: "PG-056-S07", name: "Records Review Engine → Screen 7",  category: "Advocacy", description: "Records Review Engine sub-page 7 of 10" },
+  8:  { id: "PG-056-S08", name: "Records Review Engine → Screen 8",  category: "Advocacy", description: "Records Review Engine sub-page 8 of 10" },
+  9:  { id: "PG-056-S09", name: "Records Review Engine → Screen 9",  category: "Advocacy", description: "Records Review Engine sub-page 9 of 10" },
+  10: { id: "PG-056-S10", name: "Records Review Engine → Screen 10", category: "Advocacy", description: "Records Review Engine sub-page 10 of 10" },
+};
+
+/**
+ * Resolves a Records Review Engine sub-page number (1..10) to its Sub-Page ID (PG-056-S01..PG-056-S10).
+ */
+export function resolveRecordsReviewStepId(step: number | string | null | undefined): PageIdInfo {
+  const n = Number(step);
+  const clamped = Number.isFinite(n) ? Math.max(1, Math.min(10, Math.trunc(n))) : 1;
+  return RECORDS_REVIEW_STEP_IDS[clamped] || RECORDS_REVIEW_STEP_IDS[1];
 }
 
 // ─── Meeting Workspace (PG-043) Sub-ID Mappings ──────────────────────────────
@@ -580,6 +615,7 @@ export function broadcastPageId(idInfo: PageIdInfo | string) {
     const resolved: PageIdInfo =
       typeof idInfo === "string"
         ? Object.values(LEAD_CENTER_STAGE_IDS).find((p) => p.id === idInfo) ||
+          Object.values(RECORDS_REVIEW_STEP_IDS).find((p) => p.id === idInfo) ||
           Object.values(PAGE_IDS).find((p) => p.id === idInfo) || {
             id: idInfo,
             name: "Lead Center",
@@ -699,6 +735,33 @@ export function resolvePageId(pathname: string, search = ""): PageIdInfo {
     if (tabParam === "walkthroughs" || tabParam === "sop") {
       return PAGE_IDS["/walkthroughs"];
     }
+  }
+
+  // Check Records Review Engine sub-pages (/students/:id/records-review[/step/:n], /tools/records-review-engine, /records-review)
+  if (
+    /^\/(?:students|contacts)\/[^/]+\/records-review(?:\/|$)/.test(cleanPath) ||
+    cleanPath === "/tools/records-review-engine" ||
+    cleanPath === "/records-review-engine" ||
+    cleanPath === "/records-review" ||
+    /^\/records-review\/[^/]+(?:\/|$)/.test(cleanPath)
+  ) {
+    const stepPathMatch = cleanPath.match(/\/step\/(\d+)(?:\/|$)/);
+    if (stepPathMatch) {
+      return resolveRecordsReviewStepId(stepPathMatch[1]);
+    }
+    const urlParams = new URLSearchParams(search || (typeof window !== "undefined" ? window.location.search : ""));
+    const stepParam = urlParams.get("step");
+    if (stepParam) {
+      return resolveRecordsReviewStepId(stepParam);
+    }
+    if (
+      cleanPath === "/tools/records-review-engine" ||
+      cleanPath === "/records-review-engine" ||
+      cleanPath === "/records-review"
+    ) {
+      return PAGE_IDS["/tools/records-review-engine"];
+    }
+    return RECORDS_REVIEW_STEP_IDS[1];
   }
 
   // Check Student Workspace sub-tabs (/students/:id?tab=..., /contacts/:id?tab=...)

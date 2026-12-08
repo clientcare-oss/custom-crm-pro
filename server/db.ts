@@ -57,6 +57,7 @@ export * from "./db/myco";
 export * from "./db/waypointPlaces";
 export * from "./db/studio";
 export * from "./db/workflows";
+export * from "./db/recordsReviewEngine";
 
 import { ENV } from './_core/env';
 

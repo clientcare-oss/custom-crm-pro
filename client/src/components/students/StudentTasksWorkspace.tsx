@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
+import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import {
   CheckSquare, CheckCircle2, Circle, Clock, AlertTriangle,
   ChevronDown, ChevronRight, Calendar, Plus, X, Pencil, Trash2,
-  Filter, Layers, User
+  Filter, Layers, User, FolderSearch
 } from "lucide-react";
+import { buildRecordsReviewPath, isRecordsReviewTask } from "@/lib/recordsReviewLaunch";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -244,6 +246,7 @@ function WorkspaceTaskRow({
   const [addingStep, setAddingStep] = useState(false);
   const [newStepTitle, setNewStepTitle] = useState("");
   const [editingStatus, setEditingStatus] = useState(false);
+  const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
   const inv = () => utils.tasks.getByStudent.invalidate({ studentContactId: studentId });
 
@@ -368,6 +371,27 @@ function WorkspaceTaskRow({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {isRecordsReviewTask(task.title, task.description) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!isDone && (task.status ?? "Todo") === "Todo") {
+                  updateTask.mutate({ id: task.id, status: "In Progress" });
+                }
+                setLocation(
+                  buildRecordsReviewPath(studentId, {
+                    taskId: task.id,
+                    taskKind: "project",
+                  })
+                );
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-amber-400/90 hover:bg-amber-300 text-slate-950 transition-colors cursor-pointer"
+              title="Open Student Records Review Engine"
+            >
+              <FolderSearch className="h-3 w-3" />
+              {(task.status ?? "Todo") === "In Progress" ? "Resume Review" : "Start Review"}
+            </button>
+          )}
           {editingStatus ? (
             <Select
               value={task.status ?? "Todo"}
