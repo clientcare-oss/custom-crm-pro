@@ -575,6 +575,7 @@ export function FinalizeScreen({
       {/* ── BOTTOM-RIGHT: INTERACTIVE BRASS SEAL PRESS ── */}
       <button
         type="button"
+        data-crofty-target="rre-s09-seal"
         onClick={handleFinalizeReview}
         disabled={isSaving}
         style={{ left: "79.4%", top: "60.8%", width: "19.2%", height: "25.4%" }}
@@ -657,6 +658,7 @@ export function FinalizeScreen({
 
       <button
         type="button"
+        data-crofty-target="rre-s09-finalize"
         onClick={handleFinalizeReview}
         disabled={isSaving}
         style={{ left: "32.3%", top: "89.2%", width: "34.0%", height: "9.0%" }}
@@ -674,6 +676,7 @@ export function FinalizeScreen({
 
       <button
         type="button"
+        data-crofty-target="rre-s09-open-blueprint"
         onClick={onOpenBlueprintCall}
         style={{ left: "68.7%", top: "90.0%", width: "13.9%", height: "7.5%" }}
         className="absolute z-20 flex items-center justify-center gap-[0.22cqw] px-[0.45cqw] cursor-pointer hover:brightness-110 active:scale-[0.99] transition-all text-center"

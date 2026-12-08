@@ -25,6 +25,8 @@ import { RecordsReviewTopRail } from "@/components/records-review/RecordsReviewT
 import { OverheadPneumaticCarriers } from "@/components/records-review/OverheadPneumaticCarriers";
 import { RreGuidedDirectorPlaque } from "@/components/records-review/RreGuidedDirectorPlaque";
 import type { MasterOperatingMode } from "@/components/records-review/RreMasterAutomationConsole";
+import { buildRreCroftyDirective } from "@/components/records-review/rreCroftyDirectives";
+import { useRegisterCroftyDirective } from "@/contexts/CroftyContext";
 import type { Step2ProfileState } from "@/components/records-review/studentProfileSections";
 import type { Step3ConcernsState } from "@/components/records-review/parentConcernsData";
 import type { Step4EvaluationsState } from "@/components/records-review/evaluationsData";
@@ -730,6 +732,73 @@ function RecordsReviewStudentWorkspace({
   const isFindingsStep = activeStep === 7;
   const isVerifyStep = activeStep === 8;
   const isFinalizeStep = activeStep === 9;
+
+  const parsedStepData = useMemo<Record<string, unknown>>(() => {
+    if (!session?.stepDataJson) return {};
+    try {
+      const parsed = JSON.parse(session.stepDataJson);
+      return parsed && typeof parsed === "object"
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      return {};
+    }
+  }, [session?.stepDataJson]);
+
+  const croftyDirective = useMemo(
+    () =>
+      buildRreCroftyDirective({
+        activeStep,
+        pageId: currentStepInfo.id,
+        pageName: currentStepInfo.name,
+        studentContactId,
+        studentDisplayName: studentFullName,
+        caseId: student?.caseId ?? null,
+        operatingMode: activeOperatingMode,
+        aiPolicyMode: workspaceStateQuery.data?.aiPolicy?.aiRoutingMode ?? null,
+        isLockedReadOnly,
+        reviewApprovalStatus: activeReview?.approvalStatus ?? null,
+        reviewReleaseStatus: activeReview?.releaseStatus ?? null,
+        sessionStatus: session?.status ?? null,
+        livingConcernsCount: workspaceStateQuery.data?.livingConcerns?.length ?? 0,
+        bundle: bundleQuery.data
+          ? {
+              documents: bundleQuery.data.documents,
+              indexedDocuments: bundleQuery.data.indexedDocuments,
+            }
+          : null,
+        stepData: parsedStepData,
+        openExceptions,
+        latestJob: workspaceStateQuery.data?.latestJob?.job ?? null,
+        onOpenDocumentsTab: () =>
+          onNavigate(`/students/${studentContactId}?tab=documents`),
+        onRunFullReview: handleRunFullReview,
+        onSelectStep: handleSelectStep,
+        onOpenBlueprintCall: () =>
+          onNavigate(`/meeting-workspace/${studentContactId}?tab=blueprint`),
+      }),
+    [
+      activeStep,
+      currentStepInfo.id,
+      currentStepInfo.name,
+      studentContactId,
+      studentFullName,
+      student?.caseId,
+      activeOperatingMode,
+      workspaceStateQuery.data?.aiPolicy?.aiRoutingMode,
+      workspaceStateQuery.data?.livingConcerns?.length,
+      workspaceStateQuery.data?.latestJob?.job,
+      isLockedReadOnly,
+      activeReview?.approvalStatus,
+      activeReview?.releaseStatus,
+      session?.status,
+      bundleQuery.data,
+      parsedStepData,
+      openExceptions,
+    ]
+  );
+
+  useRegisterCroftyDirective(croftyDirective);
 
   return (
     <>

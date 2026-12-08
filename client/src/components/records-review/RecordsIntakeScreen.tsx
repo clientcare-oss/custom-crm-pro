@@ -823,6 +823,7 @@ export function RecordsIntakeScreen({
         {/* ── BOTTOM COMMAND BAR ── */}
         <button
           type="button"
+          data-crofty-target="rre-upload-records"
           onClick={onOpenDocumentsTab}
           style={{ left: "20.0%", top: "89.2%", width: "11.4%", height: "7.4%" }}
           className="absolute z-20 flex items-center justify-center gap-[0.42cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.45cqw]"
@@ -837,6 +838,7 @@ export function RecordsIntakeScreen({
 
         <button
           type="button"
+          data-crofty-target="rre-begin-review"
           onClick={() => {
             if (operatingMode === "fully_automated" && onRunFullReview && !isLockedReadOnly) {
               onRunFullReview();

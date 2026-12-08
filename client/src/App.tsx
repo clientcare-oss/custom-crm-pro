@@ -99,6 +99,7 @@ import PaymentStation from "./pages/PaymentStation";
 // Students page replaces Projects page
 import { TerminologyProvider } from "./contexts/TerminologyContext";
 import { FirstMateProvider } from "./contexts/FirstMateContext";
+import { CroftyProvider } from "./contexts/CroftyContext";
 import { WorkspaceLockProvider, useWorkspaceLock } from "./contexts/WorkspaceLockContext";
 import WaypointStartScreen from "./components/start/WaypointStartScreen";
 import PageIdBadge from "./components/PageIdBadge";
@@ -484,18 +485,20 @@ function App() {
       <ThemeProvider defaultTheme="navy" switchable={true}>
         <TerminologyProvider>
           <FirstMateProvider>
-            <ActiveCallProvider>
-              <ObservatoryRadioProvider>
-                <WorkspaceLockProvider>
-                  <TooltipProvider>
-                    <AutoTruncateTooltip />
-                    <Toaster />
-                    <Router />
-                    <GlobalOverlaysWhenUnlocked />
-                  </TooltipProvider>
-                </WorkspaceLockProvider>
-              </ObservatoryRadioProvider>
-            </ActiveCallProvider>
+            <CroftyProvider>
+              <ActiveCallProvider>
+                <ObservatoryRadioProvider>
+                  <WorkspaceLockProvider>
+                    <TooltipProvider>
+                      <AutoTruncateTooltip />
+                      <Toaster />
+                      <Router />
+                      <GlobalOverlaysWhenUnlocked />
+                    </TooltipProvider>
+                  </WorkspaceLockProvider>
+                </ObservatoryRadioProvider>
+              </ActiveCallProvider>
+            </CroftyProvider>
           </FirstMateProvider>
         </TerminologyProvider>
       </ThemeProvider>

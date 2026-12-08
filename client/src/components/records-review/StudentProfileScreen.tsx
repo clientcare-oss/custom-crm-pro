@@ -911,6 +911,7 @@ export function StudentProfileScreen({
 
         <button
           type="button"
+          data-crofty-target="rre-s02-confirm"
           disabled={isSaving}
           onClick={handleConfirmStudentProfile}
           className="wp-rre-s02-cmd-green h-[94%] flex-1 rounded-full flex items-center justify-center gap-[0.55cqw] px-[1.2cqw] cursor-pointer transition-all active:scale-[0.99]"

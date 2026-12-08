@@ -633,6 +633,7 @@ export function AlignmentScreen({
 
       <button
         type="button"
+        data-crofty-target="rre-s06-confirm"
         disabled={isSaving}
         onClick={handleConfirmAlignment}
         style={{ left: "34.4%", top: "89.0%", width: "32.0%", height: "7.8%" }}

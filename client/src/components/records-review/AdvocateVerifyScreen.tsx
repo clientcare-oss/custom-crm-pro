@@ -584,6 +584,7 @@ export function AdvocateVerifyScreen({
       </div>
 
       <section
+        data-crofty-target="rre-s08-exceptions"
         style={{ left: "23.8%", top: "56.2%", width: "16.8%", height: "23.6%" }}
         className="wp-rre-dark-scroll absolute z-20 overflow-y-auto px-[0.22cqw] py-[0.18cqw] flex flex-col gap-[0.24cqw]"
       >
@@ -641,6 +642,7 @@ export function AdvocateVerifyScreen({
 
       {/* ── LOWER-CENTER CLIPBOARD: 8-ITEM REVIEW VERIFICATION CHECKLIST ── */}
       <section
+        data-crofty-target="rre-s08-checklist"
         style={{ left: "42.6%", top: "53.6%", width: "22.0%", height: "32.2%" }}
         className="absolute z-20 px-[0.65cqw] py-[0.35cqw] text-[#1A1004] flex flex-col justify-between overflow-hidden"
       >
@@ -709,6 +711,7 @@ export function AdvocateVerifyScreen({
 
       <button
         type="button"
+        data-crofty-target="rre-s08-approve"
         disabled={isSaving}
         onClick={() => triggerSealApproval(true)}
         style={{ left: "32.4%", top: "89.2%", width: "35.2%", height: "8.8%" }}

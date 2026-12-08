@@ -683,6 +683,7 @@ export function EvaluationsScreen({
 
       <button
         type="button"
+        data-crofty-target="rre-s04-confirm"
         disabled={isSaving}
         onClick={handleConfirmEvaluations}
         style={{ left: "35.8%", top: "89.4%", width: "30.8%", height: "7.6%" }}

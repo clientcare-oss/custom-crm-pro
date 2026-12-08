@@ -138,6 +138,7 @@ export function RreMasterAutomationConsole({
       <div
         role="radiogroup"
         aria-label="Records Review Operating Mode"
+        data-crofty-target="rre-master-key"
         className="flex-1 flex items-center rounded-[0.38cqw] border border-[#C5A059]/55 bg-[#020A16] p-[0.2cqw] gap-[0.2cqw] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)]"
       >
         {MODE_OPTIONS.map((opt) => {
@@ -171,6 +172,7 @@ export function RreMasterAutomationConsole({
       <div className="flex items-center gap-[0.45cqw] shrink-0">
         <button
           type="button"
+          data-crofty-target="rre-run-full-review"
           onClick={onRunFullReview}
           disabled={jobIsActive || isLockedReadOnly}
           title={

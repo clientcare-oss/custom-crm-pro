@@ -707,6 +707,7 @@ export function FindingsScreen({
 
       <button
         type="button"
+        data-crofty-target="rre-s07-confirm"
         disabled={isSaving}
         onClick={handleConfirmFindings}
         style={{ left: "40.4%", top: "89.2%", width: "35.6%", height: "7.6%" }}

@@ -193,15 +193,18 @@
     @apply border-border outline-ring/50;
     overflow-anchor: none;
   }
+
   html {
     overflow-x: hidden;
     overflow-anchor: none;
   }
+
   body {
     @apply bg-background text-foreground;
     overflow-x: hidden;
     overflow-anchor: none;
   }
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   [type="button"]:not(:disabled),
@@ -216,6 +219,7 @@
 }
 
 @layer components {
+
   /**
    * Custom container utility that centers content and adds responsive padding.
    *
@@ -233,7 +237,8 @@
     width: 100%;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
+    padding-left: 1rem;
+    /* 16px - mobile padding */
     padding-right: 1rem;
   }
 
@@ -244,7 +249,8 @@
 
   @media (min-width: 640px) {
     .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
+      padding-left: 1.5rem;
+      /* 24px - tablet padding */
       padding-right: 1.5rem;
     }
   }
@@ -287,6 +293,7 @@
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
+
 .scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -296,16 +303,20 @@
 .custom-scrollbar::-webkit-scrollbar {
   width: 5px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(212, 175, 55, 0.28);
   border-radius: 9999px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(212, 175, 55, 0.55);
 }
+
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: rgba(212, 175, 55, 0.3) transparent;
@@ -358,16 +369,20 @@ a,
   from {
     stroke-dashoffset: 40;
   }
+
   to {
     stroke-dashoffset: 0;
   }
 }
 
 @keyframes iepCircuitPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.65;
     transform: scale(1);
   }
+
   50% {
     opacity: 1;
     transform: scale(1.18);
@@ -391,9 +406,11 @@ a,
   0% {
     transform: translateY(-2px) scale(1.04);
   }
+
   60% {
     transform: translateY(1px) scale(0.99);
   }
+
   100% {
     transform: translateY(0) scale(1);
   }
@@ -406,15 +423,20 @@ a,
 
 /* ── Incoming Call Pulsing Yellow Border Effect (PG-018 Call Center) ── */
 @keyframes pulseBorderYellow {
-  0%, 100% {
-    border-color: #facc15; /* yellow-400 */
+
+  0%,
+  100% {
+    border-color: #facc15;
+    /* yellow-400 */
     box-shadow:
       0 0 0 2px rgba(250, 204, 21, 0.45),
       0 0 25px rgba(250, 204, 21, 0.4),
       inset 0 0 15px rgba(250, 204, 21, 0.08);
   }
+
   50% {
-    border-color: #fef08a; /* yellow-200 */
+    border-color: #fef08a;
+    /* yellow-200 */
     box-shadow:
       0 0 0 6px rgba(250, 204, 21, 0.9),
       0 0 45px rgba(250, 204, 21, 0.7),
@@ -428,8 +450,10 @@ a,
 
 /* ── Active Call Green Neon Solid Border with Small Echo Border (PG-018 Call Center) ── */
 .border-active-call-neon-green {
-  border: 2.5px solid #10b981; /* emerald neon solid */
-  outline: 2px solid rgba(16, 185, 129, 0.45); /* small echo border */
+  border: 2.5px solid #10b981;
+  /* emerald neon solid */
+  outline: 2px solid rgba(16, 185, 129, 0.45);
+  /* small echo border */
   outline-offset: 2.5px;
   box-shadow:
     0 0 20px rgba(16, 185, 129, 0.35),
@@ -443,9 +467,11 @@ a,
     opacity: 0.95;
     box-shadow: 0 0 0 0 rgba(245, 181, 68, 0.9);
   }
+
   40% {
     opacity: 0.75;
   }
+
   100% {
     transform: scale(3.4);
     opacity: 0;
@@ -462,5 +488,48 @@ a,
   animation-delay: 1s;
 }
 
+/* ── Crofty the Compass — Waypoint Realism Spotlight & Surfaces ── */
+@keyframes croftySpotlightPulse {
 
-
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(56, 189, 248, 0.92),
+      0 0 14px 2px rgba(56, 189, 248, 0.45),
+      inset 0 0 8px rgba(56, 189, 248, 0.16);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(125, 211, 252, 0.98),
+      0 0 22px 4px rgba(56, 189, 248, 0.65),
+      inset 0 0 12px rgba(56, 189, 248, 0.24);
+  }
+}
+
+.wp-crofty-spotlight {
+  outline: 2px solid rgba(56, 189, 248, 0.9) !important;
+  outline-offset: 2px;
+  animation: croftySpotlightPulse 2.1s ease-in-out infinite !important;
+  z-index: 35 !important;
+}
+
+.wp-crofty-brass-frame {
+  background: linear-gradient(180deg, #0B1B32 0%, #061224 58%, #030A15 100%);
+  border: 2px solid #B68C42;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(42, 28, 10, 0.95),
+    inset 0 1px 1px rgba(255, 232, 168, 0.35),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.75);
+}
+
+.wp-crofty-parchment-bubble {
+  background: radial-gradient(ellipse at 50% 35%, #FBF0D6 0%, #F1DCAC 65%, #E3C389 100%);
+  border: 2px solid #B4873B;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(46, 29, 9, 0.9),
+    inset 0 1px 2px rgba(255, 252, 242, 0.85),
+    inset 0 -2px 8px rgba(133, 93, 35, 0.25);
+}

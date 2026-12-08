@@ -735,6 +735,7 @@ export function ParentConcernsScreen({
       {/* ── BOTTOM-RIGHT: EMERALD GLASS "CONFIRM PARENT CONCERNS >" BUTTON ── */}
       <button
         type="button"
+        data-crofty-target="rre-s03-confirm"
         disabled={isSaving}
         onClick={handleConfirmParentConcerns}
         style={{ left: "71.2%", top: "79.6%", width: "26.2%", height: "14.8%" }}

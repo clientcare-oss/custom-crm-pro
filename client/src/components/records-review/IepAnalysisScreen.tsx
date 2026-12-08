@@ -750,6 +750,7 @@ export function IepAnalysisScreen({
       {/* ── BOTTOM-CENTER: EMERALD GLASS "CONFIRM IEP ANALYSIS >" BUTTON ── */}
       <button
         type="button"
+        data-crofty-target="rre-s05-confirm"
         disabled={isSaving}
         onClick={handleConfirmIepAnalysis}
         style={{ left: "38.4%", top: "87.2%", width: "31.6%", height: "8.8%" }}
