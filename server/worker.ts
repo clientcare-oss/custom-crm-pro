@@ -31,9 +31,10 @@ export default {
       (globalThis as any).__CF_ENV_AI__ = env.AI;
     }
     (globalThis as any).__CF_ENV__ = env;
+    process.env.DISABLE_DEV_AUTH_FALLBACK = "true";
     if (env) {
       for (const key of Object.keys(env)) {
-        if (typeof env[key] === "string" && !process.env[key]) {
+        if (typeof env[key] === "string" && key !== "NODE_ENV") {
           process.env[key] = env[key];
         }
       }
@@ -134,9 +135,29 @@ export default {
       if (radioRes) return radioRes;
     }
 
-    // 3. Handle AssemblyAI Temporary Token Endpoint for First Mate
+    // 3. Handle AssemblyAI Temporary Token Endpoint for First Mate (Strictly active Waypoint staff only)
     if (url.pathname === "/api/first-mate/assembly-token") {
       try {
+        const { authenticateClerkOrSession } = await import("./_core/context");
+        const { resolveStaffAccess } = await import("./_core/staffAccess");
+        const authUser = await authenticateClerkOrSession(request);
+        if (!authUser) {
+          return new Response(JSON.stringify({ error: "Authentication required" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
+        }
+        const staffAccess = await resolveStaffAccess(authUser);
+        if (!staffAccess.isStaff || staffAccess.accountStatus !== "active") {
+          return new Response(
+            JSON.stringify({ error: "Forbidden: active staff authorization required" }),
+            {
+              status: 403,
+              headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+            }
+          );
+        }
+
         const apiKey = process.env.ASSEMBLYAI_API_KEY || (env && env.ASSEMBLYAI_API_KEY);
         const expiresInSeconds = 480;
         if (apiKey) {
@@ -152,7 +173,7 @@ export default {
             const data = (await response.json()) as any;
             return new Response(
               JSON.stringify({ token: data.token, expiresInSeconds, provider: "AssemblyAI" }),
-              { headers: { "Content-Type": "application/json" } }
+              { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
             );
           }
         }
@@ -162,19 +183,39 @@ export default {
             expiresInSeconds,
             provider: "AssemblyAI (Mock)",
           }),
-          { headers: { "Content-Type": "application/json" } }
+          { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
         );
       } catch (err: any) {
         return new Response(
-          JSON.stringify({ error: "Failed to generate AssemblyAI token", details: err?.message }),
-          { status: 500, headers: { "Content-Type": "application/json" } }
+          JSON.stringify({ error: "Failed to generate AssemblyAI token" }),
+          { status: 500, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
         );
       }
     }
 
-    // 4. Handle image uploads for BrainDump & Tasks
+    // 4. Handle image uploads for BrainDump & Tasks (Strictly active Waypoint staff only)
     if (url.pathname === "/api/images/upload" && request.method === "POST") {
       try {
+        const { authenticateClerkOrSession } = await import("./_core/context");
+        const { resolveStaffAccess } = await import("./_core/staffAccess");
+        const authUser = await authenticateClerkOrSession(request);
+        if (!authUser) {
+          return new Response(JSON.stringify({ error: "Authentication required" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
+        }
+        const staffAccess = await resolveStaffAccess(authUser);
+        if (!staffAccess.isStaff || staffAccess.accountStatus !== "active") {
+          return new Response(
+            JSON.stringify({ error: "Forbidden: staff authorization required to upload internal images" }),
+            {
+              status: 403,
+              headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+            }
+          );
+        }
+
         const formData = await request.formData();
         const file = formData.get("image") as File | null;
         if (!file) {
@@ -183,55 +224,125 @@ export default {
             headers: { "Content-Type": "application/json" }
           });
         }
+        const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+        if (file.size > MAX_IMAGE_BYTES) {
+          return new Response(JSON.stringify({ error: "Image file exceeds 10 MB limit" }), {
+            status: 413,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+        const ext = (file.name?.split(".").pop() || "").toLowerCase();
+        const allowedImageExts = new Set(["png", "jpg", "jpeg", "webp", "gif"]);
+        const allowedImageMimes = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+        const safeExt = allowedImageExts.has(ext) ? ext : "";
+        const mimeType = file.type || "";
+        if (!safeExt && !allowedImageMimes.has(mimeType.toLowerCase())) {
+          return new Response(JSON.stringify({ error: "Only PNG, JPG, WEBP, or GIF images are accepted" }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
         const arrayBuf = await file.arrayBuffer();
+        if (arrayBuf.byteLength > MAX_IMAGE_BYTES) {
+          return new Response(JSON.stringify({ error: "Image file exceeds 10 MB limit" }), {
+            status: 413,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
         const buffer = Buffer.from(arrayBuf);
-        const ext = file.name?.split(".").pop() || "png";
-        const key = `braindump-images/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+        const finalExt = safeExt || "png";
+        const key = `braindump-images/${Date.now()}_${Math.random().toString(36).slice(2)}.${finalExt}`;
         try {
           const { storagePut } = await import("./storage");
-          const { url: storageUrl } = await storagePut(key, buffer, file.type || "image/png");
+          const { url: storageUrl } = await storagePut(key, buffer, mimeType || "image/png");
           return new Response(JSON.stringify({ url: storageUrl }), {
             status: 200,
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
           });
         } catch (r2Err: any) {
           console.warn("[Worker ImageUpload] R2 storagePut failed, falling back to base64 Data URL:", r2Err);
           const base64 = buffer.toString("base64");
-          const mimeType = file.type || "image/png";
-          const dataUrl = `data:${mimeType};base64,${base64}`;
+          const fallbackMime = allowedImageMimes.has(mimeType.toLowerCase()) ? mimeType : "image/png";
+          const dataUrl = `data:${fallbackMime};base64,${base64}`;
           return new Response(JSON.stringify({ url: dataUrl }), {
             status: 200,
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
           });
         }
       } catch (err: any) {
         console.error("[Worker ImageUpload Error]", err);
-        return new Response(JSON.stringify({ error: "Failed to process image upload", details: err?.message }), {
+        return new Response(JSON.stringify({ error: "Failed to process image upload" }), {
           status: 500,
           headers: { "Content-Type": "application/json" }
         });
       }
     }
 
-    // 4b. Handle file presign endpoints for Cloudflare Worker
+    // 4b. Handle file presign endpoints for Cloudflare Worker (Authenticated & Ownership/RBAC Enforced)
     if (
       (url.pathname === "/api/files/iep-presign" || url.pathname === "/api/files/presign") &&
       request.method === "POST"
     ) {
       try {
         const body = (await request.json().catch(() => ({}))) as any;
+        const { authorizeFileUploadRequest } = await import("./fileUpload");
+        const targetContactId = body?.clientId
+          ? Number(body.clientId)
+          : body?.studentContactId
+          ? Number(body.studentContactId)
+          : null;
+        const auth = await authorizeFileUploadRequest(request, {}, { targetContactId });
+        if (auth.status !== 200) {
+          return new Response(JSON.stringify({ error: auth.message || "Unauthorized" }), {
+            status: auth.status,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
+        }
+
         const fileName = body.fileName;
+        const fileSize = Number(body.fileSize || 0);
         if (!fileName || typeof fileName !== "string") {
           return new Response(JSON.stringify({ error: "fileName is required" }), {
             status: 400,
             headers: { "Content-Type": "application/json" },
           });
         }
+
+        const isIepPresign = url.pathname === "/api/files/iep-presign";
+        const ext = fileName.toLowerCase().split(".").pop() || "";
+        if (isIepPresign) {
+          const allowed = ["pdf", "doc", "docx", "png", "jpg", "jpeg"];
+          if (!allowed.includes(ext)) {
+            return new Response(
+              JSON.stringify({ error: "Only PDF, DOC, DOCX, or image files are accepted." }),
+              { status: 400, headers: { "Content-Type": "application/json" } }
+            );
+          }
+          if (fileSize > 100 * 1024 * 1024) {
+            return new Response(JSON.stringify({ error: "File size exceeds 100MB limit." }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+        } else {
+          if (ext !== "pdf") {
+            return new Response(JSON.stringify({ error: "Only PDF files are accepted." }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (fileSize > 1024 * 1024 * 1024) {
+            return new Response(JSON.stringify({ error: "File size exceeds 1GB limit." }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+        }
+
         const hash = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
         const sanitizedName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const prefix = url.pathname.includes("iep") ? "iep-documents" : "client-files";
+        const prefix = isIepPresign ? "iep-documents" : "client-files";
         const fileKey = `${prefix}/${Date.now()}_${hash}_${sanitizedName}`;
-        const ext = fileName.toLowerCase().split(".").pop() || "pdf";
         const mimeMap: Record<string, string> = {
           pdf: "application/pdf",
           doc: "application/msword",
@@ -251,39 +362,48 @@ export default {
           }),
           {
             status: 200,
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
           }
         );
       } catch (err: any) {
         console.error("[Worker Presign Error]", err);
         return new Response(
-          JSON.stringify({ error: "Failed to generate upload URL", details: err?.message }),
+          JSON.stringify({ error: "Failed to generate upload URL" }),
           {
             status: 500,
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
           }
         );
       }
     }
 
-    // 5. Handle Storage CORS preflight and proxy requests
+    // 5. Handle Storage requests (Strictly Authenticated, RBAC & Ownership Enforced)
     if (url.pathname.startsWith("/storage/")) {
       if (request.method === "OPTIONS") {
-        return new Response(null, {
-          status: 204,
-          headers: {
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-            "Access-Control-Allow-Headers": "*",
-          },
-        });
+        return new Response(null, { status: 204 });
       }
 
       try {
         const key = decodeURIComponent(url.pathname.replace(/^\/storage\//, ""));
+        const { authorizeStorageKeyAccess } = await import("./_core/storageProxy");
+        const authResult = await authorizeStorageKeyAccess(request, {}, key);
+        if (authResult.status !== 200) {
+          return new Response(
+            JSON.stringify({ error: authResult.message || "Access denied" }),
+            {
+              status: authResult.status,
+              headers: {
+                "Content-Type": "application/json",
+                "Cache-Control": "no-store",
+              },
+            }
+          );
+        }
+
+        const isRadioAudio = key.startsWith("Waypoint Radio/");
 
         // 0. Fast Edge CDN path for bundled Waypoint Radio static audio assets (native 200/206 streaming, 0 D1 reads)
-        if (key.startsWith("Waypoint Radio/") && env.ASSETS) {
+        if (isRadioAudio && env.ASSETS) {
           try {
             const encodedAssetPath =
               "/radio-audio/" +
@@ -299,8 +419,8 @@ export default {
               !assetCt.includes("text/html")
             ) {
               const outHeaders = new Headers(assetRes.headers);
-              outHeaders.set("Access-Control-Allow-Origin", "*");
-              outHeaders.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+              outHeaders.set("Cache-Control", "private, max-age=3600");
+              outHeaders.set("Vary", "Cookie, Authorization");
               if (!outHeaders.has("Accept-Ranges")) {
                 outHeaders.set("Accept-Ranges", "bytes");
               }
@@ -332,9 +452,8 @@ export default {
                 status: 200,
                 headers: {
                   "Content-Type": row.mime_type || "application/pdf",
-                  "Access-Control-Allow-Origin": "*",
-                  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-                  "Cache-Control": "public, max-age=86400",
+                  "Cache-Control": isRadioAudio ? "private, max-age=3600" : "private, no-store",
+                  "Vary": "Cookie, Authorization",
                 },
               });
             }
@@ -367,9 +486,8 @@ export default {
               const baseHeaders: Record<string, string> = {
                 "Content-Type": mimeType,
                 "Accept-Ranges": "bytes",
-                "Access-Control-Allow-Origin": "*",
-                "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-                "Cache-Control": "public, max-age=86400",
+                "Cache-Control": "private, max-age=3600",
+                "Vary": "Cookie, Authorization",
               };
 
               if (request.method === "HEAD") {
@@ -446,10 +564,17 @@ export default {
           }
         }
 
-        // Third: Fall back to R2 signed URL
+        // Third: Fall back to R2 signed URL (short-lived, private no-store redirect)
         const { getR2SignedDownloadUrl } = await import("./_core/r2Client");
-        const signedUrl = await getR2SignedDownloadUrl(key);
-        return Response.redirect(signedUrl, 307);
+        const signedUrl = await getR2SignedDownloadUrl(key, 300);
+        return new Response(null, {
+          status: 307,
+          headers: {
+            Location: signedUrl,
+            "Cache-Control": "private, no-store",
+            "Vary": "Cookie, Authorization",
+          },
+        });
       } catch (err: any) {
         console.error("[Worker Storage Error]", err);
         return new Response("Storage error", { status: 500 });
@@ -482,9 +607,10 @@ export default {
       (globalThis as any).__CF_ENV_AI__ = env.AI;
     }
     (globalThis as any).__CF_ENV__ = env;
+    process.env.DISABLE_DEV_AUTH_FALLBACK = "true";
     if (env) {
       for (const key of Object.keys(env)) {
-        if (typeof env[key] === "string" && !process.env[key]) {
+        if (typeof env[key] === "string" && key !== "NODE_ENV") {
           process.env[key] = env[key];
         }
       }

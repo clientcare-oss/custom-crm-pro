@@ -14,14 +14,10 @@ import * as db from "../db";
 import { getDb } from "../db";
 import { contacts, users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
-import { createClerkClient } from "@clerk/backend";
+import { getClerkClient } from "../_core/clerkSecret";
 import { recordCaseActivity } from "../services/caseActivityService";
 
-const clerkSecretKey =
-  process.env.CLERK_SECRET_KEY ||
-  "sk_test_U4yP1Lyw6R0y1ihGBLWu3R2GbB8is2jtabFMleZQvq";
-
-const clerkClient = createClerkClient({ secretKey: clerkSecretKey });
+// Clerk client resolved lazily via ../_core/clerkSecret (fail closed when CLERK_SECRET_KEY is absent)
 
 async function assertTargetIsNotStaffAccount(params: {
   email?: string | null;
@@ -150,6 +146,7 @@ export const portalProvisioningRouter = router({
         let isNewUser = false;
 
         if (!isTestEnv) {
+          const clerkClient = getClerkClient();
           // Check if a Clerk user already exists with this email
           const existingUsers = await clerkClient.users.getUserList({
             emailAddress: [normalizedEmail],
@@ -323,7 +320,7 @@ export const portalProvisioningRouter = router({
       const isTestEnv = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
       try {
         if (!isTestEnv) {
-          await clerkClient.invitations.createInvitation({
+          await getClerkClient().invitations.createInvitation({
             emailAddress: normalizedEmail,
             publicMetadata: {
               role: "client",

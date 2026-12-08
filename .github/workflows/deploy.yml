@@ -54,8 +54,13 @@ jobs:
 
       - name: Build Application
         env:
-          VITE_CLERK_PUBLISHABLE_KEY: pk_test_aGFwcHktbGlvbmZpc2gtNzAuY2xlcmsuYWNjb3VudHMuZGV2JA
-        run: npm run build
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$VITE_CLERK_PUBLISHABLE_KEY" ]; then
+            echo "::error::VITE_CLERK_PUBLISHABLE_KEY secret is not set in GitHub repository secrets!"
+            exit 1
+          fi
+          npm run build
 
       - name: Check Cloudflare Token
         env:

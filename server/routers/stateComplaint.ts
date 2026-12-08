@@ -2,7 +2,7 @@ import { z } from "zod";
 import * as db from "../db";
 import { eq, and, asc, desc, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { router, publicProcedure, protectedProcedure, adminProcedure, portalProcedure } from "../_core/trpc";
+import { router, staffProcedure } from "../_core/trpc";
 import { ENV } from "../_core/env";
 import { storagePut } from "../storage";
 import { notifyOwner } from "../_core/notification";
@@ -10,7 +10,7 @@ import { brainDumpItems, brainDumpImages } from "../../drizzle/schema";
 
 export const stateComplaintRouter = router({
 
-    generate: protectedProcedure
+    generate: staffProcedure
       .input(z.object({
         contactId: z.number(),
         violationSummary: z.string().min(10),
@@ -103,7 +103,7 @@ Please structure the complaint with the following sections:
         return { complaint: sanitizeComplaintText(content), studentName };
       }),
 
-    refineIssues: protectedProcedure
+    refineIssues: staffProcedure
       .input(z.object({
         statementOfViolations: z.string(),
         factsRelatingToViolations: z.string(),
@@ -340,7 +340,7 @@ Return only JSON matching the schema.`;
         }
       }),
 
-    generateBinderPurpose: protectedProcedure
+    generateBinderPurpose: staffProcedure
       .input(z.object({
         binderTitle: z.string().min(1, "Binder title is required"),
         binderCategory: z.string().optional(),
@@ -425,7 +425,7 @@ MANDATORY RULES:
         }
       }),
 
-    aiWriterHelper: protectedProcedure
+    aiWriterHelper: staffProcedure
       .input(z.object({
         text: z.string().min(1, "Please provide text or notes to improve"),
         mode: z.enum([
@@ -537,7 +537,7 @@ MANDATORY RULES:
     // -------------------------------------------------------------------------
     // Draft Sync: Cloud Storage via D1 + Local SQLite for Seamless Resilience
     // -------------------------------------------------------------------------
-    saveDraft: publicProcedure
+    saveDraft: staffProcedure
       .input(
         z.object({
           studentId: z.number().nullable().optional(),
@@ -635,7 +635,7 @@ MANDATORY RULES:
         }
       }),
 
-    listDrafts: publicProcedure
+    listDrafts: staffProcedure
       .input(
         z.object({
           studentId: z.number().nullable().optional(),
@@ -733,7 +733,7 @@ MANDATORY RULES:
         return results;
       }),
 
-    getDraft: publicProcedure
+    getDraft: staffProcedure
       .input(
         z.object({
           studentId: z.number().nullable().optional(),

@@ -6,10 +6,17 @@ import {
   router,
   publicProcedure,
   protectedProcedure,
+  staffProcedure,
   adminProcedure,
   portalProcedure,
   assertClientContactOwnership,
 } from "../_core/trpc";
+import {
+  isFileVisibleToClient,
+  filterFilesVisibleToClient,
+  setClientFileVisibility,
+  type FileVisibilityClassification,
+} from "../db/fileVisibility";
 import { checkBackendCaseAccess, checkBackendActionPermission } from "../_core/staffAccess";
 import { ENV } from "../_core/env";
 import { storagePut } from "../storage";
@@ -478,10 +485,11 @@ export const clientFilesRouter = router({
     }),
 
   listByClient: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role === "admin") {
+    if (ctx.user.role === "admin" || ctx.staffAccess?.isStaff) {
       return [];
     }
-    return await db.getClientFilesByClient(ctx.user.id);
+    const raw = await db.getClientFilesByClient(ctx.user.id);
+    return await filterFilesVisibleToClient(raw);
   }),
 
   listForAdmin: adminProcedure
@@ -519,29 +527,44 @@ export const clientFilesRouter = router({
         files = inMemoryVaultFiles.get(targetClientId) || [];
       }
 
-      return files.map((file) => {
-        const classified = classifyDocument(file.fileName || "");
-        return {
-          id: file.id,
-          clientId: file.clientId,
-          fileName: file.fileName,
-          fileUrl: file.fileUrl,
-          fileKey: file.fileKey,
-          fileSize: file.fileSize,
-          mimeType: file.mimeType || "application/pdf",
-          category: file.category || classified.category,
-          categoryName: classified.categoryName,
-          documentType: file.documentType || classified.documentType,
-          documentDate: file.documentDate || classified.extractedDate,
-          uploadOrigin: file.uploadOrigin || "Client",
-          lifecycleStatusAtUpload: file.lifecycleStatusAtUpload || "Standard",
-          isReviewed: file.isReviewed || 0,
-          reviewedAt: file.reviewedAt,
-          summary: file.summary || classified.documentType,
-          isCurrentPlan: file.isCurrentPlan || (classified.isCurrentPlanCandidate ? 1 : 0),
-          uploadedAt: file.uploadedAt || new Date().toISOString(),
-        };
-      });
+      const isStaffCaller = Boolean(ctx.staffAccess?.isStaff);
+      const scopedFiles = isStaffCaller ? files : await filterFilesVisibleToClient(files);
+
+      return await Promise.all(
+        scopedFiles.map(async (file) => {
+          const classified = classifyDocument(file.fileName || "");
+          const visibleToClient = isStaffCaller
+            ? await isFileVisibleToClient({
+                id: file.id,
+                fileKey: file.fileKey,
+                fileUrl: file.fileUrl,
+                category: file.category,
+                visibleToClient: (file as any).visibleToClient,
+              })
+            : true;
+          return {
+            id: file.id,
+            clientId: file.clientId,
+            fileName: file.fileName,
+            fileUrl: file.fileUrl,
+            fileKey: file.fileKey,
+            fileSize: file.fileSize,
+            mimeType: file.mimeType || "application/pdf",
+            category: file.category || classified.category,
+            categoryName: classified.categoryName,
+            documentType: file.documentType || classified.documentType,
+            documentDate: file.documentDate || classified.extractedDate,
+            uploadOrigin: file.uploadOrigin || "Client",
+            lifecycleStatusAtUpload: file.lifecycleStatusAtUpload || "Standard",
+            isReviewed: file.isReviewed || 0,
+            reviewedAt: file.reviewedAt,
+            summary: file.summary || classified.documentType,
+            isCurrentPlan: file.isCurrentPlan || (classified.isCurrentPlanCandidate ? 1 : 0),
+            visibleToClient,
+            uploadedAt: file.uploadedAt || new Date().toISOString(),
+          };
+        })
+      );
     }),
 
   /**
@@ -562,6 +585,7 @@ export const clientFilesRouter = router({
         category: z.string().optional(),
         documentType: z.string().optional(),
         documentDate: z.string().optional(),
+        visibleToClient: z.boolean().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -723,6 +747,9 @@ export const clientFilesRouter = router({
         confirmationStatus: isCurrentPlan ? "System Identified" : "Unconfirmed",
         uploadedBy: ctx.user.id,
       };
+      const resolvedVisibleToClient = ctx.staffAccess?.isStaff
+        ? (input.visibleToClient ?? true)
+        : true;
 
       // Save file metadata to database
       let savedResult: any;
@@ -734,10 +761,24 @@ export const clientFilesRouter = router({
         }
       }
 
+      const persistedFileId = Number((savedResult as any)?.id || fileId);
+      if (ctx.staffAccess?.isStaff && !resolvedVisibleToClient) {
+        await setClientFileVisibility({
+          fileId: persistedFileId,
+          fileKey: key,
+          fileUrl: url,
+          studentContactId: input.studentId ?? null,
+          visibleToClient: false,
+          classification: "internal_advocate",
+          updatedByUserId: ctx.user.id,
+        });
+      }
+
       // Maintain in-memory vault files
       const existing = inMemoryVaultFiles.get(ctx.user.id) || [];
       const mockRecord = {
         ...fileDataRecord,
+        visibleToClient: resolvedVisibleToClient,
         uploadedAt: new Date(),
       };
       inMemoryVaultFiles.set(ctx.user.id, [mockRecord, ...existing]);
@@ -1254,21 +1295,59 @@ export const clientFilesRouter = router({
       return await db.deleteClientFile(input.id, ctx.user.id);
     }),
 
+  setVisibility: staffProcedure
+    .input(
+      z.object({
+        fileId: z.number().optional(),
+        fileKey: z.string().min(1),
+        studentContactId: z.number().optional(),
+        visibleToClient: z.boolean(),
+        classification: z
+          .enum([
+            "shared",
+            "internal_advocate",
+            "records_review_internal",
+            "legal_prep",
+            "complaint_internal",
+          ])
+          .optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const filesLevel = checkBackendCaseAccess(ctx.staffAccess, "files");
+      if (filesLevel !== "edit" && filesLevel !== "manage") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Updating document visibility requires 'files' edit access.",
+        });
+      }
+      return await setClientFileVisibility({
+        fileId: input.fileId ?? null,
+        fileKey: input.fileKey,
+        studentContactId: input.studentContactId ?? null,
+        visibleToClient: input.visibleToClient,
+        classification: input.classification as FileVisibilityClassification | undefined,
+        updatedByUserId: ctx.user.id,
+      });
+    }),
+
   saveGeneratedDocument: adminProcedure
     .input(
       z.object({
         clientId: z.number(),
         fileName: z.string().min(1),
         content: z.string().min(1),
+        visibleToClient: z.boolean().optional().default(false),
       })
     )
     .mutation(async ({ ctx, input }) => {
       const buffer = Buffer.from(input.content, "utf-8");
       const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const fileKey = `formal-escalations/${input.clientId}/${Date.now()}-${safeName}`;
+      const prefix = input.visibleToClient ? "formal-escalations" : "advocate-internal";
+      const fileKey = `${prefix}/${input.clientId}/${Date.now()}-${safeName}`;
       const { key, url } = await storagePut(fileKey, buffer, "text/plain");
 
-      return await db.createClientFile({
+      const created = await db.createClientFile({
         clientId: input.clientId,
         fileName: input.fileName,
         fileUrl: url,
@@ -1279,6 +1358,18 @@ export const clientFilesRouter = router({
         uploadOrigin: "Advocate",
         isReviewed: 1,
       });
+
+      await setClientFileVisibility({
+        fileId: (created as any)?.id ?? null,
+        fileKey: key,
+        fileUrl: url,
+        studentContactId: input.clientId,
+        visibleToClient: Boolean(input.visibleToClient),
+        classification: input.visibleToClient ? "shared" : "internal_advocate",
+        updatedByUserId: ctx.user.id,
+      });
+
+      return created;
     }),
 });
 

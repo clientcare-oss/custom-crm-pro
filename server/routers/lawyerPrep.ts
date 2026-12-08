@@ -1,11 +1,11 @@
 import { z } from "zod";
 import * as db from "../db";
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, staffProcedure } from "../_core/trpc";
 
 export const lawyerPrepRouter = router({
   // ── Get current legal involvement status & attorney details ──
-  getLegalStatus: protectedProcedure
+  getLegalStatus: staffProcedure
     .input(z.object({ studentContactId: z.number() }))
     .query(async ({ input }) => {
       const isTestEnv = typeof process !== "undefined" && (process.env.NODE_ENV === "test" || Boolean(process.env.VITEST));
@@ -54,7 +54,7 @@ export const lawyerPrepRouter = router({
     }),
 
   // ── Update legal involvement toggle and attorney profile with timeline logging ──
-  updateLegalStatus: protectedProcedure
+  updateLegalStatus: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -94,14 +94,14 @@ export const lawyerPrepRouter = router({
     }),
 
   // ── Gather raw case ecosystem data across Waypoint ──
-  getCaseEcosystem: protectedProcedure
+  getCaseEcosystem: staffProcedure
     .input(z.object({ studentContactId: z.number() }))
     .query(async ({ input }) => {
       return await db.gatherStudentCaseEcosystemData(input.studentContactId);
     }),
 
   // ── Generate or refresh AI Lawyer Prep case snapshot ──
-  generate: protectedProcedure
+  generate: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -129,7 +129,7 @@ export const lawyerPrepRouter = router({
     }),
 
   // ── List all saved lawyer prep snapshot versions for a student ──
-  listSnapshots: protectedProcedure
+  listSnapshots: staffProcedure
     .input(z.object({ studentContactId: z.number() }))
     .query(async ({ input }) => {
       const list = await db.getStudentLawyerPreps(input.studentContactId);
@@ -146,7 +146,7 @@ export const lawyerPrepRouter = router({
     }),
 
   // ── Get a specific snapshot by ID with parsed payload ──
-  getSnapshot: protectedProcedure
+  getSnapshot: staffProcedure
     .input(z.object({ prepId: z.number() }))
     .query(async ({ input }) => {
       const prep = await db.getLawyerPrepById(input.prepId);
@@ -163,7 +163,7 @@ export const lawyerPrepRouter = router({
     }),
 
   // ── Update advocate notes, missing info checklist, or export sections ──
-  updateSnapshot: protectedProcedure
+  updateSnapshot: staffProcedure
     .input(
       z.object({
         prepId: z.number(),

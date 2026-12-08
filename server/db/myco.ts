@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { _execDnsRunInternal, _execDnsSelectInternal } from "./doNotServe";
 import { getLocalDbClient } from "../_core/d1Client";
 
@@ -55,7 +56,7 @@ const MYCO_DDL_STATEMENTS = [
     owner_id INTEGER PRIMARY KEY,
     enabled INTEGER NOT NULL DEFAULT 1,
     endpoint_url TEXT NOT NULL DEFAULT '',
-    webhook_secret TEXT NOT NULL DEFAULT 'whsec_waypoint_myco_local',
+    webhook_secret TEXT NOT NULL DEFAULT '',
     ferpa_sanitize_external INTEGER NOT NULL DEFAULT 1,
     auto_sync_leads INTEGER NOT NULL DEFAULT 1,
     auto_sync_discovery INTEGER NOT NULL DEFAULT 1,
@@ -248,7 +249,9 @@ export async function getMycoConfig(ownerId = 1): Promise<MycoConfigRecord> {
 
   if (rows.length === 0) {
     const now = new Date().toISOString();
-    const defaultSecret = "whsec_waypoint_myco_local";
+    const defaultSecret =
+      (process.env.MYCO_WEBHOOK_SECRET || "").trim() ||
+      `whsec_${crypto.randomBytes(24).toString("hex")}`;
     await _execDnsRunInternal(
       `INSERT OR IGNORE INTO myco_config (
         owner_id, enabled, endpoint_url, webhook_secret, ferpa_sanitize_external,
@@ -275,7 +278,7 @@ export async function getMycoConfig(ownerId = 1): Promise<MycoConfigRecord> {
     ownerId: Number(row.owner_id ?? ownerId),
     enabled: Number(row.enabled ?? 1) === 1,
     endpointUrl: String(row.endpoint_url ?? ""),
-    webhookSecret: String(row.webhook_secret ?? "whsec_waypoint_myco_local"),
+    webhookSecret: String(row.webhook_secret ?? process.env.MYCO_WEBHOOK_SECRET ?? ""),
     ferpaSanitizeExternal: Number(row.ferpa_sanitize_external ?? 1) === 1,
     autoSyncLeads: Number(row.auto_sync_leads ?? 1) === 1,
     autoSyncDiscovery: Number(row.auto_sync_discovery ?? 1) === 1,
@@ -295,7 +298,7 @@ export async function saveMycoConfig(
     ownerId,
     enabled: input.enabled ?? current.enabled,
     endpointUrl: (input.endpointUrl ?? current.endpointUrl).trim(),
-    webhookSecret: (input.webhookSecret ?? current.webhookSecret).trim() || "whsec_waypoint_myco_local",
+    webhookSecret: (input.webhookSecret ?? current.webhookSecret).trim(),
     ferpaSanitizeExternal: input.ferpaSanitizeExternal ?? current.ferpaSanitizeExternal,
     autoSyncLeads: input.autoSyncLeads ?? current.autoSyncLeads,
     autoSyncDiscovery: input.autoSyncDiscovery ?? current.autoSyncDiscovery,

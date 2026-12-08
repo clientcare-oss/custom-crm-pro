@@ -152,6 +152,22 @@ export const adminProcedure = t.procedure.use(
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
 
+    // Enforce server-side Workspace Privacy Lock on adminProcedure (parity with protectedProcedure)
+    const procPath = String((opts as any).path || "");
+    if (
+      procPath &&
+      !procPath.startsWith("workspaceLock.") &&
+      !ALLOWED_WHILE_WORKSPACE_LOCKED.has(procPath)
+    ) {
+      const locked = await isEmployeeWorkspaceLocked(ctx.user);
+      if (locked) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "WORKSPACE_LOCKED: Your Waypoint workspace is locked. Enter your 4-digit PIN to unlock.",
+        });
+      }
+    }
+
     const verifiedAdmin = {
       ...ctx.user,
       role: "admin" as const,

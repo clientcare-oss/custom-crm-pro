@@ -7,8 +7,9 @@ import { createContext } from "./context";
 import { resolveStaffAccess, checkBackendCaseAccess } from "./staffAccess";
 import { isClientOwnedContactId } from "./trpc";
 import { getDb } from "../db";
-import { clientFiles, iepDocuments, draftIepHistory, portalSessions } from "../../drizzle/schema";
+import { clientFiles, iepDocuments, draftIepHistory, portalSessions, agreements } from "../../drizzle/schema";
 import { inMemoryVaultFiles } from "../routers/clientFiles";
+import { isFileVisibleToClient } from "../db/fileVisibility";
 
 function extractPortalTokenFromReq(req: any): string | undefined {
   const cookieToken = req?.cookies?.portal_session;
@@ -63,6 +64,21 @@ export async function authorizeStorageKeyAccess(
     return { status: 401, message: "Authentication required to access stored documents" };
   }
 
+  // Non-PHI Waypoint Radio audio library is accessible to any authenticated staff or portal client
+  if (cleanKey.startsWith("Waypoint Radio/")) {
+    if (user) {
+      const staffAccess = await resolveStaffAccess(user);
+      if (
+        staffAccess.accountStatus === "inactive" ||
+        Number(user.id) === 9060031 ||
+        user.openId === "katkins-admin-openid"
+      ) {
+        return { status: 403, message: "Account is deactivated or unauthorized" };
+      }
+    }
+    return { status: 200 };
+  }
+
   if (user) {
     const staffAccess = await resolveStaffAccess(user);
     if (
@@ -74,10 +90,6 @@ export async function authorizeStorageKeyAccess(
     }
 
     if (staffAccess.isStaff) {
-      // All active staff members are permitted to stream Waypoint Radio audio library files
-      if (cleanKey.startsWith("Waypoint Radio/")) {
-        return { status: 200 };
-      }
       const filesLevel = checkBackendCaseAccess(staffAccess, "files");
       if (filesLevel === "none") {
         return {
@@ -89,9 +101,19 @@ export async function authorizeStorageKeyAccess(
     }
   }
 
-  // Client / parent caller: must own the file record matching this storage key
+  // Client / parent caller: first block internal-only storage prefixes or visibility-restricted keys
+  const baseKeyVisible = await isFileVisibleToClient({ fileKey: cleanKey, fileUrl: `/storage/${cleanKey}` });
+  if (!baseKeyVisible) {
+    return {
+      status: 403,
+      message: "Access denied: document is restricted to authorized Waypoint staff",
+    };
+  }
+
+  // Client / parent caller: must own the file record matching this storage key AND it must be client-visible
   const targetUrl = `/storage/${cleanKey}`;
   const candidateOwnerIds = new Set<number>();
+  let matchedExplicitlyHidden = false;
 
   for (const files of Array.from(inMemoryVaultFiles.values())) {
     for (const f of files) {
@@ -100,8 +122,20 @@ export async function authorizeStorageKeyAccess(
         f.fileUrl === targetUrl ||
         (typeof f.fileUrl === "string" && f.fileUrl.endsWith(`/${cleanKey}`))
       ) {
+        const visible = await isFileVisibleToClient({
+          id: f.id,
+          fileKey: f.fileKey || cleanKey,
+          fileUrl: f.fileUrl || targetUrl,
+          category: f.category,
+          visibleToClient: (f as any).visibleToClient,
+        });
+        if (!visible) {
+          matchedExplicitlyHidden = true;
+          continue;
+        }
         if (Number(f.clientId) > 0) candidateOwnerIds.add(Number(f.clientId));
         if (Number(f.studentId) > 0) candidateOwnerIds.add(Number(f.studentId));
+        if (Number(f.studentContactId) > 0) candidateOwnerIds.add(Number(f.studentContactId));
       }
     }
   }
@@ -114,7 +148,18 @@ export async function authorizeStorageKeyAccess(
         .from(clientFiles)
         .where(or(eq(clientFiles.fileKey, cleanKey), eq(clientFiles.fileUrl, targetUrl)));
       for (const f of dbFiles) {
+        const visible = await isFileVisibleToClient({
+          id: f.id,
+          fileKey: f.fileKey || cleanKey,
+          fileUrl: f.fileUrl || targetUrl,
+          category: f.category,
+        });
+        if (!visible) {
+          matchedExplicitlyHidden = true;
+          continue;
+        }
         if (Number(f.clientId) > 0) candidateOwnerIds.add(Number(f.clientId));
+        if (Number(f.studentContactId) > 0) candidateOwnerIds.add(Number(f.studentContactId));
         if (Number((f as any).studentId) > 0) candidateOwnerIds.add(Number((f as any).studentId));
       }
     } catch {}
@@ -145,6 +190,31 @@ export async function authorizeStorageKeyAccess(
         if (Number(d.contactId) > 0) candidateOwnerIds.add(Number(d.contactId));
       }
     } catch {}
+
+    try {
+      const dbAgreements = await conn
+        .select()
+        .from(agreements)
+        .where(
+          or(
+            eq(agreements.signedPdfKey, cleanKey),
+            eq(agreements.signedPdfUrl, targetUrl),
+            eq(agreements.signatureKey, cleanKey),
+            eq(agreements.signatureUrl, targetUrl)
+          )
+        );
+      for (const ag of dbAgreements) {
+        if (Number(ag.clientId) > 0) candidateOwnerIds.add(Number(ag.clientId));
+        if (Number(ag.studentContactId) > 0) candidateOwnerIds.add(Number(ag.studentContactId));
+      }
+    } catch {}
+  }
+
+  if (matchedExplicitlyHidden && candidateOwnerIds.size === 0) {
+    return {
+      status: 403,
+      message: "Access denied: document is restricted to authorized Waypoint staff",
+    };
   }
 
   if (candidateOwnerIds.size === 0) {
@@ -211,9 +281,8 @@ export function registerStorageProxy(app: Express) {
           ".wav": "audio/wav",
         };
         res.set("Content-Type", mimeTypes[ext] || "application/octet-stream");
-        res.set("Access-Control-Allow-Origin", "*");
-        res.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-        res.set("Cache-Control", "private, max-age=3600");
+        res.set("Cache-Control", key.startsWith("Waypoint Radio/") ? "private, max-age=3600" : "private, no-store");
+        res.set("Vary", "Cookie, Authorization");
         res.sendFile(localFilePath);
         return;
       }
@@ -247,9 +316,8 @@ export function registerStorageProxy(app: Express) {
       if (rows && rows.length > 0 && rows[0].base64_data) {
         const buffer = Buffer.from(rows[0].base64_data, "base64");
         res.set("Content-Type", rows[0].mime_type || "application/pdf");
-        res.set("Access-Control-Allow-Origin", "*");
-        res.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-        res.set("Cache-Control", "private, max-age=3600");
+        res.set("Cache-Control", key.startsWith("Waypoint Radio/") ? "private, max-age=3600" : "private, no-store");
+        res.set("Vary", "Cookie, Authorization");
         res.send(buffer);
         return;
       }
@@ -277,7 +345,8 @@ export function registerStorageProxy(app: Express) {
 
       // 2. Fall back to R2 signed URL
       const signedUrl = await getR2SignedDownloadUrl(key);
-      res.set("Cache-Control", "private, max-age=3600");
+      res.set("Cache-Control", "private, no-store");
+      res.set("Vary", "Cookie, Authorization");
       res.redirect(307, signedUrl);
     } catch (err) {
       console.error("[StorageProxy] failed:", err);

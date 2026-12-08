@@ -1,4 +1,4 @@
-import { eq, and, desc, asc, gte, lte, like, inArray, or, gt, ne, sql } from "drizzle-orm";
+import { eq, and, desc, asc, gte, lte, like, inArray, or, gt, ne, sql, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { queryCloudflareD1 } from "./_core/d1Client";
@@ -268,7 +268,8 @@ export async function getTasksByStudent(studentContactId: number) {
   return result;
 }
 
-// Get tasks explicitly assigned to a specific student contact (for client portal)
+// Get tasks explicitly assigned to a specific student/parent contact (for client portal).
+// Strictly excludes internal advocate/staff projectTasks (where assignedToUserId is set or assignedTo is null).
 export async function getTasksAssignedToStudent(studentContactId: number) {
   const db = await getDb();
   if (!db) return [];
@@ -278,22 +279,15 @@ export async function getTasksAssignedToStudent(studentContactId: number) {
   const targetIds = [studentContactId];
   if (student?.parentContactId) targetIds.push(student.parentContactId);
 
-  // Also include project IDs for this student
-  const studentProjects = await db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(or(eq(projects.clientId, studentContactId), student?.parentContactId ? eq(projects.clientId, student.parentContactId) : undefined));
-
-  const projectIds = studentProjects.map(p => p.id);
-
-  const queryCondition = projectIds.length > 0
-    ? or(inArray(projectTasks.assignedTo, targetIds), inArray(projectTasks.projectId, projectIds))
-    : inArray(projectTasks.assignedTo, targetIds);
-
   const tasks = await db
     .select()
     .from(projectTasks)
-    .where(queryCondition)
+    .where(
+      and(
+        inArray(projectTasks.assignedTo, targetIds),
+        isNull(projectTasks.assignedToUserId)
+      )
+    )
     .orderBy(asc(projectTasks.dueDate));
 
   const result: any[] = [];
@@ -1652,3 +1646,6 @@ export {
   dispatchPaymentAutomationTriggers,
   handleAppointmentScheduleChange,
 } from "./db/automations";
+
+// ─── Client File Visibility Boundary (Phase 00.5) ───────────────────────
+export * from "./db/fileVisibility";

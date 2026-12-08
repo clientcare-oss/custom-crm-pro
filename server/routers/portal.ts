@@ -157,7 +157,7 @@ export const portalRouter = router({
         }));
       }),
 
-    // Portal: get files for a specific student (by their contact id)
+    // Portal: get files for a specific student (by their contact id) — strictly filters internal-only staff files
     getStudentFiles: portalProcedure
       .input(z.object({ studentContactId: z.number() }))
       .query(async ({ ctx, input }) => {
@@ -166,7 +166,11 @@ export const portalRouter = router({
           const isOwned = students.some((s) => s.id === input.studentContactId);
           if (!isOwned) throw new TRPCError({ code: "FORBIDDEN" });
         }
-        return await db.getClientFilesByClient(input.studentContactId);
+        const files = await db.getClientFilesByClient(input.studentContactId);
+        if ((ctx as any).isAdminPreview) {
+          return files;
+        }
+        return await db.filterFilesVisibleToClient(files);
       }),
 
     // Portal: get billing (invoices + contracts) for a specific student
@@ -195,7 +199,7 @@ export const portalRouter = router({
         return await db.getTasksAssignedToStudent(input.studentContactId);
       }),
 
-    // Portal: toggle a task step complete/incomplete (owned student only)
+    // Portal: toggle a task step complete/incomplete (strictly verifies step belongs to an owned client-assigned task)
     toggleTaskStep: portalProcedure
       .input(z.object({ stepId: z.number(), isComplete: z.boolean(), studentContactId: z.number() }))
       .mutation(async ({ ctx, input }) => {
@@ -203,11 +207,21 @@ export const portalRouter = router({
           const students = await db.getStudentsByParentContactId((ctx as any).portalContactId);
           const isOwned = students.some((s) => s.id === input.studentContactId);
           if (!isOwned) throw new TRPCError({ code: "FORBIDDEN" });
+          const assignedTasks = await db.getTasksAssignedToStudent(input.studentContactId);
+          const ownsStep = assignedTasks.some((t: any) =>
+            Array.isArray(t.steps) && t.steps.some((st: any) => Number(st.id) === input.stepId)
+          );
+          if (!ownsStep) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You do not have permission to update this task step.",
+            });
+          }
         }
         return await db.toggleTaskStep(input.stepId, input.isComplete);
       }),
 
-    // Portal: update task status (owned student only)
+    // Portal: update task status (strictly verifies task is explicitly assigned to the owned student/parent)
     updateTaskStatus: portalProcedure
       .input(z.object({ taskId: z.number(), status: z.enum(["Todo", "In Progress", "Done"]), studentContactId: z.number() }))
       .mutation(async ({ ctx, input }) => {
@@ -215,6 +229,14 @@ export const portalRouter = router({
           const students = await db.getStudentsByParentContactId((ctx as any).portalContactId);
           const isOwned = students.some((s) => s.id === input.studentContactId);
           if (!isOwned) throw new TRPCError({ code: "FORBIDDEN" });
+          const assignedTasks = await db.getTasksAssignedToStudent(input.studentContactId);
+          const ownsTask = assignedTasks.some((t: any) => Number(t.id) === input.taskId);
+          if (!ownsTask) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You do not have permission to modify this task.",
+            });
+          }
         }
         return await db.updateTask(input.taskId, { status: input.status });
       }),
@@ -226,6 +248,14 @@ export const portalRouter = router({
           const students = await db.getStudentsByParentContactId((ctx as any).portalContactId);
           const isOwned = students.some((s) => s.id === input.studentContactId);
           if (!isOwned) throw new TRPCError({ code: "FORBIDDEN" });
+          const assignedTasks = await db.getTasksAssignedToStudent(input.studentContactId);
+          const ownsTask = assignedTasks.some((t: any) => Number(t.id) === input.taskId);
+          if (!ownsTask) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You do not have permission to acknowledge this task.",
+            });
+          }
         }
         return await db.updateTask(input.taskId, { seenByClient: true });
       }),
@@ -257,6 +287,24 @@ export const portalRouter = router({
         const { appointments: apptTable } = await import("../../drizzle/schema");
         const dbConn = await db.getDb();
         if (!dbConn) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        if (!(ctx as any).isAdminPreview) {
+          const [apptRow] = await dbConn
+            .select()
+            .from(apptTable)
+            .where(eq(apptTable.id, input.appointmentId))
+            .limit(1);
+          const portalParentId = Number((ctx as any).portalContactId || 0);
+          const apptContactId = Number(apptRow?.contactId || 0);
+          if (
+            !apptRow ||
+            (apptContactId !== input.studentContactId && apptContactId !== portalParentId)
+          ) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You do not have permission to update this appointment.",
+            });
+          }
+        }
         await dbConn.update(apptTable)
           .set({ clientMeetingLink: input.meetingLink })
           .where(eq(apptTable.id, input.appointmentId));
@@ -520,12 +568,35 @@ export const portalRouter = router({
         return { success: true };
       }),
 
-    // ── Parking Lot (PG-023-PRK) Procedures ─────────────────────────────────
-    getParkingLotItems: publicProcedure
+    // ── Parking Lot (PG-023-PRK) Procedures (Authenticated & Family-Scoped) ─
+    getParkingLotItems: portalProcedure
       .input(z.object({
         studentContactId: z.number().nullable().optional(),
       }).optional())
-      .query(async ({ input }) => {
+      .query(async ({ ctx, input }) => {
+        const isAdminPreview = Boolean((ctx as any).isAdminPreview);
+        const portalParentId = Number((ctx as any).portalContactId || 0);
+        if (!isAdminPreview) {
+          const ownedStudents = portalParentId
+            ? await db.getStudentsByParentContactId(portalParentId)
+            : [];
+          const ownedStudentIds = new Set<number>(ownedStudents.map((s) => Number(s.id)));
+          if (input?.studentContactId != null) {
+            if (!ownedStudentIds.has(Number(input.studentContactId))) {
+              throw new TRPCError({
+                code: "FORBIDDEN",
+                message: "You do not have permission to view another family's parking lot items.",
+              });
+            }
+            return await db.getParkingLotItems(input.studentContactId);
+          }
+          const combined: any[] = [];
+          for (const sid of Array.from(ownedStudentIds)) {
+            const rows = await db.getParkingLotItems(sid).catch(() => []);
+            combined.push(...rows);
+          }
+          return combined;
+        }
         try {
           return await db.getParkingLotItems(input?.studentContactId);
         } catch (e) {
@@ -534,7 +605,7 @@ export const portalRouter = router({
         }
       }),
 
-    parkItem: publicProcedure
+    parkItem: portalProcedure
       .input(z.object({
         studentContactId: z.number().nullable().optional(),
         title: z.string().min(1),
@@ -545,10 +616,28 @@ export const portalRouter = router({
         carColor: z.string().optional(),
         addedBy: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        const isAdminPreview = Boolean((ctx as any).isAdminPreview);
+        const portalParentId = Number((ctx as any).portalContactId || 0);
+        let targetStudentId = input.studentContactId ?? null;
+        if (!isAdminPreview) {
+          const ownedStudents = portalParentId
+            ? await db.getStudentsByParentContactId(portalParentId)
+            : [];
+          const ownedStudentIds = new Set<number>(ownedStudents.map((s) => Number(s.id)));
+          if (targetStudentId == null) {
+            targetStudentId = ownedStudents[0]?.id ?? null;
+          }
+          if (!targetStudentId || !ownedStudentIds.has(Number(targetStudentId))) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You do not have permission to park items on another family's student record.",
+            });
+          }
+        }
         try {
           const res = await db.createParkingLotItem({
-            studentContactId: input.studentContactId,
+            studentContactId: targetStudentId,
             title: input.title,
             notes: input.notes,
             category: input.category || "Other",
@@ -556,7 +645,7 @@ export const portalRouter = router({
             status: "Parked",
             spotNumber: input.spotNumber || 1,
             carColor: input.carColor || "blue",
-            addedBy: input.addedBy || "Parent",
+            addedBy: isAdminPreview ? (input.addedBy || "Advocate") : "Parent",
           });
           return { success: true, res };
         } catch (e: any) {
@@ -565,7 +654,7 @@ export const portalRouter = router({
         }
       }),
 
-    updateParkingLotItem: publicProcedure
+    updateParkingLotItem: portalProcedure
       .input(z.object({
         id: z.number(),
         title: z.string().optional(),
@@ -575,7 +664,26 @@ export const portalRouter = router({
         status: z.string().optional(),
         spotNumber: z.number().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        const isAdminPreview = Boolean((ctx as any).isAdminPreview);
+        if (!isAdminPreview) {
+          const portalParentId = Number((ctx as any).portalContactId || 0);
+          const ownedStudents = portalParentId
+            ? await db.getStudentsByParentContactId(portalParentId)
+            : [];
+          const ownedStudentIds = new Set<number>(ownedStudents.map((s) => Number(s.id)));
+          const { parkingLotItems: parkingTable } = await import("../../drizzle/schema");
+          const dbConn = await db.getDb();
+          const [existing] = dbConn
+            ? await dbConn.select().from(parkingTable).where(eq(parkingTable.id, input.id)).limit(1)
+            : [];
+          if (!existing || !ownedStudentIds.has(Number(existing.studentContactId))) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You do not have permission to update this parking lot item.",
+            });
+          }
+        }
         try {
           await db.updateParkingLotItem(input.id, {
             title: input.title,
@@ -592,11 +700,30 @@ export const portalRouter = router({
         }
       }),
 
-    deleteParkingLotItem: publicProcedure
+    deleteParkingLotItem: portalProcedure
       .input(z.object({
         id: z.number(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        const isAdminPreview = Boolean((ctx as any).isAdminPreview);
+        if (!isAdminPreview) {
+          const portalParentId = Number((ctx as any).portalContactId || 0);
+          const ownedStudents = portalParentId
+            ? await db.getStudentsByParentContactId(portalParentId)
+            : [];
+          const ownedStudentIds = new Set<number>(ownedStudents.map((s) => Number(s.id)));
+          const { parkingLotItems: parkingTable } = await import("../../drizzle/schema");
+          const dbConn = await db.getDb();
+          const [existing] = dbConn
+            ? await dbConn.select().from(parkingTable).where(eq(parkingTable.id, input.id)).limit(1)
+            : [];
+          if (!existing || !ownedStudentIds.has(Number(existing.studentContactId))) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "You do not have permission to delete this parking lot item.",
+            });
+          }
+        }
         try {
           await db.deleteParkingLotItem(input.id);
           return { success: true };
@@ -1298,16 +1425,20 @@ export const portalRouter = router({
           }
         }
 
-        // Also include real files from clientFiles for linked students
+        // Also include real client-visible files from clientFiles for linked students (strictly filtering internal advocate files)
         if (studentIds.length > 0) {
           const rawClientFiles = await dbConn
             .select()
             .from(clientFilesTable)
             .where(inArray(clientFilesTable.clientId, studentIds))
             .orderBy(desc(clientFilesTable.uploadedAt))
-            .limit(10);
+            .limit(20);
 
-          for (const cf of rawClientFiles) {
+          const visibleClientFiles = (ctx as any).isAdminPreview
+            ? rawClientFiles
+            : await db.filterFilesVisibleToClient(rawClientFiles);
+
+          for (const cf of visibleClientFiles.slice(0, 10)) {
             const cfDate = cf.uploadedAt ? new Date(cf.uploadedAt) : new Date();
             const student = studentMap.get(cf.clientId);
             recentAttachments.push({

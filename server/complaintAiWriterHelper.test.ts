@@ -3,7 +3,7 @@ import { appRouter } from "./routers";
 
 describe("State Complaint AI Writer Helper (PG-020)", () => {
   const caller = appRouter.createCaller({
-    user: { id: "test-advocate", name: "Byron Honea", role: "admin" },
+    user: { id: 1, name: "Byron Honea", email: "byron@waypointadvocates.com", role: "admin" },
   } as any);
 
   it("should make draft text better with advocate authority and legal posture", async () => {

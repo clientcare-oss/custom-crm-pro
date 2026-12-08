@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure, adminProcedure, assertClientContactOwnership } from "../_core/trpc";
-import { checkBackendCaseAccess } from "../_core/staffAccess";
+import { router, staffProcedure } from "../_core/trpc";
+import { checkBackendCaseAccess, type StaffAccessProfile } from "../_core/staffAccess";
 import { queryCloudflareD1 } from "../_core/d1Client";
 import * as db from "../db";
 import { isFileLinkedToStudent, resolveVaultFileBinary } from "../db/meetingWorkspace";
@@ -21,21 +21,58 @@ import {
   runFirstMateRecordsReview,
 } from "../services/recordsReviewService";
 
+function assertMeetingWorkspaceStaffAccess(
+  ctx: { staffAccess?: StaffAccessProfile | null; user?: { role?: string | null } | null },
+  minLevel: "view" | "edit" = "view"
+) {
+  const access = ctx.staffAccess;
+  if (!ctx.user || ctx.user.role === "client" || !access || !access.isStaff || access.accountStatus !== "active") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Meeting Workspace is strictly restricted to active Waypoint staff.",
+    });
+  }
+  const filesLevel = checkBackendCaseAccess(access, "files");
+  const allowed =
+    minLevel === "edit"
+      ? filesLevel === "edit" || filesLevel === "manage"
+      : filesLevel === "view" || filesLevel === "edit" || filesLevel === "manage";
+  if (!allowed) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message:
+        minLevel === "edit"
+          ? "Your staff role requires case document edit permission to modify Meeting Workspace records."
+          : "Your staff role does not have case document access ('files' permission is 'none').",
+    });
+  }
+}
+
 async function assertAuthorizedStudentVaultFile(
   ctx: any,
   studentContactId: number,
-  fileId: number
+  fileId: number,
+  minFilesLevel: "view" | "edit" = "view"
 ): Promise<any> {
-  if (ctx.staffAccess?.isStaff) {
-    const caseLevel = checkBackendCaseAccess(ctx.staffAccess, "files");
-    if (caseLevel === "none") {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "Access to Student Document Vault & IEP files is restricted for your role.",
-      });
-    }
-  } else {
-    await assertClientContactOwnership(ctx, studentContactId);
+  if (!ctx.staffAccess?.isStaff || ctx.staffAccess.accountStatus !== "active") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Meeting Workspace vault documents are restricted to active Waypoint staff.",
+    });
+  }
+  const caseLevel = checkBackendCaseAccess(ctx.staffAccess, "files");
+  const allowed =
+    minFilesLevel === "edit"
+      ? caseLevel === "edit" || caseLevel === "manage"
+      : caseLevel === "view" || caseLevel === "edit" || caseLevel === "manage";
+  if (!allowed) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message:
+        minFilesLevel === "edit"
+          ? "Modifying Student Document Vault metadata requires 'files' edit permission."
+          : "Access to Student Document Vault & IEP files is restricted for your role.",
+    });
   }
 
   // Locate file record in memory (test mode) or clientFiles database table
@@ -107,14 +144,15 @@ export const meetingWorkspaceRouter = router({
   /**
    * Get active meeting workspace or create one for student
    */
-  getOrCreate: protectedProcedure
+  getOrCreate: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
         appointmentId: z.number().optional(),
       })
     )
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
+      assertMeetingWorkspaceStaffAccess(ctx, "view");
       let resolvedStudentId = input.studentContactId;
 
       // Smart Parent-to-Student auto-resolution guard:
@@ -189,9 +227,10 @@ export const meetingWorkspaceRouter = router({
   /**
    * Get workspace by ID
    */
-  getById: protectedProcedure
+  getById: staffProcedure
     .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
+      assertMeetingWorkspaceStaffAccess(ctx, "view");
       const workspace = await db.getWorkspaceById(input.id);
       if (!workspace) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Meeting workspace not found" });
@@ -202,9 +241,10 @@ export const meetingWorkspaceRouter = router({
   /**
    * List workspaces for student
    */
-  listByStudent: protectedProcedure
+  listByStudent: staffProcedure
     .input(z.object({ studentContactId: z.number() }))
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
+      assertMeetingWorkspaceStaffAccess(ctx, "view");
       let resolvedId = input.studentContactId;
       try {
         const contact = await db.getContactById(input.studentContactId);
@@ -220,7 +260,7 @@ export const meetingWorkspaceRouter = router({
   /**
    * Save workspace state
    */
-  save: protectedProcedure
+  save: staffProcedure
     .input(
       z.object({
         id: z.number(),
@@ -243,7 +283,8 @@ export const meetingWorkspaceRouter = router({
         closeoutChecks: z.union([z.string(), z.record(z.string(), z.any()), z.any()]).optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
+      assertMeetingWorkspaceStaffAccess(ctx, "edit");
       const { id, meetingTitle, ...data } = input;
       const serialize = (val: any) => {
         if (val === undefined) return undefined;
@@ -282,7 +323,7 @@ export const meetingWorkspaceRouter = router({
   /**
    * Phase 2A: Load & Index an Authorized Student Vault Document for the Intel Unit
    */
-  getVaultDocument: protectedProcedure
+  getVaultDocument: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -376,7 +417,7 @@ export const meetingWorkspaceRouter = router({
   /**
    * Phase 2A: Full-Document Search Across All Indexed Pages of an Authorized Vault PDF
    */
-  searchDocumentIndex: protectedProcedure
+  searchDocumentIndex: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -418,7 +459,7 @@ export const meetingWorkspaceRouter = router({
   /**
    * Phase 2A: Conservative Citation & Excerpt Verification Against an Indexed Vault PDF
    */
-  verifySourceCitation: protectedProcedure
+  verifySourceCitation: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -472,7 +513,7 @@ export const meetingWorkspaceRouter = router({
    * Records Review Drawer: Assign or correct a document's category/group
    * or designate/replace the Current IEP without deleting historical records.
    */
-  updateRecordMetadata: protectedProcedure
+  updateRecordMetadata: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -487,10 +528,12 @@ export const meetingWorkspaceRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      assertMeetingWorkspaceStaffAccess(ctx, "edit");
       await assertAuthorizedStudentVaultFile(
         ctx,
         input.studentContactId,
-        input.fileId
+        input.fileId,
+        "edit"
       );
       return updateVaultRecordMetadata({
         studentContactId: input.studentContactId,
@@ -505,7 +548,7 @@ export const meetingWorkspaceRouter = router({
    * to the Current IEP across Present Levels, Goals, Accommodations, Services,
    * Placement, Behavior Supports, and Assistive Technology.
    */
-  compareEvaluationsWithIep: protectedProcedure
+  compareEvaluationsWithIep: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -600,7 +643,7 @@ export const meetingWorkspaceRouter = router({
    * Uses the advocate's selected source records and active passage/page context,
    * reporting exact source citations and extraction/OCR limitations.
    */
-  askFirstMateRecordsReview: protectedProcedure
+  askFirstMateRecordsReview: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -701,7 +744,7 @@ export const meetingWorkspaceRouter = router({
    * Does not generate document findings from diagnosis/challenges alone or fabricate quotes/page numbers.
    * Preserves existing saved findings in the student's workspace.
    */
-  runIepIntel: protectedProcedure
+  runIepIntel: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -748,7 +791,7 @@ export const meetingWorkspaceRouter = router({
    * Step 2: Run Parent Intel
    * Scans authorized case history and gathers un-invented family concerns with source attribution
    */
-  runParentIntel: protectedProcedure
+  runParentIntel: staffProcedure
     .input(z.object({ studentContactId: z.number() }))
     .mutation(async ({ input }) => {
       const contact = await db.getContactById(input.studentContactId);
@@ -861,7 +904,7 @@ Extract grounded parent concerns strictly from the non-empty fields above with s
   /**
    * Step 3: Generate Parent Concern Statement (PCS) Draft
    */
-  generatePcsDraft: protectedProcedure
+  generatePcsDraft: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -932,7 +975,7 @@ We ask that these concerns be incorporated directly into the Present Levels and 
    * Step 4: Build IEP Blueprint
    * Generates distinct Meeting Targets obeying "ONE TARGET, ONE REQUEST, ONE IEP LOCATION, ONE TEAM DECISION"
    */
-  buildBlueprint: protectedProcedure
+  buildBlueprint: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -1116,7 +1159,7 @@ Build 5-8 distinct meeting targets.`;
   /**
    * Complete live meeting, preserve history, and synchronize outcomes with CRM modules
    */
-  completeMeeting: protectedProcedure
+  completeMeeting: staffProcedure
     .input(
       z.object({
         id: z.number(),
@@ -1234,7 +1277,7 @@ Build 5-8 distinct meeting targets.`;
   /**
    * Manual Import: Parse externally created Advocate Ready document into structured Targets
    */
-  parseAdvocateReadyImport: protectedProcedure
+  parseAdvocateReadyImport: staffProcedure
     .input(
       z.object({
         studentContactId: z.number().optional(),
@@ -1402,7 +1445,7 @@ Output valid JSON only with this schema:
   /**
    * Save Advocate Ready imported targets as draft records in workspace
    */
-  saveAdvocateReadyDraft: protectedProcedure
+  saveAdvocateReadyDraft: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),

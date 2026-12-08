@@ -1,7 +1,8 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { User } from "../../drizzle/schema";
 import { sdk } from "./sdk";
-import { createClerkClient, verifyToken } from "@clerk/backend";
+import { verifyToken } from "@clerk/backend";
+import { getClerkClient, getClerkSecretKey } from "./clerkSecret";
 import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
@@ -11,11 +12,7 @@ import {
   type StaffAccessProfile,
 } from "./staffAccess";
 
-const clerkSecretKey =
-  process.env.CLERK_SECRET_KEY ||
-  "sk_test_U4yP1Lyw6R0y1ihGBLWu3R2GbB8is2jtabFMleZQvq";
-
-const clerkClient = createClerkClient({ secretKey: clerkSecretKey });
+// Clerk secret & client resolved lazily via ./clerkSecret (fail closed when CLERK_SECRET_KEY is absent)
 
 export type AuthenticatedUser = User & {
   staffRole?: string;
@@ -100,11 +97,23 @@ function attachStaffAccessToUser(user: User, access: StaffAccessProfile): Authen
   };
 }
 
+function isStrictLocalhostRequest(req: any): boolean {
+  if (!req) return false;
+  let hostname = "";
+  if (typeof req.url === "string" && /^https?:\/\//i.test(req.url)) {
+    try {
+      hostname = new URL(req.url).hostname.toLowerCase();
+    } catch {}
+  }
+  if (!hostname) {
+    const hostHeader = String(getHeader(req, "host") || "").trim().toLowerCase();
+    hostname = hostHeader.replace(/:\d+$/, "");
+  }
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+}
+
 export async function authenticateClerkOrSession(req: any): Promise<AuthenticatedUser | null> {
-  const secretKey =
-    process.env.CLERK_SECRET_KEY ||
-    (globalThis as any).__CF_ENV__?.CLERK_SECRET_KEY ||
-    "sk_test_U4yP1Lyw6R0y1ihGBLWu3R2GbB8is2jtabFMleZQvq";
+  const secretKey = getClerkSecretKey();
 
   const authHeader = getHeader(req, "authorization");
   const cookieHeader = getHeader(req, "cookie");
@@ -124,7 +133,7 @@ export async function authenticateClerkOrSession(req: any): Promise<Authenticate
   }
 
   // 1. Clerk Authentication via Bearer token or __session cookie
-  if (sessionToken) {
+  if (sessionToken && secretKey) {
     try {
       const payload = await verifyToken(sessionToken, { secretKey });
       const clerkUserId = payload?.sub;
@@ -166,7 +175,7 @@ export async function authenticateClerkOrSession(req: any): Promise<Authenticate
         }
 
         try {
-          const client = createClerkClient({ secretKey });
+          const client = getClerkClient();
           const clerkUser = await client.users.getUser(clerkUserId);
           const email =
             clerkUser.emailAddresses.find((e) => e.id === clerkUser.primaryEmailAddressId)
@@ -269,11 +278,16 @@ export async function authenticateClerkOrSession(req: any): Promise<Authenticate
     }
   } catch (_) {}
 
-  // 3. In local development only (when no Bearer token was supplied), provide local test owner context
+  // 3. Strictly local Node.js development on localhost ONLY (NEVER inside Cloudflare Workers or remote hosts)
+  const isCloudflareWorkerRuntime = Boolean(
+    (globalThis as any).__CF_ENV__ || (globalThis as any).__CF_ENV_DB__
+  );
   if (
+    !isCloudflareWorkerRuntime &&
     process.env.NODE_ENV === "development" &&
     process.env.DISABLE_DEV_AUTH_FALLBACK !== "true" &&
-    !hasExplicitBearer
+    !hasExplicitBearer &&
+    isStrictLocalhostRequest(req)
   ) {
     const devUser: User = {
       id: 9060114,

@@ -165,10 +165,10 @@ export const teamRouter = router({
         return { success: true };
       }),
 
-    // Public: accept an invite by token (called from invite link)
-    acceptInvite: publicProcedure
-      .input(z.object({ token: z.string(), userId: z.number() }))
-      .mutation(async ({ input }) => {
+    // Authenticated: accept an invite by token (binds strictly to authenticated ctx.user.id & matching email)
+    acceptInvite: protectedProcedure
+      .input(z.object({ token: z.string().min(1), userId: z.number().optional() }))
+      .mutation(async ({ ctx, input }) => {
         const database = await db.getDb();
         if (!database) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
         const { teamInvites } = await import("../../drizzle/schema");
@@ -180,9 +180,19 @@ export const teamRouter = router({
           .limit(1);
         if (invite.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Invite not found" });
         if (invite[0].status !== "pending") throw new TRPCError({ code: "BAD_REQUEST", message: "Invite is no longer valid" });
+        if (
+          invite[0].email &&
+          ctx.user.email &&
+          invite[0].email.trim().toLowerCase() !== ctx.user.email.trim().toLowerCase()
+        ) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Authenticated email does not match the invited email address.",
+          });
+        }
         await database
           .update(teamInvites)
-          .set({ status: "accepted", acceptedUserId: input.userId, acceptedAt: new Date() })
+          .set({ status: "accepted", acceptedUserId: ctx.user.id, acceptedAt: new Date() })
           .where(teq(teamInvites.token, input.token));
         return { success: true, ownerId: invite[0].ownerId, role: invite[0].role };
       }),

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
+import { staffProcedure, router } from "../_core/trpc";
 import * as cdb from "../complaintDb";
 import * as ai from "../complaintAi";
 import { buildReadinessReport } from "../complaintValidation";
@@ -59,11 +59,11 @@ async function requireCase(id: number) {
 
 export const complaintEngineRouter = router({
   // ---------- Cases ----------
-  listCases: protectedProcedure.query(() => cdb.listCases()),
+  listCases: staffProcedure.query(() => cdb.listCases()),
 
-  getCase: protectedProcedure.input(z.object({ id: z.number() })).query(({ input }) => requireCase(input.id)),
+  getCase: staffProcedure.input(z.object({ id: z.number() })).query(({ input }) => requireCase(input.id)),
 
-  createCase: protectedProcedure
+  createCase: staffProcedure
     .input(z.object({ studentName: z.string().optional(), advocateName: z.string().optional() }))
     .mutation(async ({ ctx, input }) => {
       const caseId = await cdb.nextCaseIdNumber();
@@ -77,7 +77,7 @@ export const complaintEngineRouter = router({
       return { id, caseId };
     }),
 
-  updateCase: protectedProcedure
+  updateCase: staffProcedure
     .input(z.object({ id: z.number(), data: caseInfoSchema }))
     .mutation(async ({ input }) => {
       await requireCase(input.id);
@@ -86,19 +86,19 @@ export const complaintEngineRouter = router({
     }),
 
   // ---------- Story intake ----------
-  getStory: protectedProcedure.input(z.object({ caseId: z.number() })).query(async ({ input }) => {
+  getStory: staffProcedure.input(z.object({ caseId: z.number() })).query(async ({ input }) => {
     const [answers, facts] = await Promise.all([cdb.listStoryAnswers(input.caseId), cdb.listFacts(input.caseId)]);
     return { answers, facts };
   }),
 
-  saveStoryAnswer: protectedProcedure
+  saveStoryAnswer: staffProcedure
     .input(z.object({ caseId: z.number(), promptKey: z.string(), answerText: z.string() }))
     .mutation(async ({ input }) => {
       await cdb.upsertStoryAnswer(input.caseId, input.promptKey, input.answerText);
       return { success: true };
     }),
 
-  extractFacts: protectedProcedure
+  extractFacts: staffProcedure
     .input(z.object({ caseId: z.number(), promptKey: z.string() }))
     .mutation(async ({ input }) => {
       const answers = await cdb.listStoryAnswers(input.caseId);
@@ -118,7 +118,7 @@ export const complaintEngineRouter = router({
       return { facts: await cdb.listFacts(input.caseId) };
     }),
 
-  setFactStatus: protectedProcedure
+  setFactStatus: staffProcedure
     .input(z.object({ id: z.number(), status: z.enum(["unconfirmed", "confirmed", "rejected"]) }))
     .mutation(async ({ input }) => {
       await cdb.setFactStatus(input.id, input.status);
@@ -126,9 +126,9 @@ export const complaintEngineRouter = router({
     }),
 
   // ---------- Timeline ----------
-  listTimeline: protectedProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listTimeline(input.caseId)),
+  listTimeline: staffProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listTimeline(input.caseId)),
 
-  saveTimelineEvent: protectedProcedure
+  saveTimelineEvent: staffProcedure
     .input(z.object({
       id: z.number().optional(),
       caseId: z.number(),
@@ -155,19 +155,19 @@ export const complaintEngineRouter = router({
       return { id: newId };
     }),
 
-  deleteTimelineEvent: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+  deleteTimelineEvent: staffProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
     await cdb.deleteTimelineEvent(input.id);
     return { success: true };
   }),
 
   // ---------- Allegations ----------
-  listAllegations: protectedProcedure.input(z.object({ caseId: z.number() })).query(async ({ input }) => {
+  listAllegations: staffProcedure.input(z.object({ caseId: z.number() })).query(async ({ input }) => {
     const list = await cdb.listAllegations(input.caseId);
     const authorities = await cdb.listAuthoritiesForCase(list.map(a => a.id));
     return { allegations: list, authorities };
   }),
 
-  suggestAllegations: protectedProcedure
+  suggestAllegations: staffProcedure
     .input(z.object({ caseId: z.number() }))
     .mutation(async ({ input }) => {
       const [c, facts, timeline, answers, existing] = await Promise.all([
@@ -212,7 +212,7 @@ export const complaintEngineRouter = router({
       return { count: suggestions.length, ids: created };
     }),
 
-  createAllegation: protectedProcedure
+  createAllegation: staffProcedure
     .input(z.object({ caseId: z.number(), plainTitle: z.string().min(1), formalTitle: z.string().nullable().optional(), issueCategories: z.array(z.string()).optional() }))
     .mutation(async ({ input }) => {
       const seq = await cdb.nextAllegationSeq(input.caseId);
@@ -224,7 +224,7 @@ export const complaintEngineRouter = router({
       return { id, seqNumber: seq };
     }),
 
-  updateAllegation: protectedProcedure
+  updateAllegation: staffProcedure
     .input(z.object({
       id: z.number(),
       data: z.object({
@@ -259,7 +259,7 @@ export const complaintEngineRouter = router({
       return { success: true };
     }),
 
-  mergeAllegations: protectedProcedure
+  mergeAllegations: staffProcedure
     .input(z.object({ keepId: z.number(), mergeId: z.number() }))
     .mutation(async ({ input }) => {
       const keep = await cdb.getAllegation(input.keepId);
@@ -276,13 +276,13 @@ export const complaintEngineRouter = router({
       return { success: true };
     }),
 
-  deleteAllegation: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+  deleteAllegation: staffProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
     await cdb.deleteAllegation(input.id);
     return { success: true };
   }),
 
   // ---------- Legal authorities ----------
-  suggestAuthorities: protectedProcedure
+  suggestAuthorities: staffProcedure
     .input(z.object({ allegationId: z.number() }))
     .mutation(async ({ input }) => {
       const a = await cdb.getAllegation(input.allegationId);
@@ -308,7 +308,7 @@ export const complaintEngineRouter = router({
       return { authorities: await cdb.listAuthorities(input.allegationId) };
     }),
 
-  updateAuthority: protectedProcedure
+  updateAuthority: staffProcedure
     .input(z.object({
       id: z.number(),
       data: z.object({
@@ -322,7 +322,7 @@ export const complaintEngineRouter = router({
       return { success: true };
     }),
 
-  addAuthority: protectedProcedure
+  addAuthority: staffProcedure
     .input(z.object({
       allegationId: z.number(),
       group: z.enum(["federal", "georgia", "guidance", "case_law"]),
@@ -335,18 +335,18 @@ export const complaintEngineRouter = router({
       return { success: true };
     }),
 
-  deleteAuthority: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+  deleteAuthority: staffProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
     await cdb.deleteAuthority(input.id);
     return { success: true };
   }),
 
   // ---------- Evidence ----------
-  listEvidence: protectedProcedure.input(z.object({ caseId: z.number() })).query(async ({ input }) => {
+  listEvidence: staffProcedure.input(z.object({ caseId: z.number() })).query(async ({ input }) => {
     const [items, links] = await Promise.all([cdb.listEvidence(input.caseId), cdb.listAllLinksForCase(input.caseId)]);
     return { items, links };
   }),
 
-  uploadEvidence: protectedProcedure
+  uploadEvidence: staffProcedure
     .input(z.object({
       caseId: z.number(),
       fileName: z.string(),
@@ -374,7 +374,7 @@ export const complaintEngineRouter = router({
       return { id, evidenceId, url };
     }),
 
-  updateEvidence: protectedProcedure
+  updateEvidence: staffProcedure
     .input(z.object({
       id: z.number(),
       data: z.object({
@@ -392,11 +392,11 @@ export const complaintEngineRouter = router({
       return { success: true };
     }),
 
-  getEvidenceDependencies: protectedProcedure.input(z.object({ id: z.number() })).query(async ({ input }) => {
+  getEvidenceDependencies: staffProcedure.input(z.object({ id: z.number() })).query(async ({ input }) => {
     return cdb.listEvidenceLinks(input.id);
   }),
 
-  deleteEvidence: protectedProcedure
+  deleteEvidence: staffProcedure
     .input(z.object({ id: z.number(), confirmed: z.boolean() }))
     .mutation(async ({ input }) => {
       const deps = await cdb.listEvidenceLinks(input.id);
@@ -407,7 +407,7 @@ export const complaintEngineRouter = router({
       return { success: true };
     }),
 
-  linkEvidence: protectedProcedure
+  linkEvidence: staffProcedure
     .input(z.object({
       evidenceItemId: z.number(),
       targetType: z.enum(["allegation", "timeline_event"]),
@@ -420,15 +420,15 @@ export const complaintEngineRouter = router({
       return { id };
     }),
 
-  unlinkEvidence: protectedProcedure.input(z.object({ linkId: z.number() })).mutation(async ({ input }) => {
+  unlinkEvidence: staffProcedure.input(z.object({ linkId: z.number() })).mutation(async ({ input }) => {
     await cdb.deleteEvidenceLink(input.linkId);
     return { success: true };
   }),
 
   // ---------- Student impacts ----------
-  listImpacts: protectedProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listImpacts(input.caseId)),
+  listImpacts: staffProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listImpacts(input.caseId)),
 
-  saveImpact: protectedProcedure
+  saveImpact: staffProcedure
     .input(z.object({
       id: z.number().optional(),
       caseId: z.number(),
@@ -450,15 +450,15 @@ export const complaintEngineRouter = router({
       return { id: await cdb.createImpact(values) };
     }),
 
-  deleteImpact: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+  deleteImpact: staffProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
     await cdb.deleteImpact(input.id);
     return { success: true };
   }),
 
   // ---------- Remedies ----------
-  listRemedies: protectedProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listRemedies(input.caseId)),
+  listRemedies: staffProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listRemedies(input.caseId)),
 
-  saveRemedy: protectedProcedure
+  saveRemedy: staffProcedure
     .input(z.object({
       id: z.number().optional(),
       caseId: z.number(),
@@ -480,13 +480,13 @@ export const complaintEngineRouter = router({
       return { id: await cdb.createRemedy(values) };
     }),
 
-  deleteRemedy: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
+  deleteRemedy: staffProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
     await cdb.deleteRemedy(input.id);
     return { success: true };
   }),
 
   // ---------- Writing assistant ----------
-  assistWriting: protectedProcedure
+  assistWriting: staffProcedure
     .input(z.object({
       caseId: z.number(),
       mode: z.enum(["from_answers", "from_evidence", "improve", "build_with_me"]),
@@ -543,9 +543,9 @@ export const complaintEngineRouter = router({
     }),
 
   // ---------- Draft blocks ----------
-  listDraftBlocks: protectedProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listDraftBlocks(input.caseId)),
+  listDraftBlocks: staffProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listDraftBlocks(input.caseId)),
 
-  saveDraftBlock: protectedProcedure
+  saveDraftBlock: staffProcedure
     .input(z.object({
       caseId: z.number(),
       sectionKey: z.string(),
@@ -566,7 +566,7 @@ export const complaintEngineRouter = router({
     }),
 
   // ---------- Filing review / readiness ----------
-  readiness: protectedProcedure.input(z.object({ caseId: z.number() })).query(async ({ input }) => {
+  readiness: staffProcedure.input(z.object({ caseId: z.number() })).query(async ({ input }) => {
     const [c, allegs, timeline, links, evidence, remedies, blocks] = await Promise.all([
       requireCase(input.caseId),
       cdb.listAllegations(input.caseId),
@@ -583,10 +583,10 @@ export const complaintEngineRouter = router({
     });
   }),
 
-  aiHistory: protectedProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listAiRecords(input.caseId)),
+  aiHistory: staffProcedure.input(z.object({ caseId: z.number() })).query(({ input }) => cdb.listAiRecords(input.caseId)),
 
   // ---------- Voice to text ----------
-  transcribe: protectedProcedure
+  transcribe: staffProcedure
     .input(z.object({ audioBase64: z.string(), mimeType: z.string() }))
     .mutation(async ({ input }) => {
       const buffer = Buffer.from(input.audioBase64, "base64");

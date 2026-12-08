@@ -29,7 +29,7 @@ import {
 } from "../../drizzle/schema";
 import { sendEmail } from "../_core/email";
 import { recordCaseActivity } from "../services/caseActivityService";
-import { createClerkClient } from "@clerk/backend";
+import { getClerkClient } from "../_core/clerkSecret";
 
 const SALT_ROUNDS = 10;
 const SESSION_DAYS = 30;
@@ -41,11 +41,7 @@ async function getDbConn() {
   return conn;
 }
 
-const clerkSecretKey =
-  process.env.CLERK_SECRET_KEY ||
-  "sk_test_U4yP1Lyw6R0y1ihGBLWu3R2GbB8is2jtabFMleZQvq";
-
-const clerkClient = createClerkClient({ secretKey: clerkSecretKey });
+// Clerk client resolved lazily via ../_core/clerkSecret (fail closed when CLERK_SECRET_KEY is absent)
 
 async function assertTargetIsNotStaffAccount(params: {
   email?: string | null;
@@ -145,6 +141,7 @@ export const portalAuthRouter = router({
       // 1. Check or update user in Clerk
       if (!isTestEnv) {
         try {
+          const clerkClient = getClerkClient();
           const existingUsers = await clerkClient.users.getUserList({
             emailAddress: [normalizedEmail],
           });

@@ -682,12 +682,13 @@ export async function acceptStaffInvitation(params: {
   }
 
   if (
-    params.acceptingEmail &&
+    !params.acceptingEmail ||
+    !params.acceptingEmail.trim() ||
     params.acceptingEmail.trim().toLowerCase() !== target.email.trim().toLowerCase()
   ) {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "The authenticated email address does not match the invited employee email.",
+      message: "An authenticated email matching the invited employee email is required to accept this invitation.",
     });
   }
 

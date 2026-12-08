@@ -1,27 +1,36 @@
 import { Router, Request, Response, NextFunction } from "express";
+import crypto from "crypto";
 import * as db from "./db";
 import { ENV } from "./_core/env";
 
 /**
  * REST API Layer for Custom CRM Pro
- * Provides full CRUD endpoints for all resources with API key authentication.
+ * Provides full CRUD endpoints for all resources with fail-closed API key authentication.
  * Base path: /api/v1
  */
 
-// API Key middleware - validates Bearer token and resolves owner
-// Uses the owner's session cookie OR a valid API key
+// API Key middleware - validates Bearer token against configured REST_API_KEY using timing-safe comparison
 function apiKeyAuth(req: Request, res: Response, next: NextFunction) {
+  const configuredKey = (
+    process.env.WAYPOINT_REST_API_KEY ||
+    process.env.REST_API_KEY ||
+    ""
+  ).trim();
+  if (!configuredKey || configuredKey.length < 16) {
+    return res.status(503).json({ error: "REST API authentication is not configured." });
+  }
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return res.status(401).json({ error: "Missing or invalid API key. Use 'Authorization: Bearer <your-api-key>' header." });
   }
-  const apiKey = authHeader.slice(7);
-  if (!apiKey || apiKey.length < 10) {
-    return res.status(401).json({ error: "Invalid API key format" });
+  const providedKey = authHeader.slice(7).trim();
+  const a = Buffer.from(providedKey);
+  const b = Buffer.from(configuredKey);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ error: "Unauthorized API key" });
   }
-  // Store the API key on the request for owner resolution
-  (req as any).apiKey = apiKey;
-  (req as any).ownerId = 1; // Default owner - in production, resolve from API key table
+  (req as any).apiKey = providedKey;
+  (req as any).ownerId = 1;
   next();
 }
 
@@ -62,9 +71,14 @@ async function fireWebhooks(event: string, payload: any) {
 }
 
 export function registerRestApiRoutes(app: ReturnType<typeof Router>) {
-  // DEV ONLY: Bypass login
-  if (process.env.NODE_ENV === "development" || process.env.NODE_ENV === undefined) {
+  // Strictly disabled outside explicit NODE_ENV === "development" AND localhost
+  if (process.env.NODE_ENV === "development") {
     app.get("/api/dev/login", async (req: Request, res: Response) => {
+      const host = String(req.hostname || req.headers.host || "").toLowerCase();
+      if (!host.startsWith("localhost") && !host.startsWith("127.0.0.1")) {
+        res.status(403).json({ error: "Dev login is restricted to localhost." });
+        return;
+      }
       try {
         const { getDb } = await import("./db");
         const { users } = await import("../drizzle/schema");

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, staffProcedure } from "../_core/trpc";
+import { checkBackendCaseAccess, type StaffAccessProfile } from "../_core/staffAccess";
 import * as db from "../db";
 import {
   findAuthorizedStudentVaultFile,
@@ -19,11 +20,29 @@ import {
 import { classifyDocument } from "../services/documentClassifier";
 import { listEmailsAndThreads } from "../services/gmailCommunicationHub";
 
-function assertAdvocateOrStaff(ctx: { user?: { role?: string | null } | null }) {
-  if (!ctx.user || ctx.user.role === "client") {
+function assertAdvocateOrStaff(
+  ctx: { user?: { role?: string | null } | null; staffAccess?: StaffAccessProfile | null },
+  minFilesLevel: "view" | "edit" = "view"
+) {
+  const access = ctx.staffAccess;
+  if (!ctx.user || ctx.user.role === "client" || !access || !access.isStaff || access.accountStatus !== "active") {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "Records Review Engine is restricted to Waypoint advocates and staff.",
+      message: "Records Review Engine is restricted to active Waypoint advocates and authorized staff.",
+    });
+  }
+  const filesLevel = checkBackendCaseAccess(access, "files");
+  const allowed =
+    minFilesLevel === "edit"
+      ? filesLevel === "edit" || filesLevel === "manage"
+      : filesLevel === "view" || filesLevel === "edit" || filesLevel === "manage";
+  if (!allowed) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message:
+        minFilesLevel === "edit"
+          ? "Your staff role requires case document edit permission to modify Records Review data."
+          : "Your staff role does not have case document access ('files' permission is 'none').",
     });
   }
 }
@@ -85,7 +104,7 @@ function getActorInfo(ctx: { user?: { id?: number | null; name?: string | null; 
 
 export const recordsReviewEngineRouter = router({
   /** Gets or initializes a persistent student-specific Records Review Engine session. */
-  getOrCreate: protectedProcedure
+  getOrCreate: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -108,7 +127,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Lightweight read-only session lookup for PG-030-MORE status display without side effects. */
-  getSummaryByStudent: protectedProcedure
+  getSummaryByStudent: staffProcedure
     .input(z.object({ studentContactId: z.number() }))
     .query(async ({ ctx, input }) => {
       assertAdvocateOrStaff(ctx);
@@ -118,7 +137,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Lists active/saved Records Review Engine sessions across all students for advocate pickup. */
-  listActive: protectedProcedure.query(async ({ ctx }) => {
+  listActive: staffProcedure.query(async ({ ctx }) => {
     assertAdvocateOrStaff(ctx);
     const sessions = await db.listRecordsReviewSessions();
     const contacts = await db.getContactsByOwner().catch(() => []);
@@ -143,7 +162,7 @@ export const recordsReviewEngineRouter = router({
   }),
 
   /** Saves progress/step state for a student review so the same or another advocate can resume later. */
-  saveProgress: protectedProcedure
+  saveProgress: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -156,7 +175,7 @@ export const recordsReviewEngineRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      assertAdvocateOrStaff(ctx);
+      assertAdvocateOrStaff(ctx, "edit");
       const actor = getActorInfo(ctx);
       const { resolvedId } = await resolveStudentRecord(input.studentContactId);
       const session = await db.saveRecordsReviewSessionProgress({
@@ -174,7 +193,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Fetches real synced emails, discovery calls, and call logs for PG-056-S03 Parent Concerns Source Viewer. */
-  getParentConcernSources: protectedProcedure
+  getParentConcernSources: staffProcedure
     .input(z.object({ studentContactId: z.number() }))
     .query(async ({ ctx, input }) => {
       assertAdvocateOrStaff(ctx);
@@ -312,7 +331,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Lists classified student vault documents available for Records Review Engine. */
-  listDocuments: protectedProcedure
+  listDocuments: staffProcedure
     .input(z.object({ studentContactId: z.number() }))
     .query(async ({ ctx, input }) => {
       assertAdvocateOrStaff(ctx);
@@ -338,7 +357,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Prepares the complete document inventory + indexed/OCR bundle for a student. */
-  prepareBundle: protectedProcedure
+  prepareBundle: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -358,7 +377,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Loads, resolves binary (disk/D1/R2), and OCR-indexes a single student vault document. */
-  getDocument: protectedProcedure
+  getDocument: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -382,7 +401,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Searches across all indexed/OCR pages of a student vault PDF. */
-  searchDocument: protectedProcedure
+  searchDocument: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -409,7 +428,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Verifies a quoted excerpt or citation against an indexed/OCR PDF page. */
-  verifyCitation: protectedProcedure
+  verifyCitation: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -447,7 +466,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Updates record group categorization or documented date for a student vault document. */
-  updateDocumentMetadata: protectedProcedure
+  updateDocumentMetadata: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -462,7 +481,7 @@ export const recordsReviewEngineRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      assertAdvocateOrStaff(ctx);
+      assertAdvocateOrStaff(ctx, "edit");
       const { resolvedId } = await resolveStudentRecord(input.studentContactId);
       await findAuthorizedStudentVaultFile(ctx, resolvedId, input.fileId);
       return updateVaultRecordMetadata({
@@ -474,7 +493,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Compares selected evaluations against the designated Current IEP using full resolved/OCR indexes. */
-  compareEvaluationsWithIep: protectedProcedure
+  compareEvaluationsWithIep: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -522,7 +541,7 @@ export const recordsReviewEngineRouter = router({
     }),
 
   /** Runs contextual AI Review grounded in the student's selected records (with live R2 + OCR support). */
-  runAiReview: protectedProcedure
+  runAiReview: staffProcedure
     .input(
       z.object({
         studentContactId: z.number(),
@@ -541,7 +560,7 @@ export const recordsReviewEngineRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      assertAdvocateOrStaff(ctx);
+      assertAdvocateOrStaff(ctx, "edit");
       const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
       const uniqueIds = Array.from(
         new Set(

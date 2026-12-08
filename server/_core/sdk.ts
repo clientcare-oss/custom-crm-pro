@@ -147,8 +147,13 @@ class SDKServer {
     return new Map(Object.entries(parsed));
   }
 
-  private getSessionSecret() {
+  private getSessionSecret(): Uint8Array {
     const secret = ENV.cookieSecret;
+    if (!secret || secret.length < 16) {
+      throw new Error(
+        "JWT_SECRET is not configured in environment secrets. Session signing and verification fail closed."
+      );
+    }
     return new TextEncoder().encode(secret);
   }
 
