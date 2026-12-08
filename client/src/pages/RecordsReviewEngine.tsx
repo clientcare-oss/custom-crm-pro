@@ -14,6 +14,7 @@ import { buildRecordsReviewPath } from "@/lib/recordsReviewLaunch";
 import { RecordsIntakeScreen } from "@/components/records-review/RecordsIntakeScreen";
 import { RecordsBinderScreen } from "@/components/records-review/RecordsBinderScreen";
 import { RecordsReviewTopRail } from "@/components/records-review/RecordsReviewTopRail";
+import { OverheadPneumaticCarriers } from "@/components/records-review/OverheadPneumaticCarriers";
 import "@/styles/recordsReviewEngine.css";
 
 const RRE_ASSET_VERSION = "20261208-unified4k";
@@ -304,6 +305,7 @@ function RecordsReviewStudentWorkspace({
   const utils = trpc.useUtils();
   const initializedStudentRef = useRef<number | null>(null);
   const [activeStep, setActiveStep] = useState<number>(explicitUrlStep ?? 1);
+  const [carrierSignal, setCarrierSignal] = useState<number>(0);
 
   const sessionQuery = trpc.recordsReviewEngine.getOrCreate.useQuery(
     {
@@ -372,6 +374,7 @@ function RecordsReviewStudentWorkspace({
   const handleSelectStep = (stepNumber: number) => {
     const clamped = Math.max(1, Math.min(10, stepNumber));
     setActiveStep(clamped);
+    setCarrierSignal((n) => n + 1);
     onNavigate(buildRecordsReviewPath(studentContactId, { step: clamped, taskId, taskKind }));
     saveProgressMutation.mutate({
       studentContactId,
@@ -434,6 +437,9 @@ function RecordsReviewStudentWorkspace({
             draggable={false}
           />
 
+          {/* Ambient 4K Pneumatic Tube Carriers zipping occasionally through the overhead glass tube */}
+          <OverheadPneumaticCarriers dispatchTrigger={carrierSignal} />
+
           {/* Single Permanent Top Header + 9-Medallion Brass Stepper Rail Carried Through All 9 Pages */}
           <RecordsReviewTopRail
             activeStep={activeStep}
@@ -452,6 +458,7 @@ function RecordsReviewStudentWorkspace({
               isLoadingBundle={bundleQuery.isLoading}
               isRefreshingBundle={bundleQuery.isFetching && !bundleQuery.isLoading}
               onRefreshBundle={() => {
+                setCarrierSignal((n) => n + 1);
                 bundleQuery.refetch();
               }}
               onSelectStep={handleSelectStep}
