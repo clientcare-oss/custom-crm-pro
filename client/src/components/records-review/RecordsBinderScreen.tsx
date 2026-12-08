@@ -13,7 +13,7 @@ import {
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { StudentPolaroidPhoto } from "@/components/shared/StudentPolaroidPhoto";
-import { RECORDS_REVIEW_STEPS, RecordsReviewTopRail } from "./RecordsReviewTopRail";
+import { RECORDS_REVIEW_STEPS } from "./RecordsReviewTopRail";
 import type { PreparedStudentRecordsBundle } from "../../../../server/services/recordsReviewBundle";
 
 interface RecordsBinderScreenProps {
@@ -188,23 +188,7 @@ export function RecordsBinderScreen({
   };
 
   return (
-    <div className="wp-rre-viewport">
-      <div className="wp-rre-stage">
-        <img
-          src="/assets/records-review/rre-binder-shell-4k.webp"
-          alt="Waypoint Advocates Case Binder"
-          className="wp-rre-backdrop-img"
-          draggable={false}
-        />
-
-        <RecordsReviewTopRail
-          mode="binder"
-          activeStep={activeStep}
-          activePageId={activePageId}
-          onSelectStep={onSelectStep}
-          onBackToStudent={onBackToStudent}
-        />
-
+    <>
         {/* ── LEFT PANEL: CASE RECORDS VAULT & ADVOCATE CONTROLS ── */}
         <aside
           style={{ left: "1.8%", top: "22.8%", width: "15.6%", height: "65.5%" }}
@@ -583,7 +567,6 @@ export function RecordsBinderScreen({
             </button>
           </form>
         </section>
-      </div>
-    </div>
+    </>
   );
 }

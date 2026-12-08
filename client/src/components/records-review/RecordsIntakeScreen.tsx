@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from "react";
 import {
   Calendar,
+  ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   FileText,
   FolderOpen,
   History,
+  RefreshCw,
   Settings,
   TrendingUp,
   Users,
@@ -17,8 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { RecordsReviewTopRail } from "./RecordsReviewTopRail";
 import type { PreparedStudentRecordsBundle } from "../../../../server/services/recordsReviewBundle";
+
+const LAMP_ASSET_VERSION = "20261208-unified4k";
 
 export type TubeLedStatus = "ready" | "processing" | "attention" | "missing" | "inactive";
 
@@ -27,6 +30,7 @@ interface PneumaticBucket {
   label: string;
   shortLabel: string;
   centerXPct: number;
+  targetBinderStep: number;
   icon: React.ComponentType<{ className?: string }>;
   count: number;
   status: TubeLedStatus;
@@ -56,27 +60,29 @@ interface RecordsIntakeScreenProps {
   } | null | undefined;
   bundle: PreparedStudentRecordsBundle | undefined;
   isLoadingBundle: boolean;
+  isRefreshingBundle?: boolean;
+  onRefreshBundle?: () => void;
   onSelectStep: (step: number) => void;
   onBackToStudent: () => void;
   onOpenDocumentsTab: () => void;
 }
 
-// Calibrated 4K coordinates for Left Indicator Key plates & socket centers on rre-intake-shell-4k.webp
+// Pixel-verified 4K coordinates for the 5 Left Indicator Key brass plates & lamp sockets
 const INDICATOR_KEY_ITEMS: Array<{
   status: TubeLedStatus;
   label: string;
   plateTopPct: number;
   socketCenterYPct: number;
 }> = [
-  { status: "ready", label: "Ready", plateTopPct: 34.4, socketCenterYPct: 38.55 },
-  { status: "processing", label: "Processing", plateTopPct: 43.5, socketCenterYPct: 47.7 },
-  { status: "attention", label: "Attention Required", plateTopPct: 52.6, socketCenterYPct: 56.9 },
-  { status: "missing", label: "Missing", plateTopPct: 61.8, socketCenterYPct: 66.1 },
-  { status: "inactive", label: "Inactive", plateTopPct: 71.0, socketCenterYPct: 75.3 },
+  { status: "ready", label: "Ready", plateTopPct: 34.4, socketCenterYPct: 38.95 },
+  { status: "processing", label: "Processing", plateTopPct: 43.4, socketCenterYPct: 47.85 },
+  { status: "attention", label: "Attention Required", plateTopPct: 52.5, socketCenterYPct: 56.95 },
+  { status: "missing", label: "Missing", plateTopPct: 61.6, socketCenterYPct: 66.15 },
+  { status: "inactive", label: "Inactive", plateTopPct: 70.8, socketCenterYPct: 75.25 },
 ];
 
-// Horizontal centers of the 6 pneumatic tubes & base collar lamp sockets on rre-intake-shell-4k.webp
-const TUBE_CENTER_XPCTS = [26.3, 35.05, 43.8, 52.55, 61.25, 70.0];
+// Pixel-verified horizontal centers of the 6 pneumatic glass tubes & collar lamp sockets
+const TUBE_CENTER_XPCTS = [26.35, 35.0, 43.8, 52.55, 61.25, 69.9];
 
 const LAMP_STATUS_TITLES: Record<TubeLedStatus, string> = {
   ready: "Ready",
@@ -103,7 +109,7 @@ function formatShortDate(raw: string | Date | null | undefined): string {
   });
 }
 
-/** 4K photorealistic faceted Fresnel-grid nautical pilot lamp */
+/** 4K photorealistic slim-bezel faceted Fresnel-grid nautical pilot lamp */
 function FacetedPilotLamp({
   status,
   className = "",
@@ -115,7 +121,7 @@ function FacetedPilotLamp({
 }) {
   return (
     <img
-      src={`/assets/records-review/lamps/lamp-${status}.png`}
+      src={`/assets/records-review/lamps/lamp-${status}.png?v=${LAMP_ASSET_VERSION}`}
       alt={LAMP_STATUS_TITLES[status]}
       draggable={false}
       style={style}
@@ -124,10 +130,72 @@ function FacetedPilotLamp({
   );
 }
 
+/** Precision machined 3D brass instrument needle pivoted over the semicircular readiness gauge */
+function BrassGaugeNeedle({ angleDeg }: { angleDeg: number }) {
+  return (
+    <div
+      style={{
+        left: "85.82%",
+        top: "41.80%",
+        width: "min(1.6cqw, 2.84cqh)",
+        height: "min(1.6cqw, 2.84cqh)",
+      }}
+      className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+    >
+      <div
+        className="w-full h-full transition-transform duration-700 ease-out"
+        style={{ transform: `rotate(${angleDeg}deg)` }}
+      >
+        <svg
+          viewBox="-14 -92 28 112"
+          className="overflow-visible w-full h-full"
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            width: "min(2.0cqw, 3.55cqh)",
+            height: "min(7.8cqw, 13.86cqh)",
+            transform: "translate(-50%, -82%)",
+            filter: "drop-shadow(0 3px 4px rgba(0, 0, 0, 0.85))",
+          }}
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="wpRreNeedleBright" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#FFF8D6" />
+              <stop offset="55%" stopColor="#F0C765" />
+              <stop offset="100%" stopColor="#B8832A" />
+            </linearGradient>
+            <linearGradient id="wpRreNeedleShade" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#B07A22" />
+              <stop offset="100%" stopColor="#4A2E07" />
+            </linearGradient>
+            <radialGradient id="wpRreHubCap" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stopColor="#FFF5C8" />
+              <stop offset="45%" stopColor="#D8A94B" />
+              <stop offset="85%" stopColor="#7C5416" />
+              <stop offset="100%" stopColor="#3B2406" />
+            </radialGradient>
+          </defs>
+          {/* Left polished chamfer facet */}
+          <polygon points="0,-88 -4.4,10 0,14" fill="url(#wpRreNeedleBright)" />
+          {/* Right burnished shadow facet */}
+          <polygon points="0,-88 0,14 4.4,10" fill="url(#wpRreNeedleShade)" />
+          {/* Fine center specular ridge */}
+          <line x1="0" y1="-85" x2="0" y2="8" stroke="#FFFCE8" strokeOpacity="0.6" strokeWidth="0.7" />
+          {/* Domed brass center pivot boss */}
+          <circle cx="0" cy="0" r="8.2" fill="url(#wpRreHubCap)" stroke="#3D2607" strokeWidth="1.2" />
+          <circle cx="0" cy="0" r="3.4" fill="#2A1905" fillOpacity="0.45" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Step 01: 4K Photorealistic Pneumatic Records Intake Cockpit (PG-056-S01)
- * Precision-calibrated over `rre-intake-shell-4k.webp` with faceted Fresnel-grid
- * pilot lamps, etched antique brass gauges, live vault buckets, and advocate handoff history.
+ * Precision-calibrated over `rre-intake-shell-4k.webp` with slim-bezel faceted Fresnel-grid
+ * pilot lamps, machined brass needle gauge, live vault buckets, and advocate handoff history.
  */
 export function RecordsIntakeScreen({
   studentFullName,
@@ -135,6 +203,8 @@ export function RecordsIntakeScreen({
   session,
   bundle,
   isLoadingBundle,
+  isRefreshingBundle = false,
+  onRefreshBundle,
   onSelectStep,
   onBackToStudent,
   onOpenDocumentsTab,
@@ -142,6 +212,7 @@ export function RecordsIntakeScreen({
   const [highlightFilter, setHighlightFilter] = useState<TubeLedStatus | null>(null);
   const [inspectedBucket, setInspectedBucket] = useState<PneumaticBucket | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [rightPanelView, setRightPanelView] = useState<"inventory" | "summary">("inventory");
 
   const buckets = useMemo<PneumaticBucket[]>(() => {
     const docs = bundle?.documents ?? [];
@@ -167,7 +238,7 @@ export function RecordsIntakeScreen({
       required: boolean,
       optionalLabel: string
     ): { status: TubeLedStatus; note: string } => {
-      if (isLoadingBundle) {
+      if (isLoadingBundle || isRefreshingBundle) {
         return { status: "processing", note: "Scanning & indexing vault files…" };
       }
       if (list.length === 0) {
@@ -230,6 +301,7 @@ export function RecordsIntakeScreen({
         label: "Current IEP",
         shortLabel: "Current IEP (Latest)",
         centerXPct: TUBE_CENTER_XPCTS[0],
+        targetBinderStep: 5,
         icon: FileText,
         count: currentIepDocs.length,
         status: st0.status,
@@ -241,6 +313,7 @@ export function RecordsIntakeScreen({
         label: "Previous IEPs",
         shortLabel: `Previous IEPs (${prevIepDocs.length})`,
         centerXPct: TUBE_CENTER_XPCTS[1],
+        targetBinderStep: 5,
         icon: FileText,
         count: prevIepDocs.length,
         status: st1.status,
@@ -252,6 +325,7 @@ export function RecordsIntakeScreen({
         label: "Evaluations & Reports",
         shortLabel: `Evaluations (${evalDocs.length})`,
         centerXPct: TUBE_CENTER_XPCTS[2],
+        targetBinderStep: 4,
         icon: ClipboardCheck,
         count: evalDocs.length,
         status: st2.status,
@@ -263,6 +337,7 @@ export function RecordsIntakeScreen({
         label: "Progress Data",
         shortLabel: `Progress Reports (${progressDocs.length})`,
         centerXPct: TUBE_CENTER_XPCTS[3],
+        targetBinderStep: 4,
         icon: TrendingUp,
         count: progressDocs.length,
         status: st3.status,
@@ -277,6 +352,7 @@ export function RecordsIntakeScreen({
             ? `Parent Concerns (${concernDocs.length})`
             : "Parent Concerns (Intake)",
         centerXPct: TUBE_CENTER_XPCTS[4],
+        targetBinderStep: 3,
         icon: Users,
         count: concernDocs.length,
         status: st4.status,
@@ -288,6 +364,7 @@ export function RecordsIntakeScreen({
         label: "Other Records",
         shortLabel: `Other Records (${otherDocs.length})`,
         centerXPct: TUBE_CENTER_XPCTS[5],
+        targetBinderStep: 4,
         icon: FolderOpen,
         count: otherDocs.length,
         status: st5.status,
@@ -295,17 +372,17 @@ export function RecordsIntakeScreen({
         statusNote: st5.note,
       },
     ];
-  }, [bundle, isLoadingBundle]);
+  }, [bundle, isLoadingBundle, isRefreshingBundle]);
 
   const readiness = useMemo<{
     label: string;
     angleDeg: number;
     lampStatus: TubeLedStatus;
   }>(() => {
-    if (isLoadingBundle) {
+    if (isLoadingBundle || isRefreshingBundle) {
       return {
         label: "PROCESSING…",
-        angleDeg: -22,
+        angleDeg: -20,
         lampStatus: "processing",
       };
     }
@@ -316,7 +393,7 @@ export function RecordsIntakeScreen({
     if (missingCount > 0 && readyCount === 0) {
       return {
         label: "UPLOAD RECORDS",
-        angleDeg: -58,
+        angleDeg: -56,
         lampStatus: "missing",
       };
     }
@@ -327,12 +404,42 @@ export function RecordsIntakeScreen({
         lampStatus: "attention",
       };
     }
+    if (missingCount > 0) {
+      return {
+        label: "PARTIAL RECORDS",
+        angleDeg: 8,
+        lampStatus: "attention",
+      };
+    }
     return {
       label: "READY FOR REVIEW",
-      angleDeg: 52,
+      angleDeg: 54,
       lampStatus: "ready",
     };
-  }, [buckets, isLoadingBundle]);
+  }, [buckets, isLoadingBundle, isRefreshingBundle]);
+
+  const bucketStatusCounts = useMemo(() => {
+    const counts: Record<TubeLedStatus, number> = {
+      ready: 0,
+      processing: 0,
+      attention: 0,
+      missing: 0,
+      inactive: 0,
+    };
+    for (const b of buckets) counts[b.status] += 1;
+    return counts;
+  }, [buckets]);
+
+  const totalReadablePages = bundle?.summary.totalReadablePages ?? 0;
+
+  const ocrRecoveredPages = useMemo(
+    () =>
+      (bundle?.indexedDocuments ?? []).reduce(
+        (sum, idx) => sum + (idx.ocrRecoveredPageCount || 0),
+        0
+      ),
+    [bundle?.indexedDocuments]
+  );
 
   const historyEntries = useMemo(() => {
     if (!session?.contributorHistoryJson) return [];
@@ -345,49 +452,39 @@ export function RecordsIntakeScreen({
   }, [session?.contributorHistoryJson]);
 
   const lastUpdatedText = formatShortDate(session?.lastEditedAt || session?.updatedAt);
-  const preparedLabel = isLoadingBundle
-    ? "Scanning Vault Records…"
-    : `${bundle?.summary.readyCount ?? 0} Indexed · ${bundle?.summary.totalDocuments ?? 0} Total Records`;
+  const totalDocs = bundle?.summary.totalDocuments ?? 0;
+  const readyDocs = bundle?.summary.readyCount ?? 0;
+  const preparedLabel =
+    isLoadingBundle || isRefreshingBundle
+      ? "Scanning Vault Records…"
+      : totalDocs === 0
+      ? "No Records Prepared Yet"
+      : `Records Prepared · ${readyDocs}/${totalDocs} Indexed`;
 
   return (
-    <div className="wp-rre-viewport">
-      <div className="wp-rre-stage">
-        <img
-          src="/assets/records-review/rre-intake-shell-4k.webp"
-          alt="Waypoint Advocates Records Intake Pneumatic Cockpit"
-          className="wp-rre-backdrop-img"
-          draggable={false}
-        />
-
-        <RecordsReviewTopRail
-          mode="intake"
-          activeStep={1}
-          activePageId={activePageId}
-          onSelectStep={onSelectStep}
-          onBackToStudent={onBackToStudent}
-        />
-
-        {/* ── LEFT PANEL: INDICATOR KEY (Brushed Brass Plaque + 5 Lamp Nameplates) ── */}
+    <>
+        {/* ── LEFT PANEL: INDICATOR KEY (Obsidian Navy Header + 5 Brushed Brass Lamp Plates) ── */}
         <div
-          style={{ left: "1.9%", top: "24.5%", width: "15.2%", height: "6.2%" }}
+          style={{ left: "2.1%", top: "25.2%", width: "15.1%", height: "5.8%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[1.02cqw] tracking-[0.07em] text-[#1C1206] drop-shadow-[0_1px_0_rgba(255,244,212,0.55)]">
+          <span className="wp-rre-serif font-bold text-[1.05cqw] tracking-[0.07em] text-[#FCE6AA] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
             INDICATOR KEY
           </span>
         </div>
 
         {INDICATOR_KEY_ITEMS.map((item) => {
           const isActiveFilter = highlightFilter === item.status;
+          const matchCount = bucketStatusCounts[item.status];
           return (
             <React.Fragment key={item.status}>
-              {/* 4K Faceted Fresnel-Grid Pilot Lamp seated directly inside each recessed socket */}
+              {/* 4K Slim-Bezel Faceted Fresnel-Grid Pilot Lamp seated directly over socket */}
               <div
                 style={{
-                  left: "4.85%",
+                  left: "4.78%",
                   top: `${item.socketCenterYPct}%`,
-                  width: "2.55cqw",
-                  height: "2.55cqw",
+                  width: "min(3.05cqw, 5.42cqh)",
+                  height: "min(3.05cqw, 5.42cqh)",
                   transform: "translate(-50%, -50%)",
                 }}
                 className="pointer-events-none absolute z-20"
@@ -395,31 +492,42 @@ export function RecordsIntakeScreen({
                 <FacetedPilotLamp status={item.status} className="w-full h-full" />
               </div>
 
-              {/* Clickable Brushed Brass Plate Overlay */}
+              {/* Clickable Brushed Brass Indicator Key Plate */}
               <button
                 type="button"
                 onClick={() =>
                   setHighlightFilter((curr) => (curr === item.status ? null : item.status))
                 }
                 style={{
-                  left: "2.2%",
+                  left: "2.1%",
                   top: `${item.plateTopPct}%`,
-                  width: "14.8%",
+                  width: "15.1%",
                   height: "8.6%",
                 }}
                 className={`absolute z-20 flex items-center cursor-pointer transition-all rounded-xs ${
                   isActiveFilter
-                    ? "ring-1 ring-[#FFE394] bg-amber-300/15"
+                    ? "ring-2 ring-[#FFE598] bg-amber-300/18 shadow-[inset_0_0_12px_rgba(255,229,152,0.35)]"
                     : "hover:bg-amber-200/[0.08]"
                 }`}
-                title={`Filter pneumatic tubes matching ${item.label}`}
+                title={`Filter pneumatic tubes matching ${item.label} (${matchCount})`}
               >
                 <span
-                  style={{ left: "30.5%", width: "66%" }}
-                  className="absolute text-left wp-rre-serif font-extrabold text-[0.88cqw] leading-[1.08] text-[#1A1005] drop-shadow-[0_1px_0_rgba(255,245,215,0.55)]"
+                  style={{ left: "32.5%", width: "63%" }}
+                  className="absolute text-left wp-rre-serif font-extrabold text-[0.9cqw] leading-[1.08] text-[#1C1104] drop-shadow-[0_1px_0_rgba(255,244,210,0.6)]"
                 >
                   = {item.label}
                 </span>
+                {matchCount > 0 && (
+                  <span
+                    className={`absolute right-[0.45cqw] top-[0.35cqw] px-[0.32cqw] py-[0.04cqw] rounded-full font-mono text-[0.55cqw] font-bold leading-none ${
+                      isActiveFilter
+                        ? "bg-[#1C1104] text-[#FFE598]"
+                        : "bg-[#1C1104]/15 text-[#2D1C08]"
+                    }`}
+                  >
+                    {matchCount}
+                  </span>
+                )}
               </button>
             </React.Fragment>
           );
@@ -427,72 +535,78 @@ export function RecordsIntakeScreen({
 
         {/* ── CENTER HEADER & STUDENT NAMEPLATE ── */}
         <div
-          style={{ left: "35.0%", top: "23.0%", width: "25.8%", height: "5.2%" }}
+          style={{ left: "34.8%", top: "23.0%", width: "26.2%", height: "5.0%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center text-center"
         >
-          <h1 className="wp-rre-serif font-bold text-[1.58cqw] text-[#FFF1CC] tracking-wide drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+          <h1 className="wp-rre-serif font-bold text-[1.72cqw] text-[#FFF4D2] tracking-wide drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
             Records Intake
           </h1>
         </div>
 
         <div
-          style={{ left: "37.6%", top: "28.9%", width: "20.8%", height: "3.9%" }}
+          style={{ left: "37.7%", top: "29.0%", width: "20.6%", height: "3.7%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center text-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[1.2cqw] text-[#1C1206] truncate px-[0.7cqw] drop-shadow-[0_1px_0_rgba(255,245,215,0.6)]">
+          <span className="wp-rre-serif font-extrabold text-[1.24cqw] text-[#1A1004] truncate px-[0.75cqw] drop-shadow-[0_1px_0_rgba(255,246,216,0.65)]">
             {studentFullName}
           </span>
         </div>
 
+        {/* High-Contrast Smoked Translucent Date Strip Below Student Nameplate */}
         <div
-          style={{ left: "37.6%", top: "33.2%", width: "20.8%", height: "2.6%" }}
-          className="pointer-events-none absolute z-20 flex items-center justify-center gap-[0.35cqw] text-[0.72cqw] text-[#EFE2C2] drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]"
+          style={{ left: "37.7%", top: "33.3%", width: "20.6%", height: "2.8%" }}
+          className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <Calendar className="w-[0.78cqw] h-[0.78cqw] text-[#DFBE77] shrink-0" />
-          <span className="truncate">Last updated {lastUpdatedText}</span>
+          <div className="inline-flex items-center gap-[0.35cqw] px-[0.65cqw] py-[0.12cqw] rounded-full bg-[#040D1B]/72 border border-[#DFBE77]/22 text-[0.74cqw] text-[#F2E6C9] drop-shadow">
+            <Calendar className="w-[0.78cqw] h-[0.78cqw] text-[#E6C574] shrink-0" />
+            <span className="truncate">Last updated {lastUpdatedText}</span>
+          </div>
         </div>
 
-        {/* ── 6 GLASS PNEUMATIC TUBES + FACETED FRESNEL PILOT LAMPS ── */}
+        {/* ── 6 GLASS PNEUMATIC TUBES + SLIM-BEZEL FACETED FRESNEL PILOT LAMPS ── */}
         {buckets.map((bucket) => {
           const Icon = bucket.icon;
           const dimmed = highlightFilter && bucket.status !== highlightFilter;
+          const isEmpty = bucket.count === 0;
           return (
             <React.Fragment key={bucket.id}>
-              {/* Parchment Canister Ink-Stamped Title & File Count */}
+              {/* Parchment Canister Ink-Printed Category & Live Count */}
               <button
                 type="button"
                 onClick={() => setInspectedBucket(bucket)}
                 style={{
-                  left: `${bucket.centerXPct - 3.1}%`,
+                  left: `${bucket.centerXPct - 3.05}%`,
                   top: "53.5%",
-                  width: "6.2%",
-                  height: "17.8%",
+                  width: "6.1%",
+                  height: "17.5%",
                 }}
                 title={`${bucket.label}: ${bucket.statusNote}`}
-                className={`absolute z-20 rounded-sm flex flex-col items-center justify-center px-[0.25cqw] text-center cursor-pointer transition-all hover:bg-amber-900/[0.08] ${
-                  dimmed ? "opacity-35" : "opacity-100"
+                className={`group absolute z-20 rounded-sm flex flex-col items-center justify-center px-[0.25cqw] text-center cursor-pointer transition-all hover:bg-amber-950/[0.08] ${
+                  dimmed ? "opacity-30" : isEmpty ? "opacity-80 hover:opacity-100" : "opacity-100"
                 }`}
               >
-                <Icon className="w-[1.55cqw] h-[1.55cqw] stroke-[1.9] text-[#281B0B] mb-[0.35cqw] drop-shadow-[0_1px_0_rgba(255,250,235,0.5)]" />
-                <span className="wp-rre-serif font-extrabold text-[0.78cqw] leading-[1.12] text-[#1A1005]">
+                <Icon className="w-[1.85cqw] h-[1.85cqw] stroke-[1.85] text-[#221608] mb-[0.42cqw] group-hover:scale-105 transition-transform drop-shadow-[0_1px_0_rgba(255,248,225,0.5)]" />
+                <span className="wp-rre-serif font-extrabold text-[0.82cqw] leading-[1.12] text-[#1A1004]">
                   {bucket.label}
                 </span>
-                <span className="mt-[0.32cqw] px-[0.42cqw] py-[0.06cqw] rounded-full border border-[#5B3E17]/35 bg-[#3A270F]/10 text-[#2E1E0B] font-mono font-bold text-[0.64cqw]">
-                  {bucket.count}
+                <span className="mt-[0.35cqw] text-[0.62cqw] font-semibold tracking-wide text-[#4E3514]/90">
+                  {bucket.count > 0
+                    ? `${bucket.count} ${bucket.count === 1 ? "file" : "files"}`
+                    : "None yet"}
                 </span>
               </button>
 
-              {/* 4K Faceted Fresnel-Grid Pilot Lamp Centered Inside Bottom Brass Collar Socket */}
+              {/* 4K Slim-Bezel Faceted Fresnel-Grid Pilot Lamp Centered Over Collar Socket */}
               <div
                 style={{
                   left: `${bucket.centerXPct}%`,
-                  top: "78.95%",
-                  width: "2.25cqw",
-                  height: "2.25cqw",
+                  top: "79.35%",
+                  width: "min(2.55cqw, 4.53cqh)",
+                  height: "min(2.55cqw, 4.53cqh)",
                   transform: "translate(-50%, -50%)",
                 }}
                 className={`pointer-events-none absolute z-20 transition-opacity ${
-                  dimmed ? "opacity-30" : "opacity-100"
+                  dimmed ? "opacity-25" : "opacity-100"
                 }`}
               >
                 <FacetedPilotLamp status={bucket.status} className="w-full h-full" />
@@ -503,59 +617,59 @@ export function RecordsIntakeScreen({
 
         {/* Bottom Manifold Engraved Brass Base Plate */}
         <div
-          style={{ left: "35.8%", top: "82.9%", width: "25.4%", height: "2.8%" }}
+          style={{ left: "36.2%", top: "82.8%", width: "24.8%", height: "2.8%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-bold text-[0.82cqw] text-[#1D1206] drop-shadow-[0_1px_0_rgba(255,244,212,0.55)]">
+          <span className="wp-rre-serif font-extrabold text-[0.86cqw] text-[#1B1105] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)]">
             {preparedLabel}
           </span>
         </div>
 
         {/* ── RIGHT PANEL: RECORDS READINESS GAUGE + REVIEW INVENTORY ── */}
-        {/* Right Top Brass Plaque: RECORDS READINESS */}
+        {/* Top Navy Header Box with Interactive < and > View Chevrons */}
+        <button
+          type="button"
+          onClick={() =>
+            setRightPanelView((v) => (v === "inventory" ? "summary" : "inventory"))
+          }
+          title="Switch right panel view"
+          style={{ left: "74.6%", top: "24.7%", width: "2.4%", height: "3.4%" }}
+          className="absolute z-20 flex items-center justify-center text-[#F2D58B] hover:text-white cursor-pointer transition-colors"
+        >
+          <ChevronLeft className="w-[1.05cqw] h-[1.05cqw] stroke-[2.5]" />
+        </button>
+
         <div
-          style={{ left: "78.2%", top: "24.4%", width: "15.6%", height: "3.6%" }}
+          style={{ left: "77.6%", top: "24.7%", width: "16.4%", height: "3.4%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[0.86cqw] tracking-[0.06em] text-[#1B1105] drop-shadow-[0_1px_0_rgba(255,244,212,0.55)]">
+          <span className="wp-rre-serif font-bold text-[0.88cqw] tracking-[0.07em] text-[#FCE6AA] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
             RECORDS READINESS
           </span>
         </div>
 
-        {/* Machined Brass Tapered Needle Pivoted Exactly Over Gauge Brass Center Rivet */}
-        <div
-          style={{ left: "85.85%", top: "41.2%", width: "0.9cqw", height: "0.9cqw" }}
-          className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+        <button
+          type="button"
+          onClick={() =>
+            setRightPanelView((v) => (v === "inventory" ? "summary" : "inventory"))
+          }
+          title="Switch right panel view"
+          style={{ left: "94.6%", top: "24.7%", width: "2.4%", height: "3.4%" }}
+          className="absolute z-20 flex items-center justify-center text-[#F2D58B] hover:text-white cursor-pointer transition-colors"
         >
-          <div
-            className="origin-bottom transition-transform duration-700 ease-out"
-            style={{
-              width: "0.38cqw",
-              height: "5.2cqw",
-              marginLeft: "0.26cqw",
-              marginTop: "-4.75cqw",
-              transform: `rotate(${readiness.angleDeg}deg)`,
-            }}
-          >
-            <div
-              className="w-full h-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
-              style={{
-                background: "linear-gradient(90deg, #FEF3C7 0%, #D97706 58%, #451A03 100%)",
-                clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
-              }}
-            />
-          </div>
-          {/* Machined Brass Hub Cap */}
-          <div className="absolute inset-[0.12cqw] rounded-full bg-gradient-to-br from-[#FDE68A] via-[#C59B41] to-[#6B4B16] border border-[#3B2606] shadow-sm" />
-        </div>
+          <ChevronRight className="w-[1.05cqw] h-[1.05cqw] stroke-[2.5]" />
+        </button>
 
-        {/* Readiness Status Lamp Socket + Brass Plaque Label */}
+        {/* Precision 3D Machined Brass Needle Pivoted Over Brass Rivet Hub */}
+        <BrassGaugeNeedle angleDeg={readiness.angleDeg} />
+
+        {/* Readiness Status Lamp Socket + Brushed Brass Plaque Label */}
         <div
           style={{
-            left: "78.7%",
-            top: "47.0%",
-            width: "2.2cqw",
-            height: "2.2cqw",
+            left: "78.70%",
+            top: "45.85%",
+            width: "min(2.55cqw, 4.53cqh)",
+            height: "min(2.55cqw, 4.53cqh)",
             transform: "translate(-50%, -50%)",
           }}
           className="pointer-events-none absolute z-20"
@@ -564,57 +678,106 @@ export function RecordsIntakeScreen({
         </div>
 
         <div
-          style={{ left: "80.5%", top: "43.8%", width: "14.3%", height: "4.5%" }}
+          style={{ left: "80.5%", top: "43.3%", width: "14.5%", height: "4.9%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[0.86cqw] tracking-wide text-[#1A1005] drop-shadow-[0_1px_0_rgba(255,244,212,0.55)] truncate">
+          <span className="wp-rre-serif font-extrabold text-[0.88cqw] tracking-wide text-[#1A1004] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)] truncate">
             {readiness.label}
           </span>
         </div>
 
-        {/* Review Inventory Brass Header Bar */}
+        {/* Review Inventory / Readiness Summary Brass Header Bar */}
         <div
-          style={{ left: "77.3%", top: "51.4%", width: "17.0%", height: "3.7%" }}
+          style={{ left: "77.2%", top: "51.4%", width: "17.0%", height: "3.5%" }}
           className="pointer-events-none absolute z-20 flex items-center justify-center"
         >
-          <span className="wp-rre-serif font-extrabold text-[0.85cqw] tracking-[0.06em] text-[#1A1005] drop-shadow-[0_1px_0_rgba(255,244,212,0.55)]">
-            REVIEW INVENTORY
+          <span className="wp-rre-serif font-extrabold text-[0.86cqw] tracking-[0.06em] text-[#1A1004] drop-shadow-[0_1px_0_rgba(255,245,214,0.6)]">
+            {rightPanelView === "inventory" ? "REVIEW INVENTORY" : "READINESS SUMMARY"}
           </span>
         </div>
 
-        {/* Live 6-Bucket Inventory Checklist inside Navy Frame */}
+        {/* Lower-Right Obsidian Navy Console Interior */}
         <div
-          style={{ left: "75.2%", top: "56.5%", width: "22.8%", height: "24.0%" }}
-          className="absolute z-20 flex flex-col justify-between py-[0.35cqw] px-[0.35cqw]"
+          style={{ left: "74.9%", top: "55.8%", width: "23.3%", height: "25.0%" }}
+          className="absolute z-20 flex flex-col justify-between py-[0.35cqw] px-[0.45cqw]"
         >
-          {buckets.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => setInspectedBucket(b)}
-              className="w-full flex items-center justify-between gap-[0.4cqw] px-[0.45cqw] py-[0.14cqw] rounded hover:bg-white/10 text-left cursor-pointer transition-colors"
-            >
-              <span className="text-[0.8cqw] font-medium text-[#EFE6D2] truncate">
-                {b.shortLabel}
-              </span>
-              <FacetedPilotLamp
-                status={b.status}
-                className="w-[1.28cqw] h-[1.28cqw] shrink-0"
-              />
-            </button>
-          ))}
+          {rightPanelView === "inventory" ? (
+            <div className="flex-1 flex flex-col justify-between divide-y divide-[#C5A059]/18">
+              {buckets.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setInspectedBucket(b)}
+                  className="w-full flex-1 flex items-center justify-between gap-[0.45cqw] px-[0.45cqw] hover:bg-white/[0.08] text-left cursor-pointer transition-colors"
+                >
+                  <span className="wp-rre-serif text-[0.85cqw] font-medium text-[#F4EBD6] truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+                    {b.shortLabel}
+                  </span>
+                  <FacetedPilotLamp
+                    status={b.status}
+                    className="w-[1.38cqw] h-[1.38cqw] shrink-0"
+                  />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col justify-between px-[0.4cqw] py-[0.3cqw] text-[#EFE6D2]">
+              <div className="space-y-[0.45cqw] text-[0.78cqw]">
+                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.3cqw]">
+                  <span className="text-[#C8B99B]">Indexed Documents</span>
+                  <span className="font-mono font-bold text-[#8CF5B8]">
+                    {readyDocs} / {totalDocs}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.3cqw]">
+                  <span className="text-[#C8B99B]">Readable Pages</span>
+                  <span className="font-mono font-bold text-[#FFF3D1]">
+                    {totalReadablePages}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-[0.3cqw]">
+                  <span className="text-[#C8B99B]">OCR Scanned Pages</span>
+                  <span className="font-mono font-bold text-[#93C5FD]">
+                    {ocrRecoveredPages}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#C8B99B]">Last Advocate</span>
+                  <span className="font-semibold text-[#FFE394] truncate max-w-[55%]">
+                    {session?.lastEditedByName || session?.startedByName || "Unassigned"}
+                  </span>
+                </div>
+              </div>
+
+              {onRefreshBundle && (
+                <button
+                  type="button"
+                  onClick={onRefreshBundle}
+                  disabled={isRefreshingBundle}
+                  className="w-full h-[2.1cqw] rounded border border-[#C5A059]/60 bg-[#081C38] hover:bg-[#102E57] text-[#FFE394] font-semibold text-[0.74cqw] flex items-center justify-center gap-[0.35cqw] cursor-pointer transition-colors"
+                >
+                  <RefreshCw
+                    className={`w-[0.8cqw] h-[0.8cqw] ${isRefreshingBundle ? "animate-spin" : ""}`}
+                  />
+                  <span>{isRefreshingBundle ? "Re-scanning Vault…" : "Re-scan Vault PDFs"}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* ── BOTTOM COMMAND BAR ── */}
         <button
           type="button"
           onClick={onOpenDocumentsTab}
-          style={{ left: "20.1%", top: "89.2%", width: "11.3%", height: "7.4%" }}
-          className="absolute z-20 flex items-center justify-center gap-[0.38cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.55cqw]"
+          style={{ left: "20.0%", top: "89.2%", width: "11.4%", height: "7.4%" }}
+          className="absolute z-20 flex items-center justify-center gap-[0.42cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.55cqw]"
         >
-          <Settings className="w-[1.2cqw] h-[1.2cqw] text-[#1D1205] shrink-0" />
-          <span className="wp-rre-serif font-extrabold text-[0.74cqw] leading-[1.08] text-[#1C1104] text-left drop-shadow-[0_1px_0_rgba(255,244,212,0.45)]">
-            Manage Documents
+          <Settings className="w-[1.35cqw] h-[1.35cqw] text-[#1A1004] shrink-0" />
+          <span className="wp-rre-serif font-extrabold text-[0.78cqw] leading-[1.08] text-[#1A1004] text-left drop-shadow-[0_1px_0_rgba(255,245,214,0.55)]">
+            Manage
+            <br />
+            Documents
           </span>
         </button>
 
@@ -622,26 +785,27 @@ export function RecordsIntakeScreen({
           type="button"
           onClick={() => onSelectStep(2)}
           style={{ left: "32.5%", top: "88.2%", width: "36.2%", height: "9.2%" }}
-          className="absolute z-20 flex items-center justify-center gap-[0.55cqw] rounded-full hover:brightness-115 active:scale-[0.99] transition-all cursor-pointer"
+          className="wp-rre-begin-btn absolute z-20 flex items-center justify-center gap-[0.6cqw] rounded-full active:scale-[0.99] transition-all cursor-pointer"
         >
-          <span className="wp-rre-serif font-extrabold text-[1.28cqw] tracking-[0.06em] text-[#FFF8E1] drop-shadow-[0_2px_4px_rgba(0,0,0,0.92)]">
+          <span className="wp-rre-serif font-extrabold text-[1.34cqw] tracking-[0.06em] text-[#FFF9E4] drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]">
             BEGIN RECORDS REVIEW
           </span>
-          <ChevronRight className="w-[1.35cqw] h-[1.35cqw] text-[#FFF8E1] stroke-[2.6]" />
+          <ChevronRight className="w-[1.45cqw] h-[1.45cqw] text-[#FFF9E4] stroke-[2.6] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
         </button>
 
         <button
           type="button"
           onClick={() => setHistoryOpen(true)}
-          style={{ left: "70.0%", top: "89.2%", width: "12.6%", height: "7.4%" }}
-          className="absolute z-20 flex items-center justify-center gap-[0.38cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.55cqw]"
+          style={{ left: "70.0%", top: "89.2%", width: "13.0%", height: "7.4%" }}
+          className="absolute z-20 flex items-center justify-center gap-[0.42cqw] rounded-full hover:brightness-110 hover:bg-white/[0.06] active:scale-[0.98] transition-all cursor-pointer px-[0.55cqw]"
         >
-          <History className="w-[1.2cqw] h-[1.2cqw] text-[#1D1205] shrink-0" />
-          <span className="wp-rre-serif font-extrabold text-[0.74cqw] leading-[1.08] text-[#1C1104] text-left drop-shadow-[0_1px_0_rgba(255,244,212,0.45)]">
-            Review History
+          <History className="w-[1.35cqw] h-[1.35cqw] text-[#1A1004] shrink-0" />
+          <span className="wp-rre-serif font-extrabold text-[0.78cqw] leading-[1.08] text-[#1A1004] text-left drop-shadow-[0_1px_0_rgba(255,245,214,0.55)]">
+            Review
+            <br />
+            History
           </span>
         </button>
-      </div>
 
       {/* Pneumatic Tube Category Inspector Dialog */}
       <Dialog open={Boolean(inspectedBucket)} onOpenChange={(o) => !o && setInspectedBucket(null)}>
@@ -682,23 +846,38 @@ export function RecordsIntakeScreen({
                   <button
                     type="button"
                     onClick={() => {
+                      const target = inspectedBucket.targetBinderStep || 4;
                       setInspectedBucket(null);
-                      onSelectStep(4);
+                      onSelectStep(target);
                     }}
-                    className="px-2.5 py-1 rounded bg-[#DFBE77] text-[#07162B] font-bold text-xs cursor-pointer shrink-0"
+                    className="px-2.5 py-1 rounded bg-[#DFBE77] text-[#07162B] font-bold text-xs cursor-pointer shrink-0 hover:brightness-105"
                   >
-                    Inspect
+                    Read in Binder
                   </button>
                 </div>
               ))
             ) : (
               <div className="p-4 rounded-lg bg-[#030D1C] border border-[#3A2C18] text-xs text-[#C6B697]">
-                No files in this pneumatic vault tube yet. Click Manage Documents to upload files into {studentFullName}'s vault.
+                No files in this pneumatic vault tube yet. Click Manage Documents to upload files into {studentFullName}&apos;s vault.
               </div>
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex items-center justify-between gap-2 pt-2">
+            {onRefreshBundle ? (
+              <button
+                type="button"
+                onClick={onRefreshBundle}
+                disabled={isRefreshingBundle}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 text-xs text-[#C8D6E8] hover:bg-white/10 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingBundle ? "animate-spin" : ""}`} />
+                Re-scan Vault
+              </button>
+            ) : (
+              <span />
+            )}
+
             <button
               type="button"
               onClick={onOpenDocumentsTab}
@@ -715,7 +894,7 @@ export function RecordsIntakeScreen({
         <DialogContent className="bg-[#06152B] border border-[#C5A059]/60 text-[#FFF4D4] max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-lg text-[#FFF4D4]">
-              Review History & Advocate Handoff
+              Review History &amp; Advocate Handoff
             </DialogTitle>
             <DialogDescription className="text-xs text-[#C6B697]">
               {studentFullName} · Started by {session?.startedByName || "Advocate"} · Last updated by{" "}
@@ -733,7 +912,10 @@ export function RecordsIntakeScreen({
                 >
                   <div>
                     <span className="font-semibold text-[#FFE394]">{h.userName}</span>
-                    <span className="text-[#C6B697]"> · Step {String(h.step).padStart(2, "0")} ({h.status})</span>
+                    <span className="text-[#C6B697]">
+                      {" "}
+                      · Step {String(h.step).padStart(2, "0")} ({h.status})
+                    </span>
                   </div>
                   <span className="text-[11px] text-[#94A3B8] shrink-0">
                     {formatShortDate(h.at)}
@@ -748,6 +930,6 @@ export function RecordsIntakeScreen({
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

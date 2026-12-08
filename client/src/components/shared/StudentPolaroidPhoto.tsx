@@ -192,7 +192,7 @@ export function StudentPolaroidPhoto({
 
   const promptTitle =
     variant === "portal"
-      ? `Help your advocate learn your family — upload a photo of ${firstName}`
+      ? `Help your advocate learn your student — upload a photo of ${firstName}`
       : `View or update ${firstName}'s photo`;
 
   return (
@@ -244,7 +244,7 @@ export function StudentPolaroidPhoto({
                 </div>
                 <span className="text-[9.5px] leading-tight font-medium text-[#F5E6C4]">
                   {variant === "portal"
-                    ? "Help your advocate learn your family"
+                    ? "Help your advocate learn your student"
                     : "Upload student photo"}
                 </span>
                 <span className="px-2 py-0.5 bg-[#D4AF37] text-[#07162B] font-bold text-[8.5px] uppercase tracking-wider">
@@ -257,7 +257,7 @@ export function StudentPolaroidPhoto({
           {/* Warm handwritten Polaroid bottom chin */}
           <div className="mt-1.5 px-0.5 flex items-center justify-center">
             <span className="font-serif italic text-[9.5px] leading-none text-[#4A3B22] truncate">
-              {photo ? studentFirstName || studentFullName : "Upload Family Photo"}
+              {photo ? studentFirstName || studentFullName : "Upload Student Photo"}
             </span>
           </div>
         </button>

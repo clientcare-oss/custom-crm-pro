@@ -13,7 +13,10 @@ import {
 import { buildRecordsReviewPath } from "@/lib/recordsReviewLaunch";
 import { RecordsIntakeScreen } from "@/components/records-review/RecordsIntakeScreen";
 import { RecordsBinderScreen } from "@/components/records-review/RecordsBinderScreen";
+import { RecordsReviewTopRail } from "@/components/records-review/RecordsReviewTopRail";
 import "@/styles/recordsReviewEngine.css";
+
+const RRE_ASSET_VERSION = "20261208-unified4k";
 
 function parseStepNumber(raw: string | undefined | null): number | null {
   if (!raw) return null;
@@ -164,7 +167,8 @@ function RecordsReviewStudentIndex({
   const activeSessions = activeData?.sessions ?? [];
 
   return (
-    <div className="min-h-[85vh] bg-[#07162B] text-[#FFF4D4] p-6 max-w-5xl mx-auto space-y-6 rounded-xl border border-[#3A2C18] my-4">
+    <div className="w-full h-full overflow-y-auto px-4 py-4 bg-[#030A16]">
+    <div className="min-h-[85vh] bg-[#07162B] text-[#FFF4D4] p-6 max-w-5xl mx-auto space-y-6 rounded-xl border border-[#3A2C18]">
       <PageIdBadge id="PG-056" name="Records Review Engine" />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3A2C18] pb-4">
@@ -279,6 +283,7 @@ function RecordsReviewStudentIndex({
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }
@@ -408,37 +413,68 @@ function RecordsReviewStudentWorkspace({
   const session = sessionQuery.data?.session;
   const student = sessionQuery.data?.student;
   const studentFullName = student?.fullName || `Student #${studentContactId}`;
+  const isIntakeStep = activeStep <= 1;
 
   return (
     <>
       <PageIdBadge id={currentStepInfo.id} name={currentStepInfo.name} />
-      {activeStep <= 1 ? (
-        <RecordsIntakeScreen
-          studentId={studentContactId}
-          studentFullName={studentFullName}
-          activePageId={currentStepInfo.id}
-          session={session}
-          bundle={bundleQuery.data}
-          isLoadingBundle={bundleQuery.isLoading}
-          onSelectStep={handleSelectStep}
-          onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
-          onOpenDocumentsTab={() => onNavigate(`/students/${studentContactId}?tab=documents`)}
-        />
-      ) : (
-        <RecordsBinderScreen
-          studentId={studentContactId}
-          student={student}
-          activeStep={activeStep}
-          activePageId={currentStepInfo.id}
-          session={session}
-          bundle={bundleQuery.data}
-          isSaving={saveProgressMutation.isPending}
-          onSelectStep={handleSelectStep}
-          onSaveNotes={handleSaveNotes}
-          onToggleComplete={handleToggleComplete}
-          onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
-        />
-      )}
+      <div className="wp-rre-viewport">
+        <div className="wp-rre-stage">
+          {/* Both 4K shells stay mounted with identical 0%..21.4% top rail for 0.0px shift & 0ms switch */}
+          <img
+            src={`/assets/records-review/rre-intake-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates Records Intake Pneumatic Cockpit"
+            className={`wp-rre-backdrop-img ${isIntakeStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+          <img
+            src={`/assets/records-review/rre-binder-shell-4k.webp?v=${RRE_ASSET_VERSION}`}
+            alt="Waypoint Advocates Case Binder"
+            className={`wp-rre-backdrop-img ${!isIntakeStep ? "opacity-100" : "opacity-0"}`}
+            draggable={false}
+          />
+
+          {/* Single Permanent Top Header + 9-Medallion Brass Stepper Rail Carried Through All 9 Pages */}
+          <RecordsReviewTopRail
+            activeStep={activeStep}
+            activePageId={currentStepInfo.id}
+            onSelectStep={handleSelectStep}
+            onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
+          />
+
+          {isIntakeStep ? (
+            <RecordsIntakeScreen
+              studentId={studentContactId}
+              studentFullName={studentFullName}
+              activePageId={currentStepInfo.id}
+              session={session}
+              bundle={bundleQuery.data}
+              isLoadingBundle={bundleQuery.isLoading}
+              isRefreshingBundle={bundleQuery.isFetching && !bundleQuery.isLoading}
+              onRefreshBundle={() => {
+                bundleQuery.refetch();
+              }}
+              onSelectStep={handleSelectStep}
+              onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
+              onOpenDocumentsTab={() => onNavigate(`/students/${studentContactId}?tab=documents`)}
+            />
+          ) : (
+            <RecordsBinderScreen
+              studentId={studentContactId}
+              student={student}
+              activeStep={activeStep}
+              activePageId={currentStepInfo.id}
+              session={session}
+              bundle={bundleQuery.data}
+              isSaving={saveProgressMutation.isPending}
+              onSelectStep={handleSelectStep}
+              onSaveNotes={handleSaveNotes}
+              onToggleComplete={handleToggleComplete}
+              onBackToStudent={() => onNavigate(`/students/${studentContactId}?tab=more`)}
+            />
+          )}
+        </div>
+      </div>
     </>
   );
 }
