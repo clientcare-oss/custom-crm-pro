@@ -44,7 +44,7 @@ export function CroftyChatDrawer() {
     setChatOpen,
     buildSanitizedAiContext,
     voiceSupported,
-    repeatSpeech,
+    speakText,
   } = useCrofty();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -131,20 +131,14 @@ export function CroftyChatDrawer() {
     }
   };
 
-  const handleReadAloud = (text: string) => {
-    if (!voiceSupported || typeof window === "undefined" || !("speechSynthesis" in window)) {
-      repeatSpeech();
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const plain = text.replace(/[*_`#>-]/g, " ").replace(/\s+/g, " ").trim();
-      const utt = new SpeechSynthesisUtterance(plain);
-      utt.rate = 1.02;
-      window.speechSynthesis.speak(utt);
-    } catch {
-      // ignore
-    }
+  const handleReadAloud = (text: string, msgIndex: number) => {
+    if (!voiceSupported) return;
+    speakText(text, {
+      pageId: activePage.id,
+      instructionKey: `ask_crofty:${activePage.id}:msg_${msgIndex}`,
+      instructionLabel: `Ask Crofty reply (${activePage.id})`,
+      triggerKind: "user_initiated",
+    });
   };
 
   return (
@@ -262,7 +256,7 @@ export function CroftyChatDrawer() {
                     <div className="mt-1.5 flex justify-end">
                       <button
                         type="button"
-                        onClick={() => handleReadAloud(msg.content)}
+                        onClick={() => handleReadAloud(msg.content, i)}
                         title="Read response aloud"
                         className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[#C6B697] hover:bg-white/10 hover:text-[#FFE394] cursor-pointer"
                       >

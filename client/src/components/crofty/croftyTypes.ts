@@ -11,7 +11,11 @@ export type CroftyOperatingMode = "guided" | "assisted" | "fully_automated";
 
 export type CroftyQuickIntent = "whats_next" | "guide_me" | "im_stuck" | "ask";
 
-export type CroftyVoiceProviderId = "browser_tts" | "elevenlabs";
+export type CroftyVoiceProviderId =
+  | "neural_scottish"
+  | "cloudflare_aura"
+  | "elevenlabs"
+  | "browser_tts";
 
 export interface CroftyDestination {
   label: string;

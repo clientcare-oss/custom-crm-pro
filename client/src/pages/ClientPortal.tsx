@@ -78,6 +78,8 @@ import { resolvePortalTabId, broadcastPageId, PORTAL_TAB_IDS } from "@/lib/pageI
 import { openWaypointScan } from "@/lib/waypointScanEvents";
 import { PortalToolsContent } from "@/components/portal/PortalToolsContent";
 import PageIdBadge from "@/components/PageIdBadge";
+import { useRegisterCroftyDirective } from "@/contexts/CroftyContext";
+import { recordCroftyTaskCompleted } from "@/components/crofty/croftyVoiceTelemetry";
 import { ClientPortalGuidanceOverlay } from "@/components/guidance/ClientPortalGuidanceOverlay";
 
 const LOGO_URL = "/waypoint-logo.png";
@@ -130,7 +132,19 @@ function PortalTaskRow({ task, studentContactId }: { task: any; studentContactId
   }, [isDone]);
 
   const markSeen = trpc.portal.markTaskSeen.useMutation({ onSuccess: inv });
-  const updateStatus = trpc.portal.updateTaskStatus.useMutation({ onSuccess: inv });
+  const updateStatus = trpc.portal.updateTaskStatus.useMutation({
+    onSuccess: (_data, vars) => {
+      if (vars.status === "Done") {
+        recordCroftyTaskCompleted({
+          pageId: "PG-023",
+          taskId: `portal-task:${vars.taskId}`,
+          instructionKey: "portal-review",
+          instructionLabel: "Parent Portal Task",
+        });
+      }
+      return inv();
+    },
+  });
   const toggleStep = trpc.portal.toggleTaskStep.useMutation({
     onSuccess: (_data, vars) => {
       inv().then(() => {
@@ -1222,8 +1236,51 @@ export default function ClientPortal() {
   const { data: studentTasks = [], refetch: refetchTasks } = trpc.portal.getAssignedTasks.useQuery(
     { studentContactId: effectiveStudentContactId! }, { enabled: !!effectiveStudentContactId }
   );
+
+  // Register live Parent Portal tasks with Crofty so Listen & task completion link on exact taskId
+  const portalCroftyDirective = useMemo(() => {
+    const taskList = Array.isArray(studentTasks) ? (studentTasks as Array<{ id: number; status?: string | null }>) : [];
+    const steps =
+      taskList.length > 0
+        ? taskList.slice(0, 6).map((t, idx) => ({
+            id: `portal-task:${t.id}`,
+            title: `Parent Portal Task ${idx + 1}`,
+            instruction:
+              "Review your assigned portal task details and check off each step once complete.",
+            completed: (t.status ?? "Todo") === "Done",
+          }))
+        : [
+            {
+              id: "portal-review",
+              title: "Review Shared Updates",
+              instruction:
+                "Check your upcoming meeting details and any shared documents or preparation forms.",
+              completed: false,
+            },
+          ];
+    return {
+      pageId: "PG-023",
+      pageName: "Client Portal",
+      workflowId: "client_portal",
+      operatingMode: "assisted" as const,
+      purpose: "Review shared advocacy milestones, portal tasks, documents, and upcoming meetings.",
+      assignment: "Complete assigned portal tasks and prepare for your next advocacy call.",
+      steps,
+    };
+  }, [studentTasks]);
+  useRegisterCroftyDirective(portalCroftyDirective);
   const updateTaskStatusMutation = trpc.portal.updateTaskStatus.useMutation({
-    onSuccess: () => { refetchTasks(); },
+    onSuccess: (_data, vars) => {
+      if (vars.status === "Done") {
+        recordCroftyTaskCompleted({
+          pageId: "PG-023",
+          taskId: `portal-task:${vars.taskId}`,
+          instructionKey: "portal-review",
+          instructionLabel: "Parent Portal Task",
+        });
+      }
+      refetchTasks();
+    },
     onError: (err) => toast.error(err.message || "Failed to update task status"),
   });
   const { data: studentProjects = [] } = trpc.portal.getStudentProjects.useQuery(

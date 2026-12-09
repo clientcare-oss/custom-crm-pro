@@ -11,6 +11,7 @@ import { CroftyQuickActionsPanel } from "@/components/crofty/CroftyQuickActionsP
 import { CroftySpeechBubble } from "@/components/crofty/CroftySpeechBubble";
 import { CroftyChatDrawer } from "@/components/crofty/CroftyChatDrawer";
 import { CroftyTimeTrackerModal } from "@/components/crofty/CroftyTimeTrackerModal";
+import { CroftyVoiceAuditionModal } from "@/components/crofty/CroftyVoiceAuditionModal";
 
 function formatFirstMateTime(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -62,6 +63,7 @@ export default function FloatingUtilityDock() {
   // ── Preserved First Mate Live Session Controls ──
   const { session, openPopoutWindow, isPopout, stopListening } = useFirstMate();
   const [firstMateMenuOpen, setFirstMateMenuOpen] = useState(false);
+  const [voiceStudioOpen, setVoiceStudioOpen] = useState(false);
 
   const hasActiveFirstMateAlert = (session.alerts || []).some((a) => !a.dismissed);
   const isFirstMateLive = session.status === "ACTIVE";
@@ -211,6 +213,7 @@ export default function FloatingUtilityDock() {
             onStopTimer={() => stopTimerMutation.mutate({})}
             onFirstMateClick={handleFirstMateClick}
             onToggleVoice={toggleVoiceEnabled}
+            onOpenVoiceStudio={() => setVoiceStudioOpen(true)}
             onCollapse={() => {
               setDockExpanded(false);
               setFirstMateMenuOpen(false);
@@ -323,6 +326,12 @@ export default function FloatingUtilityDock() {
         elapsedLabel={elapsedLabel}
         onStopTimer={() => stopTimerMutation.mutate({})}
         isStoppingTimer={stopTimerMutation.isPending}
+      />
+
+      {/* ── Crofty Voice Audition Studio (Cloudflare Free / Local Neural / Browser / OpenAI) ── */}
+      <CroftyVoiceAuditionModal
+        open={voiceStudioOpen}
+        onOpenChange={setVoiceStudioOpen}
       />
     </>
   );

@@ -24,6 +24,13 @@ import {
   type LivingParentConcernRecord,
 } from "../../db/parentConcernsRegistry";
 import {
+  attachStudentContextToConcernThread,
+  ensureConcernThreadForLivingConcern,
+  listConcernThreadsForStudent,
+  type ConcernThreadRecord,
+} from "../../db/concernTracking";
+import { investigateConcernAgainstStudentRecords } from "./concernQuestionBank";
+import {
   listStudentReviewDocuments,
   loadAndIndexStudentReviewDocument,
 } from "../recordsReviewBundle";
@@ -268,6 +275,24 @@ export async function runStation01RecordsIntake(
   const pwns = docs.filter((d) => d.recordGroup === "pwn_notice");
 
   const existingConcerns = await listParentConcernsForStudent(opts.studentContactId);
+  const studentFirstName = studentFullName.split(/\s+/)[0] || studentFullName;
+
+  // Ensure every existing living concern has its stable 4-part thread initialized at Intake
+  const existingThreads: ConcernThreadRecord[] = [];
+  for (const c of existingConcerns) {
+    const matchedExtra = (opts.extraConcernSignals ?? []).find((sig) =>
+      c.sources.some((s) => s.sourceRefId.startsWith(sig.sourceRefId))
+    );
+    const th = await ensureConcernThreadForLivingConcern({
+      concern: c,
+      caseId: student?.caseId ?? null,
+      studentFirstName,
+      speaker: matchedExtra?.speaker,
+      attributionKind: matchedExtra?.attributionKind,
+      timestampRef: matchedExtra?.timestampRef ?? null,
+    });
+    existingThreads.push(th);
+  }
 
   // Compute deterministic SHA-256 source snapshot hash
   const snapshotCanonical = docs
@@ -373,6 +398,19 @@ export async function runStation01RecordsIntake(
     readinessPoints = Math.max(0, readinessPoints - 10 * unreadableRecords.length);
   }
 
+  const openConcernReopenCandidates =
+    newDocumentsDetected.length > 0
+      ? existingThreads
+          .filter((t) => t.resolutionStatus !== "resolved" && t.resolutionStatus !== "archived")
+          .map((t) => ({
+            concernId: t.concernId,
+            concernCode: t.concernCode,
+            originalWords: t.originalWords,
+            currentEvidenceStatus: t.evidenceStatus,
+            triggerFiles: newDocumentsDetected.map((d) => d.fileName),
+          }))
+      : [];
+
   const intake: RreStation1IntakeOutput = {
     studentContactId: opts.studentContactId,
     studentFullName,
@@ -414,7 +452,10 @@ export async function runStation01RecordsIntake(
     newDocumentsDetected,
     readinessPercent: Math.min(100, readinessPoints),
     preparedAt: new Date().toISOString(),
-  };
+    ...(openConcernReopenCandidates.length > 0
+      ? { openConcernReopenCandidates }
+      : {}),
+  } as RreStation1IntakeOutput;
 
   await upsertRreStageArtifact({
     reviewId: opts.reviewId,
@@ -713,7 +754,35 @@ export async function runStation02StudentIntelligence(
       needs: "",
       dates: "",
     },
+    concernContext: {
+      strengths: values.strengths.academicStrengths || "Verify student strengths and motivators with family",
+      dailyRoutines: values.program.coreServices || "Classroom independent work and daily instructional routines",
+      settings: values.program.lrePlacement || values.identity.school || "General education / classroom setting",
+      homeVsSchoolDifferences:
+        /\b(at\s+home|sit\s+beside|homework|evening|car)\b/i.test(
+          `${student?.challenges || ""} ${student?.notes || ""}`
+        )
+          ? "Parent reports home-support differences compared with school-reported performance — verify classroom independence and prompting."
+          : "Compare home routines and adult support against classroom conditions.",
+      contextNeedingClarification:
+        "Confirm where the student succeeds independently vs. which specific routines or cues require adult support.",
+    },
   };
+
+  // Station 02 -> Concern Threads: attach strengths, routines, settings, and home-vs-school context
+  const activeConcernsForContext = await listParentConcernsForStudent(opts.studentContactId);
+  for (const c of activeConcernsForContext) {
+    await ensureConcernThreadForLivingConcern({
+      concern: c,
+      caseId: student?.caseId ?? null,
+      studentFirstName: fullName.split(/\s+/)[0] || fullName,
+    });
+    await attachStudentContextToConcernThread({
+      studentContactId: opts.studentContactId,
+      concernId: c.id,
+      context: step2State.concernContext,
+    });
+  }
 
   await upsertRreStageArtifact({
     reviewId: opts.reviewId,
@@ -849,7 +918,26 @@ export async function runStation03ParentConcerns(
     opts.studentContactId,
     docSignals
   );
-  const step3State = formatLivingConcernsForStation3(agg.concerns);
+  const student = await getContactById(opts.studentContactId).catch(() => null);
+  const studentFirstName = student?.firstName?.trim() || "the student";
+  const threadsByConcernId = new Map<number, ConcernThreadRecord>();
+
+  for (const concern of agg.concerns) {
+    const matchedSignal = docSignals.find((sig) =>
+      concern.sources.some((s) => s.sourceRefId.startsWith(sig.sourceRefId))
+    );
+    const thread = await ensureConcernThreadForLivingConcern({
+      concern,
+      caseId: student?.caseId ?? null,
+      studentFirstName,
+      speaker: matchedSignal?.speaker,
+      attributionKind: matchedSignal?.attributionKind,
+      timestampRef: matchedSignal?.timestampRef ?? null,
+    });
+    threadsByConcernId.set(concern.id, thread);
+  }
+
+  const step3State = formatLivingConcernsForStation3(agg.concerns, threadsByConcernId);
 
   await upsertRreStageArtifact({
     reviewId: opts.reviewId,
@@ -1183,10 +1271,53 @@ export async function runStation04EvaluationObservatory(
         : ("completed" as const),
   }));
 
+  const existingThreadsForEval = await listConcernThreadsForStudent(opts.studentContactId);
+  const studentForEval = await getContactById(opts.studentContactId).catch(() => null);
+  const studentFirstNameEval = studentForEval?.firstName?.trim() || "the student";
+
+  // Station 04 concern-driven evaluation pass: link exact evaluation passages & testing-condition limits to each concern
+  const concernEvaluationLinks = existingThreadsForEval.map((thread) => {
+    const inv = investigateConcernAgainstStudentRecords({
+      concernId: thread.concernId,
+      concernCode: thread.concernCode,
+      studentContactId: opts.studentContactId,
+      studentFirstName: studentFirstNameEval,
+      originalWords: thread.originalWords,
+      advocacyQuestion:
+        thread.advocacyQuestions[0]?.questionText ||
+        thread.proposedBlueprintQuestion ||
+        thread.originalWords,
+      parentCorrection: thread.parentCorrectionText || null,
+      croftyProposal: {
+        attributedTo: "crofty_proposal",
+        primaryReading: thread.croftyProposedInterpretation,
+        alternateReadings: thread.croftyAlternateReadings,
+        ambiguityFlag: thread.ambiguityFlag,
+        ambiguityQuestion: thread.ambiguityQuestion,
+        advocacyQuestions: thread.advocacyQuestions,
+        whatEvidenceWouldAnswerIt: thread.whatEvidenceWouldAnswerIt,
+        whereToLook: thread.whereToLook,
+        questionBankMatches: thread.questionBankMatches,
+      },
+      docs: evalDocs,
+    });
+    return {
+      concernId: thread.concernId,
+      concernCode: thread.concernCode,
+      originalWords: thread.originalWords,
+      evaluationFindings: inv.evaluationFindings,
+      plainLanguageScope:
+        inv.evaluationFindings.length > 0
+          ? `Evaluation observations located (${inv.evaluationFindings.map((f) => f.locator).join("; ")}); verify whether 1:1 testing conditions reflect daily classroom performance.`
+          : "No evaluation passages directly answered this concern — classroom work logs and IEP records must be checked.",
+    };
+  });
+
   const step4State = {
     evaluations,
     coverage,
     gapQuestions: aiSummary.gapQuestions ?? [],
+    concernEvaluationLinks,
     updatedAt: new Date().toISOString(),
   };
 

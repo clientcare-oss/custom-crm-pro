@@ -17,6 +17,7 @@ import type {
   CroftySanitizedAiContext,
   CroftySpeechBubbleState,
   CroftyStepDirective,
+  CroftyVoiceProviderId,
 } from "@/components/crofty/croftyTypes";
 import {
   buildDefaultCrmDirective,
@@ -27,7 +28,16 @@ import {
   resolveImStuckBubble,
   resolveWhatsNextBubble,
 } from "@/components/crofty/croftyGuidanceResolvers";
-import { getCroftyVoiceAdapter } from "@/components/crofty/croftyVoice";
+import {
+  getCroftyVoiceAdapter,
+  setCroftyRemoteSynthesizer,
+  type CroftySpeakMetadata,
+} from "@/components/crofty/croftyVoice";
+import {
+  recordCroftyListenVisible,
+  recordCroftyTaskCompleted,
+  setCroftyTelemetrySender,
+} from "@/components/crofty/croftyVoiceTelemetry";
 
 const PREFS_STORAGE_KEY = "waypoint_crofty_preferences_v1";
 const LEGACY_DOCK_EXPANDED_KEY = "waypoint_utility_dock_expanded";
@@ -38,22 +48,38 @@ const DEFAULT_PREFS: CroftyPreferences = {
   voiceEnabled: false,
   voiceMuted: false,
   chatOpen: false,
-  voiceProvider: "browser_tts",
+  voiceProvider: "neural_scottish",
 };
+
+const VALID_VOICE_PROVIDERS: CroftyVoiceProviderId[] = [
+  "neural_scottish",
+  "cloudflare_aura",
+  "elevenlabs",
+  "browser_tts",
+];
 
 function loadInitialPreferences(): CroftyPreferences {
   if (typeof window === "undefined") return DEFAULT_PREFS;
   try {
     const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<CroftyPreferences>;
+      const parsed = JSON.parse(raw) as Partial<CroftyPreferences> & {
+        voiceProviderExplicit?: boolean;
+      };
+      const rawProv = parsed.voiceProvider;
+      const resolvedProv: CroftyVoiceProviderId =
+        rawProv && VALID_VOICE_PROVIDERS.includes(rawProv)
+          ? rawProv === "browser_tts" && !parsed.voiceProviderExplicit
+            ? "neural_scottish"
+            : rawProv
+          : "neural_scottish";
       return {
         dockExpanded: Boolean(parsed.dockExpanded),
         guidanceActive: Boolean(parsed.guidanceActive),
         voiceEnabled: Boolean(parsed.voiceEnabled),
         voiceMuted: Boolean(parsed.voiceMuted),
         chatOpen: Boolean(parsed.chatOpen),
-        voiceProvider: parsed.voiceProvider === "elevenlabs" ? "elevenlabs" : "browser_tts",
+        voiceProvider: resolvedProv,
       };
     }
     const legacyExpanded = window.localStorage.getItem(LEGACY_DOCK_EXPANDED_KEY) === "true";
@@ -106,8 +132,10 @@ interface CroftyContextValue {
   triggerImStuck: () => void;
   dismissBubble: () => void;
   repeatSpeech: () => void;
+  speakText: (text: string, meta?: CroftySpeakMetadata) => void;
   toggleVoiceEnabled: () => void;
   toggleVoiceMuted: () => void;
+  setVoiceProvider: (provider: CroftyVoiceProviderId) => void;
   buildSanitizedAiContext: (intent?: "whats_next" | "guide_me" | "im_stuck" | "ask") => CroftySanitizedAiContext;
 }
 
@@ -214,25 +242,107 @@ export function CroftyProvider({ children }: { children: React.ReactNode }) {
   );
   const voiceSupported = voiceAdapter.isSupported();
 
+  // Connect authenticated realistic Scottish neural voice synthesizer (`trpc.ai.croftySpeak`)
+  const croftySpeakMutation = trpc.ai.croftySpeak.useMutation();
+  const speakMutateRef = useRef(croftySpeakMutation.mutateAsync);
+  speakMutateRef.current = croftySpeakMutation.mutateAsync;
+
+  const voiceMetricsMutation = trpc.croftyVoiceMetrics.recordEvents.useMutation();
+  const metricsMutateRef = useRef(voiceMetricsMutation.mutateAsync);
+  metricsMutateRef.current = voiceMetricsMutation.mutateAsync;
+
+  const isPortalSessionRoute =
+    location.startsWith("/portal") ||
+    location.startsWith("/client-portal") ||
+    location.startsWith("/project-workspace");
+
+  useEffect(() => {
+    if (!user && !isPortalSessionRoute) {
+      setCroftyRemoteSynthesizer(null);
+      setCroftyTelemetrySender(null);
+      return;
+    }
+    if (user) {
+      setCroftyRemoteSynthesizer((req) => speakMutateRef.current(req));
+    } else {
+      setCroftyRemoteSynthesizer(null);
+    }
+    setCroftyTelemetrySender((events) => metricsMutateRef.current({ events }));
+    return () => {
+      setCroftyRemoteSynthesizer(null);
+      setCroftyTelemetrySender(null);
+    };
+  }, [user, isPortalSessionRoute]);
+
+  // Record idempotent `listen_visible` strictly when a Listen/Voice control is actually visible
+  useEffect(() => {
+    if ((!user && !isPortalSessionRoute) || !voiceSupported) return;
+    if (!bubble && !prefs.dockExpanded && !prefs.chatOpen) return;
+    recordCroftyListenVisible({
+      pageId: directive.pageId,
+      taskId: activeStep?.id ?? null,
+      instructionKey: activeStep?.id ?? `${directive.workflowId}:${directive.pageId}`,
+      instructionLabel: activeStep?.title ?? directive.pageName,
+    });
+  }, [
+    user,
+    isPortalSessionRoute,
+    voiceSupported,
+    bubble,
+    prefs.dockExpanded,
+    prefs.chatOpen,
+    directive.pageId,
+    directive.pageName,
+    directive.workflowId,
+    activeStep?.id,
+    activeStep?.title,
+  ]);
+
   const speakIfAllowed = useCallback(
-    (text: string, force = false) => {
+    (text: string, force = false, meta?: CroftySpeakMetadata) => {
       lastSpokenRef.current = text;
       if (!force && (!prefs.voiceEnabled || prefs.voiceMuted)) return;
       if (!voiceAdapter.isSupported()) return;
       setIsSpeaking(true);
-      voiceAdapter.speak(text, () => setIsSpeaking(false));
+      voiceAdapter.speak(text, () => setIsSpeaking(false), {
+        pageId: meta?.pageId || directive.pageId,
+        instructionKey:
+          meta?.instructionKey ??
+          activeStep?.id ??
+          `${directive.workflowId}:${directive.pageId}`,
+        instructionLabel: meta?.instructionLabel ?? activeStep?.title ?? directive.pageName,
+        taskId: meta?.taskId ?? activeStep?.id ?? null,
+        triggerKind: meta?.triggerKind ?? (force ? "user_initiated" : "automatic"),
+        isReplay: Boolean(meta?.isReplay),
+      });
     },
-    [prefs.voiceEnabled, prefs.voiceMuted, voiceAdapter]
+    [
+      prefs.voiceEnabled,
+      prefs.voiceMuted,
+      voiceAdapter,
+      directive.pageId,
+      directive.pageName,
+      directive.workflowId,
+      activeStep?.id,
+      activeStep?.title,
+    ]
   );
 
   const showBubble = useCallback(
     (next: Omit<CroftySpeechBubbleState, "createdAt">, speak = true) => {
       setBubble({ ...next, createdAt: Date.now() });
       if (speak) {
-        speakIfAllowed(next.message, false);
+        const isAuto = next.intent === "proactive" || next.intent === "notification";
+        speakIfAllowed(next.message, false, {
+          pageId: directive.pageId,
+          instructionKey: activeStep?.id ?? next.id,
+          instructionLabel: activeStep?.title ?? next.heading,
+          taskId: activeStep?.id ?? null,
+          triggerKind: isAuto ? "automatic" : "user_initiated",
+        });
       }
     },
-    [speakIfAllowed]
+    [speakIfAllowed, directive.pageId, activeStep?.id, activeStep?.title]
   );
 
   const setDockExpanded = useCallback(
@@ -268,30 +378,141 @@ export function CroftyProvider({ children }: { children: React.ReactNode }) {
     if (prefs.voiceMuted) {
       updatePrefs((p) => ({ ...p, voiceMuted: false, voiceEnabled: true }));
     }
-    speakIfAllowed(text, true);
-  }, [bubble?.message, prefs.voiceMuted, speakIfAllowed, updatePrefs]);
+    speakIfAllowed(text, true, {
+      pageId: directive.pageId,
+      instructionKey: activeStep?.id ?? bubble?.id ?? `${directive.workflowId}:${directive.pageId}`,
+      instructionLabel: activeStep?.title ?? bubble?.heading ?? directive.pageName,
+      taskId: activeStep?.id ?? null,
+      triggerKind: "user_initiated",
+      isReplay: true,
+    });
+  }, [
+    bubble?.message,
+    bubble?.id,
+    bubble?.heading,
+    prefs.voiceMuted,
+    speakIfAllowed,
+    updatePrefs,
+    directive.pageId,
+    directive.pageName,
+    directive.workflowId,
+    activeStep?.id,
+    activeStep?.title,
+  ]);
+
+  const speakText = useCallback(
+    (text: string, meta?: CroftySpeakMetadata) => {
+      if (!text.trim()) return;
+      if (prefs.voiceMuted) {
+        updatePrefs((p) => ({ ...p, voiceMuted: false, voiceEnabled: true }));
+      }
+      speakIfAllowed(text, true, {
+        triggerKind: "user_initiated",
+        ...meta,
+      });
+    },
+    [prefs.voiceMuted, speakIfAllowed, updatePrefs]
+  );
+
+  const setVoiceProvider = useCallback(
+    (provider: CroftyVoiceProviderId) => {
+      voiceAdapter.stop();
+      setIsSpeaking(false);
+      setPrefs((prev) => {
+        const next: CroftyPreferences = {
+          ...prev,
+          voiceProvider: provider,
+          voiceEnabled: true,
+          voiceMuted: false,
+        };
+        if (typeof window !== "undefined") {
+          try {
+            window.localStorage.setItem(
+              PREFS_STORAGE_KEY,
+              JSON.stringify({ ...next, voiceProviderExplicit: true })
+            );
+          } catch {
+            // ignore
+          }
+        }
+        return next;
+      });
+    },
+    [voiceAdapter]
+  );
 
   const toggleVoiceEnabled = useCallback(() => {
-    updatePrefs((p) => {
-      const nextEnabled = !p.voiceEnabled;
-      if (!nextEnabled) {
-        voiceAdapter.stop();
-        setIsSpeaking(false);
-      }
-      return { ...p, voiceEnabled: nextEnabled, voiceMuted: nextEnabled ? false : p.voiceMuted };
-    });
-  }, [updatePrefs, voiceAdapter]);
+    const currentlyOn = prefs.voiceEnabled && !prefs.voiceMuted;
+    const nextEnabled = !currentlyOn;
+    updatePrefs((p) => ({
+      ...p,
+      voiceEnabled: nextEnabled,
+      voiceMuted: !nextEnabled,
+    }));
+    if (!nextEnabled) {
+      voiceAdapter.stop();
+      setIsSpeaking(false);
+    } else {
+      const sample =
+        bubble?.message ||
+        lastSpokenRef.current ||
+        "Crofty here! Ready when you are.";
+      speakIfAllowed(sample, true, {
+        pageId: directive.pageId,
+        instructionKey: bubble?.id || activeStep?.id || "crofty_voice_greeting",
+        instructionLabel: bubble?.heading || activeStep?.title || "Crofty voice greeting",
+        taskId: activeStep?.id ?? null,
+        triggerKind: "user_initiated",
+      });
+    }
+  }, [
+    prefs.voiceEnabled,
+    prefs.voiceMuted,
+    bubble?.message,
+    bubble?.id,
+    bubble?.heading,
+    directive.pageId,
+    activeStep?.id,
+    activeStep?.title,
+    updatePrefs,
+    voiceAdapter,
+    speakIfAllowed,
+  ]);
 
   const toggleVoiceMuted = useCallback(() => {
-    updatePrefs((p) => {
-      const nextMuted = !p.voiceMuted;
-      if (nextMuted) {
-        voiceAdapter.stop();
-        setIsSpeaking(false);
+    const currentlyOn = prefs.voiceEnabled && !prefs.voiceMuted;
+    if (currentlyOn) {
+      updatePrefs((p) => ({ ...p, voiceMuted: true }));
+      voiceAdapter.stop();
+      setIsSpeaking(false);
+    } else {
+      updatePrefs((p) => ({ ...p, voiceEnabled: true, voiceMuted: false }));
+      const text = bubble?.message || lastSpokenRef.current;
+      if (text) {
+        speakIfAllowed(text, true, {
+          pageId: directive.pageId,
+          instructionKey: activeStep?.id ?? bubble?.id ?? `${directive.workflowId}:${directive.pageId}`,
+          instructionLabel: activeStep?.title ?? bubble?.heading ?? directive.pageName,
+          taskId: activeStep?.id ?? null,
+          triggerKind: "user_initiated",
+        });
       }
-      return { ...p, voiceMuted: nextMuted };
-    });
-  }, [updatePrefs, voiceAdapter]);
+    }
+  }, [
+    prefs.voiceEnabled,
+    prefs.voiceMuted,
+    bubble?.message,
+    bubble?.id,
+    bubble?.heading,
+    directive.pageId,
+    directive.pageName,
+    directive.workflowId,
+    activeStep?.id,
+    activeStep?.title,
+    updatePrefs,
+    voiceAdapter,
+    speakIfAllowed,
+  ]);
 
   // ── Quick Action 1: WHAT'S NEXT? ──
   const triggerWhatsNext = useCallback(() => {
@@ -350,11 +571,21 @@ export function CroftyProvider({ children }: { children: React.ReactNode }) {
     const prev = prevStepStateRef.current;
     const currentStepId = activeStep?.id ?? null;
 
-    // 1. Detect genuine real-state step completion and auto-advance when Guide Me or Guided Mode is active
+    // 1. Detect genuine real-state step completion and record task_completed + auto-advance
     const stepJustCompleted =
       prev &&
       prev.pageId === directive.pageId &&
       completedStepCount > prev.completedCount;
+
+    if (stepJustCompleted && prev?.stepId) {
+      const completedStepObj = directive.steps.find((s) => s.id === prev.stepId);
+      recordCroftyTaskCompleted({
+        pageId: directive.pageId,
+        taskId: prev.stepId,
+        instructionKey: prev.stepId,
+        instructionLabel: completedStepObj?.title ?? prev.stepId,
+      });
+    }
 
     prevStepStateRef.current = {
       pageId: directive.pageId,
@@ -641,8 +872,10 @@ export function CroftyProvider({ children }: { children: React.ReactNode }) {
     triggerImStuck,
     dismissBubble,
     repeatSpeech,
+    speakText,
     toggleVoiceEnabled,
     toggleVoiceMuted,
+    setVoiceProvider,
     buildSanitizedAiContext,
   };
 

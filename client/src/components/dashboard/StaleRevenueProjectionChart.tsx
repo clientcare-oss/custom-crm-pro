@@ -15,11 +15,11 @@ import {
   Layers,
   ChevronDown,
   ChevronUp,
-  AlertCircle,
   Plus,
   Minus,
   Sparkles,
   Info,
+  RotateCcw,
 } from "lucide-react";
 import { PlanClientItem } from "./PlanRevenueCircuit";
 
@@ -27,6 +27,7 @@ interface StaleRevenueProjectionChartProps {
   initialClients55: PlanClientItem[];
   initialClients105: PlanClientItem[];
   currentMRR: number;
+  isDataLoading?: boolean;
 }
 
 export interface MonthProjectionItem {
@@ -47,6 +48,7 @@ export function StaleRevenueProjectionChart({
   initialClients55,
   initialClients105,
   currentMRR,
+  isDataLoading = false,
 }: StaleRevenueProjectionChartProps) {
   // Horizon view state: 6 months or 12 months
   const [horizon, setHorizon] = useState<6 | 12>(12);
@@ -54,6 +56,9 @@ export function StaleRevenueProjectionChart({
   const [viewMode, setViewMode] = useState<"all" | "total" | "breakdown">("all");
   // Collapsible client commitment ledger
   const [showLedger, setShowLedger] = useState(false);
+  // Controls live left-to-right line draw once initial data settles so user watches it draw on page load
+  const [linesMounted, setLinesMounted] = useState(false);
+  const [drawCycle, setDrawCycle] = useState(0);
 
   // Local simulated client state allowing interactive adjustment of remaining months
   const [clients, setClients] = useState<PlanClientItem[]>(() => [
@@ -65,6 +70,29 @@ export function StaleRevenueProjectionChart({
   React.useEffect(() => {
     setClients([...initialClients55, ...initialClients105]);
   }, [initialClients55, initialClients105]);
+
+  // Mount lines once data settles (with a brief frame delay so grid/axes paint first and lines visibly sweep left-to-right)
+  React.useEffect(() => {
+    if (linesMounted) return;
+    if (!isDataLoading) {
+      const timer = window.setTimeout(() => {
+        setLinesMounted(true);
+      }, 90);
+      return () => window.clearTimeout(timer);
+    }
+    const safetyTimer = window.setTimeout(() => {
+      setLinesMounted(true);
+    }, 900);
+    return () => window.clearTimeout(safetyTimer);
+  }, [isDataLoading, linesMounted]);
+
+  const handleReplayDraw = () => {
+    setLinesMounted(false);
+    setDrawCycle((prev) => prev + 1);
+    window.setTimeout(() => {
+      setLinesMounted(true);
+    }, 60);
+  };
 
   // Adjust remaining months for a client
   const handleAdjustMonths = (id: number, delta: number) => {
@@ -143,6 +171,28 @@ export function StaleRevenueProjectionChart({
   const terminalRevenue = projectionData[projectionData.length - 1]?.totalRevenue || 0;
   const terminalPct = startingRevenue > 0 ? Math.round((terminalRevenue / startingRevenue) * 100) : 0;
 
+  // Stable Y-axis ceiling so grid scale stays rock-solid before and during line draw animation
+  const yAxisMax = useMemo(() => {
+    const peak = Math.max(
+      100,
+      ...projectionData.map((d) => Math.max(d.totalRevenue, d.plan105Revenue, d.plan55Revenue))
+    );
+    const step = peak >= 2000 ? 500 : peak >= 500 ? 250 : 100;
+    return Math.ceil((peak * 1.08) / step) * step;
+  }, [projectionData]);
+
+  const legendPayload = useMemo(() => {
+    const items: Array<{ id: string; value: string; type: "line"; color: string }> = [];
+    if (viewMode === "all" || viewMode === "total") {
+      items.push({ id: "totalRevenue", value: "totalRevenue", type: "line", color: "#00f5ff" });
+    }
+    if (viewMode === "all" || viewMode === "breakdown") {
+      items.push({ id: "plan105Revenue", value: "plan105Revenue", type: "line", color: "#fbbf24" });
+      items.push({ id: "plan55Revenue", value: "plan55Revenue", type: "line", color: "#c084fc" });
+    }
+    return items;
+  }, [viewMode]);
+
   // Custom Neon Tooltip
   const CustomNeonTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
@@ -215,37 +265,37 @@ export function StaleRevenueProjectionChart({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-950/95 via-slate-900/85 to-slate-950/95 p-6 shadow-2xl backdrop-blur-xl space-y-6">
+    <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-950/95 via-slate-900/85 to-slate-950/95 p-4 sm:p-5 shadow-2xl backdrop-blur-xl space-y-4">
       {/* Glow Orbs */}
       <div className="pointer-events-none absolute -top-32 right-1/3 h-72 w-72 rounded-full bg-cyan-600/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-purple-600/10 blur-3xl" />
 
-      {/* Header with Title and Horizon Controls */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-purple-500/20 text-purple-400">
+      {/* Compact Single-Row Header with Title & Horizon Controls */}
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800/80 pb-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-purple-500/20 text-purple-400 shrink-0">
               <TrendingDown className="h-3.5 w-3.5" />
             </span>
-            <h2 className="text-xl font-bold tracking-tight text-white">
+            <h2 className="text-base sm:text-lg font-bold tracking-tight text-white">
               Stale Closed-Cohort Monthly Income Projection
             </h2>
-            <span className="rounded-full border border-purple-500/30 bg-purple-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-purple-400">
+            <span className="rounded-full border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-purple-400">
               0 New Clients Added
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-0.5 text-[11px] text-slate-400">
             Simulates monthly recurring income runoff based strictly on each active client's remaining contract duration.
           </p>
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* View Mode Pills */}
-          <div className="flex rounded-lg border border-slate-800 bg-slate-900/90 p-1 text-xs">
+          <div className="flex rounded-lg border border-slate-800 bg-slate-900/90 p-0.5 text-[11px]">
             <button
               onClick={() => setViewMode("all")}
-              className={`rounded-md px-2.5 py-1 font-medium transition-all ${
+              className={`rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer ${
                 viewMode === "all"
                   ? "bg-cyan-500/20 text-cyan-300 shadow-sm border border-cyan-500/30"
                   : "text-slate-400 hover:text-slate-200"
@@ -255,7 +305,7 @@ export function StaleRevenueProjectionChart({
             </button>
             <button
               onClick={() => setViewMode("total")}
-              className={`rounded-md px-2.5 py-1 font-medium transition-all ${
+              className={`rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer ${
                 viewMode === "total"
                   ? "bg-cyan-500/20 text-cyan-300 shadow-sm border border-cyan-500/30"
                   : "text-slate-400 hover:text-slate-200"
@@ -265,7 +315,7 @@ export function StaleRevenueProjectionChart({
             </button>
             <button
               onClick={() => setViewMode("breakdown")}
-              className={`rounded-md px-2.5 py-1 font-medium transition-all ${
+              className={`rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer ${
                 viewMode === "breakdown"
                   ? "bg-amber-500/20 text-amber-300 shadow-sm border border-amber-500/30"
                   : "text-slate-400 hover:text-slate-200"
@@ -276,10 +326,10 @@ export function StaleRevenueProjectionChart({
           </div>
 
           {/* Horizon Selector */}
-          <div className="flex rounded-lg border border-slate-800 bg-slate-900/90 p-1 text-xs">
+          <div className="flex rounded-lg border border-slate-800 bg-slate-900/90 p-0.5 text-[11px]">
             <button
               onClick={() => setHorizon(6)}
-              className={`rounded-md px-3 py-1 font-medium transition-all ${
+              className={`rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer ${
                 horizon === 6
                   ? "bg-primary text-white shadow-sm font-semibold"
                   : "text-slate-400 hover:text-slate-200"
@@ -289,7 +339,7 @@ export function StaleRevenueProjectionChart({
             </button>
             <button
               onClick={() => setHorizon(12)}
-              className={`rounded-md px-3 py-1 font-medium transition-all ${
+              className={`rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer ${
                 horizon === 12
                   ? "bg-primary text-white shadow-sm font-semibold"
                   : "text-slate-400 hover:text-slate-200"
@@ -298,13 +348,24 @@ export function StaleRevenueProjectionChart({
               12 Months
             </button>
           </div>
+
+          {/* Replay Draw Animation Button */}
+          <button
+            type="button"
+            onClick={handleReplayDraw}
+            title="Replay chart draw animation"
+            aria-label="Replay chart draw animation"
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/90 text-slate-400 hover:border-cyan-500/40 hover:text-cyan-300 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
 
       {/* Main Neon Line Chart */}
-      <div className="relative z-10 h-80 w-full">
+      <div className="relative z-10 h-72 sm:h-80 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={projectionData} margin={{ top: 20, right: 25, left: 10, bottom: 5 }}>
+          <LineChart data={projectionData} margin={{ top: 8, right: 20, left: 6, bottom: 2 }}>
             {/* SVG Defs for Neon Stroke Glows */}
             <defs>
               <filter id="neonGlowCyanLine" x="-30%" y="-30%" width="160%" height="160%">
@@ -328,6 +389,7 @@ export function StaleRevenueProjectionChart({
               axisLine={{ stroke: "#334155" }}
             />
             <YAxis
+              domain={[0, yAxisMax]}
               stroke="#64748b"
               fontSize={12}
               tickLine={false}
@@ -339,8 +401,9 @@ export function StaleRevenueProjectionChart({
 
             <Legend
               verticalAlign="top"
-              height={36}
-              wrapperStyle={{ fontSize: "12px", paddingBottom: "10px" }}
+              height={30}
+              payload={legendPayload}
+              wrapperStyle={{ fontSize: "12px", paddingBottom: "6px" }}
               formatter={(value) => {
                 if (value === "totalRevenue") return <span className="text-cyan-400 font-semibold">Total Monthly Runoff MRR</span>;
                 if (value === "plan105Revenue") return <span className="text-amber-400 font-medium">$105 Plan (Advocacy + State Complaints)</span>;
@@ -350,13 +413,18 @@ export function StaleRevenueProjectionChart({
             />
 
             {/* 1. Total Projected Monthly Income (Neon Cyan) */}
-            {(viewMode === "all" || viewMode === "total") && (
+            {linesMounted && (viewMode === "all" || viewMode === "total") && (
               <Line
+                key={`total-${drawCycle}`}
                 type="monotone"
                 dataKey="totalRevenue"
                 name="totalRevenue"
                 stroke="#00f5ff"
                 strokeWidth={3.5}
+                isAnimationActive={true}
+                animationBegin={80}
+                animationDuration={1700}
+                animationEasing="ease-out"
                 dot={{
                   r: 5,
                   fill: "#0f172a",
@@ -375,14 +443,19 @@ export function StaleRevenueProjectionChart({
             )}
 
             {/* 2. $105 Plan Income (Neon Amber/Gold) */}
-            {(viewMode === "all" || viewMode === "breakdown") && (
+            {linesMounted && (viewMode === "all" || viewMode === "breakdown") && (
               <Line
+                key={`plan105-${drawCycle}`}
                 type="monotone"
                 dataKey="plan105Revenue"
                 name="plan105Revenue"
                 stroke="#fbbf24"
                 strokeWidth={2.5}
                 strokeDasharray={viewMode === "all" ? "6 4" : undefined}
+                isAnimationActive={true}
+                animationBegin={260}
+                animationDuration={1600}
+                animationEasing="ease-out"
                 dot={{
                   r: 4,
                   fill: "#0f172a",
@@ -401,14 +474,19 @@ export function StaleRevenueProjectionChart({
             )}
 
             {/* 3. $55 Plan Income (Neon Purple/Violet) */}
-            {(viewMode === "all" || viewMode === "breakdown") && (
+            {linesMounted && (viewMode === "all" || viewMode === "breakdown") && (
               <Line
+                key={`plan55-${drawCycle}`}
                 type="monotone"
                 dataKey="plan55Revenue"
                 name="plan55Revenue"
                 stroke="#c084fc"
                 strokeWidth={2.5}
                 strokeDasharray={viewMode === "all" ? "4 4" : undefined}
+                isAnimationActive={true}
+                animationBegin={420}
+                animationDuration={1500}
+                animationEasing="ease-out"
                 dot={{
                   r: 4,
                   fill: "#0f172a",
@@ -430,14 +508,14 @@ export function StaleRevenueProjectionChart({
       </div>
 
       {/* Summary KPI Cards Underneath Graph */}
-      <div className="relative z-10 grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="relative z-10 grid gap-3 grid-cols-2 lg:grid-cols-4">
         {/* Cumulative Backlog */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-0.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Cumulative Backlog</span>
             <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
           </div>
-          <div className="text-2xl font-black font-mono text-cyan-400">
+          <div className="text-xl font-black font-mono text-cyan-400">
             ${cumulativeBacklog.toLocaleString()}
           </div>
           <div className="text-[11px] text-slate-500">
@@ -446,12 +524,12 @@ export function StaleRevenueProjectionChart({
         </div>
 
         {/* Runoff Half-Life */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-0.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Runoff Half-Life</span>
             <Calendar className="h-3.5 w-3.5 text-amber-400" />
           </div>
-          <div className="text-xl font-black font-mono text-amber-300">
+          <div className="text-lg font-black font-mono text-amber-300">
             {halfLifeText}
           </div>
           <div className="text-[11px] text-slate-500">
@@ -460,12 +538,12 @@ export function StaleRevenueProjectionChart({
         </div>
 
         {/* Horizon Floor */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-0.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Month {horizon} Terminal Floor</span>
             <TrendingDown className="h-3.5 w-3.5 text-purple-400" />
           </div>
-          <div className="text-2xl font-black font-mono text-purple-400">
+          <div className="text-xl font-black font-mono text-purple-400">
             ${terminalRevenue.toLocaleString()}
             <span className="text-xs font-normal text-slate-400 ml-1">({terminalPct}%)</span>
           </div>
@@ -475,7 +553,7 @@ export function StaleRevenueProjectionChart({
         </div>
 
         {/* Zero-Acquisition Model Note */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-0.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Model Dynamics</span>
             <Info className="h-3.5 w-3.5 text-emerald-400" />

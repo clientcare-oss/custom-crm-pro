@@ -7,7 +7,14 @@ import {
   resolveImStuckBubble,
   resolveWhatsNextBubble,
 } from "@/components/crofty/croftyGuidanceResolvers";
-import { getCroftyVoiceAdapter } from "@/components/crofty/croftyVoice";
+import {
+  getCroftyVoiceAdapter,
+  selectPreferredScottishBrowserVoice,
+} from "@/components/crofty/croftyVoice";
+import {
+  CROFTY_SCOTTISH_VOICE_INSTRUCTIONS,
+  prepareCroftySpeechText,
+} from "./services/croftyVoiceService";
 import { buildRreCroftyDirective } from "@/components/records-review/rreCroftyDirectives";
 import type { TrpcContext } from "./_core/context";
 
@@ -101,14 +108,35 @@ describe("Crofty the Compass — Asset, Toolbar Integration & Guardrails", () =>
     }
   });
 
-  it("exposes reusable browser TTS and future ElevenLabs voice adapters that degrade gracefully", () => {
+  it("exposes realistic neural Scottish, ElevenLabs, and browser fallback voice adapters cleanly", () => {
+    const neuralAdapter = getCroftyVoiceAdapter("neural_scottish");
     const browserAdapter = getCroftyVoiceAdapter("browser_tts");
     const elevenAdapter = getCroftyVoiceAdapter("elevenlabs");
+    expect(neuralAdapter.id).toBe("neural_scottish");
     expect(browserAdapter.id).toBe("browser_tts");
     expect(elevenAdapter.id).toBe("elevenlabs");
+    expect(() => neuralAdapter.speak("Crofty here! Ready when you are.")).not.toThrow();
+    expect(() => neuralAdapter.stop()).not.toThrow();
     expect(() => browserAdapter.speak("Hello from Crofty")).not.toThrow();
     expect(() => browserAdapter.stop()).not.toThrow();
     expect(() => elevenAdapter.speak("Hello from ElevenLabs")).not.toThrow();
+
+    // Seasoned 50-ish Scottish/UK male browser fallback ranks mature UK male voices above US default
+    const mockVoices = [
+      { name: "Microsoft David - English (United States)", lang: "en-US" },
+      { name: "Microsoft George - English (United Kingdom)", lang: "en-GB" },
+      { name: "Fiona (Scottish English)", lang: "en-GB" },
+    ] as SpeechSynthesisVoice[];
+    expect(selectPreferredScottishBrowserVoice(mockVoices)?.name).toContain("George");
+
+    // Speech text sanitizer strips markdown & Page ID codes cleanly
+    const cleaned = prepareCroftySpeechText(
+      "**Crofty Here!** Let's inspect `PG-056-S01` and confirm the *Current IEP*."
+    );
+    expect(cleaned).not.toContain("**");
+    expect(cleaned).not.toContain("PG-056-S01");
+    expect(cleaned).toContain("Current IEP");
+    expect(CROFTY_SCOTTISH_VOICE_INSTRUCTIONS.toLowerCase()).toContain("scottish");
   });
 });
 
@@ -474,5 +502,67 @@ describe("Crofty the Compass — Backend AI Chat, Permissions & Local-Only AI En
     const systemPrompt = llmArg.messages[0]?.content ?? "";
     expect(systemPrompt).toContain("Parent/Client Portal viewer (internal staff caseload hidden)");
     expect(systemPrompt).not.toContain("ACTIVE CASE ROSTER");
+  });
+
+  it("blocks external neural voice TTS (fail-closed) when local_only_ai policy is active", async () => {
+    mockGetRreAiPolicyConfig.mockResolvedValue({
+      aiRoutingMode: "local_only_ai",
+      allowExternalCloudAi: false,
+    });
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      const caller = appRouter.createCaller(makeContext("admin"));
+      const res = await caller.ai.croftySpeak({
+        text: "The current IEP is missing. Click Upload Records to get started.",
+      });
+      expect(res.provider).toBe("local_only_blocked");
+      expect(res.audioBase64).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("synthesizes Crofty's subtle Scottish neural voice via OpenAI gpt-4o-mini-tts when permitted", async () => {
+    mockGetRreAiPolicyConfig.mockResolvedValue({
+      aiRoutingMode: "cloud_approved",
+      allowExternalCloudAi: true,
+    });
+    const prevOpenAiKey = process.env.OPENAI_API_KEY;
+    const prevElevenKey = process.env.ELEVENLABS_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test-crofty-tts";
+    delete process.env.ELEVENLABS_API_KEY;
+
+    const fakeMp3 = new Uint8Array(512).fill(0x49);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(fakeMp3, {
+        status: 200,
+        headers: { "Content-Type": "audio/mpeg" },
+      })
+    );
+
+    try {
+      const caller = appRouter.createCaller(makeContext("admin"));
+      const res = await caller.ai.croftySpeak({
+        text: "Crofty here! Let's get started.",
+      });
+      expect(res.provider).toBe("openai_gpt4o_mini_tts");
+      expect(res.mimeType).toBe("audio/mpeg");
+      expect(typeof res.audioBase64).toBe("string");
+      expect(res.audioBase64!.length).toBeGreaterThan(100);
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchSpy.mock.calls[0] ?? [];
+      expect(String(url)).toContain("/v1/audio/speech");
+      const body = JSON.parse(String((init as RequestInit)?.body ?? "{}"));
+      expect(body.model).toBe("gpt-4o-mini-tts");
+      expect(body.voice).toBe("onyx");
+      expect(String(body.instructions).toLowerCase()).toContain("scottish");
+    } finally {
+      fetchSpy.mockRestore();
+      if (prevOpenAiKey !== undefined) process.env.OPENAI_API_KEY = prevOpenAiKey;
+      else delete process.env.OPENAI_API_KEY;
+      if (prevElevenKey !== undefined) process.env.ELEVENLABS_API_KEY = prevElevenKey;
+    }
   });
 });

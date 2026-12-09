@@ -22,6 +22,19 @@ import {
   generateParentFriendlyConcernsStatement,
   type LivingParentConcernRecord,
 } from "../../db/parentConcernsRegistry";
+import {
+  ensureConcernThreadForLivingConcern,
+  formatParentSafeFourPartConcern,
+  listConcernThreadsForStudent,
+  markConcernPublishedSnapshot,
+  recordConcernInvestigationOutcome,
+  type ConcernThreadRecord,
+} from "../../db/concernTracking";
+import {
+  investigateConcernAgainstStudentRecords,
+  type ConcernEvidenceStatus,
+  type ConcernRecordInvestigation,
+} from "./concernQuestionBank";
 import { createCaseCompassDraft } from "../../db/compass";
 import { getContactById } from "../../db/contacts";
 import {
@@ -134,7 +147,7 @@ async function persistRreDeliverable(params: {
   }
 
   await execDeliverableSql(
-    `CREATE TABLE IF NOT EXISTS rre_deliverables (
+    `CREATE TABLE IF NOT EXISTS rre_package_deliverables (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       review_id INTEGER NOT NULL,
       student_contact_id INTEGER NOT NULL,
@@ -152,11 +165,11 @@ async function persistRreDeliverable(params: {
     )`
   );
   await execDeliverableSql(
-    `DELETE FROM rre_deliverables WHERE review_id = ? AND deliverable_key = ?`,
+    `DELETE FROM rre_package_deliverables WHERE review_id = ? AND deliverable_key = ?`,
     [params.reviewId, params.deliverableKey]
   );
   await execDeliverableSql(
-    `INSERT INTO rre_deliverables (
+    `INSERT INTO rre_package_deliverables (
       review_id, student_contact_id, deliverable_key, audience, approval_state,
       title, content_json, created_by_actor, published_at, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -217,7 +230,7 @@ export async function listRreDeliverablesForReview(
   }
   try {
     const rows = await execDeliverableSql(
-      `SELECT * FROM rre_deliverables WHERE ${clauses.join(" AND ")} ORDER BY id ASC`,
+      `SELECT * FROM rre_package_deliverables WHERE ${clauses.join(" AND ")} ORDER BY id ASC`,
       args
     );
     return rows.map((r: any) => ({
@@ -250,6 +263,16 @@ export async function getPublishedParentSafeBlueprintSummary(studentContactId: n
   studentName: string;
   discussionTopics: Array<{ title: string; summary: string }>;
   proposedRecommendations: Array<{ topic: string; recommendation: string }>;
+  concernGuides: Array<{
+    concernCode: string;
+    yourWords: string;
+    yourClarification: string | null;
+    whatWeChecked: string;
+    whatWeFoundOrStillNeed: string;
+    whatYouWantToAsk: string;
+    decisionLabel: "Confirmed for Request" | "Deferred" | "For Discussion";
+    sourceCitations: string[];
+  }>;
   parentConcernsStatement: string | null;
 } | null> {
   let latestPublished: RreDeliverableRecord | null = null;
@@ -271,7 +294,7 @@ export async function getPublishedParentSafeBlueprintSummary(studentContactId: n
   } else {
     try {
       const rows = await execDeliverableSql(
-        `SELECT * FROM rre_deliverables
+        `SELECT * FROM rre_package_deliverables
          WHERE student_contact_id = ? AND audience = 'parent_safe' AND approval_state = 'approved_published'
          ORDER BY published_at DESC, id DESC LIMIT 10`,
         [studentContactId]
@@ -327,6 +350,23 @@ export async function getPublishedParentSafeBlueprintSummary(studentContactId: n
       ? parsed.proposedRecommendations.map((r: any) => ({
           topic: String(r.topic || ""),
           recommendation: String(r.recommendation || ""),
+        }))
+      : [],
+    concernGuides: Array.isArray(parsed.concernGuides)
+      ? parsed.concernGuides.map((g: any) => ({
+          concernCode: String(g.concernCode || ""),
+          yourWords: String(g.yourWords || ""),
+          yourClarification: g.yourClarification ? String(g.yourClarification) : null,
+          whatWeChecked: String(g.whatWeChecked || ""),
+          whatWeFoundOrStillNeed: String(g.whatWeFoundOrStillNeed || ""),
+          whatYouWantToAsk: String(g.whatYouWantToAsk || ""),
+          decisionLabel:
+            g.decisionLabel === "Confirmed for Request" || g.decisionLabel === "Deferred"
+              ? g.decisionLabel
+              : ("For Discussion" as const),
+          sourceCitations: Array.isArray(g.sourceCitations)
+            ? g.sourceCitations.map(String)
+            : [],
         }))
       : [],
     parentConcernsStatement: pcsText,
@@ -438,7 +478,8 @@ const aiIepObservationSchema = z.object({
 export async function runStation05IepInspection(
   opts: RrePipelineExecutionOptions,
   docs: RreNormalizedSourceDoc[],
-  intake: RreStation1IntakeOutput
+  intake: RreStation1IntakeOutput,
+  concerns: LivingParentConcernRecord[] = []
 ) {
   const latestIep = docs.find((d) => d.fileId === intake.latestIepFileId) ?? null;
   const previousIep =
@@ -481,7 +522,12 @@ export async function runStation05IepInspection(
       aiProvider = aiRes.provider;
       aiModel = aiRes.model;
     } catch (err: any) {
-      if (err?.code === "LOCAL_WORKER_UNAVAILABLE" || err?.code === "AI_POLICY_VIOLATION" || err?.code === "PRECONDITION_FAILED") {
+      if (
+        err?.code === "LOCAL_WORKER_UNAVAILABLE" ||
+        err?.code === "LOCAL_ONLY_FAIL_CLOSED" ||
+        err?.code === "AI_POLICY_VIOLATION" ||
+        err?.code === "PRECONDITION_FAILED"
+      ) {
         throw err;
       }
       console.warn("[RRE Station 05] Optional AI enrichment warning:", err?.message || err);
@@ -714,6 +760,45 @@ export async function runStation05IepInspection(
     });
   }
 
+  // Concern-driven IEP inspection: compare each parent concern against planned IEP supports vs documented delivery
+  const studentFirstNameS5 = intake.studentFullName.split(/\s+/)[0] || intake.studentFullName;
+  const threadsForS5 = await listConcernThreadsForStudent(opts.studentContactId);
+  const concernIepChecks = threadsForS5.map((thread) => {
+    const inv = investigateConcernAgainstStudentRecords({
+      concernId: thread.concernId,
+      concernCode: thread.concernCode,
+      studentContactId: opts.studentContactId,
+      studentFirstName: studentFirstNameS5,
+      originalWords: thread.originalWords,
+      advocacyQuestion:
+        thread.advocacyQuestions[0]?.questionText ||
+        thread.proposedBlueprintQuestion ||
+        thread.originalWords,
+      parentCorrection: thread.parentCorrectionText || null,
+      croftyProposal: {
+        attributedTo: "crofty_proposal",
+        primaryReading: thread.croftyProposedInterpretation,
+        alternateReadings: thread.croftyAlternateReadings,
+        ambiguityFlag: thread.ambiguityFlag,
+        ambiguityQuestion: thread.ambiguityQuestion,
+        advocacyQuestions: thread.advocacyQuestions,
+        whatEvidenceWouldAnswerIt: thread.whatEvidenceWouldAnswerIt,
+        whereToLook: thread.whereToLook,
+        questionBankMatches: thread.questionBankMatches,
+      },
+      docs,
+    });
+    return {
+      concernId: thread.concernId,
+      concernCode: thread.concernCode,
+      originalWords: thread.originalWords,
+      evidenceStatus: inv.evidenceStatus,
+      plannedSupportSummary: inv.plannedSupportSummary,
+      documentedDeliverySummary: inv.documentedDeliverySummary,
+      iepFindings: inv.iepFindings,
+    };
+  });
+
   const step5State = {
     currentIepDate: latestIep?.documentDate || latestIep?.uploadedAt || "No Current IEP",
     previousIepDate: previousIep?.documentDate || previousIep?.uploadedAt || "Not on file",
@@ -721,6 +806,8 @@ export async function runStation05IepInspection(
     goals,
     keyChanges,
     discussionQuestions: aiInsights.discussionQuestions ?? [],
+    concernIepChecks,
+    inspectedConcernCount: concerns.length || threadsForS5.length,
     updatedAt: new Date().toISOString(),
   };
 
@@ -920,8 +1007,142 @@ export async function runStation06AlignmentCircuit(
     };
   });
 
+  // ── Concern-Driven Alignment Investigation (Station 06) ──
+  // Every parent concern is evaluated at the level of its specific question against THIS student's records.
+  // Passing grades, completion-only logs, or planned IEP services NEVER falsely mark prompting/delivery questions answered.
+  const studentForS6 = await getContactById(opts.studentContactId).catch(() => null);
+  const studentFirstNameS6 = studentForS6?.firstName?.trim() || "the student";
+  const snapshotHashS6 =
+    docs
+      .map((d) => `${d.fileId}:${d.documentDate || d.uploadedAt || ""}:${d.status}`)
+      .sort()
+      .join("|") || "empty";
+
+  const concernAlignments: Array<{
+    concernId: number;
+    concernCode: string;
+    originalWords: string;
+    evidenceStatus: ConcernEvidenceStatus;
+    whatWeChecked: string;
+    whatRecordsShow: string;
+    whatRemainsUnknown: string;
+    conflictingAccounts: Array<{ side: string; summary: string; locator: string }>;
+    smallestUsefulRequest: string;
+    proposedBlueprintQuestion: string;
+    citations: ConcernRecordInvestigation["citations"];
+    reopenedForReview: boolean;
+  }> = [];
+
+  for (const c of concerns) {
+    if (c.status === "archived") continue;
+    const thread = await ensureConcernThreadForLivingConcern({
+      concern: c,
+      caseId: studentForS6?.caseId ?? null,
+      studentFirstName: studentFirstNameS6,
+    });
+    const activeQuestion =
+      thread.parentConfirmedQuestion ||
+      thread.advocacyQuestions[0]?.questionText ||
+      thread.proposedBlueprintQuestion ||
+      thread.originalWords;
+    const inv = investigateConcernAgainstStudentRecords({
+      concernId: thread.concernId,
+      concernCode: thread.concernCode,
+      studentContactId: opts.studentContactId,
+      studentFirstName: studentFirstNameS6,
+      originalWords: thread.originalWords,
+      advocacyQuestion: activeQuestion,
+      parentCorrection: thread.parentCorrectionText || null,
+      croftyProposal: {
+        attributedTo: "crofty_proposal",
+        primaryReading: thread.croftyProposedInterpretation,
+        alternateReadings: thread.croftyAlternateReadings,
+        ambiguityFlag: thread.ambiguityFlag,
+        ambiguityQuestion: thread.ambiguityQuestion,
+        advocacyQuestions: thread.advocacyQuestions,
+        whatEvidenceWouldAnswerIt: thread.whatEvidenceWouldAnswerIt,
+        whereToLook: thread.whereToLook,
+        questionBankMatches: thread.questionBankMatches,
+      },
+      docs,
+    });
+
+    const outcome = await recordConcernInvestigationOutcome({
+      studentContactId: opts.studentContactId,
+      concernId: thread.concernId,
+      reviewId: opts.reviewId,
+      snapshotHash: snapshotHashS6,
+      actorType: opts.actorType,
+      actorName: opts.actorName,
+      investigation: inv,
+      linkedFindingCodes: thread.linkedFindingCodes,
+    });
+
+    concernAlignments.push({
+      concernId: thread.concernId,
+      concernCode: thread.concernCode,
+      originalWords: thread.originalWords,
+      evidenceStatus: inv.evidenceStatus,
+      whatWeChecked: inv.whatWeChecked,
+      whatRecordsShow: inv.whatRecordsShow,
+      whatRemainsUnknown: inv.whatRemainsUnknown,
+      conflictingAccounts: inv.conflictingAccounts,
+      smallestUsefulRequest: inv.smallestUsefulRequest,
+      proposedBlueprintQuestion: inv.proposedBlueprintQuestion,
+      citations: inv.citations,
+      reopenedForReview: outcome.thread.reopenedForReview,
+    });
+
+    // Surface concern-specific gaps/partials/conflicts directly on the Alignment Circuit Board
+    if (inv.evidenceStatus !== "answered") {
+      const progressPillar: AlignmentCell =
+        inv.evidenceStatus === "conflicting" || inv.evidenceStatus === "missing_evidence"
+          ? "not_addressed"
+          : "partial";
+      needs.unshift({
+        id: `concern-${thread.concernCode.toLowerCase()}`,
+        label: `${thread.concernCode}: ${c.title}`,
+        iconKey: "general" as const,
+        pillars: {
+          presentLevels: inv.iepFindings.some((f) => /present\s+levels|plaafp/i.test(f.section))
+            ? "partial"
+            : "not_addressed",
+          goals: inv.iepFindings.some((f) => /goal/i.test(f.section)) ? "partial" : "not_addressed",
+          services: inv.iepFindings.some((f) => /service/i.test(f.section))
+            ? "partial"
+            : "not_addressed",
+          accommodations: inv.iepFindings.some((f) => /accommodat/i.test(f.section))
+            ? "partial"
+            : "not_addressed",
+          progressData: progressPillar,
+        },
+        evalNote:
+          inv.evaluationFindings.length > 0
+            ? inv.evaluationFindings[0].locator
+            : inv.whatWeChecked,
+        serviceNote: inv.documentedDeliverySummary,
+        evidenceSummary:
+          inv.citations.length > 0
+            ? `Evidence (${inv.evidenceStatus}): ${inv.citations.map((ci) => ci.locator).join("; ")}`
+            : `Evidence (${inv.evidenceStatus}): No classroom record answers this concern yet`,
+        findingTitle:
+          inv.evidenceStatus === "conflicting"
+            ? `${thread.concernCode}: Conflicting Evidence on ${c.title}`
+            : inv.evidenceStatus === "partial"
+            ? `${thread.concernCode}: Partial Answer — Key Details Unknown`
+            : `${thread.concernCode}: Unanswered Parent Concern`,
+        findingBody: `${inv.whatRecordsShow} ${inv.whatRemainsUnknown}`.trim(),
+        findingAction: null,
+        flaggedForParent: true,
+        flaggedForSchool: true,
+        highlightKeywords: Array.from(new Set([...c.highlightKeywords, thread.concernCode.toLowerCase()])),
+      });
+    }
+  }
+
   const step6State = {
     needs,
+    concernAlignments,
     updatedAt: new Date().toISOString(),
   };
 
@@ -970,6 +1191,12 @@ export interface ConsolidatedFinding {
   ideaRule: string;
   recommendation: string;
   relatedConcerns: string;
+  relatedConcernIds?: number[];
+  relatedConcernCodes?: string[];
+  evidenceStatus?: ConcernEvidenceStatus;
+  smallestUsefulRequest?: string;
+  proposedBlueprintQuestion?: string;
+  conflictingAccounts?: Array<{ side: string; summary: string; locator: string }>;
   citations: Array<{ id: string; label: string; fileId: number | null; pageNumber: number }>;
   dispatchedTo: Array<
     | "blueprint_call"
@@ -1011,6 +1238,72 @@ export async function runStation07FindingsDispatch(
       .map((c) => `${c.concernCode} (${c.title.slice(0, 28)})`)
       .join(", ") || "General student growth priorities";
 
+  // 0. Concern-Driven Findings (Permanent Finding IDs directly linked to Living Parent Concerns & exact citations!)
+  const concernThreadsS7 = await listConcernThreadsForStudent(opts.studentContactId);
+  for (const thread of concernThreadsS7) {
+    if (thread.resolutionStatus === "archived") continue;
+    if (thread.evidenceStatus === "answered" && !thread.reopenedForReview) continue;
+
+    const matchingLiving = concerns.find((c) => c.id === thread.concernId);
+    const hasParentConfirmed =
+      (thread.parentDecisionStatus === "confirmed" ||
+        thread.parentDecisionStatus === "corrected_and_confirmed") &&
+      thread.parentConfirmedWrittenRequest.trim().length > 0;
+    const recommendationText = hasParentConfirmed
+      ? thread.parentConfirmedWrittenRequest
+      : thread.proposedWrittenRequest || thread.smallestUsefulRequest;
+
+    const findingCitations = thread.evidenceLinks.map((ev, eIdx) => ({
+      id: `cite-${thread.concernCode.toLowerCase()}-${eIdx + 1}`,
+      label: ev.locator,
+      fileId: ev.fileId,
+      pageNumber: ev.pageNumber ?? 1,
+    }));
+
+    candidates.push({
+      title:
+        thread.evidenceStatus === "conflicting"
+          ? `${thread.concernCode}: Conflicting Evidence — ${matchingLiving?.title || "Parent Concern"}`
+          : thread.evidenceStatus === "partial"
+          ? `${thread.concernCode}: Partial Record Coverage — ${matchingLiving?.title || "Parent Concern"}`
+          : `${thread.concernCode}: Unanswered Parent Concern — ${matchingLiving?.title || "Parent Concern"}`,
+      subtitle: thread.whatRemainsUnknown || thread.proposedBlueprintQuestion,
+      category:
+        thread.evidenceStatus === "conflicting"
+          ? "implementation"
+          : thread.evidenceStatus === "missing_evidence"
+          ? "clarification"
+          : "substantive",
+      priority:
+        thread.evidenceStatus === "conflicting" || matchingLiving?.priority === "High"
+          ? "high"
+          : "discussion",
+      issue: `${thread.whatRecordsShow} ${thread.whatRemainsUnknown}`.trim() || thread.originalWords,
+      impact: `Without student-specific data answering the family's question ("${thread.originalWords}"), the IEP team cannot confirm whether the student has independent access or what targeted supports are needed.`,
+      evidenceText:
+        findingCitations.length > 0
+          ? findingCitations.map((c) => c.label).join("; ")
+          : thread.whatWeChecked || "No student record directly answers this question yet",
+      ideaRule:
+        "34 C.F.R. § 300.324(a)(1)(ii) — IEP team must consider the concerns of the parents for enhancing the education of their child",
+      recommendation: recommendationText,
+      relatedConcerns: `${thread.concernCode} (${thread.originalWords.slice(0, 64)})`,
+      relatedConcernIds: [thread.concernId],
+      relatedConcernCodes: [thread.concernCode],
+      evidenceStatus: thread.evidenceStatus,
+      smallestUsefulRequest: thread.smallestUsefulRequest,
+      proposedBlueprintQuestion: thread.proposedBlueprintQuestion,
+      conflictingAccounts: thread.conflictingAccounts,
+      citations: findingCitations,
+      dispatchedTo: ["blueprint_call", "parent_concerns_statement", "meeting_runner", "follow_up_tasks"],
+      highlightKeywords: [
+        thread.concernCode.toLowerCase(),
+        ...(matchingLiving?.highlightKeywords ?? []),
+      ],
+      dedupKey: `concern:${thread.concernCode}`,
+    });
+  }
+
   // 1. Missing/Unreadable critical records (Procedural / Clarification)
   for (const m of intake.missingRecords) {
     candidates.push({
@@ -1033,6 +1326,7 @@ export async function runStation07FindingsDispatch(
 
   // 2. Alignment Circuit confirmed gaps (Substantive / Implementation)
   for (const need of step6State.needs) {
+    if (need.id.startsWith("concern-")) continue; // Already handled by Section 0 with full structured concern linkage!
     const missingGoal = need.pillars.goals === "not_addressed";
     const missingServices = need.pillars.services === "not_addressed";
     const badProgress = need.pillars.progressData === "not_addressed";
@@ -1274,10 +1568,62 @@ export async function runStation07FindingsDispatch(
         };
       });
     } catch (err: any) {
-      if (err?.code === "LOCAL_WORKER_UNAVAILABLE" || err?.code === "AI_POLICY_VIOLATION" || err?.code === "PRECONDITION_FAILED") {
+      if (
+        err?.code === "LOCAL_WORKER_UNAVAILABLE" ||
+        err?.code === "LOCAL_ONLY_FAIL_CLOSED" ||
+        err?.code === "AI_POLICY_VIOLATION" ||
+        err?.code === "PRECONDITION_FAILED"
+      ) {
         throw err;
       }
       console.warn("[RRE Station 07] Optional AI finding refinement warning:", err?.message || err);
+    }
+  }
+
+  // Link assigned permanent Finding IDs back onto each ConcernThread so traceability is bidirectional
+  for (const f of findings) {
+    for (const cid of f.relatedConcernIds ?? []) {
+      const th = concernThreadsS7.find((t) => t.concernId === cid);
+      if (!th) continue;
+      if (!th.linkedFindingCodes.includes(f.code)) {
+        await recordConcernInvestigationOutcome({
+          studentContactId: opts.studentContactId,
+          concernId: cid,
+          reviewId: opts.reviewId,
+          snapshotHash: th.lastAnalyzedSnapshotHash || intake.sourceSnapshotHash,
+          actorType: opts.actorType,
+          actorName: opts.actorName,
+          investigation: {
+            concernId: th.concernId,
+            concernCode: th.concernCode,
+            evidenceStatus: th.evidenceStatus,
+            whatWeChecked: th.whatWeChecked,
+            plannedSupportSummary: th.plannedVsDelivered.plannedSupportSummary || "",
+            documentedDeliverySummary: th.plannedVsDelivered.documentedDeliverySummary || "",
+            whatRecordsShow: th.whatRecordsShow,
+            whatRemainsUnknown: th.whatRemainsUnknown,
+            conflictingAccounts: th.conflictingAccounts,
+            smallestUsefulRequest: th.smallestUsefulRequest,
+            proposedBlueprintQuestion: th.proposedBlueprintQuestion,
+            proposedWrittenRequest: th.proposedWrittenRequest,
+            citations: th.evidenceLinks.map((e) => ({
+              fileId: e.fileId,
+              fileName: e.fileName,
+              documentVersion: e.documentVersion,
+              pageNumber: e.pageNumber,
+              sectionLabel: e.sectionLabel,
+              locator: e.locator,
+              recordGroup: e.recordGroup,
+              perspective: e.perspective,
+              excerpt: e.excerpt,
+            })),
+            evaluationFindings: th.plannedVsDelivered.evaluationFindings || [],
+            iepFindings: th.plannedVsDelivered.iepFindings || [],
+            analyzedDocumentIds: th.analyzedDocIds,
+          },
+          linkedFindingCodes: [f.code],
+        });
+      }
     }
   }
 
@@ -1373,6 +1719,84 @@ export async function runStation08QualityAssurance(
     }
   }
 
+  // Station 08 Concern Coverage, Citation Scope, Reopening & Dispositions Audit
+  const concernThreadsS8 = await listConcernThreadsForStudent(opts.studentContactId);
+  const validStudentFileIds = new Set(intake.documents.map((d) => d.fileId));
+  let unaddressedConcernCount = 0;
+  let reopenedConcernCount = 0;
+  let conflictingConcernCount = 0;
+
+  for (const th of concernThreadsS8) {
+    if (th.resolutionStatus === "archived") continue;
+
+    // Verify all citations belong strictly to THIS student's vault
+    const outOfScopeCitation = th.evidenceLinks.find(
+      (e) => e.fileId !== null && validStudentFileIds.size > 0 && !validStudentFileIds.has(e.fileId)
+    );
+    if (outOfScopeCitation) {
+      const code = `EX-CONCERN-SCOPE-${th.concernCode}`;
+      if (!existingDbExceptions.some((e) => e.exceptionCode === code)) {
+        await recordRreQaException({
+          reviewId: opts.reviewId,
+          exceptionCode: code,
+          ruleKey: "unverified_citation",
+          severity: "unsupported",
+          message: `${th.concernCode} cites file #${outOfScopeCitation.fileId} which is not in this student's current intake snapshot.`,
+        });
+      }
+    }
+
+    if (th.reopenedForReview) {
+      reopenedConcernCount++;
+      const code = `EX-CONCERN-REOPENED-${th.concernCode}`;
+      if (!existingDbExceptions.some((e) => e.exceptionCode === code)) {
+        await recordRreQaException({
+          reviewId: opts.reviewId,
+          exceptionCode: code,
+          ruleKey: "stale_record",
+          severity: "clarify",
+          message: `${th.concernCode} reopened for review: ${th.reopenedReason}`,
+        });
+      }
+    }
+
+    if (th.evidenceStatus === "conflicting") {
+      conflictingConcernCount++;
+      const code = `EX-CONCERN-CONFLICT-${th.concernCode}`;
+      if (!existingDbExceptions.some((e) => e.exceptionCode === code)) {
+        await recordRreQaException({
+          reviewId: opts.reviewId,
+          exceptionCode: code,
+          ruleKey: "unaddressed_concern",
+          severity: "clarify",
+          message: `${th.concernCode} has conflicting evidence across records/accounts (${th.conflictingAccounts.map((a) => a.locator).join(" vs ")}). Review both sides with parent at Blueprint.`,
+        });
+      }
+    }
+
+    const hasAnswerOrOpenQuestionOrDisposition =
+      th.evidenceStatus === "answered" ||
+      Boolean(th.proposedBlueprintQuestion.trim()) ||
+      Boolean(th.smallestUsefulRequest.trim()) ||
+      th.parentDecisionStatus === "deferred" ||
+      th.parentDecisionStatus === "declined" ||
+      th.resolutionStatus === "resolved";
+
+    if (!hasAnswerOrOpenQuestionOrDisposition) {
+      unaddressedConcernCount++;
+      const code = `EX-CONCERN-UNADDRESSED-${th.concernCode}`;
+      if (!existingDbExceptions.some((e) => e.exceptionCode === code)) {
+        await recordRreQaException({
+          reviewId: opts.reviewId,
+          exceptionCode: code,
+          ruleKey: "unaddressed_concern",
+          severity: "unsupported",
+          message: `${th.concernCode} has neither a grounded answer, an open Blueprint question, nor an explicit disposition.`,
+        });
+      }
+    }
+  }
+
   const allExceptions = await listRreQaExceptions(opts.reviewId);
   const hasUnsupported = allExceptions.some(
     (e) => e.status === "open" && e.severity === "unsupported"
@@ -1415,7 +1839,12 @@ export async function runStation08QualityAssurance(
       id: "concerns",
       label: "Parent Concerns",
       iconKey: "concerns" as const,
-      status: concerns.length > 0 ? ("verified" as const) : ("clarify" as const),
+      status:
+        unaddressedConcernCount > 0
+          ? ("unsupported" as const)
+          : concerns.length === 0 || reopenedConcernCount > 0 || conflictingConcernCount > 0
+          ? ("clarify" as const)
+          : ("verified" as const),
     },
     {
       id: "recommendations",
@@ -1478,6 +1907,18 @@ export async function runStation08QualityAssurance(
     approved: false,
     approvedByName: "",
     approvedAt: null,
+    concernCoverageSummary: concernThreadsS8.map((t) => ({
+      concernId: t.concernId,
+      concernCode: t.concernCode,
+      originalWords: t.originalWords,
+      evidenceStatus: t.evidenceStatus,
+      advocateVerificationStatus: t.advocateVerificationStatus,
+      parentDecisionStatus: t.parentDecisionStatus,
+      resolutionStatus: t.resolutionStatus,
+      reopenedForReview: t.reopenedForReview,
+      linkedFindingCodes: t.linkedFindingCodes,
+      citationCount: t.evidenceLinks.length,
+    })),
     updatedAt: new Date().toISOString(),
   };
 
@@ -1570,10 +2011,32 @@ export async function runStation09DispatchTerminal(
 
   const student = await getContactById(opts.studentContactId);
   const studentName = input.intake.studentFullName;
+  const studentFirstName = studentName.split(/\s+/)[0] || studentName;
+
+  // Hydrate all 4-part concern threads so ALL 8 deliverables & Blueprint share the single living tracker
+  const concernThreads: ConcernThreadRecord[] = [];
+  const threadsByConcernId = new Map<number, ConcernThreadRecord>();
+  for (const c of input.concerns) {
+    const th = await ensureConcernThreadForLivingConcern({
+      concern: c,
+      caseId: student?.caseId ?? input.intake.caseId ?? null,
+      studentFirstName,
+    });
+    concernThreads.push(th);
+    threadsByConcernId.set(c.id, th);
+  }
+
   const parentConcernsStatement = generateParentFriendlyConcernsStatement(
     studentName,
-    input.concerns
+    input.concerns,
+    threadsByConcernId,
+    { requireAdvocateReviewForConfirmed: false }
   );
+
+  // Clean, neutral, 4-part parent-facing concern guides (ZERO internal Crofty/AI/QA metadata!)
+  const concernGuides = concernThreads
+    .filter((t) => t.resolutionStatus !== "archived")
+    .map((t) => formatParentSafeFourPartConcern(t));
 
   // Clean, neutral, parent-facing Blueprint Call summary (ZERO internal AI/QA/automation labels!)
   const discussionTopics = input.step7Findings.findings
@@ -1592,6 +2055,19 @@ export async function runStation09DispatchTerminal(
       citations: f.citations.map((c) => c.label),
     }));
 
+  const agreedDecisions = concernThreads
+    .filter(
+      (t) =>
+        t.parentDecisionStatus === "confirmed" ||
+        t.parentDecisionStatus === "corrected_and_confirmed"
+    )
+    .map((t) => ({
+      topic: `${t.concernCode}`,
+      decision: sanitizeParentFacingSentence(
+        t.parentConfirmedWrittenRequest || t.parentConfirmedQuestion
+      ),
+    }));
+
   const parentFriendlySummary = {
     studentName,
     preparedDate: new Date().toLocaleDateString("en-US", {
@@ -1600,9 +2076,10 @@ export async function runStation09DispatchTerminal(
       year: "numeric",
     }),
     overview: `This discussion guide outlines proposed educational priorities, questions, and recommendations for ${studentName} to review together during our Blueprint Call. Items remain proposed recommendations until we discuss and confirm agreed decisions together.`,
+    concernGuides,
     discussionTopics,
     proposedRecommendations,
-    agreedDecisions: [] as Array<{ topic: string; decision: string }>,
+    agreedDecisions,
     nextSteps: [
       "Review these proposed discussion topics together during our Blueprint Call.",
       "Confirm which recommendations become agreed family priorities for the IEP team.",
@@ -1619,6 +2096,37 @@ export async function runStation09DispatchTerminal(
     humanVerified: review.approvalStatus === "approved",
     parentFriendlySummary,
     parentConcernsStatement,
+    concernThreads: concernThreads.map((t) => ({
+      concernId: t.concernId,
+      concernCode: t.concernCode,
+      originalWords: t.originalWords,
+      originalSpeaker: t.originalSpeaker,
+      originalAttributionKind: t.originalAttributionKind,
+      originalSourceLabel: t.originalSourceLabel,
+      croftyProposedInterpretation: t.croftyProposedInterpretation,
+      advocateInterpretation: t.advocateInterpretation,
+      ambiguityFlag: t.ambiguityFlag,
+      ambiguityQuestion: t.ambiguityQuestion,
+      evidenceStatus: t.evidenceStatus,
+      whatWeChecked: t.whatWeChecked,
+      whatRecordsShow: t.whatRecordsShow,
+      whatRemainsUnknown: t.whatRemainsUnknown,
+      conflictingAccounts: t.conflictingAccounts,
+      smallestUsefulRequest: t.smallestUsefulRequest,
+      proposedBlueprintQuestion: t.proposedBlueprintQuestion,
+      proposedWrittenRequest: t.proposedWrittenRequest,
+      advocateVerificationStatus: t.advocateVerificationStatus,
+      parentDecisionStatus: t.parentDecisionStatus,
+      parentCorrectionText: t.parentCorrectionText,
+      parentConfirmedQuestion: t.parentConfirmedQuestion,
+      parentConfirmedWrittenRequest: t.parentConfirmedWrittenRequest,
+      resolutionStatus: t.resolutionStatus,
+      reopenedForReview: t.reopenedForReview,
+      reopenedReason: t.reopenedReason,
+      linkedFindingCodes: t.linkedFindingCodes,
+      linkedMeetingTargetId: t.linkedMeetingTargetId,
+      citations: t.evidenceLinks.map((e) => e.locator),
+    })),
     advocateTalkingPoints: input.step7Findings.findings.map((f) => ({
       code: f.code,
       title: f.title,
@@ -1627,8 +2135,18 @@ export async function runStation09DispatchTerminal(
       ideaRule: f.ideaRule,
       recommendation: f.recommendation,
       evidenceText: f.evidenceText,
+      relatedConcernCodes: f.relatedConcernCodes ?? [],
     })),
     missingRecordsToRequest: input.intake.missingRecords,
+    concernInformationRequests: concernThreads
+      .filter((t) => t.evidenceStatus !== "answered" && t.resolutionStatus !== "archived")
+      .map((t) => ({
+        concernCode: t.concernCode,
+        evidenceStatus: t.evidenceStatus,
+        smallestUsefulRequest: t.smallestUsefulRequest,
+        writtenRequest:
+          t.parentConfirmedWrittenRequest || t.proposedWrittenRequest,
+      })),
     unreadableDocuments: input.intake.unreadableRecords,
     preparedAt: new Date().toISOString(),
   };
@@ -1656,6 +2174,7 @@ export async function runStation09DispatchTerminal(
       reviewCode: review.reviewCode,
       intake: input.intake,
       profile: input.step2Profile,
+      concernThreads: blueprintCallPackage.concernThreads,
       findings: input.step7Findings.findings,
       alignment: input.step6Alignment,
       humanApproved: review.approvalStatus === "approved",
@@ -1734,6 +2253,7 @@ export async function runStation09DispatchTerminal(
     content: {
       missingRecords: input.intake.missingRecords,
       unreadableRecords: input.intake.unreadableRecords,
+      concernInformationRequests: blueprintCallPackage.concernInformationRequests,
     },
     createdByActor: opts.actorName,
   });
@@ -1749,7 +2269,21 @@ export async function runStation09DispatchTerminal(
     createdByActor: opts.actorName,
   });
 
-  // Sync internal Blueprint Call & Meeting Runner draft into Meeting Workspace (native MeetingTarget schema, NEVER auto-approving PCS)
+  // When human advocate publishes parent-facing deliverables, snapshot each active concern's published wording
+  if (input.isFinalRelease && releases.parent_portal && opts.actorUserId) {
+    for (const th of concernThreads) {
+      if (th.resolutionStatus !== "archived") {
+        await markConcernPublishedSnapshot({
+          studentContactId: opts.studentContactId,
+          concernId: th.concernId,
+          actorUserId: opts.actorUserId,
+          actorName: opts.actorName,
+        });
+      }
+    }
+  }
+
+  // Non-destructive, zero-duplicate sync into Meeting Workspace (reusing native MeetingTarget schema!)
   let meetingWorkspaceSynced = false;
   if (releases.blueprint_call) {
     try {
@@ -1761,43 +2295,182 @@ export async function runStation09DispatchTerminal(
         improvement: "Annual Goals",
         clarification: "Present Levels (PLAAFP)",
       };
-      const targets = input.step7Findings.findings
-        .filter((f) => f.dispatchedTo.includes("blueprint_call") || f.dispatchedTo.includes("meeting_runner"))
-        .map((f, idx) => {
-          const cleanTitle = sanitizeParentFacingSentence(f.title);
-          const cleanIssue = sanitizeParentFacingSentence(f.issue);
-          const cleanImpact = sanitizeParentFacingSentence(f.impact);
-          const cleanRec = sanitizeParentFacingSentence(f.recommendation);
-          const sourceList =
-            f.citations.length > 0
-              ? f.citations.map((c) => c.label)
-              : [f.evidenceText || "Records Review"];
-          const iepSection = sectionMap[f.category] || "Annual Goals";
-          return {
-            id: `rre-${opts.reviewId}-${f.code}`,
-            externalTargetId: f.code,
-            targetName: cleanTitle,
-            iepSection,
-            sectionOrder: idx + 1,
-            targetOrder: idx + 1,
-            quickAdvocateSayThis: cleanRec,
-            fullAdvocateScript: `${f.code} (${f.priority.toUpperCase()}): ${f.issue} ${f.ideaRule ? `Reference: ${f.ideaRule}. ` : ""}Proposed request: ${f.recommendation}`,
-            putItHereLocation: iepSection,
-            possibleIepWording: cleanRec,
-            whyWeWantIt: cleanImpact,
-            supportingEvidence: `${f.evidenceText}${sourceList.length > 0 ? ` (${sourceList.join("; ")})` : ""}`,
-            sources: sourceList,
-            ifTeamDisagrees: "Request Prior Written Notice (34 C.F.R. § 300.503) documenting the specific data relied upon and attach parent concerns to the IEP.",
-            parentWhatWeFound: cleanIssue,
-            parentWhyWeWantIt: cleanImpact,
-            parentWhatWeWant: cleanRec,
-            parentInput: "Does this match what you are seeing at home and school? Would you like to include this recommendation in our meeting plan?",
-            parentSupportingEvidence: sourceList.join(" · "),
-            parentReviewStatus: "review_with_parent",
-            blueprintDestination: "keep_in_blueprint",
-            status: "NOT_DISCUSSED",
-          };
+
+      const existingWs = await getWorkspaceByStudentId(opts.studentContactId);
+      let existingTargets: any[] = [];
+      if (existingWs?.meetingTargets) {
+        try {
+          const parsed = JSON.parse(existingWs.meetingTargets);
+          if (Array.isArray(parsed)) existingTargets = parsed;
+        } catch {}
+      }
+      const existingById = new Map<string, any>();
+      const existingByConcernId = new Map<number, any>();
+      for (const et of existingTargets) {
+        if (et?.id) existingById.set(String(et.id), et);
+        if (et?.linkedConcernId) existingByConcernId.set(Number(et.linkedConcernId), et);
+      }
+
+      const mergedTargetMap = new Map<string, any>();
+      for (const et of existingTargets) {
+        if (et?.id) mergedTargetMap.set(String(et.id), et);
+      }
+
+      // 1. Upsert concern-backed targets keyed deterministically by student + concernCode (ZERO duplicates on retries!)
+      let nextOrder = 1;
+      for (const th of concernThreads) {
+        if (th.resolutionStatus === "archived") continue;
+        const living = input.concerns.find((c) => c.id === th.concernId);
+        const stableTargetId =
+          th.linkedMeetingTargetId ||
+          `rre-concern-${opts.studentContactId}-${th.concernCode}`;
+        const prev = existingByConcernId.get(th.concernId) || existingById.get(stableTargetId);
+        const parentConfirmed =
+          th.parentDecisionStatus === "confirmed" ||
+          th.parentDecisionStatus === "corrected_and_confirmed";
+        const activeAsk = parentConfirmed
+          ? th.parentConfirmedWrittenRequest || th.parentConfirmedQuestion
+          : th.proposedWrittenRequest || th.proposedBlueprintQuestion;
+        const cleanAsk = sanitizeParentFacingSentence(activeAsk);
+        const whatWeFoundText = sanitizeParentFacingSentence(
+          [th.whatRecordsShow, th.whatRemainsUnknown].filter(Boolean).join(" ")
+        );
+        const sourceList =
+          th.evidenceLinks.length > 0
+            ? th.evidenceLinks.map((e) => e.locator)
+            : [th.originalSourceLabel];
+
+        const targetObj = {
+          ...(prev || {}),
+          id: stableTargetId,
+          externalTargetId: th.linkedFindingCodes[0] || th.concernCode,
+          targetName:
+            prev?.targetName && parentConfirmed
+              ? prev.targetName
+              : `${th.concernCode}: ${living?.title || "Parent Concern"}`,
+          iepSection: prev?.iepSection || "Accommodations / Supports",
+          sectionOrder: prev?.sectionOrder ?? nextOrder,
+          targetOrder: prev?.targetOrder ?? nextOrder,
+          quickAdvocateSayThis: cleanAsk,
+          fullAdvocateScript: `${th.concernCode} · Original Parent Words: "${th.originalWords}".${th.parentCorrectionText ? ` Parent Correction: "${th.parentCorrectionText}".` : ""} Evidence (${th.evidenceStatus}): ${whatWeFoundText} Proposed ask: ${cleanAsk}`,
+          putItHereLocation: prev?.putItHereLocation || "Parent Concerns & Accommodations / Supports",
+          possibleIepWording: cleanAsk,
+          whyWeWantIt: `Addresses parent concern ${th.concernCode} with student-specific classroom data and supports.`,
+          supportingEvidence: `${whatWeFoundText} (${sourceList.join("; ")})`,
+          sources: sourceList,
+          ifTeamDisagrees:
+            "Request Prior Written Notice (34 C.F.R. § 300.503) explaining the student-specific data relied upon and attach the family's written concern and correction to the IEP.",
+          // 4-part Blueprint fields directly on MeetingTarget (no duplicate tracker!)
+          linkedConcernId: th.concernId,
+          linkedConcernCode: th.concernCode,
+          concernOriginalWords: th.originalWords,
+          concernOriginalSpeaker: th.originalSpeaker,
+          concernOriginalAttributionKind: th.originalAttributionKind,
+          concernParentCorrection: th.parentCorrectionText || undefined,
+          concernWhatWeChecked: sanitizeParentFacingSentence(th.whatWeChecked),
+          concernWhatWeFoundOrStillNeed: whatWeFoundText,
+          concernWhatYouWantToAsk: sanitizeParentFacingSentence(
+            parentConfirmed
+              ? th.parentConfirmedWrittenRequest || th.parentConfirmedQuestion
+              : th.proposedBlueprintQuestion || th.proposedWrittenRequest
+          ),
+          concernEvidenceStatus: th.evidenceStatus,
+          concernParentDecisionStatus: th.parentDecisionStatus,
+          concernAdvocateVerificationStatus: th.advocateVerificationStatus,
+          concernResolutionStatus: th.resolutionStatus,
+          concernReopenedForReview: th.reopenedForReview,
+          concernReopenedReason: th.reopenedReason || undefined,
+          concernConflictingAccounts: th.conflictingAccounts,
+          concernSmallestUsefulRequest: th.smallestUsefulRequest,
+          concernRevisionCount: th.revisions.length,
+          // Standard MeetingTarget parent fields
+          parentWhatWeFound: whatWeFoundText,
+          parentWhyWeWantIt: `Answers the family's question about "${th.originalWords}" using student-specific evidence.`,
+          parentWhatWeWant: cleanAsk,
+          parentInput:
+            th.parentCorrectionText ||
+            prev?.parentInput ||
+            sanitizeParentFacingSentence(th.proposedBlueprintQuestion),
+          parentSupportingEvidence: sourceList.join(" · "),
+          parentReviewStatus:
+            prev?.parentReviewStatus ||
+            (parentConfirmed ? "parent_approved" : "review_with_parent"),
+          blueprintDestination:
+            prev?.blueprintDestination ||
+            (parentConfirmed
+              ? "final_meeting_plan"
+              : th.parentDecisionStatus === "deferred"
+              ? "set_aside"
+              : th.parentDecisionStatus === "declined"
+              ? "parent_doesnt_want"
+              : "keep_in_blueprint"),
+          parentPriorityOrder: th.parentPriorityRank ?? prev?.parentPriorityOrder,
+          requestRaised: Boolean(prev?.requestRaised ?? false),
+          meetingStatus: prev?.meetingStatus || "NOT_DISCUSSED",
+          pwnNeeded: Boolean(prev?.pwnNeeded ?? false),
+          addedToIep: Boolean(prev?.addedToIep ?? false),
+          followUpNeeded: Boolean(prev?.followUpNeeded ?? false),
+        };
+        mergedTargetMap.set(stableTargetId, targetObj);
+        nextOrder++;
+      }
+
+      // 2. Upsert remaining non-concern findings deterministically by stable dedupKey (ZERO duplicates on retries!)
+      for (const f of input.step7Findings.findings) {
+        if (!f.dispatchedTo.includes("blueprint_call") && !f.dispatchedTo.includes("meeting_runner")) {
+          continue;
+        }
+        if ((f.relatedConcernIds?.length ?? 0) > 0 && f.dedupKey.startsWith("concern:")) {
+          continue; // Already represented by the stable concern-backed MeetingTarget above!
+        }
+        const stableId = `rre-finding-${opts.studentContactId}-${f.dedupKey.replace(/[^a-z0-9_-]+/gi, "-")}`;
+        const prev = existingById.get(stableId);
+        const cleanTitle = sanitizeParentFacingSentence(f.title);
+        const cleanIssue = sanitizeParentFacingSentence(f.issue);
+        const cleanImpact = sanitizeParentFacingSentence(f.impact);
+        const cleanRec = sanitizeParentFacingSentence(f.recommendation);
+        const sourceList =
+          f.citations.length > 0
+            ? f.citations.map((c) => c.label)
+            : [f.evidenceText || "Records Review"];
+        const iepSection = sectionMap[f.category] || "Annual Goals";
+
+        mergedTargetMap.set(stableId, {
+          ...(prev || {}),
+          id: stableId,
+          externalTargetId: f.code,
+          targetName: prev?.targetName || cleanTitle,
+          iepSection: prev?.iepSection || iepSection,
+          sectionOrder: prev?.sectionOrder ?? nextOrder,
+          targetOrder: prev?.targetOrder ?? nextOrder,
+          quickAdvocateSayThis: prev?.quickAdvocateSayThis || cleanRec,
+          fullAdvocateScript: `${f.code} (${f.priority.toUpperCase()}): ${f.issue} ${f.ideaRule ? `Reference: ${f.ideaRule}. ` : ""}Proposed request: ${f.recommendation}`,
+          putItHereLocation: prev?.putItHereLocation || iepSection,
+          possibleIepWording: prev?.possibleIepWording || cleanRec,
+          whyWeWantIt: cleanImpact,
+          supportingEvidence: `${f.evidenceText}${sourceList.length > 0 ? ` (${sourceList.join("; ")})` : ""}`,
+          sources: sourceList,
+          ifTeamDisagrees:
+            "Request Prior Written Notice (34 C.F.R. § 300.503) documenting the specific data relied upon and attach parent concerns to the IEP.",
+          parentWhatWeFound: cleanIssue,
+          parentWhyWeWantIt: cleanImpact,
+          parentWhatWeWant: cleanRec,
+          parentInput:
+            prev?.parentInput ||
+            "Does this match what you are seeing at home and school? Would you like to include this recommendation in our meeting plan?",
+          parentSupportingEvidence: sourceList.join(" · "),
+          parentReviewStatus: prev?.parentReviewStatus || "review_with_parent",
+          blueprintDestination: prev?.blueprintDestination || "keep_in_blueprint",
+          requestRaised: Boolean(prev?.requestRaised ?? false),
+          meetingStatus: prev?.meetingStatus || "NOT_DISCUSSED",
+          pwnNeeded: Boolean(prev?.pwnNeeded ?? false),
+          addedToIep: Boolean(prev?.addedToIep ?? false),
+          followUpNeeded: Boolean(prev?.followUpNeeded ?? false),
         });
+        nextOrder++;
+      }
+
+      const targets = Array.from(mergedTargetMap.values());
 
       const intelFindings = input.step7Findings.findings.map((f) => ({
         id: f.id,
@@ -1809,7 +2482,7 @@ export async function runStation09DispatchTerminal(
         advocateConfirmed: input.isFinalRelease,
         aiGeneratedDraft: !input.isFinalRelease,
         priority: f.priority === "urgent" || f.priority === "high" ? "high" : "medium",
-        proposedQuestion: f.recommendation,
+        proposedQuestion: f.proposedBlueprintQuestion || f.recommendation,
         whyItMatters: f.impact,
         sourceRef: f.citations[0]
           ? {
@@ -1821,25 +2494,27 @@ export async function runStation09DispatchTerminal(
           : undefined,
       }));
 
-      const parentIntel = input.concerns.map((c) => ({
-        id: `pc-${c.id}`,
-        topic: `${c.concernCode} · ${c.title}`,
-        concern: c.subtitle || c.title,
-        source: c.sources.map((s) => s.sourceLabel).join(", "),
-        status: "keep",
-      }));
+      const parentIntel = input.concerns.map((c) => {
+        const th = threadsByConcernId.get(c.id);
+        return {
+          id: `pc-${c.id}`,
+          topic: `${c.concernCode} · ${c.title}`,
+          concern: th?.originalWords || c.subtitle || c.title,
+          source: c.sources.map((s) => s.sourceLabel).join(", "),
+          status: "keep",
+        };
+      });
 
       const wsPayload = {
         studentContactId: opts.studentContactId,
-        title: `Blueprint Call & IEP Prep — ${studentName}`,
-        status: "PREPARING" as const,
+        title: existingWs?.title || `Blueprint Call & IEP Prep — ${studentName}`,
+        status: (existingWs?.status as any) || ("PREPARING" as const),
         iepIntelFindings: JSON.stringify(intelFindings),
         parentIntelConcerns: JSON.stringify(parentIntel),
         parentConcernStatement: parentConcernsStatement,
-        pcsApproved: false,
+        pcsApproved: existingWs?.pcsApproved ?? false,
         meetingTargets: JSON.stringify(targets),
       };
-      const existingWs = await getWorkspaceByStudentId(opts.studentContactId);
       if (existingWs) {
         await updateWorkspace(existingWs.id, wsPayload);
       } else {

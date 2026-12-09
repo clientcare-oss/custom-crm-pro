@@ -54,7 +54,7 @@ const GAUGE_SEAL_COORDS: VerifyGaugeAndSealCoords = {
     height: "min(1.5cqw, 2.7cqh)",
   },
   gaugeScore: { left: "29.6%", top: "43.4%", width: "6.6%", height: "4.8%" },
-  pressButton: { left: "66.8%", top: "50.6%", width: "13.2%", height: "34.4%" },
+  pressButton: { left: "68.8%", top: "51.5%", width: "10.8%", height: "33.5%" },
   certificateBox: { left: "80.2%", top: "57.6%", width: "17.6%", height: "21.8%" },
 };
 

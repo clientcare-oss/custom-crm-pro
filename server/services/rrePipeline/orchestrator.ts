@@ -39,7 +39,20 @@ import {
   type RreJobRecord,
   type RreJobStepRecord,
 } from "../../db/rreJobs";
-import { listParentConcernsForStudent } from "../../db/parentConcernsRegistry";
+import {
+  generateParentFriendlyConcernsStatement,
+  listParentConcernsForStudent,
+} from "../../db/parentConcernsRegistry";
+import {
+  listConcernThreadsForStudent,
+  recordBlueprintParentDecision,
+  type ConcernParentDecisionStatus,
+} from "../../db/concernTracking";
+import {
+  createWorkspace,
+  getWorkspaceByStudentId,
+  updateWorkspace,
+} from "../../db/meetingWorkspace";
 import { getRreAiPolicyConfig } from "../aiGateway/policyStore";
 import { AiGatewayError, type RreAiPolicyConfig } from "../aiGateway/types";
 import {
@@ -385,7 +398,23 @@ export async function executeLeasedRreStep(
     let stepResult: Record<string, unknown> = {};
 
     if (step.stepKey === "station_01_records_intake") {
-      const res = await runStation01RecordsIntake(execOpts);
+      // Auto-hydrate priorFileIds from any prior finalized/previous cycle if caller didn't pass them
+      let resolvedPriorFileIds = execOpts.priorFileIds;
+      if (!resolvedPriorFileIds || resolvedPriorFileIds.length === 0) {
+        const cycles = await listReviewCyclesForStudent(step.studentContactId);
+        const priorCycle = cycles.find((c) => c.id !== step.reviewId);
+        if (priorCycle) {
+          const priorArt1 = await getRreStageArtifact(priorCycle.id, 1);
+          const priorIntake = parseJsonSafe<RreStation1IntakeOutput>(priorArt1?.workingJson);
+          if (priorIntake?.documents?.length) {
+            resolvedPriorFileIds = priorIntake.documents.map((d) => d.fileId);
+          }
+        }
+      }
+      const res = await runStation01RecordsIntake({
+        ...execOpts,
+        priorFileIds: resolvedPriorFileIds,
+      });
       stepResult = {
         sourceSnapshotHash: res.intake.sourceSnapshotHash,
         readinessPercent: res.intake.readinessPercent,
@@ -439,10 +468,11 @@ export async function executeLeasedRreStep(
       });
     } else if (step.stepKey === "station_05_iep_inspection") {
       const art1 = await getRreStageArtifact(step.reviewId, 1);
+      const concerns = await listParentConcernsForStudent(step.studentContactId);
       const intake =
         parseJsonSafe<RreStation1IntakeOutput>(art1?.workingJson) ||
         (await runStation01RecordsIntake(execOpts)).intake;
-      const step5 = await runStation05IepInspection(execOpts, docs, intake);
+      const step5 = await runStation05IepInspection(execOpts, docs, intake, concerns);
       stepResult = {
         sectionsAnalyzed: step5.sections.length,
         goalsExtracted: step5.goals.length,
@@ -755,10 +785,11 @@ export async function prepareSingleStation(params: {
     }
     case 5: {
       const art1 = await getRreStageArtifact(params.reviewId, 1);
+      const concerns = await listParentConcernsForStudent(params.studentContactId);
       const intake =
         parseJsonSafe<RreStation1IntakeOutput>(art1?.workingJson) ||
         (await runStation01RecordsIntake(execOpts)).intake;
-      const step5 = await runStation05IepInspection(execOpts, docs, intake);
+      const step5 = await runStation05IepInspection(execOpts, docs, intake, concerns);
       await syncStageToUiSession({
         studentContactId: params.studentContactId,
         stageNumber: 5,
@@ -931,7 +962,7 @@ export async function runBlueprintCallSafetyNetScan(params?: {
         const cfDb = (globalThis as any).__CF_ENV_DB__;
         const sql = `SELECT id, title, clientId, parentContactId, startTime, status, meetingType
                      FROM appointments
-                     WHERE status IN ('scheduled', 'confirmed', 'pending')
+                     WHERE LOWER(COALESCE(status, '')) IN ('scheduled', 'confirmed', 'pending')
                        AND (LOWER(COALESCE(title, '')) LIKE '%blueprint%' OR LOWER(COALESCE(meetingType, '')) LIKE '%blueprint%')
                      ORDER BY startTime ASC LIMIT 50`;
         let rows: any[] = [];
@@ -1077,13 +1108,14 @@ export async function runBlueprintCallSafetyNetScan(params?: {
 export async function getFullReviewWorkspaceSnapshot(reviewId: number) {
   const review = await getRreReviewById(reviewId);
   if (!review) return null;
-  const [deliverables, exceptions, jobs] = await Promise.all([
+  const [deliverables, exceptions, jobs, concernThreads] = await Promise.all([
     listRreDeliverablesForReview(reviewId),
     listRreQaExceptions(reviewId),
     (async () => {
       const { listRreJobsForReview } = await import("../../db/rreJobs");
       return listRreJobsForReview(reviewId);
     })(),
+    listConcernThreadsForStudent(review.studentContactId),
   ]);
   const latestJob = jobs[0] ?? null;
   const stageArtifacts: Record<number, unknown> = {};
@@ -1102,8 +1134,182 @@ export async function getFullReviewWorkspaceSnapshot(reviewId: number) {
     stageArtifacts,
     deliverables,
     exceptions,
+    concernThreads,
     latestJob,
     allJobs: jobs,
+  };
+}
+
+/**
+ * Blueprint Call 1-by-1 Decision -> Single-Source Sync:
+ * Records the parent's correction, confirmation, priority, or deferral on the ConcernThread,
+ * preserves original words & revision history, updates the parent-confirmed written request
+ * (PCS), and carries agreed asks straight into Meeting Runner (`meeting_workspaces.meetingTargets`)
+ * with ZERO duplicate targets!
+ */
+export async function applyBlueprintConcernDecisionAndSync(params: {
+  studentContactId: number;
+  concernId: number;
+  actorUserId: number;
+  actorName: string;
+  decision: Exclude<ConcernParentDecisionStatus, "pending_discussion">;
+  parentCorrectionText?: string;
+  confirmedQuestion?: string;
+  confirmedWrittenRequest?: string;
+  priorityRank?: number | null;
+  note?: string;
+}) {
+  const student = await getContactById(params.studentContactId).catch(() => null);
+  const studentFullName = student
+    ? `${student.firstName || ""} ${student.lastName || ""}`.trim() ||
+      `Student #${params.studentContactId}`
+    : `Student #${params.studentContactId}`;
+  const studentFirstName = student?.firstName?.trim() || studentFullName.split(/\s+/)[0] || "the student";
+
+  const decisionRes = await recordBlueprintParentDecision({
+    studentContactId: params.studentContactId,
+    concernId: params.concernId,
+    studentFirstName,
+    actorType: "human_advocate",
+    actorUserId: params.actorUserId,
+    actorName: params.actorName,
+    decision: params.decision,
+    parentCorrectionText: params.parentCorrectionText,
+    confirmedQuestion: params.confirmedQuestion,
+    confirmedWrittenRequest: params.confirmedWrittenRequest,
+    priorityRank: params.priorityRank,
+    note: params.note,
+  });
+
+  const { thread, revisedTargetName, revisedIepSection } = decisionRes;
+  const allConcerns = await listParentConcernsForStudent(params.studentContactId);
+  const allThreads = await listConcernThreadsForStudent(params.studentContactId);
+  const threadsByConcernId = new Map(allThreads.map((t) => [t.concernId, t]));
+
+  const updatedPcs = generateParentFriendlyConcernsStatement(
+    studentFullName,
+    allConcerns,
+    threadsByConcernId,
+    { requireAdvocateReviewForConfirmed: false }
+  );
+
+  // Sync directly into the student's existing Meeting Workspace target (zero duplicates!)
+  const stableTargetId =
+    thread.linkedMeetingTargetId ||
+    `rre-concern-${params.studentContactId}-${thread.concernCode}`;
+  const existingWs = await getWorkspaceByStudentId(params.studentContactId);
+  let targets: any[] = [];
+  if (existingWs?.meetingTargets) {
+    try {
+      const parsed = JSON.parse(existingWs.meetingTargets);
+      if (Array.isArray(parsed)) targets = parsed;
+    } catch {}
+  }
+
+  const isConfirmed =
+    params.decision === "confirmed" || params.decision === "corrected_and_confirmed";
+  const nextDestination = isConfirmed
+    ? "final_meeting_plan"
+    : params.decision === "deferred"
+    ? "set_aside"
+    : "parent_doesnt_want";
+  const nextReviewStatus = isConfirmed ? "parent_approved" : "review_with_parent";
+  const activeAsk =
+    thread.parentConfirmedWrittenRequest ||
+    thread.parentConfirmedQuestion ||
+    thread.proposedWrittenRequest;
+  const sourceList =
+    thread.evidenceLinks.length > 0
+      ? thread.evidenceLinks.map((e) => e.locator)
+      : [thread.originalSourceLabel];
+  const whatWeFoundText = [thread.whatRecordsShow, thread.whatRemainsUnknown]
+    .filter(Boolean)
+    .join(" ");
+
+  const matchIdx = targets.findIndex(
+    (t) => t?.id === stableTargetId || Number(t?.linkedConcernId) === thread.concernId
+  );
+  const prev = matchIdx >= 0 ? targets[matchIdx] : null;
+  const updatedTarget = {
+    ...(prev || {}),
+    id: prev?.id || stableTargetId,
+    externalTargetId: thread.linkedFindingCodes[0] || thread.concernCode,
+    targetName:
+      params.parentCorrectionText?.trim()
+        ? `${thread.concernCode}: ${revisedTargetName}`
+        : prev?.targetName || `${thread.concernCode}: ${revisedTargetName}`,
+    iepSection: revisedIepSection || prev?.iepSection || "Accommodations / Supports",
+    sectionOrder: prev?.sectionOrder ?? targets.length + 1,
+    targetOrder: params.priorityRank ?? prev?.targetOrder ?? targets.length + 1,
+    quickAdvocateSayThis: activeAsk,
+    fullAdvocateScript: `${thread.concernCode} · Original Parent Words: "${thread.originalWords}".${thread.parentCorrectionText ? ` Parent Correction: "${thread.parentCorrectionText}".` : ""} Evidence (${thread.evidenceStatus}): ${whatWeFoundText} Confirmed ask: ${activeAsk}`,
+    putItHereLocation: prev?.putItHereLocation || revisedIepSection,
+    possibleIepWording: activeAsk,
+    whyWeWantIt: `Parent-confirmed priority addressing ${thread.concernCode}.`,
+    supportingEvidence: `${whatWeFoundText} (${sourceList.join("; ")})`,
+    sources: sourceList,
+    ifTeamDisagrees:
+      prev?.ifTeamDisagrees ||
+      "Request Prior Written Notice (34 C.F.R. § 300.503) and attach the family's parent-confirmed written request to the IEP.",
+    linkedConcernId: thread.concernId,
+    linkedConcernCode: thread.concernCode,
+    concernOriginalWords: thread.originalWords,
+    concernOriginalSpeaker: thread.originalSpeaker,
+    concernOriginalAttributionKind: thread.originalAttributionKind,
+    concernParentCorrection: thread.parentCorrectionText || undefined,
+    concernWhatWeChecked: thread.whatWeChecked,
+    concernWhatWeFoundOrStillNeed: whatWeFoundText,
+    concernWhatYouWantToAsk: activeAsk,
+    concernEvidenceStatus: thread.evidenceStatus,
+    concernParentDecisionStatus: thread.parentDecisionStatus,
+    concernAdvocateVerificationStatus: thread.advocateVerificationStatus,
+    concernResolutionStatus: thread.resolutionStatus,
+    concernReopenedForReview: thread.reopenedForReview,
+    concernConflictingAccounts: thread.conflictingAccounts,
+    concernSmallestUsefulRequest: thread.smallestUsefulRequest,
+    concernRevisionCount: thread.revisions.length,
+    parentWhatWeFound: whatWeFoundText,
+    parentWhyWeWantIt: `Based on your words ("${thread.originalWords}")${thread.parentCorrectionText ? ` and clarification ("${thread.parentCorrectionText}")` : ""}.`,
+    parentWhatWeWant: activeAsk,
+    parentInput: thread.parentCorrectionText || params.note || prev?.parentInput || "",
+    parentSupportingEvidence: sourceList.join(" · "),
+    parentReviewStatus: nextReviewStatus,
+    blueprintDestination: nextDestination,
+    parentPriorityOrder: params.priorityRank ?? prev?.parentPriorityOrder,
+    requestRaised: Boolean(prev?.requestRaised ?? false),
+    meetingStatus: prev?.meetingStatus || "NOT_DISCUSSED",
+    pwnNeeded: Boolean(prev?.pwnNeeded ?? false),
+    addedToIep: Boolean(prev?.addedToIep ?? false),
+    followUpNeeded: Boolean(prev?.followUpNeeded ?? false),
+  };
+
+  if (matchIdx >= 0) {
+    targets[matchIdx] = updatedTarget;
+  } else {
+    targets.push(updatedTarget);
+  }
+
+  if (existingWs) {
+    await updateWorkspace(existingWs.id, {
+      parentConcernStatement: updatedPcs,
+      meetingTargets: JSON.stringify(targets),
+    });
+  } else {
+    await createWorkspace({
+      studentContactId: params.studentContactId,
+      title: `Blueprint Call & IEP Prep — ${studentFullName}`,
+      status: "PREPARING",
+      parentConcernStatement: updatedPcs,
+      pcsApproved: false,
+      meetingTargets: JSON.stringify(targets),
+    });
+  }
+
+  return {
+    thread,
+    updatedTarget,
+    parentConcernsStatement: updatedPcs,
+    meetingTargetsCount: targets.length,
   };
 }
 

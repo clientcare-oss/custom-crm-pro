@@ -372,4 +372,39 @@ export const aiRouter = router({
       const result = response.choices?.[0]?.message?.content ?? input.text;
       return { text: result };
     }),
+
+  croftySpeak: protectedProcedure
+    .input(
+      z.object({
+        text: z.string().min(1).max(1600),
+        preferredProvider: z
+          .enum(["auto", "openai", "cloudflare_aura", "elevenlabs"])
+          .optional(),
+        visitId: z.string().max(120).optional(),
+        playbackAttemptId: z.string().max(120).optional(),
+        pageId: z.string().max(40).optional(),
+        instructionKey: z.string().max(120).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { synthesizeCroftyVoice } = await import("../services/croftyVoiceService");
+      const { buildOpaqueListenerHash } = await import("../services/croftyVoiceMetricsStore");
+      const { resolveVoiceAudience, resolveVoiceCustomerId } = await import(
+        "./croftyVoiceMetrics"
+      );
+      const customerId = resolveVoiceCustomerId(ctx.user);
+      const audience = resolveVoiceAudience(ctx.user);
+      const subject = ctx.user.openId || `uid:${ctx.user.id}`;
+      const listenerHash = buildOpaqueListenerHash(customerId, subject);
+
+      return synthesizeCroftyVoice(input.text, input.preferredProvider ?? "auto", {
+        customerId,
+        audience,
+        listenerHash,
+        visitId: input.visitId ?? null,
+        playbackAttemptId: input.playbackAttemptId ?? null,
+        pageId: input.pageId || "PG-001",
+        instructionKey: input.instructionKey ?? null,
+      });
+    }),
 });

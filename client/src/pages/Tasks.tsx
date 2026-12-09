@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { recordCroftyTaskCompleted } from "@/components/crofty/croftyVoiceTelemetry";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { broadcastPageId } from "@/lib/pageIdRegistry";
@@ -150,7 +151,15 @@ export default function Tasks() {
     onSuccess: (_data, vars) => {
       utils.internalTasks.list.invalidate();
       utils.tasks.getAll.invalidate();
-      if (vars.status === "complete") fireTaskCompletionAnimation();
+      if (vars.status === "complete") {
+        fireTaskCompletionAnimation();
+        recordCroftyTaskCompleted({
+          pageId: "PG-009",
+          taskId: `internal-task:${vars.id}`,
+          instructionKey: "tasks-prioritize",
+          instructionLabel: "Internal Task Completion",
+        });
+      }
     },
     onError: (err) => toast.error(err.message || "Could not update task"),
   });
@@ -159,7 +168,15 @@ export default function Tasks() {
     onSuccess: (_data, vars) => {
       utils.tasks.getAll.invalidate();
       utils.internalTasks.list.invalidate();
-      if (vars.status === "Done") fireTaskCompletionAnimation();
+      if (vars.status === "Done") {
+        fireTaskCompletionAnimation();
+        recordCroftyTaskCompleted({
+          pageId: "PG-009",
+          taskId: `project-task:${vars.id}`,
+          instructionKey: "tasks-prioritize",
+          instructionLabel: "Case Task Completion",
+        });
+      }
     },
     onError: (err) => toast.error(err.message || "Could not update case task"),
   });

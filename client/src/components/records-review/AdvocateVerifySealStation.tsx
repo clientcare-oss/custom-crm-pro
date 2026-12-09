@@ -115,15 +115,15 @@ export function AdvocateVerifySealStation({
         className="group absolute z-20 cursor-pointer focus:outline-none"
       >
         <div
-          style={{ left: "10%", top: "14%", width: "80%", height: "26%" }}
-          className={`absolute flex flex-col items-center justify-center text-center leading-[1.06] transition-transform duration-250 ${
+          style={{ left: "8%", top: "17.0%", width: "84%", height: "11.4%" }}
+          className={`absolute flex flex-col items-center justify-center text-center leading-none transition-transform duration-250 ${
             isEmbossing ? "translate-y-[1.1cqw] scale-95" : "group-hover:translate-y-[0.18cqw]"
           }`}
         >
-          <span className="wp-rre-serif font-extrabold text-[clamp(10px,0.88cqw,16.5px)] tracking-[0.06em] text-[#2A1905] drop-shadow-[0_1px_0_rgba(255,246,216,0.7)]">
+          <span className="wp-rre-serif font-extrabold text-[clamp(8.5px,0.74cqw,14px)] tracking-[0.12em] text-[#241404] drop-shadow-[0_1px_0_rgba(255,244,205,0.65)] whitespace-nowrap">
             WAYPOINT
           </span>
-          <span className="text-[clamp(8.5px,0.68cqw,12.5px)] font-extrabold tracking-[0.06em] text-[#3B2508]">
+          <span className="wp-rre-serif mt-[0.18cqw] font-extrabold text-[clamp(6.8px,0.55cqw,10.5px)] tracking-[0.09em] text-[#2E1B06] drop-shadow-[0_1px_0_rgba(255,244,205,0.55)] whitespace-nowrap">
             SEAL OF REVIEW
           </span>
         </div>
@@ -132,7 +132,7 @@ export function AdvocateVerifySealStation({
         {isEmbossing && (
           <div
             aria-hidden="true"
-            style={{ left: "24%", top: "40%", width: "52%", height: "38%" }}
+            style={{ left: "18%", top: "40%", width: "64%", height: "42%" }}
             className="pointer-events-none absolute rounded-full bg-amber-300/45 blur-md animate-pulse"
           />
         )}

@@ -78,6 +78,7 @@ import { CombineBlueprintItemsModal } from "./CombineBlueprintItemsModal";
 import { DeleteTargetModal } from "../DeleteTargetModal";
 import { ParentFriendlyPreviewModal } from "./ParentFriendlyPreviewModal";
 import { EmailBlueprintModal } from "./EmailBlueprintModal";
+import { BlueprintConcernWalkthrough } from "./BlueprintConcernWalkthrough";
 import { CozyPullChainLamp } from "../CozyPullChainLamp";
 import { openPrintDialog } from "../print/PrintableMeetingDocument";
 import { toast } from "sonner";
@@ -93,6 +94,7 @@ export type BlueprintFilterTab =
 export type BlueprintSortOrder = "meeting_order" | "parent_priority";
 
 interface BlueprintViewProps {
+  studentContactId?: number | null;
   studentName: string;
   meetingType?: string;
   meetingDate?: string;
@@ -103,6 +105,7 @@ interface BlueprintViewProps {
   onUpdateTargets: (targets: MeetingTarget[]) => void;
   onUpdateFindings?: (findings: IepIntelFinding[]) => void;
   onUpdateDetectedOrder: (order: string[]) => void;
+  onWorkspaceSynced?: () => void;
   onBuildBlueprint?: () => Promise<void>;
   onPreviewMeetingMode: () => void;
   onMarkReady: () => void;
@@ -177,6 +180,7 @@ const PARENT_SCRIPT_STYLE_META: Array<{
 ];
 
 export function BlueprintView({
+  studentContactId,
   studentName,
   meetingType = "Annual IEP Meeting",
   meetingDate = "Upcoming",
@@ -187,6 +191,7 @@ export function BlueprintView({
   onUpdateTargets,
   onUpdateFindings,
   onUpdateDetectedOrder,
+  onWorkspaceSynced,
   onPreviewMeetingMode,
   onOpenImportModal,
   onOpenSourceEvidence,
@@ -197,6 +202,7 @@ export function BlueprintView({
     useState<BlueprintFilterTab>("all_active");
   const [sortOrder, setSortOrder] =
     useState<BlueprintSortOrder>("meeting_order");
+  const [showConcernWalkthrough, setShowConcernWalkthrough] = useState(true);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [expandedTechnicalIds, setExpandedTechnicalIds] = useState<
     Record<string, boolean>
@@ -1920,6 +1926,21 @@ export function BlueprintView({
                 >
                   Parent Priority
                 </button>
+                {studentContactId && studentContactId > 0 && (
+                  <button
+                    type="button"
+                    data-testid="toggle-concern-walkthrough-btn"
+                    onClick={() => setShowConcernWalkthrough((prev) => !prev)}
+                    className={cn(
+                      "h-7 px-2.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors",
+                      showConcernWalkthrough
+                        ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border-[#FFE394] font-bold"
+                        : "bg-[#071530] text-[#9BB7E0] border-[#213866] hover:text-white"
+                    )}
+                  >
+                    Concerns 1-by-1
+                  </button>
+                )}
               </div>
             </div>
 
@@ -2169,6 +2190,15 @@ export function BlueprintView({
           </Button>
         </div>
       </div>
+
+      {/* ── BLUEPRINT CALL: ONE-CONCERN-AT-A-TIME 4-PART WALKTHROUGH ── */}
+      {showConcernWalkthrough && studentContactId && studentContactId > 0 && (
+        <BlueprintConcernWalkthrough
+          studentContactId={studentContactId}
+          studentName={studentName}
+          onWorkspaceSynced={onWorkspaceSynced}
+        />
+      )}
 
       {/* ── FOCUSED FINAL MEETING PLAN BANNER (WHEN VIEWING FINAL MEETING PLAN) ── */}
       {activeFilterTab === "final_meeting_plan" && (

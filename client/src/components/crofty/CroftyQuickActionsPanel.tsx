@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   Hash,
+  Headphones,
   LifeBuoy,
   Loader2,
   MessageCircle,
@@ -50,6 +51,7 @@ interface CroftyQuickActionsPanelProps {
   onStopTimer: () => void;
   onFirstMateClick: () => void;
   onToggleVoice: () => void;
+  onOpenVoiceStudio?: () => void;
   onCollapse: () => void;
 }
 
@@ -85,6 +87,7 @@ export function CroftyQuickActionsPanel({
   onStopTimer,
   onFirstMateClick,
   onToggleVoice,
+  onOpenVoiceStudio,
   onCollapse,
 }: CroftyQuickActionsPanelProps) {
   const voiceOn = voiceEnabled && !voiceMuted;
@@ -333,6 +336,19 @@ export function CroftyQuickActionsPanel({
               )}
             >
               {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            </button>
+          )}
+
+          {onOpenVoiceStudio && (
+            <button
+              type="button"
+              onClick={onOpenVoiceStudio}
+              title="Audition & Switch Crofty Voice (Cloudflare Free / Local Neural / Browser)"
+              aria-label="Crofty Voice Audition Studio"
+              data-crofty-utility="voice-audition"
+              className="flex h-7 flex-1 items-center justify-center rounded-lg border border-[#4E3B1D] bg-[#040E1D] text-[#DFBE77] hover:border-[#C5A059] hover:text-[#FFF4D4] cursor-pointer transition-colors"
+            >
+              <Headphones className="h-3.5 w-3.5" />
             </button>
           )}
 

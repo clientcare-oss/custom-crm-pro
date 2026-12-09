@@ -179,6 +179,26 @@ export interface MeetingTarget {
   archivedAt?: string;
   archivedReason?: string;
   archivedMeetingOutcome?: TargetMeetingStatus;
+
+  // Linked End-to-End Living Parent Concern (Single Tracker — No Duplicate Concern Store)
+  linkedConcernId?: number;
+  linkedConcernCode?: string;
+  concernOriginalWords?: string;
+  concernOriginalSpeaker?: string;
+  concernOriginalAttributionKind?: "direct_quote" | "parent_written" | "transcript_excerpt" | "advocate_summary";
+  concernParentCorrection?: string;
+  concernWhatWeChecked?: string;
+  concernWhatWeFoundOrStillNeed?: string;
+  concernWhatYouWantToAsk?: string;
+  concernEvidenceStatus?: "answered" | "partial" | "conflicting" | "missing_evidence" | "unanswered";
+  concernParentDecisionStatus?: "pending_discussion" | "confirmed" | "corrected_and_confirmed" | "deferred" | "declined";
+  concernAdvocateVerificationStatus?: "unverified" | "verified" | "needs_revision";
+  concernResolutionStatus?: "open" | "awaiting_school_response" | "implementation_pending" | "resolved" | "archived";
+  concernReopenedForReview?: boolean;
+  concernReopenedReason?: string;
+  concernConflictingAccounts?: Array<{ side: string; summary: string; locator: string }>;
+  concernSmallestUsefulRequest?: string;
+  concernRevisionCount?: number;
 }
 
 export interface AdvocateReadyImportItem extends MeetingTarget {

@@ -222,6 +222,7 @@ export function buildConcernNormalizedKey(title: string, category?: string): str
 
 export function inferConcernCategory(text: string): string {
   const s = text.toLowerCase();
+  if (/\b(sit\s+beside|sitting\s+beside|prompt|prompting|adult\s+help|start(?:ing)?|task\s+initiation|first\s+cue|keep\s+going|independent|aide\s+walks?\s+away|once\s+(?:he|she|they)\s+starts?)\b/.test(s)) return "independence";
   if (/\b(read|reading|dyslexia|phonics|decoding|fluency|comprehension|orton)\b/.test(s)) return "reading";
   if (/\b(writ|writing|written|dysgraphia|spelling|handwriting|essay|composition)\b/.test(s)) return "writing";
   if (/\b(math|calculation|computation|numeracy|algebra|dyscalculia)\b/.test(s)) return "math";
@@ -923,6 +924,7 @@ function summarizeConcernTitle(clause: string): { title: string; subtitle: strin
     }
   }
   const titleByCat: Record<string, string> = {
+    independence: "Independent Work & Adult Prompting",
     reading: "Reading Fluency & Comprehension Growth",
     writing: "Written Expression Support & Goals",
     math: "Mathematics Instruction & Progress",
@@ -968,6 +970,9 @@ export interface ExternalConcernSignal {
   priority?: LivingConcernPriority;
   fileId?: number | null;
   pageNumber?: number | null;
+  speaker?: string;
+  attributionKind?: "direct_quote" | "parent_written" | "transcript_excerpt" | "advocate_summary";
+  timestampRef?: string | null;
 }
 
 /**
@@ -1041,19 +1046,24 @@ export async function aggregateParentConcernsFromCrmSources(
     }
   } catch {}
 
-  // 3. Discovery Calls, Project Notes & Call Logs (live DB using canonical Drizzle camelCase tables)
+  // 3. Discovery Calls, Project Notes & Call Logs (strictly isolated to THIS student — zero sibling bleed!)
   if (!useMemoryStore()) {
-    const idsToCheck = [studentContactId, ...(parentContactId ? [parentContactId] : [])];
-    const placeholders = idsToCheck.map(() => "?").join(",");
-
     try {
-      const dcRows = await execSql(
-        `SELECT id, theirStoryNotes, questionNotes, additionalNotes, callScriptNotes, completedAt, updatedAt
-         FROM discoveryCalls
-         WHERE studentContactId IN (${placeholders}) OR contactId IN (${placeholders})
-         ORDER BY updatedAt DESC LIMIT 5`,
-        [...idsToCheck, ...idsToCheck]
-      );
+      const dcRows = parentContactId
+        ? await execSql(
+            `SELECT id, theirStoryNotes, questionNotes, additionalNotes, callScriptNotes, completedAt, updatedAt
+             FROM discoveryCalls
+             WHERE studentContactId = ? OR (studentContactId IS NULL AND contactId = ?)
+             ORDER BY updatedAt DESC LIMIT 5`,
+            [studentContactId, parentContactId]
+          )
+        : await execSql(
+            `SELECT id, theirStoryNotes, questionNotes, additionalNotes, callScriptNotes, completedAt, updatedAt
+             FROM discoveryCalls
+             WHERE studentContactId = ? OR contactId = ?
+             ORDER BY updatedAt DESC LIMIT 5`,
+            [studentContactId, studentContactId]
+          );
       for (const row of dcRows) {
         const combined = [
           row.theirStoryNotes,
@@ -1081,9 +1091,9 @@ export async function aggregateParentConcernsFromCrmSources(
         `SELECT pn.id, pn.title, pn.content, pn.createdAt
          FROM projectNotes pn
          INNER JOIN projects p ON p.id = pn.projectId
-         WHERE p.clientId IN (${placeholders})
+         WHERE p.clientId = ?
          ORDER BY pn.createdAt DESC LIMIT 10`,
-        idsToCheck
+        [studentContactId]
       );
       for (const row of noteRows) {
         if (row.content && String(row.content).trim().length >= 12) {
@@ -1099,13 +1109,21 @@ export async function aggregateParentConcernsFromCrmSources(
     } catch {}
 
     try {
-      const callRows = await execSql(
-        `SELECT id, summary, transcript, createdAt
-         FROM callLogs
-         WHERE studentId IN (${placeholders}) OR contactId IN (${placeholders})
-         ORDER BY createdAt DESC LIMIT 8`,
-        [...idsToCheck, ...idsToCheck]
-      );
+      const callRows = parentContactId
+        ? await execSql(
+            `SELECT id, summary, transcript, createdAt
+             FROM callLogs
+             WHERE studentId = ? OR (studentId IS NULL AND contactId = ?)
+             ORDER BY createdAt DESC LIMIT 8`,
+            [studentContactId, parentContactId]
+          )
+        : await execSql(
+            `SELECT id, summary, transcript, createdAt
+             FROM callLogs
+             WHERE studentId = ? OR contactId = ?
+             ORDER BY createdAt DESC LIMIT 8`,
+            [studentContactId, studentContactId]
+          );
       for (const row of callRows) {
         const txt = String(row.transcript || row.summary || "").trim();
         if (txt.length >= 15) {
@@ -1191,45 +1209,83 @@ export async function aggregateParentConcernsFromCrmSources(
   };
 }
 
-/** Converts living registry records into the exact Station 03 `Step3ConcernsState` UI contract. */
-export function formatLivingConcernsForStation3(concerns: LivingParentConcernRecord[]) {
+/** Converts living registry records (optionally hydrated with 4-part ConcernThreads) into the Station 03 `Step3ConcernsState` UI contract. */
+export function formatLivingConcernsForStation3(
+  concerns: LivingParentConcernRecord[],
+  threadsByConcernId?: Map<number, any>
+) {
   return {
-    concerns: concerns.map((c) => ({
-      id: `pc-reg-${c.id}`,
-      registryId: c.id,
-      concernCode: c.concernCode,
-      title: c.title,
-      subtitle: c.subtitle || c.title,
-      priority: c.priority,
-      status:
-        c.status === "active"
-          ? ("unaddressed" as const)
-          : (c.status as
-              | "in_progress"
-              | "awaiting_implementation"
-              | "resolved"
-              | "archived"),
-      firstRaised: c.firstRaisedAt,
-      lastDiscussed: c.lastDiscussedAt,
-      advocateNotes: c.advocateNotes,
-      evidence: c.sources.map((s) => ({
-        id: `src-${s.id}`,
-        kind:
-          s.sourceKind === "email"
-            ? ("email" as const)
-            : s.sourceKind === "discovery_call" ||
-              s.sourceKind === "phone_call" ||
-              s.sourceKind === "transcript"
-            ? ("call" as const)
-            : ("report" as const),
-        label: s.sourceLabel,
-        date: s.sourceDate,
-        refId: s.sourceRefId,
-        fileId: s.fileId ?? undefined,
-        pageNumber: s.pageNumber ?? undefined,
-      })),
-      highlightKeywords: c.highlightKeywords,
-    })),
+    concerns: concerns.map((c) => {
+      const t = threadsByConcernId?.get(c.id);
+      return {
+        id: `pc-reg-${c.id}`,
+        registryId: c.id,
+        concernCode: c.concernCode,
+        title: c.title,
+        subtitle: c.subtitle || c.title,
+        priority: c.priority,
+        status:
+          c.status === "active"
+            ? ("unaddressed" as const)
+            : (c.status as
+                | "in_progress"
+                | "awaiting_implementation"
+                | "resolved"
+                | "archived"),
+        firstRaised: c.firstRaisedAt,
+        lastDiscussed: c.lastDiscussedAt,
+        advocateNotes: c.advocateNotes,
+        evidence: c.sources.map((s) => ({
+          id: `src-${s.id}`,
+          kind:
+            s.sourceKind === "email"
+              ? ("email" as const)
+              : s.sourceKind === "discovery_call" ||
+                s.sourceKind === "phone_call" ||
+                s.sourceKind === "transcript"
+              ? ("call" as const)
+              : ("report" as const),
+          label: s.sourceLabel,
+          date: s.sourceDate,
+          refId: s.sourceRefId,
+          fileId: s.fileId ?? undefined,
+          pageNumber: s.pageNumber ?? undefined,
+        })),
+        highlightKeywords: c.highlightKeywords,
+        ...(t
+          ? {
+              originalWords: t.originalWords,
+              originalSpeaker: t.originalSpeaker,
+              originalAttributionKind: t.originalAttributionKind,
+              croftyProposedInterpretation: t.croftyProposedInterpretation,
+              croftyAlternateReadings: t.croftyAlternateReadings,
+              advocateInterpretation: t.advocateInterpretation,
+              advocacyQuestions: t.advocacyQuestions,
+              whatEvidenceWouldAnswerIt: t.whatEvidenceWouldAnswerIt,
+              whereToLook: t.whereToLook,
+              ambiguityFlag: t.ambiguityFlag,
+              ambiguityQuestion: t.ambiguityQuestion,
+              evidenceStatus: t.evidenceStatus,
+              whatWeChecked: t.whatWeChecked,
+              whatRecordsShow: t.whatRecordsShow,
+              whatRemainsUnknown: t.whatRemainsUnknown,
+              smallestUsefulRequest: t.smallestUsefulRequest,
+              proposedBlueprintQuestion: t.proposedBlueprintQuestion,
+              proposedWrittenRequest: t.proposedWrittenRequest,
+              advocateVerificationStatus: t.advocateVerificationStatus,
+              parentDecisionStatus: t.parentDecisionStatus,
+              parentCorrectionText: t.parentCorrectionText,
+              parentConfirmedQuestion: t.parentConfirmedQuestion,
+              parentConfirmedWrittenRequest: t.parentConfirmedWrittenRequest,
+              resolutionStatus: t.resolutionStatus,
+              reopenedForReview: t.reopenedForReview,
+              reopenedReason: t.reopenedReason,
+              linkedFindingCodes: t.linkedFindingCodes,
+              questionBankMatches: t.questionBankMatches,
+            }
+          : {}),
+      };
+    }),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -1237,10 +1293,14 @@ export function formatLivingConcernsForStation3(concerns: LivingParentConcernRec
 /**
  * Generates a clean, neutral, parent-facing Parent Concerns Statement draft
  * (free of internal automation, AI, or QA metadata).
+ * Uses parent-confirmed wording whenever the parent has confirmed or corrected a concern
+ * during Blueprint Call (and advocate review permits it), while keeping original accounts traceable.
  */
 export function generateParentFriendlyConcernsStatement(
   studentName: string,
-  concerns: LivingParentConcernRecord[]
+  concerns: LivingParentConcernRecord[],
+  threadsByConcernId?: Map<number, any>,
+  options?: { requireAdvocateReviewForConfirmed?: boolean }
 ): string {
   const activeConcerns = concerns.filter(
     (c) => c.status !== "archived" && c.status !== "resolved"
@@ -1249,10 +1309,35 @@ export function generateParentFriendlyConcernsStatement(
     return `Parent Input & Priorities for ${studentName}:\nWe appreciate the IEP team's partnership in supporting ${studentName}'s continued academic, functional, and social-emotional growth. We look forward to reviewing current progress data and collaborating on goals and supports for the upcoming plan period.`;
   }
 
-  const lines = activeConcerns.map((c, idx) => {
-    const detail = c.subtitle && c.subtitle !== c.title ? ` — ${c.subtitle}` : "";
-    return `${idx + 1}. ${c.title}${detail}`;
-  });
+  const lines = activeConcerns
+    .filter((c) => {
+      const t = threadsByConcernId?.get(c.id);
+      return !t || (t.parentDecisionStatus !== "declined" && t.parentDecisionStatus !== "deferred");
+    })
+    .map((c, idx) => {
+      const t = threadsByConcernId?.get(c.id);
+      const hasParentConfirmed =
+        t &&
+        (t.parentDecisionStatus === "confirmed" ||
+          t.parentDecisionStatus === "corrected_and_confirmed") &&
+        String(t.parentConfirmedWrittenRequest || "").trim().length > 0;
+      const advocateOk =
+        !options?.requireAdvocateReviewForConfirmed ||
+        t?.advocateVerificationStatus === "verified";
+
+      if (hasParentConfirmed && advocateOk) {
+        const clarificationNote = t.parentCorrectionText
+          ? ` Parent clarification: "${t.parentCorrectionText}"`
+          : "";
+        return `${idx + 1}. ${c.title} — Written Request: ${t.parentConfirmedWrittenRequest}${clarificationNote}`;
+      }
+      if (t?.proposedWrittenRequest) {
+        const originalQuote = t.originalWords ? ` ("${t.originalWords}")` : "";
+        return `${idx + 1}. ${c.title}${originalQuote} — Proposed Question / Request: ${t.proposedWrittenRequest}`;
+      }
+      const detail = c.subtitle && c.subtitle !== c.title ? ` — ${c.subtitle}` : "";
+      return `${idx + 1}. ${c.title}${detail}`;
+    });
 
   return [
     `Parent Concerns & Priorities Statement — ${studentName}`,

@@ -23,6 +23,8 @@ export interface ConcernEvidenceLink {
 
 export interface ParentConcernItem {
   id: string;
+  registryId?: number;
+  concernCode?: string;
   title: string;
   subtitle: string;
   priority: ParentConcernPriority;
@@ -32,6 +34,40 @@ export interface ParentConcernItem {
   advocateNotes: string;
   evidence: ConcernEvidenceLink[];
   highlightKeywords: string[];
+  // 4-part end-to-end concern tracking fields (populated from ConcernThread)
+  originalWords?: string;
+  originalSpeaker?: string;
+  originalAttributionKind?: "direct_quote" | "parent_written" | "transcript_excerpt" | "advocate_summary";
+  croftyProposedInterpretation?: string;
+  croftyAlternateReadings?: string[];
+  advocateInterpretation?: string;
+  advocacyQuestions?: Array<{
+    questionKey: string;
+    questionText: string;
+    whatEvidenceAnswersIt: string;
+    whereToLook: string;
+    candidateBankId: string | null;
+  }>;
+  whatEvidenceWouldAnswerIt?: string;
+  whereToLook?: string[];
+  ambiguityFlag?: boolean;
+  ambiguityQuestion?: string;
+  evidenceStatus?: "answered" | "partial" | "conflicting" | "missing_evidence" | "unanswered";
+  whatWeChecked?: string;
+  whatRecordsShow?: string;
+  whatRemainsUnknown?: string;
+  smallestUsefulRequest?: string;
+  proposedBlueprintQuestion?: string;
+  proposedWrittenRequest?: string;
+  advocateVerificationStatus?: "unverified" | "verified" | "needs_revision";
+  parentDecisionStatus?: "pending_discussion" | "confirmed" | "corrected_and_confirmed" | "deferred" | "declined";
+  parentCorrectionText?: string;
+  parentConfirmedQuestion?: string;
+  parentConfirmedWrittenRequest?: string;
+  resolutionStatus?: "open" | "awaiting_school_response" | "implementation_pending" | "resolved" | "archived";
+  reopenedForReview?: boolean;
+  reopenedReason?: string;
+  linkedFindingCodes?: string[];
 }
 
 export interface Step3ConcernsState {
@@ -274,7 +310,10 @@ export function buildInitialStep3ConcernsState(
     if (Array.isArray(obj.concerns) && obj.concerns.length > 0) {
       return {
         concerns: obj.concerns.map((c, idx) => ({
+          ...c,
           id: String(c.id || `concern-${idx + 1}`),
+          registryId: typeof c.registryId === "number" ? c.registryId : undefined,
+          concernCode: c.concernCode ? String(c.concernCode) : undefined,
           title: String(c.title || "Parent Concern"),
           subtitle: String(c.subtitle || ""),
           priority: c.priority === "High" || c.priority === "Low" ? c.priority : "Medium",

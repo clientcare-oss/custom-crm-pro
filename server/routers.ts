@@ -81,6 +81,7 @@ import { paymentStationRouter } from "./routers/paymentStation";
 import { waypointRadioRouter } from "./routers/waypointRadio";
 import { recordsReviewEngineRouter } from "./routers/recordsReviewEngine";
 import { studentPhotosRouter } from "./routers/studentPhotos";
+import { croftyVoiceMetricsRouter } from "./routers/croftyVoiceMetrics";
 
 export const appRouter = router({
   studentPhotos: studentPhotosRouter,
@@ -103,6 +104,7 @@ export const appRouter = router({
   pwnDecoder: pwnDecoderRouter,
   meetingWorkspace: meetingWorkspaceRouter,
   metrics: metricsRouter,
+  croftyVoiceMetrics: croftyVoiceMetricsRouter,
   timeTracking: timeTrackingRouter,
   crewMessages: crewMessagesRouter,
   nationalCoverage: nationalCoverageRouter,

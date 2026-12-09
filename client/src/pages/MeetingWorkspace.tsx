@@ -965,6 +965,7 @@ export default function MeetingWorkspace() {
             {/* TAB: BLUEPRINT (Discuss with parents and edit) */}
             {(activeTab === "BLUEPRINT" || activeTab === "PARENT_READY") && (
               <BlueprintView
+                studentContactId={selectedStudentId}
                 studentName={studentName}
                 meetingType={meetingType}
                 meetingDate={meetingDate}
@@ -972,6 +973,9 @@ export default function MeetingWorkspace() {
                 targets={targets}
                 findings={iepFindings}
                 detectedOrder={detectedIepOrder}
+                onWorkspaceSynced={() => {
+                  void refetchWorkspace();
+                }}
                 onUpdateTargets={handleUpdateTargetsAndSyncFindings}
                 onUpdateFindings={(newFindings) => {
                   setIepFindings(newFindings);

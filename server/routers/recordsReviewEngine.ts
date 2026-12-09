@@ -10,14 +10,17 @@ import {
 import { checkBackendCaseAccess, type StaffAccessProfile } from "../_core/staffAccess";
 import { formatAdminAiPolicyView } from "../services/aiGateway/policyStore";
 import {
+  applyBlueprintConcernDecisionAndSync,
   enqueueFullRecordsReviewPipeline,
   getFullReviewWorkspaceSnapshot,
   getOrInitializeActiveReviewCycle,
   getPublishedParentSafeBlueprintSummary,
   listRecentRreNotifications,
+  matchQuestionBankCandidates,
   persistVerifiedStudentProfileToCrm,
   prepareSingleStation,
   processRreCloudQueueTick,
+  QUESTION_BANK_AREAS,
   runBlueprintCallSafetyNetScan,
   runStation09DispatchTerminal,
 } from "../services/rrePipeline";
@@ -884,16 +887,18 @@ export const recordsReviewEngineRouter = router({
       if (!review) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Review cycle not found." });
       }
-      const [snapshot, cycles, concerns, policyConfig] = await Promise.all([
+      const [snapshot, cycles, concerns, concernThreads, policyConfig] = await Promise.all([
         getFullReviewWorkspaceSnapshot(review.id),
         db.listReviewCyclesForStudent(resolvedId),
         db.listParentConcernsForStudent(resolvedId),
+        db.listConcernThreadsForStudent(resolvedId),
         db.getRreAiPolicyConfig(),
       ]);
       return {
         ...snapshot,
         cycles,
         livingConcerns: concerns,
+        concernThreads,
         aiPolicy: formatAdminAiPolicyView(policyConfig),
         notifications: listRecentRreNotifications(resolvedId),
       };
@@ -945,7 +950,20 @@ export const recordsReviewEngineRouter = router({
       const { resolvedId } = await resolveStudentRecord(input.studentContactId);
       const isVitest = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
       const useAi = input.enableAiSynthesis ?? !isVitest;
-      const runKey = `rre-manual-${resolvedId}-${input.reviewId ?? "active"}-${Date.now()}`;
+      // Reuse active in-flight job idempotency key if already queued/running to prevent duplicates
+      const existingCycles = await db.listReviewCyclesForStudent(resolvedId);
+      const targetCycle =
+        (input.reviewId ? await db.getRreReviewById(input.reviewId) : existingCycles[0]) ?? null;
+      let runKey = `rre-manual-${resolvedId}-${targetCycle?.id ?? "active"}-${Date.now()}`;
+      if (targetCycle) {
+        const jobs = await db.listRreJobsForReview(targetCycle.id);
+        const activeJob = jobs.find(
+          (j) => j.job.status === "queued" || j.job.status === "running"
+        );
+        if (activeJob) {
+          runKey = activeJob.job.idempotencyKey;
+        }
+      }
 
       const enqueued = await enqueueFullRecordsReviewPipeline({
         studentContactId: resolvedId,
@@ -1096,13 +1114,31 @@ export const recordsReviewEngineRouter = router({
           .optional(),
         advocateNotes: z.string().max(4000).optional(),
         sourceLabel: z.string().max(200).optional(),
+        speaker: z.string().max(120).optional(),
+        attributionKind: z
+          .enum(["direct_quote", "parent_written", "transcript_excerpt", "advocate_summary"])
+          .optional(),
+        sourceKind: z
+          .enum([
+            "discovery_call",
+            "email",
+            "phone_call",
+            "advocate_note",
+            "transcript",
+            "previous_meeting",
+            "intake_form",
+            "evaluation_report",
+            "iep_document",
+            "manual",
+          ])
+          .optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
       assertAdvocateOrStaff(ctx, "edit");
       const actor = getActorInfo(ctx);
       const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
-      return await db.upsertOrDeduplicateParentConcern({
+      const res = await db.upsertOrDeduplicateParentConcern({
         studentContactId: resolvedId,
         parentContactId: student.parentContactId,
         title: input.title,
@@ -1113,13 +1149,21 @@ export const recordsReviewEngineRouter = router({
         actorType: "human_advocate",
         actorUserId: actor.userId,
         source: {
-          sourceKind: "manual",
+          sourceKind: input.sourceKind || "manual",
           sourceRefId: `manual-${Date.now()}`,
           sourceLabel: input.sourceLabel || `Advocate Entry (${actor.userName})`,
           sourceDate: new Date().toISOString(),
           excerpt: input.subtitle || input.title,
         },
       });
+      const thread = await db.ensureConcernThreadForLivingConcern({
+        concern: res.concern,
+        caseId: student.caseId,
+        studentFirstName: student.firstName || student.fullName.split(/\s+/)[0] || "the student",
+        speaker: input.speaker,
+        attributionKind: input.attributionKind,
+      });
+      return { ...res, thread };
     }),
 
   updateLivingConcern: staffProcedure
@@ -1174,6 +1218,212 @@ export const recordsReviewEngineRouter = router({
         primaryConcernId: input.primaryConcernId,
         duplicateConcernIds: input.duplicateConcernIds,
         actorUserId: actor.userId ?? 0,
+      });
+    }),
+
+  // ─── End-to-End 4-Part Concern Tracking, Question Bank & Blueprint Decision Procedures ───
+
+  /** Lists all hydrated 4-part concern threads (original words, Crofty proposal, evidence status, parent decision & revisions) strictly for one student. */
+  listConcernThreads: staffProcedure
+    .input(z.object({ studentContactId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "view");
+      const { resolvedId, student } = await resolveStudentRecord(input.studentContactId);
+      const hydrated = await db.listHydratedConcernsWithThreads({
+        studentContactId: resolvedId,
+        caseId: student.caseId,
+        studentFirstName: student.firstName || student.fullName.split(/\s+/)[0] || "the student",
+      });
+      return {
+        studentContactId: resolvedId,
+        studentFullName: student.fullName,
+        items: hydrated,
+      };
+    }),
+
+  /** Searches the 270-example Waypoint Question Bank for candidate framing & advocacy questions (prompts only, never findings). */
+  searchQuestionBank: staffProcedure
+    .input(
+      z.object({
+        query: z.string().min(1).max(600),
+        context: z.string().max(1000).optional(),
+        limit: z.number().int().min(1).max(10).default(5),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "view");
+      return {
+        areas: QUESTION_BANK_AREAS,
+        matches: matchQuestionBankCandidates(input.query, input.context || "", input.limit),
+      };
+    }),
+
+  /** Station 03: Advocate edits review interpretation, multiple advocacy questions, or ambiguity flag while preserving Crofty's proposal & original parent words. */
+  updateConcernAdvocateFraming: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        concernId: z.number().int().positive(),
+        advocateInterpretation: z.string().max(2000).optional(),
+        advocacyQuestions: z
+          .array(
+            z.object({
+              questionKey: z.string().min(1).max(80),
+              questionText: z.string().min(3).max(600),
+              whatEvidenceAnswersIt: z.string().max(600).default(""),
+              whereToLook: z.string().max(400).default(""),
+              candidateBankId: z.string().nullable().default(null),
+            })
+          )
+          .optional(),
+        whatEvidenceWouldAnswerIt: z.string().max(1000).optional(),
+        whereToLook: z.array(z.string().max(240)).optional(),
+        ambiguityFlag: z.boolean().optional(),
+        ambiguityQuestion: z.string().max(600).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      if (!actor.userId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Authenticated advocate user required." });
+      }
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.updateAdvocateConcernFraming({
+        studentContactId: resolvedId,
+        concernId: input.concernId,
+        actorUserId: actor.userId,
+        actorName: actor.userName,
+        advocateInterpretation: input.advocateInterpretation,
+        advocacyQuestions: input.advocacyQuestions,
+        whatEvidenceWouldAnswerIt: input.whatEvidenceWouldAnswerIt,
+        whereToLook: input.whereToLook,
+        ambiguityFlag: input.ambiguityFlag,
+        ambiguityQuestion: input.ambiguityQuestion,
+      });
+    }),
+
+  /** Axis 2 (Human-only): Records advocate verification status on a specific concern thread (distinct from parent agreement & resolution). */
+  verifyConcernAsAdvocate: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        concernId: z.number().int().positive(),
+        status: z.enum(["verified", "needs_revision"]),
+        note: z.string().max(1000).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      if (!actor.userId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Authenticated human advocate required." });
+      }
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.recordAdvocateVerificationOnConcern({
+        studentContactId: resolvedId,
+        concernId: input.concernId,
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        actorName: actor.userName,
+        status: input.status,
+        note: input.note,
+      });
+    }),
+
+  /** Axis 3 (Human-only, Blueprint Call): Captures parent's correction, confirmation, priority, or decision to defer, preserving original words & syncing written request + MeetingTarget into Meeting Runner. */
+  recordBlueprintConcernDecision: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        concernId: z.number().int().positive(),
+        decision: z.enum(["confirmed", "corrected_and_confirmed", "deferred", "declined"]),
+        parentCorrectionText: z.string().max(1500).optional(),
+        confirmedQuestion: z.string().max(1000).optional(),
+        confirmedWrittenRequest: z.string().max(2000).optional(),
+        priorityRank: z.number().int().min(1).max(50).nullable().optional(),
+        note: z.string().max(1500).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      if (!actor.userId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Authenticated human advocate required." });
+      }
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await applyBlueprintConcernDecisionAndSync({
+        studentContactId: resolvedId,
+        concernId: input.concernId,
+        actorUserId: actor.userId,
+        actorName: actor.userName,
+        decision: input.decision,
+        parentCorrectionText: input.parentCorrectionText,
+        confirmedQuestion: input.confirmedQuestion,
+        confirmedWrittenRequest: input.confirmedWrittenRequest,
+        priorityRank: input.priorityRank,
+        note: input.note,
+      });
+    }),
+
+  /** Meeting Runner / Transcript suggestion: records a school-response follow-up proposal without auto-resolving. */
+  suggestConcernTranscriptFollowUp: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        concernId: z.number().int().positive(),
+        transcriptRef: z.string().min(1).max(200),
+        excerpt: z.string().min(3).max(1500),
+        schoolResponseSummary: z.string().min(3).max(1500),
+        suggestedStatus: z.enum(["awaiting_school_response", "implementation_pending"]).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.suggestTranscriptFollowUpForConcern({
+        studentContactId: resolvedId,
+        concernId: input.concernId,
+        transcriptRef: input.transcriptRef,
+        excerpt: input.excerpt,
+        schoolResponseSummary: input.schoolResponseSummary,
+        suggestedStatus: input.suggestedStatus,
+      });
+    }),
+
+  /** Axis 4 (Human-only): Records follow-through status or explicit human-confirmed concern resolution. */
+  resolveConcernAsHuman: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number().int().positive(),
+        concernId: z.number().int().positive(),
+        resolutionStatus: z.enum([
+          "open",
+          "awaiting_school_response",
+          "implementation_pending",
+          "resolved",
+          "archived",
+        ]),
+        schoolResponseSummary: z.string().max(2000).optional(),
+        implementationEvidenceSummary: z.string().max(2000).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAdvocateOrStaff(ctx, "edit");
+      const actor = getActorInfo(ctx);
+      if (!actor.userId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Authenticated human advocate required." });
+      }
+      const { resolvedId } = await resolveStudentRecord(input.studentContactId);
+      return await db.recordHumanConcernResolution({
+        studentContactId: resolvedId,
+        concernId: input.concernId,
+        actorType: "human_advocate",
+        actorUserId: actor.userId,
+        actorName: actor.userName,
+        resolutionStatus: input.resolutionStatus,
+        schoolResponseSummary: input.schoolResponseSummary,
+        implementationEvidenceSummary: input.implementationEvidenceSummary,
       });
     }),
 

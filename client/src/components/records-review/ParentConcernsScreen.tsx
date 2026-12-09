@@ -63,6 +63,7 @@ export function ParentConcernsScreen({
   );
   const [selectedConcernId, setSelectedConcernId] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<ParentConcernStatus | null>(null);
+  const [detailMode, setDetailMode] = useState<"notes" | "framing" | "questions">("notes");
   const [isStamping, setIsStamping] = useState(false);
   const [isArchivingPulse, setIsArchivingPulse] = useState(false);
 
@@ -82,6 +83,8 @@ export function ParentConcernsScreen({
     trpc.recordsReviewEngine.upsertLivingConcern.useMutation();
   const updateLivingConcernMutation =
     trpc.recordsReviewEngine.updateLivingConcern.useMutation();
+  const updateAdvocateFramingMutation =
+    trpc.recordsReviewEngine.updateConcernAdvocateFraming.useMutation();
 
   const pdfList = useMemo(
     () => (bundle?.documents ?? []).filter((d) => d.isPdf),
@@ -384,11 +387,28 @@ export function ParentConcernsScreen({
                   className={`wp-rre-lamp wp-rre-lamp-${lamp} w-[1.78cqw] h-[1.78cqw] shrink-0`}
                 />
                 <div className="flex-1 min-w-0 leading-[1.15]">
-                  <div className="wp-rre-serif font-extrabold text-[clamp(12.5px,1.02cqw,19px)] text-[#191004] truncate">
-                    {item.title}
+                  <div className="flex items-center gap-[0.28cqw]">
+                    {item.concernCode && (
+                      <span className="text-[clamp(9px,0.68cqw,12px)] font-mono font-bold px-[0.25cqw] rounded bg-[#1A1004]/15 text-[#3B260A] shrink-0">
+                        {item.concernCode}
+                      </span>
+                    )}
+                    <div className="wp-rre-serif font-extrabold text-[clamp(12.5px,1.02cqw,19px)] text-[#191004] truncate">
+                      {item.title}
+                    </div>
+                    {(item.ambiguityFlag || item.reopenedForReview) && (
+                      <span
+                        title={
+                          item.reopenedForReview
+                            ? `Reopened: ${item.reopenedReason || "New record arrived"}`
+                            : "Ambiguous — confirm meaning with parent at Blueprint"
+                        }
+                        className="w-[0.52cqw] h-[0.52cqw] rounded-full bg-amber-600 ring-1 ring-amber-200 shrink-0"
+                      />
+                    )}
                   </div>
                   <div className="text-[clamp(10.5px,0.82cqw,15px)] font-medium text-[#3B260A] truncate">
-                    {item.subtitle || "Click to add summary"}
+                    {item.originalWords || item.subtitle || "Click to add summary"}
                   </div>
                 </div>
                 <ChevronRight
@@ -534,21 +554,186 @@ export function ParentConcernsScreen({
                   </div>
                 </div>
 
-                {/* CONCERN NOTES (ADVOCATE) */}
+                {/* CONCERN NOTES / 4-PART CROFTY FRAMING / ADVOCACY QUESTIONS */}
                 <div className="flex-1 min-h-0 flex flex-col">
-                  <div className="wp-rre-s02-plaque rounded-t-[4px] px-[0.55cqw] py-[0.16cqw] flex items-center justify-between shrink-0">
-                    <span className="wp-rre-serif font-extrabold text-[clamp(11px,0.88cqw,16px)] tracking-[0.04em]">
-                      CONCERN NOTES (ADVOCATE)
-                    </span>
-                    <Pencil className="w-[0.88cqw] h-[0.88cqw] text-[#2A1A06]" />
+                  <div className="wp-rre-s02-plaque rounded-t-[4px] px-[0.45cqw] py-[0.14cqw] flex items-center justify-between gap-[0.3cqw] shrink-0">
+                    <div className="flex items-center gap-[0.25cqw]">
+                      {(
+                        [
+                          { id: "notes", label: "NOTES" },
+                          { id: "framing", label: "CROFTY & FRAMING" },
+                          { id: "questions", label: "QUESTIONS & GAPS" },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setDetailMode(tab.id)}
+                          className={`px-[0.38cqw] py-[0.06cqw] rounded-[3px] wp-rre-serif font-extrabold text-[clamp(9.5px,0.75cqw,13.5px)] tracking-[0.03em] cursor-pointer transition-colors ${
+                            detailMode === tab.id
+                              ? "bg-[#1A1004] text-[#FFE598]"
+                              : "text-[#2A1A06] hover:bg-[#1A1004]/15"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                    {activeConcern.ambiguityFlag && (
+                      <span className="text-[clamp(9px,0.7cqw,12px)] font-bold px-[0.3cqw] py-[0.04cqw] rounded bg-amber-800 text-amber-100">
+                        AMBIGUOUS
+                      </span>
+                    )}
+                    {!activeConcern.ambiguityFlag && (
+                      <Pencil className="w-[0.82cqw] h-[0.82cqw] text-[#2A1A06]" />
+                    )}
                   </div>
-                  <textarea
-                    value={activeConcern.advocateNotes}
-                    onChange={(e) => updateActiveConcernLocal({ advocateNotes: e.target.value })}
-                    onBlur={() => commitConcerns(concernsState.concerns)}
-                    placeholder="Record advocate strategy notes, IEP alignment checks, or requested supports (auto-saves on blur)…"
-                    className="wp-rre-parchment-scroll flex-1 w-full resize-none rounded-b-[5px] border border-t-0 border-[#9A7234]/75 bg-[#FDF5E2]/88 px-[0.55cqw] py-[0.35cqw] text-[clamp(12px,0.95cqw,18px)] leading-[1.35] text-[#1A1004] placeholder:text-[#7E633A]/70 focus:outline-none focus:bg-[#FFFBF0]"
-                  />
+
+                  {detailMode === "notes" && (
+                    <textarea
+                      value={activeConcern.advocateNotes}
+                      onChange={(e) => updateActiveConcernLocal({ advocateNotes: e.target.value })}
+                      onBlur={() => commitConcerns(concernsState.concerns)}
+                      placeholder="Record advocate strategy notes, IEP alignment checks, or requested supports (auto-saves on blur)…"
+                      className="wp-rre-parchment-scroll flex-1 w-full resize-none rounded-b-[5px] border border-t-0 border-[#9A7234]/75 bg-[#FDF5E2]/88 px-[0.55cqw] py-[0.35cqw] text-[clamp(12px,0.95cqw,18px)] leading-[1.35] text-[#1A1004] placeholder:text-[#7E633A]/70 focus:outline-none focus:bg-[#FFFBF0]"
+                    />
+                  )}
+
+                  {detailMode === "framing" && (
+                    <div className="wp-rre-parchment-scroll flex-1 overflow-y-auto rounded-b-[5px] border border-t-0 border-[#9A7234]/75 bg-[#FDF5E2]/92 px-[0.55cqw] py-[0.35cqw] space-y-[0.3cqw] text-[clamp(11px,0.86cqw,15px)] leading-[1.3]">
+                      <div className="rounded bg-[#FFF8E6] border border-[#C5A059]/60 p-[0.35cqw]">
+                        <div className="flex items-center justify-between gap-2 text-[clamp(9.5px,0.74cqw,12.5px)] font-bold uppercase text-[#5B3E16]">
+                          <span>Original Parent Words ({activeConcern.originalSpeaker || "Parent"})</span>
+                          <span className="px-1.5 py-0.5 rounded bg-[#E8D5AA] text-[#2A1A06]">
+                            {activeConcern.originalAttributionKind === "advocate_summary"
+                              ? "Advocate Summary"
+                              : activeConcern.originalAttributionKind === "transcript_excerpt"
+                              ? "Transcript"
+                              : "Direct Quote"}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 font-semibold text-[#1A1004]">
+                          “{activeConcern.originalWords || activeConcern.subtitle}”
+                        </p>
+                      </div>
+
+                      {activeConcern.croftyProposedInterpretation && (
+                        <div className="rounded bg-[#EEF5FC] border border-[#7BA7D1]/60 p-[0.35cqw]">
+                          <div className="text-[clamp(9.5px,0.74cqw,12.5px)] font-bold uppercase text-[#0F3D6E]">
+                            Crofty Proposed Interpretation (Editable Separately)
+                          </div>
+                          <p className="mt-0.5 text-[#0C2444]">
+                            {activeConcern.croftyProposedInterpretation}
+                          </p>
+                          {activeConcern.croftyAlternateReadings &&
+                            activeConcern.croftyAlternateReadings.length > 0 && (
+                              <ul className="mt-1 list-disc pl-4 text-[clamp(10px,0.78cqw,13.5px)] text-[#1E3A5F]">
+                                {activeConcern.croftyAlternateReadings.map((alt, i) => (
+                                  <li key={i}>{alt}</li>
+                                ))}
+                              </ul>
+                            )}
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-[clamp(9.5px,0.74cqw,12.5px)] font-bold uppercase text-[#4A3210]">
+                          Advocate Interpretation (Overrides Crofty Proposal)
+                        </label>
+                        <input
+                          type="text"
+                          value={activeConcern.advocateInterpretation ?? ""}
+                          onChange={(e) =>
+                            updateActiveConcernLocal({ advocateInterpretation: e.target.value })
+                          }
+                          onBlur={() => {
+                            commitConcerns(concernsState.concerns);
+                            if (activeConcern.registryId) {
+                              updateAdvocateFramingMutation.mutate({
+                                studentContactId: studentId,
+                                concernId: activeConcern.registryId,
+                                advocateInterpretation: activeConcern.advocateInterpretation ?? "",
+                                ambiguityFlag: Boolean(activeConcern.ambiguityFlag),
+                                ambiguityQuestion: activeConcern.ambiguityQuestion ?? "",
+                              });
+                            }
+                          }}
+                          placeholder="Refine or clarify meaning for records search…"
+                          className="mt-0.5 w-full rounded border border-[#9A7234]/65 bg-[#FFFDF5] px-[0.4cqw] py-[0.18cqw] text-[#1A1004] focus:outline-none focus:ring-1 focus:ring-[#9E7530]"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <label className="inline-flex items-center gap-1.5 text-[clamp(10px,0.8cqw,13.5px)] font-bold text-[#3B260A] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(activeConcern.ambiguityFlag)}
+                            onChange={(e) => {
+                              const nextFlag = e.target.checked;
+                              updateActiveConcernAndSave({ ambiguityFlag: nextFlag });
+                              if (activeConcern.registryId) {
+                                updateAdvocateFramingMutation.mutate({
+                                  studentContactId: studentId,
+                                  concernId: activeConcern.registryId,
+                                  ambiguityFlag: nextFlag,
+                                  ambiguityQuestion: activeConcern.ambiguityQuestion ?? "",
+                                });
+                              }
+                            }}
+                          />
+                          <span>Flag ambiguity to clarify with parent at Blueprint</span>
+                        </label>
+                      </div>
+                    </div>
+                  )}
+
+                  {detailMode === "questions" && (
+                    <div className="wp-rre-parchment-scroll flex-1 overflow-y-auto rounded-b-[5px] border border-t-0 border-[#9A7234]/75 bg-[#FDF5E2]/92 px-[0.55cqw] py-[0.35cqw] space-y-[0.3cqw] text-[clamp(11px,0.86cqw,15px)] leading-[1.3]">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[clamp(9.5px,0.74cqw,12.5px)] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-[#1A1004] text-[#FFE598] uppercase">
+                          Evidence: {activeConcern.evidenceStatus || "unanswered"}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#3B260A]/15 text-[#2A1A06] uppercase">
+                          Blueprint: {activeConcern.parentDecisionStatus || "pending_discussion"}
+                        </span>
+                      </div>
+
+                      {activeConcern.advocacyQuestions && activeConcern.advocacyQuestions.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="text-[clamp(9.5px,0.74cqw,12.5px)] font-bold uppercase text-[#4A3210]">
+                            Advocacy Questions &amp; Records to Check
+                          </div>
+                          {activeConcern.advocacyQuestions.map((q) => (
+                            <div
+                              key={q.questionKey}
+                              className="rounded bg-[#FFFDF5] border border-[#9E7B42]/60 p-[0.3cqw]"
+                            >
+                              <div className="font-bold text-[#1A1004]">{q.questionText}</div>
+                              {q.whereToLook && (
+                                <div className="text-[clamp(9.5px,0.74cqw,12.5px)] text-[#5B3E16] mt-0.5">
+                                  Check: {q.whereToLook}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {activeConcern.whatRemainsUnknown && (
+                        <div className="rounded bg-amber-900/10 border border-amber-700/45 p-[0.3cqw] text-[#451A03]">
+                          <strong>Still unknown: </strong>
+                          {activeConcern.whatRemainsUnknown}
+                        </div>
+                      )}
+
+                      {activeConcern.proposedBlueprintQuestion && (
+                        <div className="rounded bg-[#EEF5FC] border border-[#7BA7D1]/60 p-[0.3cqw] text-[#0C2444]">
+                          <strong>Blueprint Question: </strong>
+                          {activeConcern.proposedBlueprintQuestion}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

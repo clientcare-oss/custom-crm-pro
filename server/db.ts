@@ -61,6 +61,7 @@ export * from "./db/recordsReviewEngine";
 export * from "./db/rreReviews";
 export * from "./db/rreJobs";
 export * from "./db/parentConcernsRegistry";
+export * from "./db/concernTracking";
 export * from "./services/aiGateway/policyStore";
 export * from "./db/studentPhotos";
 
