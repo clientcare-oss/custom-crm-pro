@@ -85,11 +85,8 @@ export type BlueprintItemDestination =
   | "parent_doesnt_want"
   | "set_aside";
 
-export type ParentScriptStyleType =
-  | "auto"
-  | "accommodation"
-  | "missing_goal"
-  | "clarification";
+import type { ParentScriptStyleType } from "@shared/blueprintParentVoice";
+export type { ParentScriptStyleType };
 
 export interface CombinedFindingSourceItem {
   findingId: string;

@@ -102,6 +102,10 @@ async function startServer() {
             workerId: `node-rre-${process.pid}`,
             maxSteps: 4,
           });
+          const { processPendingVaultScanOcrJobs } = await import(
+            "../services/searchablePdfOcrService"
+          );
+          await processPendingVaultScanOcrJobs(2, 6);
         } catch (err) {
           console.warn("[Background Automation Worker] Tick error:", err);
         }

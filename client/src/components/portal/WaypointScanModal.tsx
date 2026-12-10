@@ -1,8 +1,17 @@
 /**
- * Waypoint Scan — Production-Ready Document Scanner & PDF Finishing Suite
- * Full 4-step client experience: Get Document → Review → Fill & Sign → Finish PDF
- * Styled throughout with the Blue Wavy Maritime Theme.
+ * Waypoint Scan — Incremental Multi-Page Camera Scanner & Searchable PDF Vault Handoff
  * Page ID: PG-023-SCAN
+ *
+ * Key architecture guarantees:
+ *  - Unlimited page counts (1, 20, 40, 80+ page IEPs) with zero fixed page cap
+ *  - Incremental per-page IndexedDB binary Blob storage (never holds 80 full-res pages in JS RAM!)
+ *  - True 4-edge live detection, exact 3x3 projective homography, shadow-aware readability enhancement,
+ *    and precision manual 4-corner editing with live magnifier loupe
+ *  - Fast post-capture loop with prominent "Add Page" and "Finish Scan" thumb buttons, plus
+ *    full page review, reorder, rotate, in-place replace, and delete
+ *  - Resilient upload (direct R2 presign OR resumable 512 KB chunked binary upload) with
+ *    strict `scanSessionId` idempotency so retries NEVER create duplicate vault records
+ *  - Honest confirmation showing filename, page count, "View PDF", and separate live OCR status
  */
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
@@ -15,24 +24,28 @@ import {
   warpAndEnhanceDocument,
   calculateSharpnessScore,
   rotateCanvas,
-  rotateCanvas90,
-  autoOrientPortrait,
   getNativeFallbackCorners,
+  canvasToJpegBlob,
+  createThumbnailBlob,
 } from "@/lib/scannerEngine";
 import {
   DocumentAnnotation,
-  WaypointScanDraft,
-  WaypointScanPageDraft,
-  saveScanDraft,
-  getScanDraft,
-  clearScanDraft,
+  ScanPageMetadata,
+  ScanUploadCheckpoint,
+  WaypointScanSessionMeta,
+  generateScanSessionId,
+  saveScanSessionMeta,
+  getScanSessionMeta,
+  putScanPageRecord,
+  getScanPageRecord,
+  deleteScanPageRecord,
+  clearScanSession,
 } from "@/lib/waypointScanStorage";
+import { compileSearchableScanPdf, savePdfToDevice } from "@/lib/pdfFinisher";
 import {
-  compileWaypointPdfs,
-  savePdfToDevice,
-  sharePdfFile,
-  GeneratePdfResult,
-} from "@/lib/pdfFinisher";
+  uploadScannedPdfToVault,
+  type FinalizedVaultScanResult,
+} from "@/lib/vaultScanUploadClient";
 import { convertPdfToPageImages } from "@/lib/pdfImporter";
 import { WaypointWavyBackdrop, WaypointWaveIcon } from "./WaypointWavyBackdrop";
 import { WaypointScanHeader } from "./waypoint-scan/WaypointScanHeader";
@@ -40,11 +53,11 @@ import { WaypointScanStage1Get } from "./waypoint-scan/WaypointScanStage1Get";
 import { WaypointScanStage2Review } from "./waypoint-scan/WaypointScanStage2Review";
 import { WaypointScanStage3FillSign, AnnotationTool } from "./waypoint-scan/WaypointScanStage3FillSign";
 import { WaypointScanStage4Finish } from "./waypoint-scan/WaypointScanStage4Finish";
+import type { OrganizerPageSummary } from "./waypoint-scan/WaypointScanPageOrganizer";
 import { WaypointSignaturePad } from "./WaypointSignaturePad";
 import { WaypointAdjustEdgesModal } from "./WaypointAdjustEdgesModal";
-import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Check, Type, Minimize2, X } from "lucide-react";
+import { Sparkles, Check, Type, AlertTriangle, RefreshCw, UploadCloud } from "lucide-react";
 
 export interface WaypointScanModalProps {
   isOpen: boolean;
@@ -52,21 +65,34 @@ export interface WaypointScanModalProps {
   studentName?: string;
   studentId?: number;
   category?: string;
-  onSuccess?: (docTitle: string, workspaceName: string) => void;
+  onSuccess?: (docTitle: string, workspaceName: string, saved?: FinalizedVaultScanResult) => void;
 }
 
 type WorkflowStage = "get" | "review" | "fill-sign" | "finish";
 
-const CATEGORY_MAP: Record<string, string> = {
-  "ieps-504s": "IEPs & 504s",
-  "evaluations": "Evaluations",
-  "school-records": "School Records",
-  "communication": "Communication",
-  "medical-therapy": "Medical & Therapy",
-  "behavior-fba": "Behavior / FBA / BIP",
-  "progress-reports": "Progress Reports",
-  "data-work-samples": "Data & Work Samples",
-};
+const CATEGORY_OPTIONS = [
+  { id: "ieps-504s", label: "IEPs & 504 Plans" },
+  { id: "evaluations", label: "Evaluations" },
+  { id: "progress-reports", label: "Progress Reports" },
+  { id: "school-records", label: "School Records" },
+  { id: "communication", label: "Meeting Documents / PWN" },
+  { id: "medical-therapy", label: "Medical & Therapy" },
+  { id: "behavior-fba", label: "Behavior / FBA / BIP" },
+  { id: "data-work-samples", label: "Data & Work Samples" },
+];
+
+const CATEGORY_MAP: Record<string, string> = Object.fromEntries(
+  CATEGORY_OPTIONS.map((o) => [o.id, o.label])
+);
+
+function loadImageFromSource(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = (e) => reject(e);
+    img.src = src;
+  });
+}
 
 export function WaypointScanModal({
   isOpen,
@@ -76,10 +102,10 @@ export function WaypointScanModal({
   category = "ieps-504s",
   onSuccess,
 }: WaypointScanModalProps) {
-  // Workflow Stage
   const [stage, setStage] = useState<WorkflowStage>("get");
+  const [sessionId, setSessionId] = useState<string>(() => generateScanSessionId(studentId));
 
-  // Camera & Stream
+  // Camera state
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -87,82 +113,154 @@ export function WaypointScanModal({
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [cameraError, setCameraError] = useState<string | null>(null);
 
-  // Raw Captured Photo & Corner Editing
-  const [rawCaptureDataUrl, setRawCaptureDataUrl] = useState<string | null>(null);
-  const [detectedCorners, setDetectedCorners] = useState<CornerQuad | null>(null);
+  // Lightweight page metadata in React state (full Blobs stay on disk in IndexedDB!)
+  const [pageIds, setPageIds] = useState<string[]>([]);
+  const [pageMeta, setPageMeta] = useState<Record<string, ScanPageMetadata>>({});
+  const [thumbUrls, setThumbUrls] = useState<Record<string, string>>({});
+  const thumbUrlsRef = useRef<Record<string, string>>({});
+  const [activePageIndex, setActivePageIndex] = useState<number>(0);
+  const [replacingPageIndex, setReplacingPageIndex] = useState<number | null>(null);
+
+  // Only the single active page has an ObjectURL in memory at a time
+  const [activeDisplayUrl, setActiveDisplayUrl] = useState<string | null>(null);
+  const activeDisplayUrlRef = useRef<string | null>(null);
+  const [activeOriginalUrl, setActiveOriginalUrl] = useState<string | null>(null);
+  const activeOriginalUrlRef = useRef<string | null>(null);
+  const [isShowingOriginal, setIsShowingOriginal] = useState(false);
+
+  // Adjust corners modal state
   const [showAdjustEdgesModal, setShowAdjustEdgesModal] = useState(false);
+  const [adjustCornersInitial, setAdjustCornersInitial] = useState<CornerQuad | null>(null);
   const [blurWarning, setBlurWarning] = useState<string | null>(null);
 
-  // Pages & Multipage State
-  const [pages, setPages] = useState<WaypointScanPageDraft[]>([]);
-  const [activePageIndex, setActivePageIndex] = useState<number>(0);
-  const [isShowingOriginal, setIsShowingOriginal] = useState<boolean>(false);
+  // Document metadata & Save sheet
   const [docTitle, setDocTitle] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(category);
+  const [showSaveConfirmSheet, setShowSaveConfirmSheet] = useState(false);
+  const [uploadCheckpoint, setUploadCheckpoint] = useState<ScanUploadCheckpoint | undefined>(undefined);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const [saveProgressPct, setSaveProgressPct] = useState(0);
+  const [saveProgressLabel, setSaveProgressLabel] = useState<string | null>(null);
+  const [savedVaultResult, setSavedVaultResult] = useState<FinalizedVaultScanResult | null>(null);
+  const [compiledLocalBytes, setCompiledLocalBytes] = useState<Uint8Array | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Sync with native browser Fullscreen API (Esc key, F11, or browser UI)
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-    };
-  }, []);
+  // Draft recovery banner
+  const [existingSession, setExistingSession] = useState<WaypointScanSessionMeta | null>(null);
 
-  // True hardware & viewport fullscreen toggle
-  const handleToggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement && !isFullscreen) {
-      if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
-      setIsFullscreen(true);
-    } else {
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-      setIsFullscreen(false);
-    }
-  }, [isFullscreen]);
-
-  // Clean up native fullscreen when modal is closed
-  useEffect(() => {
-    if (!isOpen && document.fullscreenElement && document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
-    }
-  }, [isOpen]);
-
-  // Annotations & Tools
+  // Optional Fill & Sign annotations
   const [annotations, setAnnotations] = useState<Record<string, DocumentAnnotation[]>>({});
   const [activeTool, setActiveTool] = useState<AnnotationTool>("none");
   const [parentInitials, setParentInitials] = useState("");
   const [parentSignatureUrl, setParentSignatureUrl] = useState<string | null>(null);
   const [showSignaturePad, setShowSignaturePad] = useState(false);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
-
-  // Text Prompt Modal
   const [textPromptOpen, setTextPromptOpen] = useState(false);
   const [pendingTextPos, setPendingTextPos] = useState<{ x: number; y: number } | null>(null);
   const [textInputValue, setTextInputValue] = useState("");
-
-  // Initials Prompt Modal
   const [initialsPromptOpen, setInitialsPromptOpen] = useState(false);
   const [initialsInputValue, setInitialsInputValue] = useState("");
 
-  // PDF Compilation & Vault
-  const [isProcessingPdf, setIsProcessingPdf] = useState(false);
-  const [pdfResult, setPdfResult] = useState<GeneratePdfResult | null>(null);
+  // Track & revoke ObjectURLs cleanly so 80-page sessions leak 0 bytes
+  const revokeActiveUrls = useCallback(() => {
+    if (activeDisplayUrlRef.current) {
+      URL.revokeObjectURL(activeDisplayUrlRef.current);
+      activeDisplayUrlRef.current = null;
+    }
+    if (activeOriginalUrlRef.current) {
+      URL.revokeObjectURL(activeOriginalUrlRef.current);
+      activeOriginalUrlRef.current = null;
+    }
+    setActiveDisplayUrl(null);
+    setActiveOriginalUrl(null);
+  }, []);
 
-  // Draft Recovery State
-  const [existingDraft, setExistingDraft] = useState<WaypointScanDraft | null>(null);
+  const revokeAllThumbUrls = useCallback(() => {
+    for (const url of Object.values(thumbUrlsRef.current)) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {}
+    }
+    thumbUrlsRef.current = {};
+    setThumbUrls({});
+  }, []);
 
-  // Backend tRPC upload mutation
-  const uploadFileMutation = trpc.clientFiles.upload.useMutation();
+  // Load ONLY the active page's Blob from IndexedDB into an ObjectURL
+  const activePageId = pageIds[activePageIndex] || null;
+  useEffect(() => {
+    let cancelled = false;
+    if (!isOpen || !activePageId) {
+      revokeActiveUrls();
+      return;
+    }
 
-  // Stop camera tracks safely
+    getScanPageRecord(activePageId).then((rec) => {
+      if (cancelled) return;
+      revokeActiveUrls();
+      if (!rec) return;
+      const procUrl = URL.createObjectURL(rec.processedBlob);
+      activeDisplayUrlRef.current = procUrl;
+      setActiveDisplayUrl(procUrl);
+
+      if (rec.originalBlob) {
+        const origUrl = URL.createObjectURL(rec.originalBlob);
+        activeOriginalUrlRef.current = origUrl;
+        setActiveOriginalUrl(origUrl);
+      }
+      setAdjustCornersInitial(
+        rec.corners || getNativeFallbackCorners(rec.width || 1200, rec.height || 1600, 0.03)
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, activePageId, pageMeta[activePageId || ""]?.timestamp, revokeActiveUrls]);
+
+  // Ensure thumbnails are lazily loaded for the organizer (~6 KB each)
+  useEffect(() => {
+    if (!isOpen || pageIds.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const additions: Record<string, string> = {};
+      for (const id of pageIds) {
+        if (thumbUrlsRef.current[id]) continue;
+        const rec = await getScanPageRecord(id);
+        if (cancelled) break;
+        if (rec) {
+          const blob = rec.thumbBlob || rec.processedBlob;
+          additions[id] = URL.createObjectURL(blob);
+        }
+      }
+      if (!cancelled && Object.keys(additions).length > 0) {
+        thumbUrlsRef.current = { ...thumbUrlsRef.current, ...additions };
+        setThumbUrls({ ...thumbUrlsRef.current });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, pageIds]);
+
+  // Fullscreen sync
+  useEffect(() => {
+    const handleFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", handleFs);
+    return () => document.removeEventListener("fullscreenchange", handleFs);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement && !isFullscreen) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      setIsFullscreen(false);
+    }
+  }, [isFullscreen]);
+
+  // Camera stream helpers
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
@@ -172,14 +270,15 @@ export function WaypointScanModal({
     setCameraActive(false);
   }, []);
 
-  // Start live camera
   const startCamera = useCallback(
     async (mode: "environment" | "user" = facingMode) => {
       stopCamera();
       setCameraError(null);
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setCameraError("Direct browser camera is unavailable on this device. You can capture using your phone camera.");
+        setCameraError(
+          "Direct browser camera is unavailable on this browser. Tap below to capture with your phone’s camera app."
+        );
         return;
       }
 
@@ -201,15 +300,17 @@ export function WaypointScanModal({
           videoRef.current.play().catch(() => {});
         }
       } catch (err: any) {
-        console.warn("Camera start error:", err);
-        setCameraError("Camera access was blocked or interrupted. You can capture using the button below.");
+        console.warn("[WaypointScan] Camera start error:", err);
+        setCameraError(
+          "Camera permission was blocked or interrupted. You can still scan using your phone’s camera app or photo library below."
+        );
         setCameraActive(false);
       }
     },
     [stopCamera, facingMode]
   );
 
-  // Lifecycle check & draft loading
+  // Modal lifecycle & resumable draft check
   useEffect(() => {
     if (isOpen) {
       const today = new Date().toLocaleDateString("en-US", {
@@ -217,27 +318,41 @@ export function WaypointScanModal({
         day: "numeric",
         year: "numeric",
       });
-      setDocTitle(`IEP Document (${today})`);
+      setDocTitle(
+        studentName ? `${studentName} — IEP Scan (${today})` : `IEP Document (${today})`
+      );
       setSelectedCategory(category);
-      setPdfResult(null);
+      setSavedVaultResult(null);
+      setCompiledLocalBytes(null);
+      setSaveError(null);
+      setShowSaveConfirmSheet(false);
+      setReplacingPageIndex(null);
 
-      getScanDraft(studentId).then((draft) => {
-        if (draft && draft.pages && draft.pages.length > 0) {
-          setExistingDraft(draft);
+      getScanSessionMeta(studentId).then((draft) => {
+        if (draft && draft.pageIds && draft.pageIds.length > 0) {
+          setExistingSession(draft);
         } else {
+          setExistingSession(null);
+          setSessionId(generateScanSessionId(studentId));
+          setPageIds([]);
+          setPageMeta({});
+          setAnnotations({});
+          setUploadCheckpoint(undefined);
           setStage("get");
           startCamera(facingMode);
         }
       });
     } else {
       stopCamera();
+      revokeActiveUrls();
+      revokeAllThumbUrls();
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     }
     return () => {
       stopCamera();
     };
   }, [isOpen, studentId]);
 
-  // Keep stream attached
   useEffect(() => {
     if (videoRef.current && stream && cameraActive) {
       videoRef.current.srcObject = stream;
@@ -245,78 +360,182 @@ export function WaypointScanModal({
     }
   }, [stream, cameraActive]);
 
-  // Autosave draft to IndexedDB
+  // Incrementally persist lightweight session metadata ONLY (~2 KB even for 80 pages!)
   useEffect(() => {
-    if (pages.length > 0 && isOpen) {
-      const draft: WaypointScanDraft = {
-        id: `draft-${studentId}`,
-        studentId,
-        studentName,
-        docTitle: docTitle || "IEP Document",
-        category: selectedCategory,
-        pages,
-        annotations,
-        stage,
-        savedAt: Date.now(),
-      };
-      saveScanDraft(draft);
-    }
-  }, [pages, annotations, docTitle, selectedCategory, stage, studentId, isOpen]);
+    if (!isOpen || existingSession || stage === "finish" || pageIds.length === 0) return;
+    const meta: WaypointScanSessionMeta = {
+      id: `session-${studentId}`,
+      sessionId,
+      studentId,
+      studentName,
+      docTitle: docTitle || "Scanned Document",
+      category: selectedCategory,
+      pageIds,
+      pageMeta,
+      annotations,
+      stage,
+      uploadCheckpoint,
+      savedAt: Date.now(),
+    };
+    saveScanSessionMeta(meta);
+  }, [
+    isOpen,
+    existingSession,
+    stage,
+    sessionId,
+    studentId,
+    studentName,
+    docTitle,
+    selectedCategory,
+    pageIds,
+    pageMeta,
+    annotations,
+    uploadCheckpoint,
+  ]);
 
-  // Resume draft
   const handleResumeDraft = () => {
-    if (!existingDraft) return;
-    setPages(existingDraft.pages);
-    setAnnotations(existingDraft.annotations || {});
-    setDocTitle(existingDraft.docTitle);
-    setSelectedCategory(existingDraft.category || "ieps-504s");
-    setActivePageIndex(0);
-    setStage(existingDraft.stage === "finish" ? "review" : existingDraft.stage);
-    setExistingDraft(null);
-    toast.success(`Resumed scan with ${existingDraft.pages.length} pages.`);
+    if (!existingSession) return;
+    setSessionId(existingSession.sessionId || generateScanSessionId(studentId));
+    setPageIds(existingSession.pageIds);
+    setPageMeta(existingSession.pageMeta || {});
+    setAnnotations(existingSession.annotations || {});
+    setDocTitle(existingSession.docTitle);
+    setSelectedCategory(existingSession.category || "ieps-504s");
+    setUploadCheckpoint(existingSession.uploadCheckpoint);
+    setActivePageIndex(Math.max(0, existingSession.pageIds.length - 1));
+    setStage(existingSession.stage === "finish" ? "review" : existingSession.stage);
+    setExistingSession(null);
+    toast.success(`Resumed draft with ${existingSession.pageIds.length} pages in order.`);
   };
 
-  // Discard draft
-  const handleDiscardDraft = () => {
-    clearScanDraft(studentId);
-    setExistingDraft(null);
-    setPages([]);
+  const handleDiscardDraft = async () => {
+    await clearScanSession(studentId);
+    revokeActiveUrls();
+    revokeAllThumbUrls();
+    setExistingSession(null);
+    setSessionId(generateScanSessionId(studentId));
+    setPageIds([]);
+    setPageMeta({});
     setAnnotations({});
+    setUploadCheckpoint(undefined);
     setStage("get");
     startCamera(facingMode);
   };
 
-  // Toggle front/back camera
-  const handleToggleFacingMode = () => {
-    const nextMode = facingMode === "environment" ? "user" : "environment";
-    setFacingMode(nextMode);
-    startCamera(nextMode);
-  };
+  // Core incremental single-page commit (writes Blob straight to IndexedDB & frees <canvas> RAM!)
+  const commitCapturedCanvas = useCallback(
+    async (
+      rawCanvas: HTMLCanvasElement,
+      options: {
+        liveCorners?: CornerQuad | null;
+        isFileImport?: boolean;
+        enhance?: boolean;
+      } = {}
+    ) => {
+      const score = calculateSharpnessScore(rawCanvas);
+      if (score < 26 && !options.isFileImport) {
+        setBlurWarning(
+          "This page may be slightly blurry. You can retake or check small print by zooming in."
+        );
+      } else {
+        setBlurWarning(null);
+      }
 
-  // Helper to rotate data URL asynchronously with 100% reliability
-  const rotateDataUrl = (dataUrl: string, degrees: number): Promise<string> => {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return resolve(dataUrl);
-        ctx.drawImage(img, 0, 0);
-        const rotated = rotateCanvas(canvas, degrees);
-        resolve(rotated.toDataURL("image/jpeg", 0.94));
+      const corners = options.isFileImport
+        ? getNativeFallbackCorners(rawCanvas.width, rawCanvas.height, 0)
+        : options.liveCorners || detectDocumentCorners(rawCanvas, 0.04);
+
+      const enhance = options.enhance ?? !options.isFileImport;
+      const warpedCanvas = warpAndEnhanceDocument(
+        rawCanvas,
+        corners,
+        undefined,
+        undefined,
+        enhance,
+        1650
+      );
+
+      const [processedBlob, thumbBlob, originalBlob] = await Promise.all([
+        canvasToJpegBlob(warpedCanvas, 0.85),
+        createThumbnailBlob(warpedCanvas, 180, 0.72),
+        options.isFileImport ? Promise.resolve(null) : canvasToJpegBlob(rawCanvas, 0.82),
+      ]);
+
+      const finalW = warpedCanvas.width;
+      const finalH = warpedCanvas.height;
+
+      // Immediately release canvas GPU backing memory on mobile Safari!
+      warpedCanvas.width = 0;
+      warpedCanvas.height = 0;
+      rawCanvas.width = 0;
+      rawCanvas.height = 0;
+
+      const isReplace = replacingPageIndex !== null && replacingPageIndex < pageIds.length;
+      const pageId = isReplace
+        ? pageIds[replacingPageIndex]
+        : `page-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      await putScanPageRecord({
+        id: pageId,
+        studentId,
+        sessionId,
+        processedBlob,
+        thumbBlob,
+        originalBlob,
+        width: finalW,
+        height: finalH,
+        rotation: 0,
+        enhanced: enhance,
+        corners,
+        updatedAt: Date.now(),
+      });
+
+      // Refresh thumbnail ObjectURL cleanly
+      if (thumbUrlsRef.current[pageId]) {
+        URL.revokeObjectURL(thumbUrlsRef.current[pageId]);
+      }
+      const nextThumbUrl = URL.createObjectURL(thumbBlob);
+      thumbUrlsRef.current = { ...thumbUrlsRef.current, [pageId]: nextThumbUrl };
+      setThumbUrls({ ...thumbUrlsRef.current });
+
+      const meta: ScanPageMetadata = {
+        id: pageId,
+        rotation: 0,
+        width: finalW,
+        height: finalH,
+        byteSize: processedBlob.size,
+        enhanced: enhance,
+        hasOriginal: Boolean(originalBlob),
+        corners,
+        timestamp: Date.now(),
       };
-      img.onerror = () => resolve(dataUrl);
-      img.src = dataUrl;
-    });
-  };
 
-  // Capture frame from video feed
-  const handleScanPage = () => {
+      setPageMeta((prev) => ({ ...prev, [pageId]: meta }));
+
+      if (isReplace && replacingPageIndex !== null) {
+        setActivePageIndex(replacingPageIndex);
+        setReplacingPageIndex(null);
+      } else {
+        setPageIds((prev) => {
+          const next = [...prev, pageId];
+          setActivePageIndex(next.length - 1);
+          return next;
+        });
+      }
+
+      // Reset upload checkpoint since document pages changed
+      setUploadCheckpoint(undefined);
+      setIsShowingOriginal(false);
+      stopCamera();
+      setStage("review");
+    },
+    [replacingPageIndex, pageIds, studentId, sessionId, stopCamera]
+  );
+
+  // Capture live camera frame
+  const handleScanPage = async (liveDetectedCorners?: CornerQuad | null) => {
     if (!videoRef.current) return;
     const video = videoRef.current;
-
     const rawVW = video.videoWidth || 1280;
     const rawVH = video.videoHeight || 720;
 
@@ -325,344 +544,470 @@ export function WaypointScanModal({
     tempCanvas.height = rawVH;
     const ctx = tempCanvas.getContext("2d");
     if (!ctx) return;
-
-    // Capture full high-resolution camera sensor frame (no artificial cropping)
     ctx.drawImage(video, 0, 0, rawVW, rawVH);
 
-    const rawData = tempCanvas.toDataURL("image/jpeg", 0.95);
-    setRawCaptureDataUrl(rawData);
-
-    // Sharpness Check
-    const score = calculateSharpnessScore(tempCanvas);
-    if (score < 30) {
-      setBlurWarning("This page looks a bit blurry. For best readability, you can retake or adjust the lighting.");
-    } else {
-      setBlurWarning(null);
-    }
-
-    // Auto-detect paper corners and perspective-straighten
-    // Automatically detects portrait vs landscape documents from paper quadrilateral dimensions
-    const corners = detectDocumentCorners(tempCanvas);
-    setDetectedCorners(corners);
-
-    const warpedCanvas = warpAndEnhanceDocument(tempCanvas, corners);
-    const cleanedDataUrl = warpedCanvas.toDataURL("image/jpeg", 0.94);
-
-    const newPage: WaypointScanPageDraft = {
-      id: `page-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      dataUrl: cleanedDataUrl,
-      originalDataUrl: rawData,
-      rotation: 0,
-      timestamp: Date.now(),
-    };
-
-    setPages((prev) => {
-      const next = [...prev, newPage];
-      setActivePageIndex(next.length - 1);
-      return next;
+    await commitCapturedCanvas(tempCanvas, {
+      liveCorners: liveDetectedCorners || null,
+      isFileImport: false,
     });
-
-    stopCamera();
-    setStage("review");
   };
 
-  // Native phone camera capture
-  const handleNativeCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) processImportedImage(dataUrl);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  };
-
-  // Open existing PDF or image
-  const handleFileOpen = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-      await processImportedPdf(file);
-      e.target.value = "";
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) {
-        processImportedImage(dataUrl, true /* isFileImport */);
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  };
-
-  const processImportedImage = (dataUrl: string, isFileImport = false) => {
-    const img = new Image();
-    img.onload = () => {
+  const processImageFile = async (file: File, isFileImport: boolean) => {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImageFromSource(url);
       const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth || 1200;
-      canvas.height = img.naturalHeight || 1600;
+      const cap = 2600;
+      const sc = Math.min(1, cap / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      canvas.width = Math.max(16, Math.round((img.naturalWidth || 1200) * sc));
+      canvas.height = Math.max(16, Math.round((img.naturalHeight || 1600) * sc));
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.drawImage(img, 0, 0);
-
-        // Retain raw upload for Adjust Edges and Original/Enhanced toggle
-        setRawCaptureDataUrl(dataUrl);
-
-        // For files opened from PC/device: use clean full bounds so the document is 100% intact & sharp.
-        // For camera captures: run paper corner detection against background desk.
-        const corners = isFileImport
-          ? getNativeFallbackCorners(canvas.width, canvas.height, 0)
-          : detectDocumentCorners(canvas);
-
-        setDetectedCorners(corners);
-
-        const warpedCanvas = warpAndEnhanceDocument(
-          canvas,
-          corners,
-          undefined,
-          undefined,
-          !isFileImport /* only enhance contrast on camera captures, preserve digital doc colors */
-        );
-        const cleaned = warpedCanvas.toDataURL("image/jpeg", 0.94);
-
-        // Calculate sharpness score
-        const score = calculateSharpnessScore(canvas);
-        if (score < 30) {
-          setBlurWarning("This uploaded image looks slightly blurry. You can review or adjust edges if needed.");
-        } else {
-          setBlurWarning(null);
-        }
-
-        const newPage: WaypointScanPageDraft = {
-          id: `page-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          dataUrl: cleaned,
-          originalDataUrl: dataUrl,
-          rotation: 0,
-          timestamp: Date.now(),
-        };
-
-        setPages((prev) => {
-          const next = [...prev, newPage];
-          setActivePageIndex(next.length - 1);
-          return next;
-        });
-
-        stopCamera();
-        setStage("review");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        await commitCapturedCanvas(canvas, { isFileImport });
       }
-    };
-    img.src = dataUrl;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const handleNativeCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    await processImageFile(file, false);
+  };
+
+  const handleFileOpen = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+
+    for (const file of files) {
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        await processImportedPdf(file);
+      } else {
+        await processImageFile(file, true);
+      }
+    }
   };
 
   const processImportedPdf = async (file: File) => {
-    const toastId = toast.loading(`Rendering "${file.name}"...`);
+    const toastId = toast.loading(`Importing "${file.name}"...`);
     try {
       const buffer = await file.arrayBuffer();
-      const renderedPages = await convertPdfToPageImages(buffer, 2.0);
-
+      const renderedPages = await convertPdfToPageImages(buffer, 1.75);
       if (renderedPages.length === 0) {
         toast.error("Could not extract any pages from this PDF.", { id: toastId });
         return;
       }
 
       const cleanName = file.name.replace(/\.pdf$/i, "");
-      if (!docTitle || docTitle.startsWith("IEP Document (")) {
-        setDocTitle(cleanName);
+      setDocTitle((prev) => (!prev || prev.includes("IEP Scan (") ? cleanName : prev));
+
+      const addedIds: string[] = [];
+      const addedMeta: Record<string, ScanPageMetadata> = {};
+      const addedThumbs: Record<string, string> = {};
+
+      for (let i = 0; i < renderedPages.length; i++) {
+        const rp = renderedPages[i];
+        const img = await loadImageFromSource(rp.dataUrl);
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext("2d")?.drawImage(img, 0, 0);
+        const [procBlob, thumbBlob] = await Promise.all([
+          canvasToJpegBlob(c, 0.85),
+          createThumbnailBlob(c, 180, 0.72),
+        ]);
+        const w = c.width;
+        const h = c.height;
+        c.width = 0;
+        c.height = 0;
+
+        const pid = `page-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+        await putScanPageRecord({
+          id: pid,
+          studentId,
+          sessionId,
+          processedBlob: procBlob,
+          thumbBlob,
+          originalBlob: null,
+          width: w,
+          height: h,
+          rotation: 0,
+          enhanced: false,
+          updatedAt: Date.now(),
+        });
+        addedIds.push(pid);
+        addedMeta[pid] = {
+          id: pid,
+          rotation: 0,
+          width: w,
+          height: h,
+          byteSize: procBlob.size,
+          enhanced: false,
+          hasOriginal: false,
+          timestamp: Date.now(),
+        };
+        addedThumbs[pid] = URL.createObjectURL(thumbBlob);
       }
 
-      const newDraftPages: WaypointScanPageDraft[] = renderedPages.map((rp, i) => ({
-        id: `page-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-        dataUrl: rp.dataUrl,
-        originalDataUrl: rp.dataUrl,
-        rotation: 0,
-        timestamp: Date.now(),
-      }));
-
-      setRawCaptureDataUrl(newDraftPages[0].dataUrl);
-
-      setPages((prev) => {
-        if (prev.length === 0) {
-          setActivePageIndex(0);
-          return newDraftPages;
-        } else {
-          setActivePageIndex(prev.length);
-          return [...prev, ...newDraftPages];
-        }
+      thumbUrlsRef.current = { ...thumbUrlsRef.current, ...addedThumbs };
+      setThumbUrls({ ...thumbUrlsRef.current });
+      setPageMeta((prev) => ({ ...prev, ...addedMeta }));
+      setPageIds((prev) => {
+        const next = [...prev, ...addedIds];
+        setActivePageIndex(prev.length);
+        return next;
       });
-
+      setUploadCheckpoint(undefined);
       stopCamera();
       setStage("review");
-      toast.success(
-        `Loaded ${renderedPages.length} PDF ${renderedPages.length === 1 ? "page" : "pages"}!`,
-        { id: toastId }
-      );
-    } catch (err: any) {
-      console.error("Failed to render PDF:", err);
-      toast.error(
-        "Could not render PDF. Please ensure the PDF is not encrypted or password-protected.",
-        { id: toastId }
-      );
+      toast.success(`Imported ${renderedPages.length} pages!`, { id: toastId });
+    } catch (err) {
+      console.error("[WaypointScan] PDF import error:", err);
+      toast.error("Could not import PDF. Make sure it is not password-protected.", { id: toastId });
     }
   };
 
-  const handleApplyAdjustedCorners = (corners: CornerQuad) => {
-    const activeRawUrl = pages[activePageIndex]?.originalDataUrl || rawCaptureDataUrl;
-    if (!activeRawUrl) return;
-    const img = new Image();
-    img.onload = () => {
+  // Manual 4-corner adjustment on active page
+  const handleApplyAdjustedCorners = async (corners: CornerQuad) => {
+    const pid = pageIds[activePageIndex];
+    if (!pid) return;
+    const rec = await getScanPageRecord(pid);
+    if (!rec) return;
+    const srcBlob = rec.originalBlob || rec.processedBlob;
+    const srcUrl = URL.createObjectURL(srcBlob);
+    try {
+      const img = await loadImageFromSource(srcUrl);
       const canvas = document.createElement("canvas");
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.drawImage(img, 0, 0);
+      canvas.getContext("2d")?.drawImage(img, 0, 0);
 
-      const warped = warpAndEnhanceDocument(canvas, corners);
-      const cleaned = warped.toDataURL("image/jpeg", 0.94);
+      const warped = warpAndEnhanceDocument(canvas, corners, undefined, undefined, rec.enhanced, 1650);
+      const [processedBlob, thumbBlob] = await Promise.all([
+        canvasToJpegBlob(warped, 0.85),
+        createThumbnailBlob(warped, 180, 0.72),
+      ]);
+      const finalW = warped.width;
+      const finalH = warped.height;
+      warped.width = 0;
+      warped.height = 0;
+      canvas.width = 0;
+      canvas.height = 0;
 
-      setPages((prev) => {
-        const next = [...prev];
-        if (next[activePageIndex]) {
-          next[activePageIndex] = {
-            ...next[activePageIndex],
-            dataUrl: cleaned,
-          };
-        }
-        return next;
+      await putScanPageRecord({
+        ...rec,
+        processedBlob,
+        thumbBlob,
+        width: finalW,
+        height: finalH,
+        corners,
+        updatedAt: Date.now(),
       });
-      toast.success("Page edges updated!");
-    };
-    img.src = activeRawUrl;
+
+      if (thumbUrlsRef.current[pid]) URL.revokeObjectURL(thumbUrlsRef.current[pid]);
+      thumbUrlsRef.current = { ...thumbUrlsRef.current, [pid]: URL.createObjectURL(thumbBlob) };
+      setThumbUrls({ ...thumbUrlsRef.current });
+
+      setPageMeta((prev) => ({
+        ...prev,
+        [pid]: {
+          ...prev[pid],
+          width: finalW,
+          height: finalH,
+          byteSize: processedBlob.size,
+          corners,
+          timestamp: Date.now(),
+        },
+      }));
+      setUploadCheckpoint(undefined);
+      toast.success("Page corners updated!");
+    } finally {
+      URL.revokeObjectURL(srcUrl);
+    }
   };
 
-  const handleRotatePage = async (direction: "cw" | "ccw" = "cw") => {
-    const page = pages[activePageIndex];
-    if (!page) return;
-    const degrees = direction === "cw" ? 90 : -90;
+  // Rotate any page by 90° CW/CCW (persisting directly into IndexedDB Blob)
+  const handleRotatePage = async (idx: number, direction: "cw" | "ccw" = "cw") => {
+    const pid = pageIds[idx];
+    if (!pid) return;
+    const rec = await getScanPageRecord(pid);
+    if (!rec) return;
+    const degrees = direction === "cw" ? 90 : 270;
 
-    const newActiveUrl = await rotateDataUrl(page.dataUrl, degrees);
-    const newOriginalUrl = page.originalDataUrl
-      ? await rotateDataUrl(page.originalDataUrl, degrees)
-      : undefined;
-
-    setPages((prev) => {
-      const next = [...prev];
-      if (next[activePageIndex]) {
-        next[activePageIndex] = {
-          ...next[activePageIndex],
-          dataUrl: newActiveUrl,
-          originalDataUrl: newOriginalUrl,
-          rotation: (next[activePageIndex].rotation + degrees + 360) % 360,
-        };
+    const rotateBlob = async (blob: Blob): Promise<{ blob: Blob; w: number; h: number }> => {
+      const u = URL.createObjectURL(blob);
+      try {
+        const img = await loadImageFromSource(u);
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext("2d")?.drawImage(img, 0, 0);
+        const rot = rotateCanvas(c, degrees);
+        const outBlob = await canvasToJpegBlob(rot, 0.85);
+        const w = rot.width;
+        const h = rot.height;
+        c.width = 0;
+        c.height = 0;
+        rot.width = 0;
+        rot.height = 0;
+        return { blob: outBlob, w, h };
+      } finally {
+        URL.revokeObjectURL(u);
       }
+    };
+
+    const rotatedProc = await rotateBlob(rec.processedBlob);
+    const rotUrl = URL.createObjectURL(rotatedProc.blob);
+    let newThumbBlob = rotatedProc.blob;
+    try {
+      const img = await loadImageFromSource(rotUrl);
+      const tc = document.createElement("canvas");
+      tc.width = img.naturalWidth;
+      tc.height = img.naturalHeight;
+      tc.getContext("2d")?.drawImage(img, 0, 0);
+      newThumbBlob = await createThumbnailBlob(tc, 180, 0.72);
+      tc.width = 0;
+      tc.height = 0;
+    } finally {
+      URL.revokeObjectURL(rotUrl);
+    }
+
+    const rotatedOrig = rec.originalBlob ? (await rotateBlob(rec.originalBlob)).blob : null;
+
+    await putScanPageRecord({
+      ...rec,
+      processedBlob: rotatedProc.blob,
+      thumbBlob: newThumbBlob,
+      originalBlob: rotatedOrig,
+      width: rotatedProc.w,
+      height: rotatedProc.h,
+      rotation: (rec.rotation + degrees) % 360,
+      corners: getNativeFallbackCorners(rotatedProc.w, rotatedProc.h, 0.03),
+      updatedAt: Date.now(),
+    });
+
+    if (thumbUrlsRef.current[pid]) URL.revokeObjectURL(thumbUrlsRef.current[pid]);
+    thumbUrlsRef.current = { ...thumbUrlsRef.current, [pid]: URL.createObjectURL(newThumbBlob) };
+    setThumbUrls({ ...thumbUrlsRef.current });
+
+    setPageMeta((prev) => ({
+      ...prev,
+      [pid]: {
+        ...prev[pid],
+        width: rotatedProc.w,
+        height: rotatedProc.h,
+        byteSize: rotatedProc.blob.size,
+        rotation: ((prev[pid]?.rotation || 0) + degrees) % 360,
+        timestamp: Date.now(),
+      },
+    }));
+    setUploadCheckpoint(undefined);
+  };
+
+  // Reorder page cleanly from `fromIdx` to `toIdx`
+  const handleMovePage = (fromIdx: number, toIdx: number) => {
+    if (
+      fromIdx === toIdx ||
+      fromIdx < 0 ||
+      toIdx < 0 ||
+      fromIdx >= pageIds.length ||
+      toIdx >= pageIds.length
+    ) {
+      return;
+    }
+    setPageIds((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
       return next;
     });
-    toast.success(`Rotated ${direction === "cw" ? "90° Right" : "90° Left"}`);
+    setActivePageIndex(toIdx);
+    setUploadCheckpoint(undefined);
   };
 
-  const handleAutoOrient = async () => {
-    const page = pages[activePageIndex];
-    if (!page) return;
-
-    const img = new Image();
-    img.onload = async () => {
-      if (img.naturalWidth > img.naturalHeight) {
-        const newActiveUrl = await rotateDataUrl(page.dataUrl, 90);
-        const newOriginalUrl = page.originalDataUrl
-          ? await rotateDataUrl(page.originalDataUrl, 90)
-          : undefined;
-
-        setPages((prev) => {
-          const next = [...prev];
-          if (next[activePageIndex]) {
-            next[activePageIndex] = {
-              ...next[activePageIndex],
-              dataUrl: newActiveUrl,
-              originalDataUrl: newOriginalUrl,
-              rotation: (next[activePageIndex].rotation + 90) % 360,
-            };
-          }
-          return next;
-        });
-        toast.success("Oriented upright!");
-      } else {
-        toast.info("Document is already upright portrait.");
-      }
-    };
-    img.src = page.dataUrl;
-  };
-
-  const handleToggleOriginal = () => {
-    setIsShowingOriginal((prev) => !prev);
-    toast.info(!isShowingOriginal ? "Showing Original Photo" : "Showing Cleaned Scan");
-  };
-
-  const handleRetakeCurrentPage = () => {
-    if (pages.length > 0) {
-      setPages((prev) => prev.filter((_, i) => i !== activePageIndex));
+  // Delete any page (including deleting the last remaining page -> returns cleanly to camera!)
+  const handleDeletePage = async (idx: number) => {
+    const pid = pageIds[idx];
+    if (!pid) return;
+    await deleteScanPageRecord(pid);
+    if (thumbUrlsRef.current[pid]) {
+      URL.revokeObjectURL(thumbUrlsRef.current[pid]);
+      const copy = { ...thumbUrlsRef.current };
+      delete copy[pid];
+      thumbUrlsRef.current = copy;
+      setThumbUrls(copy);
     }
-    setStage("get");
-    setRawCaptureDataUrl(null);
+
+    const nextIds = pageIds.filter((_, i) => i !== idx);
+    setPageIds(nextIds);
+    setPageMeta((prev) => {
+      const next = { ...prev };
+      delete next[pid];
+      return next;
+    });
+    setUploadCheckpoint(undefined);
+
+    if (nextIds.length === 0) {
+      await clearScanSession(studentId);
+      setActivePageIndex(0);
+      setStage("get");
+      startCamera(facingMode);
+    } else {
+      setActivePageIndex(Math.min(idx, nextIds.length - 1));
+    }
+  };
+
+  // Replace specific page in-place (keeps exact page position!)
+  const handleReplacePage = (idx: number) => {
+    setReplacingPageIndex(idx);
     setBlurWarning(null);
+    setStage("get");
     startCamera(facingMode);
   };
 
-  const handleScanAnotherPage = () => {
-    setStage("get");
-    setRawCaptureDataUrl(null);
+  // Easy-reach "Add Page" -> immediately re-opens live camera
+  const handleAddPage = () => {
+    setReplacingPageIndex(null);
     setBlurWarning(null);
+    setStage("get");
     startCamera(facingMode);
   };
 
-  // Document Click in Fill & Sign
+  // Incremental Compile + Resilient Upload + Verified Vault Handoff
+  const executeSaveToVault = async () => {
+    if (pageIds.length === 0) return;
+    setIsSavingPdf(true);
+    setSaveError(null);
+    setSaveProgressPct(5);
+    setSaveProgressLabel(`Compiling ${pageIds.length} pages into one PDF...`);
+
+    try {
+      // 1. Stream pages 1-by-1 from IndexedDB into one clean PDF (or reuse compiled bytes on retry!)
+      let pdfBytes = compiledLocalBytes;
+      let fileName = `${docTitle.trim().replace(/\.pdf$/i, "") || "IEP Scan"}.pdf`;
+
+      if (!pdfBytes) {
+        const compiled = await compileSearchableScanPdf({
+          pageCount: pageIds.length,
+          baseTitle: docTitle || "IEP Scan",
+          getPageSource: async (idx) => {
+            const pid = pageIds[idx];
+            const rec = await getScanPageRecord(pid);
+            if (!rec) {
+              throw new Error(`Scanned page ${idx + 1} could not be read from local draft storage.`);
+            }
+            const ab = await rec.processedBlob.arrayBuffer();
+            return {
+              id: pid,
+              imageBytes: new Uint8Array(ab),
+              mimeType: rec.processedBlob.type === "image/png" ? "image/png" : "image/jpeg",
+              annotations: annotations[pid] || [],
+            };
+          },
+          onPageCompiled: (cur, total) => {
+            const pct = Math.min(20, Math.round((cur / total) * 20));
+            setSaveProgressPct(pct);
+            setSaveProgressLabel(`Preparing page ${cur} of ${total}...`);
+          },
+        });
+        pdfBytes = compiled.pdfBytes;
+        fileName = compiled.fileName;
+        setCompiledLocalBytes(pdfBytes);
+      }
+
+      // 2. Resilient Upload (Direct R2 Presign -> Resumable 512 KB Chunked Binary Upload) + Idempotent Finalize
+      const finalized = await uploadScannedPdfToVault({
+        pdfBytes,
+        scanSessionId: sessionId,
+        studentId,
+        fileName,
+        pageCount: pageIds.length,
+        category: selectedCategory,
+        documentType: selectedCategory === "ieps-504s" ? "Current IEP" : undefined,
+        checkpoint: uploadCheckpoint,
+        onCheckpointUpdate: (cp) => {
+          setUploadCheckpoint(cp);
+          // Immediately flush chunk checkpoint to IndexedDB so abrupt phone app close resumes cleanly!
+          void saveScanSessionMeta({
+            id: `session-${studentId}`,
+            sessionId,
+            studentId,
+            studentName,
+            docTitle: docTitle || "Scanned Document",
+            category: selectedCategory,
+            pageIds,
+            pageMeta,
+            annotations,
+            stage,
+            uploadCheckpoint: cp,
+            savedAt: Date.now(),
+          });
+        },
+        onProgress: (pct, label) => {
+          setSaveProgressPct(pct);
+          setSaveProgressLabel(label);
+        },
+      });
+
+      if (!finalized?.fileId || finalized.accessibleToAdvocate === false) {
+        throw new Error(
+          "The server did not confirm vault delivery to your advocate yet. Your scanned pages are safely kept — tap Retry Save."
+        );
+      }
+
+      // 3. ONLY AFTER server confirms durable save AND advocate accessibility: refresh vault, clear draft, show confirmation!
+      setSavedVaultResult(finalized);
+      setShowSaveConfirmSheet(false);
+      await clearScanSession(studentId);
+      setStage("finish");
+
+      const workspaceName = CATEGORY_MAP[selectedCategory] || "IEPs & 504 Plans";
+      window.dispatchEvent(new CustomEvent("waypoint:vault-updated"));
+      onSuccess?.(finalized.fileName, workspaceName, finalized);
+      toast.success("Saved to your Document Vault · Available to your advocate.");
+    } catch (err: any) {
+      console.error("[WaypointScan] Vault save error:", err);
+      const msg =
+        err?.message ||
+        "Connection dropped while saving. All scanned pages are safely kept — tap Retry Save.";
+      setSaveError(msg);
+      toast.error(msg);
+    } finally {
+      setIsSavingPdf(false);
+      setSaveProgressLabel(null);
+    }
+  };
+
+  // Fill & Sign annotation click handler (preserved cleanly)
   const handleDocumentClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (activeTool === "none") return;
+    if (activeTool === "none" || !activePageId) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = ((e.clientX - rect.left) / rect.width) * 100;
     const clickY = ((e.clientY - rect.top) / rect.height) * 100;
 
-    const currentPage = pages[activePageIndex];
-    if (!currentPage) return;
-
     if (activeTool === "check") {
-      const newAnnot: DocumentAnnotation = {
+      const a: DocumentAnnotation = {
         id: `check-${Date.now()}`,
         type: "check",
         x: Math.max(0.5, Math.min(99.5, Number(clickX.toFixed(2)))),
         y: Math.max(0.5, Math.min(99.5, Number(clickY.toFixed(2)))),
         fontSize: 20,
       };
-      setAnnotations((prev) => ({
-        ...prev,
-        [currentPage.id]: [...(prev[currentPage.id] || []), newAnnot],
-      }));
-      toast.success("Checkmark placed!");
+      setAnnotations((p) => ({ ...p, [activePageId]: [...(p[activePageId] || []), a] }));
     } else if (activeTool === "date") {
-      const today = new Date().toLocaleDateString("en-US", {
-        month: "2-digit",
-        day: "2-digit",
-        year: "numeric",
-      });
-      const newAnnot: DocumentAnnotation = {
+      const a: DocumentAnnotation = {
         id: `date-${Date.now()}`,
         type: "date",
         x: Math.max(0.5, Math.min(99.5, Number(clickX.toFixed(2)))),
         y: Math.max(0.5, Math.min(99.5, Number(clickY.toFixed(2)))),
-        content: today,
+        content: new Date().toLocaleDateString("en-US"),
         fontSize: 12,
       };
-      setAnnotations((prev) => ({
-        ...prev,
-        [currentPage.id]: [...(prev[currentPage.id] || []), newAnnot],
-      }));
-      toast.success("Date placed!");
+      setAnnotations((p) => ({ ...p, [activePageId]: [...(p[activePageId] || []), a] }));
     } else if (activeTool === "text") {
       setPendingTextPos({ x: clickX, y: clickY });
       setTextInputValue("");
@@ -673,7 +1018,7 @@ export function WaypointScanModal({
         setInitialsInputValue("");
         setInitialsPromptOpen(true);
       } else {
-        const newAnnot: DocumentAnnotation = {
+        const a: DocumentAnnotation = {
           id: `initials-${Date.now()}`,
           type: "initials",
           x: Math.max(0.5, Math.min(99.5, Number(clickX.toFixed(2)))),
@@ -681,18 +1026,14 @@ export function WaypointScanModal({
           content: parentInitials,
           fontSize: 13,
         };
-        setAnnotations((prev) => ({
-          ...prev,
-          [currentPage.id]: [...(prev[currentPage.id] || []), newAnnot],
-        }));
-        toast.success("Initials placed!");
+        setAnnotations((p) => ({ ...p, [activePageId]: [...(p[activePageId] || []), a] }));
       }
     } else if (activeTool === "signature") {
       if (!parentSignatureUrl) {
         setPendingTextPos({ x: clickX, y: clickY });
         setShowSignaturePad(true);
       } else {
-        const newAnnot: DocumentAnnotation = {
+        const a: DocumentAnnotation = {
           id: `sig-${Date.now()}`,
           type: "signature",
           x: Math.max(0.5, Math.min(99.5, Number(clickX.toFixed(2)))),
@@ -700,145 +1041,44 @@ export function WaypointScanModal({
           content: parentSignatureUrl,
           width: 24,
         };
-        setAnnotations((prev) => ({
-          ...prev,
-          [currentPage.id]: [...(prev[currentPage.id] || []), newAnnot],
-        }));
-        toast.success("Signature placed!");
+        setAnnotations((p) => ({ ...p, [activePageId]: [...(p[activePageId] || []), a] }));
       }
     }
+    setCompiledLocalBytes(null);
   };
 
-  const handleSaveTextAnnotation = () => {
-    if (!textInputValue.trim() || !pendingTextPos) {
-      setTextPromptOpen(false);
-      return;
-    }
-    const currentPage = pages[activePageIndex];
-    if (!currentPage) return;
-
-    const newAnnot: DocumentAnnotation = {
-      id: `text-${Date.now()}`,
-      type: "text",
-      x: Math.max(2, Math.min(90, pendingTextPos.x)),
-      y: Math.max(2, Math.min(95, pendingTextPos.y)),
-      content: textInputValue.trim(),
-      fontSize: 13,
+  const organizerSummaries: OrganizerPageSummary[] = pageIds.map((id) => {
+    const m = pageMeta[id];
+    return {
+      id,
+      thumbUrl: thumbUrls[id] || null,
+      rotation: m?.rotation || 0,
+      width: m?.width || 1200,
+      height: m?.height || 1600,
+      byteSize: m?.byteSize || 0,
+      enhanced: m?.enhanced ?? true,
     };
-    setAnnotations((prev) => ({
-      ...prev,
-      [currentPage.id]: [...(prev[currentPage.id] || []), newAnnot],
-    }));
-    setTextPromptOpen(false);
-    setPendingTextPos(null);
-  };
+  });
 
-  const handleSaveInitials = () => {
-    const inits = initialsInputValue.trim().toUpperCase();
-    if (!inits || !pendingTextPos) {
-      setInitialsPromptOpen(false);
-      return;
-    }
-    setParentInitials(inits);
-    const currentPage = pages[activePageIndex];
-    if (!currentPage) return;
+  const activeDisplayedImage =
+    isShowingOriginal && activeOriginalUrl ? activeOriginalUrl : activeDisplayUrl;
 
-    const newAnnot: DocumentAnnotation = {
-      id: `initials-${Date.now()}`,
-      type: "initials",
-      x: Math.max(2, Math.min(92, pendingTextPos.x)),
-      y: Math.max(2, Math.min(95, pendingTextPos.y)),
-      content: inits,
-      fontSize: 14,
-    };
-    setAnnotations((prev) => ({
-      ...prev,
-      [currentPage.id]: [...(prev[currentPage.id] || []), newAnnot],
-    }));
-    setInitialsPromptOpen(false);
-    setPendingTextPos(null);
-  };
-
-  const handleSaveSignature = (sigDataUrl: string) => {
-    setParentSignatureUrl(sigDataUrl);
-    const currentPage = pages[activePageIndex];
-    if (!currentPage) return;
-
-    const pos = pendingTextPos || { x: 50, y: 75 };
-    const newAnnot: DocumentAnnotation = {
-      id: `sig-${Date.now()}`,
-      type: "signature",
-      x: Math.max(0.5, Math.min(99.5, Number(pos.x.toFixed(2)))),
-      y: Math.max(0.5, Math.min(99.5, Number(pos.y.toFixed(2)))),
-      content: sigDataUrl,
-      width: 24,
-    };
-    setAnnotations((prev) => ({
-      ...prev,
-      [currentPage.id]: [...(prev[currentPage.id] || []), newAnnot],
-    }));
-    setPendingTextPos(null);
-    toast.success("Signature placed!");
-  };
-
-  // Compile PDF & Vault Auto-Save
-  const handleFinishDocument = async () => {
-    if (pages.length === 0) return;
-    setIsProcessingPdf(true);
-
-    try {
-      const result = await compileWaypointPdfs(pages, annotations, docTitle);
-      setPdfResult(result);
-
-      // Save to Vault & local storage
-      const workspaceName = CATEGORY_MAP[selectedCategory] || "IEPs & 504s";
-      const storageKeyDocs = `waypoint_vault_documents_${studentId}`;
-      const newVaultDoc = {
-        id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        title: result.completedFileName,
-        workspaceId: selectedCategory,
-        workspaceName,
-        fileType: "pdf" as const,
-        fileSize: `${Math.round(result.completedBytes.byteLength / 1024)} KB`,
-        pageCount: pages.length,
-        updatedAt: "Just now",
-        uploadedBy: "Client (Waypoint Scan)",
-        uploadedAt: new Date().toISOString(),
-        isPinned: false,
-        summary: `Scanned & signed via Waypoint Scan (${pages.length} pages)`,
-        sourceType: "camera",
-        originalFileName: result.originalFileName,
-        studentId,
-      };
-
-      try {
-        const existingDocsStr = localStorage.getItem(storageKeyDocs);
-        const existingDocs = existingDocsStr ? JSON.parse(existingDocsStr) : [];
-        localStorage.setItem(storageKeyDocs, JSON.stringify([newVaultDoc, ...existingDocs]));
-      } catch {}
-
-      await clearScanDraft(studentId);
-      setStage("finish");
-      onSuccess?.(result.completedFileName, workspaceName);
-    } catch (err: any) {
-      console.error("Finish error:", err);
-      toast.error("Could not compile PDF. Work is safely retained locally.");
-    } finally {
-      setIsProcessingPdf(false);
-    }
-  };
-
-  const currentPage = pages[activePageIndex];
-  const currentAnnots = currentPage ? annotations[currentPage.id] || [] : [];
+  const currentPageForSign =
+    activePageId && activeDisplayUrl
+      ? {
+          id: activePageId,
+          dataUrl: activeDisplayUrl,
+          rotation: pageMeta[activePageId]?.rotation || 0,
+          timestamp: pageMeta[activePageId]?.timestamp || Date.now(),
+        }
+      : null;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         className={cn(
           "p-0 bg-[#051122] border-none text-white shadow-2xl z-[1050] overflow-hidden transition-all duration-200",
-          // Force edge-to-edge full screen on all mobile phones
           "max-sm:!fixed max-sm:!inset-0 max-sm:!top-0 max-sm:!left-0 max-sm:!right-0 max-sm:!bottom-0 max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:!w-screen max-sm:!h-[100dvh] max-sm:!max-w-none max-sm:!max-h-none max-sm:!rounded-none max-sm:!p-0 max-sm:!m-0 max-sm:!gap-0",
-          // Desktop / Tablet windowed vs fullscreen
           isFullscreen
             ? "sm:!fixed sm:!inset-0 sm:!top-0 sm:!left-0 sm:!right-0 sm:!bottom-0 sm:!translate-x-0 sm:!translate-y-0 sm:!w-screen sm:!h-screen sm:!max-w-none sm:!max-h-none sm:!rounded-none sm:!p-0 sm:!m-0 sm:!gap-0"
             : "sm:max-w-4xl sm:w-[96vw] sm:max-h-[96vh] sm:rounded-3xl"
@@ -851,19 +1091,15 @@ export function WaypointScanModal({
           }
         }}
       >
-        {/* Full Blue Wavy Maritime Theme Backdrop */}
         <WaypointWavyBackdrop
           className={cn(
             "shadow-2xl flex flex-col overflow-hidden transition-all duration-200",
-            // Mobile: 100dvh edge-to-edge full bleed
             "max-sm:!w-screen max-sm:!h-[100dvh] max-sm:!rounded-none max-sm:!border-none max-sm:p-2 max-sm:pt-safe max-sm:pb-safe",
-            // Desktop / Tablet
             isFullscreen
               ? "sm:!w-screen sm:!h-screen sm:!rounded-none sm:!border-none sm:p-4"
-              : "sm:rounded-3xl sm:border sm:border-blue-900/50 sm:px-6 sm:pt-4 sm:pb-6 sm:max-h-[95vh]"
+              : "sm:rounded-3xl sm:border sm:border-blue-900/50 sm:px-6 sm:pt-4 sm:pb-5 sm:max-h-[95vh]"
           )}
         >
-          {/* Universal Header: Visible across EVERY step in both windowed and fullscreen */}
           <WaypointScanHeader
             stage={stage}
             onClose={onClose}
@@ -871,171 +1107,295 @@ export function WaypointScanModal({
             onToggleFullscreen={handleToggleFullscreen}
           />
 
-          {/* Draft Recovery Alert */}
-          {existingDraft && (
-            <div className="my-auto p-6 rounded-2xl bg-[#081B36]/90 border border-amber-400/40 text-center space-y-4 shadow-xl backdrop-blur-md">
+          {/* Resumable Draft Recovery Banner */}
+          {existingSession && (
+            <div
+              data-testid="scanner-resume-draft-card"
+              className="my-auto p-6 rounded-2xl bg-[#081B36]/95 border border-amber-400/50 text-center space-y-4 shadow-xl max-w-md mx-auto"
+            >
               <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/40 text-amber-400 flex items-center justify-center mx-auto">
                 <Sparkles className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-white">
-                Resume Unfinished Document?
-              </h3>
-              <p className="text-xs text-blue-200/70 max-w-md mx-auto">
-                We safely saved your previous scan session ({existingDraft.pages.length} pages, "{existingDraft.docTitle}").
+              <h3 className="text-base font-bold text-white">Resume Unfinished Scan?</h3>
+              <p className="text-xs text-blue-200/80 leading-relaxed">
+                We kept your previous scan safely on this device:{" "}
+                <strong className="text-amber-300">
+                  {existingSession.pageIds.length}{" "}
+                  {existingSession.pageIds.length === 1 ? "page" : "pages"}
+                </strong>{" "}
+                in order (“{existingSession.docTitle}”).
               </p>
-              <div className="flex items-center justify-center gap-3 pt-2">
+              <div className="flex items-center justify-center gap-3 pt-1">
                 <Button
+                  type="button"
                   variant="outline"
                   onClick={handleDiscardDraft}
-                  className="border-blue-900/40 text-blue-200 hover:bg-white/10 text-xs rounded-xl"
+                  className="border-blue-900/60 text-blue-200 hover:bg-white/10 text-xs rounded-xl cursor-pointer"
                 >
-                  Start Fresh
+                  Start New Scan
                 </Button>
                 <Button
+                  type="button"
+                  data-testid="scanner-resume-draft-btn"
                   onClick={handleResumeDraft}
-                  className="bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-bold rounded-xl gap-1.5"
+                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold rounded-xl gap-1.5 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  Resume Previous Scan
+                  Resume ({existingSession.pageIds.length} Pages)
                 </Button>
               </div>
             </div>
           )}
 
-          <div className="flex-1 flex flex-col overflow-y-auto min-h-0 py-1">
-            {/* Stage 1: Get Document */}
-            {!existingDraft && stage === "get" && (
+          {/* Main Active Stage */}
+          <div className="flex-1 flex flex-col overflow-hidden min-h-0 py-1 relative">
+            {/* Stage 1: Live Camera / Capture */}
+            {!existingSession && stage === "get" && (
               <WaypointScanStage1Get
                 videoRef={videoRef}
                 cameraActive={cameraActive}
                 cameraError={cameraError}
                 onScanPage={handleScanPage}
-                onToggleFacingMode={handleToggleFacingMode}
+                onToggleFacingMode={() => {
+                  const next = facingMode === "environment" ? "user" : "environment";
+                  setFacingMode(next);
+                  startCamera(next);
+                }}
                 onNativeCapture={handleNativeCapture}
                 onFileOpen={handleFileOpen}
                 onStartCamera={() => startCamera(facingMode)}
-                hasExistingPages={pages.length > 0}
-                onBackToReview={() => setStage("review")}
+                pageCount={pageIds.length}
+                replacingPageIndex={replacingPageIndex}
+                onBackToReview={() => {
+                  setReplacingPageIndex(null);
+                  stopCamera();
+                  setStage("review");
+                }}
+                onFinishFromCamera={() => {
+                  stopCamera();
+                  setStage("review");
+                  setShowSaveConfirmSheet(true);
+                }}
               />
             )}
 
-            {/* Stage 2: Review */}
-            {!existingDraft && stage === "review" && (
+            {/* Stage 2: Review Page & Fast Multi-Page Loop ("Add Page" + "Finish Scan") */}
+            {!existingSession && stage === "review" && (
               <WaypointScanStage2Review
-                pages={pages}
+                pages={organizerSummaries}
                 activePageIndex={activePageIndex}
-                onSelectPageIndex={setActivePageIndex}
-                onRetake={handleRetakeCurrentPage}
-                onUsePage={() => setStage("fill-sign")}
-                onRotate={handleRotatePage}
-                onAutoOrient={handleAutoOrient}
-                onToggleOriginal={handleToggleOriginal}
+                activePageImageUrl={activeDisplayedImage}
+                hasOriginalForActivePage={Boolean(activeOriginalUrl)}
                 isShowingOriginal={isShowingOriginal}
+                onSelectPageIndex={(i) => {
+                  setIsShowingOriginal(false);
+                  setActivePageIndex(i);
+                }}
+                onMovePage={handleMovePage}
+                onReplacePage={handleReplacePage}
+                onRotatePage={handleRotatePage}
+                onToggleOriginal={() => setIsShowingOriginal((p) => !p)}
                 onAdjustEdges={
-                  (pages[activePageIndex]?.originalDataUrl || rawCaptureDataUrl)
+                  activeOriginalUrl || activeDisplayUrl
                     ? () => setShowAdjustEdgesModal(true)
                     : undefined
                 }
-                onScanAnotherPage={handleScanAnotherPage}
-                onDeletePage={(idx) => {
-                  if (pages.length <= 1) return;
-                  setPages((p) => p.filter((_, i) => i !== idx));
-                  setActivePageIndex((i) => Math.max(0, i - 1));
+                onAddPage={handleAddPage}
+                onFinishScan={() => {
+                  setSaveError(null);
+                  setShowSaveConfirmSheet(true);
                 }}
-                onMovePageLeft={(idx) => {
-                  if (idx === 0) return;
-                  setPages((p) => {
-                    const c = [...p];
-                    const t = c[idx - 1];
-                    c[idx - 1] = c[idx];
-                    c[idx] = t;
-                    return c;
-                  });
-                  setActivePageIndex(idx - 1);
-                }}
-                onMovePageRight={(idx) => {
-                  if (idx === pages.length - 1) return;
-                  setPages((p) => {
-                    const c = [...p];
-                    const t = c[idx + 1];
-                    c[idx + 1] = c[idx];
-                    c[idx] = t;
-                    return c;
-                  });
-                  setActivePageIndex(idx + 1);
-                }}
+                onOpenFillSign={() => setStage("fill-sign")}
+                onDeletePage={handleDeletePage}
                 blurWarning={blurWarning}
                 isFullscreen={isFullscreen}
-                onToggleFullscreen={handleToggleFullscreen}
+                isSaving={isSavingPdf}
+                saveProgressLabel={saveProgressLabel}
               />
             )}
 
-            {/* Stage 3: Fill and Sign */}
-            {!existingDraft && stage === "fill-sign" && currentPage && (
+            {/* Stage 3: Optional Fill & Sign */}
+            {!existingSession && stage === "fill-sign" && currentPageForSign && (
               <WaypointScanStage3FillSign
-                currentPage={currentPage}
-                annotations={currentAnnots}
+                currentPage={currentPageForSign}
+                annotations={annotations[activePageId || ""] || []}
                 activeTool={activeTool}
                 onSelectTool={setActiveTool}
                 onDocumentClick={handleDocumentClick}
                 selectedAnnotationId={selectedAnnotationId}
                 onSelectAnnotation={setSelectedAnnotationId}
                 onRemoveAnnotation={(id) => {
+                  if (!activePageId) return;
                   setAnnotations((p) => ({
                     ...p,
-                    [currentPage.id]: (p[currentPage.id] || []).filter((a) => a.id !== id),
+                    [activePageId]: (p[activePageId] || []).filter((a) => a.id !== id),
                   }));
                   setSelectedAnnotationId(null);
+                  setCompiledLocalBytes(null);
                 }}
                 onUpdateAnnotation={(id, updates) => {
+                  if (!activePageId) return;
                   setAnnotations((prev) => ({
                     ...prev,
-                    [currentPage.id]: (prev[currentPage.id] || []).map((a) =>
+                    [activePageId]: (prev[activePageId] || []).map((a) =>
                       a.id === id ? { ...a, ...updates } : a
                     ),
                   }));
+                  setCompiledLocalBytes(null);
                 }}
                 onBackToReview={() => setStage("review")}
-                onFinishDocument={handleFinishDocument}
-                onRotate={() => handleRotatePage("cw")}
-                isProcessingPdf={isProcessingPdf}
+                onFinishDocument={() => setShowSaveConfirmSheet(true)}
+                onRotate={() => handleRotatePage(activePageIndex, "cw")}
+                isProcessingPdf={isSavingPdf}
                 pageNumber={activePageIndex + 1}
-                totalPages={pages.length}
+                totalPages={pageIds.length}
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={handleToggleFullscreen}
               />
             )}
 
-            {/* Stage 4: Finish PDF */}
-            {!existingDraft && stage === "finish" && pdfResult && (
+            {/* Stage 4: Verified Server Save Confirmation & Live OCR Status */}
+            {!existingSession && stage === "finish" && savedVaultResult && (
               <WaypointScanStage4Finish
-                firstPage={pages[0]}
-                pdfResult={pdfResult}
-                onSaveToDevice={() => savePdfToDevice(pdfResult.completedBytes, pdfResult.completedFileName)}
-                onShareOrEmail={async () => {
-                  const res = await sharePdfFile(pdfResult.completedBytes, pdfResult.completedFileName, docTitle);
-                  if (res.fallbackNeeded) {
-                    savePdfToDevice(pdfResult.completedBytes, pdfResult.completedFileName);
-                    window.location.href = `mailto:?subject=${encodeURIComponent(`Completed Document: ${docTitle}`)}`;
-                  }
+                firstPageThumbUrl={pageIds[0] ? thumbUrls[pageIds[0]] || null : null}
+                studentName={studentName}
+                workspaceName={CATEGORY_MAP[selectedCategory] || "IEPs & 504 Plans"}
+                savedResult={savedVaultResult}
+                onViewPdf={() => {
+                  window.open(savedVaultResult.fileUrl, "_blank", "noopener,noreferrer");
                 }}
+                onDownloadCopy={
+                  compiledLocalBytes
+                    ? () => savePdfToDevice(compiledLocalBytes, savedVaultResult.fileName)
+                    : undefined
+                }
                 onClose={onClose}
               />
             )}
-          </div>
 
+            {/* Save Confirmation & Resilient Retry Overlay Sheet */}
+            {showSaveConfirmSheet && stage !== "finish" && (
+              <div
+                data-testid="scanner-save-confirm-sheet"
+                className="absolute inset-0 z-50 bg-[#040E1F]/92 backdrop-blur-md flex items-center justify-center p-4"
+              >
+                <div className="w-full max-w-md rounded-2xl bg-[#081B36] border border-amber-400/45 shadow-2xl p-5 space-y-4">
+                  <div className="space-y-1">
+                    <h3 className="text-base font-black text-white">
+                      Save {pageIds.length}-Page Searchable PDF
+                    </h3>
+                    <p className="text-xs text-blue-200/80">
+                      Saves one PDF to {studentName ? `${studentName}’s` : "the student’s"} Document
+                      Vault and delivers it to your assigned advocate.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-amber-300 mb-1">
+                        Document Name
+                      </label>
+                      <input
+                        data-testid="scanner-doc-title-input"
+                        type="text"
+                        value={docTitle}
+                        onChange={(e) => setDocTitle(e.target.value)}
+                        disabled={isSavingPdf}
+                        className="w-full h-10 px-3 rounded-xl bg-[#041022] border border-blue-800/70 text-sm text-white outline-none focus:border-amber-400"
+                        placeholder="e.g., Fall 2026 Annual IEP"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-amber-300 mb-1">
+                        Document Vault Folder
+                      </label>
+                      <select
+                        value={selectedCategory}
+                        onChange={(e) => setSelectedCategory(e.target.value)}
+                        disabled={isSavingPdf}
+                        className="w-full h-10 px-3 rounded-xl bg-[#041022] border border-blue-800/70 text-sm text-white outline-none focus:border-amber-400"
+                      >
+                        {CATEGORY_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {isSavingPdf && (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="w-full h-2 rounded-full bg-blue-950 overflow-hidden border border-blue-800/60">
+                        <div
+                          className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200"
+                          style={{ width: `${Math.max(8, saveProgressPct)}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] font-semibold text-amber-300 text-center">
+                        {saveProgressLabel || "Saving PDF..."}
+                      </p>
+                    </div>
+                  )}
+
+                  {saveError && (
+                    <div
+                      data-testid="scanner-save-error-banner"
+                      className="p-3 rounded-xl bg-red-950/60 border border-red-400/50 text-red-200 text-xs flex items-start gap-2"
+                    >
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-300" />
+                      <span>{saveError}</span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2.5 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isSavingPdf}
+                      onClick={() => setShowSaveConfirmSheet(false)}
+                      className="flex-1 border-blue-800/70 bg-transparent text-blue-200 hover:bg-white/10 text-xs h-11 rounded-xl cursor-pointer"
+                    >
+                      Back
+                    </Button>
+                    <Button
+                      type="button"
+                      data-testid="scanner-confirm-save-vault-btn"
+                      disabled={isSavingPdf}
+                      onClick={executeSaveToVault}
+                      className="flex-[1.5] bg-gradient-to-r from-[#E5C67E] via-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm h-11 rounded-xl gap-1.5 cursor-pointer"
+                    >
+                      {saveError ? (
+                        <>
+                          <RefreshCw className="w-4 h-4" />
+                          <span>Retry Save</span>
+                        </>
+                      ) : (
+                        <>
+                          <UploadCloud className="w-4 h-4" />
+                          <span>{isSavingPdf ? "Saving..." : "Save to Vault"}</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </WaypointWavyBackdrop>
 
-        {/* Adjust Edges Sub-Modal */}
-        {(pages[activePageIndex]?.originalDataUrl || rawCaptureDataUrl) && (
+        {/* Precision Adjust Corners Sub-Modal */}
+        {(activeOriginalUrl || activeDisplayUrl) && (
           <WaypointAdjustEdgesModal
             isOpen={showAdjustEdgesModal}
             onClose={() => setShowAdjustEdgesModal(false)}
-            imageSrc={pages[activePageIndex]?.originalDataUrl || rawCaptureDataUrl!}
+            imageSrc={activeOriginalUrl || activeDisplayUrl!}
             initialCorners={
-              detectedCorners || getNativeFallbackCorners(1200, 1600, 0.05)
+              adjustCornersInitial || getNativeFallbackCorners(1200, 1600, 0.03)
             }
             onApplyCorners={handleApplyAdjustedCorners}
+            onRetake={() => handleReplacePage(activePageIndex)}
           />
         )}
 
@@ -1043,10 +1403,25 @@ export function WaypointScanModal({
         <WaypointSignaturePad
           isOpen={showSignaturePad}
           onClose={() => setShowSignaturePad(false)}
-          onSave={handleSaveSignature}
+          onSave={(sigDataUrl) => {
+            setParentSignatureUrl(sigDataUrl);
+            if (!activePageId) return;
+            const pos = pendingTextPos || { x: 50, y: 75 };
+            const a: DocumentAnnotation = {
+              id: `sig-${Date.now()}`,
+              type: "signature",
+              x: Math.max(0.5, Math.min(99.5, Number(pos.x.toFixed(2)))),
+              y: Math.max(0.5, Math.min(99.5, Number(pos.y.toFixed(2)))),
+              content: sigDataUrl,
+              width: 24,
+            };
+            setAnnotations((p) => ({ ...p, [activePageId]: [...(p[activePageId] || []), a] }));
+            setPendingTextPos(null);
+            setCompiledLocalBytes(null);
+          }}
         />
 
-        {/* Text Input Dialog */}
+        {/* Text Annotation Dialog */}
         <Dialog open={textPromptOpen} onOpenChange={setTextPromptOpen}>
           <DialogContent className="max-w-xs overflow-hidden bg-[#061325] border-blue-900/60 text-white rounded-3xl p-0 shadow-2xl z-[1150]">
             <WaypointWavyBackdrop className="p-4 flex flex-col">
@@ -1060,15 +1435,60 @@ export function WaypointScanModal({
                 value={textInputValue}
                 onChange={(e) => setTextInputValue(e.target.value)}
                 placeholder="Type notes or values..."
-                className="w-full bg-[#091C36]/80 border border-blue-800/50 text-white text-xs h-9 px-3 rounded-xl mb-3 outline-none focus:border-amber-400 transition-colors"
+                className="w-full bg-[#091C36]/80 border border-blue-800/50 text-white text-xs h-9 px-3 rounded-xl mb-3 outline-none focus:border-amber-400"
                 autoFocus
-                onKeyDown={(e) => e.key === "Enter" && handleSaveTextAnnotation()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && activePageId && pendingTextPos && textInputValue.trim()) {
+                    const a: DocumentAnnotation = {
+                      id: `text-${Date.now()}`,
+                      type: "text",
+                      x: Math.max(2, Math.min(90, pendingTextPos.x)),
+                      y: Math.max(2, Math.min(95, pendingTextPos.y)),
+                      content: textInputValue.trim(),
+                      fontSize: 13,
+                    };
+                    setAnnotations((p) => ({
+                      ...p,
+                      [activePageId]: [...(p[activePageId] || []), a],
+                    }));
+                    setTextPromptOpen(false);
+                    setPendingTextPos(null);
+                    setCompiledLocalBytes(null);
+                  }
+                }}
               />
               <div className="flex justify-end gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setTextPromptOpen(false)} className="text-xs h-8 text-blue-200 hover:bg-white/10 rounded-lg">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setTextPromptOpen(false)}
+                  className="text-xs h-8 text-blue-200 hover:bg-white/10 rounded-lg"
+                >
                   Cancel
                 </Button>
-                <Button size="sm" onClick={handleSaveTextAnnotation} className="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold text-xs h-8 px-4 rounded-lg shadow-md cursor-pointer">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    if (activePageId && pendingTextPos && textInputValue.trim()) {
+                      const a: DocumentAnnotation = {
+                        id: `text-${Date.now()}`,
+                        type: "text",
+                        x: Math.max(2, Math.min(90, pendingTextPos.x)),
+                        y: Math.max(2, Math.min(95, pendingTextPos.y)),
+                        content: textInputValue.trim(),
+                        fontSize: 13,
+                      };
+                      setAnnotations((p) => ({
+                        ...p,
+                        [activePageId]: [...(p[activePageId] || []), a],
+                      }));
+                      setCompiledLocalBytes(null);
+                    }
+                    setTextPromptOpen(false);
+                    setPendingTextPos(null);
+                  }}
+                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs h-8 px-4 rounded-lg cursor-pointer"
+                >
                   Place
                 </Button>
               </div>
@@ -1076,14 +1496,12 @@ export function WaypointScanModal({
           </DialogContent>
         </Dialog>
 
-        {/* Initials Input Dialog */}
+        {/* Initials Annotation Dialog */}
         <Dialog open={initialsPromptOpen} onOpenChange={setInitialsPromptOpen}>
           <DialogContent className="max-w-xs overflow-hidden bg-[#061325] border-blue-900/60 text-white rounded-3xl p-0 shadow-2xl z-[1150]">
             <WaypointWavyBackdrop className="p-4 flex flex-col">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-bold text-amber-400">
-                  Enter Your Initials
-                </p>
+                <p className="text-xs font-bold text-amber-400">Enter Your Initials</p>
                 <WaypointWaveIcon className="w-5 h-3 text-amber-400/80" />
               </div>
               <input
@@ -1091,22 +1509,49 @@ export function WaypointScanModal({
                 onChange={(e) => setInitialsInputValue(e.target.value.toUpperCase())}
                 maxLength={4}
                 placeholder="BH"
-                className="w-full bg-[#091C36]/80 border border-blue-800/50 text-white text-center font-black text-sm tracking-widest h-9 px-3 rounded-xl mb-3 uppercase outline-none focus:border-amber-400 transition-colors"
+                className="w-full bg-[#091C36]/80 border border-blue-800/50 text-white text-center font-black text-sm tracking-widest h-9 px-3 rounded-xl mb-3 uppercase outline-none focus:border-amber-400"
                 autoFocus
-                onKeyDown={(e) => e.key === "Enter" && handleSaveInitials()}
               />
               <div className="flex justify-end gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setInitialsPromptOpen(false)} className="text-xs h-8 text-blue-200 hover:bg-white/10 rounded-lg">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setInitialsPromptOpen(false)}
+                  className="text-xs h-8 text-blue-200 hover:bg-white/10 rounded-lg"
+                >
                   Cancel
                 </Button>
-                <Button size="sm" onClick={handleSaveInitials} className="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold text-xs h-8 px-4 rounded-lg shadow-md cursor-pointer">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const inits = initialsInputValue.trim().toUpperCase();
+                    if (inits && activePageId && pendingTextPos) {
+                      setParentInitials(inits);
+                      const a: DocumentAnnotation = {
+                        id: `initials-${Date.now()}`,
+                        type: "initials",
+                        x: Math.max(2, Math.min(92, pendingTextPos.x)),
+                        y: Math.max(2, Math.min(95, pendingTextPos.y)),
+                        content: inits,
+                        fontSize: 14,
+                      };
+                      setAnnotations((p) => ({
+                        ...p,
+                        [activePageId]: [...(p[activePageId] || []), a],
+                      }));
+                      setCompiledLocalBytes(null);
+                    }
+                    setInitialsPromptOpen(false);
+                    setPendingTextPos(null);
+                  }}
+                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs h-8 px-4 rounded-lg cursor-pointer"
+                >
                   Set
                 </Button>
               </div>
             </WaypointWavyBackdrop>
           </DialogContent>
         </Dialog>
-
       </DialogContent>
     </Dialog>
   );

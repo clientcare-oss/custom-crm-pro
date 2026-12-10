@@ -991,23 +991,24 @@ describe("Intel Unit Phase 2A — Vault PDF Indexing, Table Search, Citation Ver
       "../client/src/components/meeting-workspace/intel-unit/connectedFindingWorkflow"
     );
 
-    // 1. Possible accommodation framing
+    // 1. Possible accommodation framing (strictly for actual accommodations)
     const accommodationItem = {
       id: "tgt-accom",
       targetName: "Quiet Transition Support",
       iepSection: "Accommodations / Supports",
       parentWhatWeFound: "unstructured hallway transitions cause sensory overload",
-      parentWhyWeWantIt: "stay regulated and ready to learn",
-      parentWhatWeWant: "a 2-minute visual transition warning and noise-reducing headphones",
+      parentWhyWeWantIt: "Helps Leo transition between classes without shutting down.",
+      parentWhatWeWant: "Add a 2-minute visual transition warning and noise-reducing headphones during hallway transitions.",
     };
     expect(detectWhatToSayToParentStyle(accommodationItem)).toBe("accommodation");
     const accomScript = generateWhatToSayToParentScript(accommodationItem, {
       studentName: "Leo Martinez",
     });
-    expect(accomScript).toContain("We found a possible accommodation that may help with");
-    expect(accomScript).toContain("We’d like to ask the IEP team to consider");
     expect(accomScript).toContain("Leo");
-    expect(accomScript).toContain("Does that sound helpful based on what you see?");
+    expect(accomScript).toContain("2-minute visual transition warning");
+    expect(accomScript).not.toMatch(/\bplease\s+(add|establish|incorporate)\b/i);
+    expect(accomScript).not.toContain("to ensure appropriate classroom support");
+    expect((accomScript.match(/\?/g) || []).length).toBe(1);
 
     // 2. Missing goal framing
     const missingGoalItem = {
@@ -1017,15 +1018,18 @@ describe("Intel Unit Phase 2A — Vault PDF Indexing, Table Search, Citation Ver
       parentWhatWeFound:
         "The IEP describes reading difficulties, but it does not include a reading goal.",
       parentWhyWeWantIt:
-        "We need a clear way to track whether your child's reading is improving.",
+        "We need a clear way to track whether Leo's reading is improving.",
       parentWhatWeWant:
-        "A measurable reading goal based on your child's current reading skills.",
+        "Add a measurable reading fluency goal based on Leo's current reading skills.",
     };
     expect(detectWhatToSayToParentStyle(missingGoalItem)).toBe("missing_goal");
-    const goalScript = generateWhatToSayToParentScript(missingGoalItem);
-    expect(goalScript).toContain("We noticed the IEP describes reading difficulties, but we didn’t find a goal addressing it.");
-    expect(goalScript).toContain("We’d like to ask the team about adding a measurable reading goal");
-    expect(goalScript).toContain("Is this something you want us to bring up?");
+    const goalScript = generateWhatToSayToParentScript(missingGoalItem, {
+      studentName: "Leo Martinez",
+    });
+    expect(goalScript).toContain("Leo");
+    expect(goalScript).not.toContain("possible accommodation");
+    expect(goalScript).toMatch(/Would you like me to bring that up at the meeting\?|progress/i);
+    expect((goalScript.match(/\?/g) || []).length).toBe(1);
 
     // 3. Clarification needed framing + jargon cleanup
     const clarificationItem = {
@@ -1034,17 +1038,19 @@ describe("Intel Unit Phase 2A — Vault PDF Indexing, Table Search, Citation Ver
       iepSection: "Present Levels",
       parentWhatWeFound:
         "The PLAAFP states behavior does not impede learning when 1:1 adult prompt is provided",
-      parentWhyWeWantIt: "Clarify daily support needs",
+      parentWhyWeWantIt: "Clarify how often daily adult prompting is actually happening.",
       parentWhatWeWant:
-        "Can the team clarify how often 1:1 adult prompting is needed and whether an FBA should be considered?",
+        "Clarify how often 1:1 adult prompting is needed and whether an FBA should be considered.",
     };
     expect(detectWhatToSayToParentStyle(clarificationItem)).toBe("clarification");
-    const clarifyScript = generateWhatToSayToParentScript(clarificationItem);
-    expect(clarifyScript).toContain("We found something we’d like the team to explain more clearly.");
-    expect(clarifyScript).toContain("but it isn’t clear how often 1:1 adult prompting is needed");
+    const clarifyScript = generateWhatToSayToParentScript(clarificationItem, {
+      studentName: "Leo Martinez",
+    });
+    expect(clarifyScript).toContain("Leo");
     expect(clarifyScript).toContain("functional behavior assessment");
     expect(clarifyScript).not.toContain("PLAAFP");
-    expect(clarifyScript).toContain("What has your experience been?");
+    expect(clarifyScript).not.toContain("possible accommodation");
+    expect((clarifyScript.match(/\?/g) || []).length).toBe(1);
 
     // 4. Inline editing & strict preservation when regenerating suggestions or syncing findings
     const finding = {

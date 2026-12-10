@@ -80,7 +80,7 @@ export function ImportAdvocateReadyModal({
     existingDraftCount: number;
     validationErrors: string[];
   }>({
-    studentName: studentName || "Jeremiah Mitchell",
+    studentName: studentName || "Student",
     meetingTitle: "Unassigned Draft",
     isUnassignedDraft: true,
     isDuplicate: false,
@@ -138,8 +138,12 @@ export function ImportAdvocateReadyModal({
           : `Saved ${res.savedTargetsCount} Targets for ${res.studentName}`
       );
       utils.meetingWorkspace.getOrCreate.invalidate();
+      const savedTargets =
+        Array.isArray((res as any).targets) && (res as any).targets.length > 0
+          ? ((res as any).targets as AdvocateReadyImportItem[])
+          : parsedTargets.filter((t) => t.included);
       onImportTargets(
-        parsedTargets.filter((t) => t.included),
+        savedTargets,
         "replace",
         orderChoice === "imported" && importedOrder.length > 0 ? importedOrder : currentDetectedOrder
       );

@@ -11,6 +11,15 @@
  * 6. Initialize all 6 meeting tracking controls as unchecked.
  */
 
+import {
+  type ParentScriptStyleType,
+  buildConcreteTeamRequest,
+  buildPlainWhatWeFound,
+  buildPlainWhyItMatters,
+  detectBlueprintItemType,
+} from "../../shared/blueprintParentVoice";
+import { enrichTargetsSequentiallyWithWaypointVoice } from "../../shared/blueprintParentVoiceComposer";
+
 export interface ParsedAdvocateTarget {
   id: string;
   externalTargetId: string; // e.g. "TARGET-001"
@@ -26,9 +35,13 @@ export interface ParsedAdvocateTarget {
   supportingEvidence: string;
   sources: string[];
   ifTeamDisagrees: string;
+  parentWhatWeFound?: string;
   parentWhatWeWant: string;
   parentWhyWeWantIt: string;
   parentSupportingEvidence: string;
+  whatToSayToParent?: string;
+  whatToSayToParentEdited?: boolean;
+  whatToSayToParentStyle?: ParentScriptStyleType;
   meetingStatus: "NOT_DISCUSSED" | "DISCUSSED" | "APPROVED" | "AGREED" | "DENIED" | "DEFERRED" | "FOLLOW_UP";
   requestRaised: boolean;
   pwnNeeded: boolean;
@@ -489,7 +502,7 @@ export function parseAdvocateReadyDocument(
     const askSentence = (q.ask || detail?.advocateSayThis || "").replace(/^["']|["']$/g, "").trim();
     const sectionName = detail?.iepSection || q.section || "Accommodations / Supports";
 
-    const target: ParsedAdvocateTarget = {
+    const baseTarget: ParsedAdvocateTarget = {
       id: `${batchId}-${q.expandId}`,
       externalTargetId: q.expandId,
       targetName: targetLabel,
@@ -500,13 +513,14 @@ export function parseAdvocateReadyDocument(
       fullAdvocateScript: detail?.advocateSayThis || askSentence,
       putItHereLocation: detail?.putItHere || sectionName,
       possibleIepWording: detail?.possibleIepWording || "",
-      whyWeWantIt: detail?.why || "To support educational progress.",
-      supportingEvidence: detail?.evidence || "Documented case records.",
+      whyWeWantIt: detail?.why || "",
+      supportingEvidence: detail?.evidence || "",
       sources: detail?.source ? [detail.source] : [fileName || "Imported Advocate Ready"],
       ifTeamDisagrees: detail?.ifTeamDisagrees || "If refused, request Prior Written Notice documenting the refusal rationale.",
-      parentWhatWeWant: targetLabel,
-      parentWhyWeWantIt: detail?.why || "To ensure appropriate classroom support.",
-      parentSupportingEvidence: detail?.evidence || "Evaluations and observations.",
+      parentWhatWeFound: "",
+      parentWhatWeWant: "",
+      parentWhyWeWantIt: "",
+      parentSupportingEvidence: detail?.evidence || detail?.source || "",
       meetingStatus: "NOT_DISCUSSED",
       requestRaised: false,
       pwnNeeded: false,
@@ -518,8 +532,12 @@ export function parseAdvocateReadyDocument(
       reviewReason: targetValidationErrors.length > 0 ? targetValidationErrors.join(" ") : undefined,
       validationErrors: targetValidationErrors,
     };
+    baseTarget.parentWhatWeWant = buildConcreteTeamRequest(baseTarget);
+    baseTarget.parentWhatWeFound = buildPlainWhatWeFound(baseTarget);
+    baseTarget.parentWhyWeWantIt = buildPlainWhyItMatters(baseTarget);
+    baseTarget.whatToSayToParentStyle = detectBlueprintItemType(baseTarget);
 
-    parsedTargets.push(target);
+    parsedTargets.push(baseTarget);
   });
 
   // Check for orphan detailed blocks not in Quick List
@@ -550,15 +568,17 @@ export function parseAdvocateReadyDocument(
         "ESY & Transportation",
       ];
 
+  const enriched = enrichTargetsSequentiallyWithWaypointVoice(parsedTargets);
+
   return {
-    success: validationErrors.length === 0 && parsedTargets.length > 0,
+    success: validationErrors.length === 0 && enriched.updatedTargets.length > 0,
     detectedOrder: finalDetectedOrder,
-    targets: parsedTargets,
+    targets: enriched.updatedTargets,
     additionalItems,
-    totalTargetsCount: parsedTargets.length,
+    totalTargetsCount: enriched.updatedTargets.length,
     validationErrors,
     batchId,
-    rawSummary: `Parsed ${parsedTargets.length} targets across ${finalDetectedOrder.length} IEP sections.`,
+    rawSummary: `Parsed ${enriched.updatedTargets.length} targets across ${finalDetectedOrder.length} IEP sections.`,
   };
 }
 
@@ -665,24 +685,26 @@ export function parseFlexibleAdvocateDocument(
         }
 
         const extId = `TARGET-${String(targetIndex).padStart(3, "0")}`;
-        targets.push({
+        const cleanContent = content.replace(/^["']|["']$/g, "").trim();
+        const flexTarget: ParsedAdvocateTarget = {
           id: `${batchId}-${extId}`,
           externalTargetId: extId,
           targetName: targetLabel.replace(/^["']|["']$/g, "").trim(),
           iepSection: activeSection,
           sectionOrder: detectedSections.indexOf(activeSection) + 1 || targetIndex,
           targetOrder: targetIndex,
-          quickAdvocateSayThis: `We request that the team document: "${content.replace(/^["']|["']$/g, "")}"`,
-          fullAdvocateScript: `We are requesting that ${content.replace(/^["']|["']$/g, "")}.`,
+          quickAdvocateSayThis: `We request that the team document: "${cleanContent}"`,
+          fullAdvocateScript: `We are requesting that ${cleanContent}.`,
           putItHereLocation: activeSection,
-          possibleIepWording: content,
-          whyWeWantIt: "To ensure necessary accommodations and supports are clearly codified in the plan.",
-          supportingEvidence: fileName || "Section 504 / IEP source records.",
+          possibleIepWording: cleanContent,
+          whyWeWantIt: cleanContent,
+          supportingEvidence: cleanContent,
           sources: [fileName || "Imported Advocate Document"],
           ifTeamDisagrees: "If refused, please provide Prior Written Notice under 34 CFR §300.503 explaining the refusal rationale.",
-          parentWhatWeWant: targetLabel,
-          parentWhyWeWantIt: "To remove educational barriers for the student.",
-          parentSupportingEvidence: "Documented evaluation and functional needs.",
+          parentWhatWeFound: cleanContent,
+          parentWhatWeWant: cleanContent,
+          parentWhyWeWantIt: "",
+          parentSupportingEvidence: fileName || "Imported Advocate Document",
           meetingStatus: "NOT_DISCUSSED",
           requestRaised: false,
           pwnNeeded: false,
@@ -690,7 +712,10 @@ export function parseFlexibleAdvocateDocument(
           followUpNeeded: false,
           included: true,
           validationErrors: [],
-        });
+        };
+        flexTarget.parentWhatWeWant = buildConcreteTeamRequest(flexTarget);
+        flexTarget.whatToSayToParentStyle = detectBlueprintItemType(flexTarget);
+        targets.push(flexTarget);
         targetIndex++;
       }
     }
@@ -704,21 +729,22 @@ export function parseFlexibleAdvocateDocument(
       targets.push({
         id: `${batchId}-${extId}`,
         externalTargetId: extId,
-        targetName: `${sec} Review & Accommodation Codification`,
+        targetName: `${sec} Review & Plan Update`,
         iepSection: sec,
         sectionOrder: idx + 1,
         targetOrder: idx + 1,
-        quickAdvocateSayThis: `We are requesting an updated review of the student's needs under ${sec} with formal accommodation wording.`,
-        fullAdvocateScript: `We are reviewing ${sec} from the school district plan to ensure all necessary accommodations, supports, and services are preserved and clearly measurable.`,
+        quickAdvocateSayThis: `Review the student's current needs under ${sec} and write clear, measurable wording into the plan.`,
+        fullAdvocateScript: `We are reviewing ${sec} from the school district plan to confirm required supports and services are written clearly.`,
         putItHereLocation: sec,
-        possibleIepWording: `The team reviewed ${sec} and confirmed all required student supports and accommodations are actively implemented across all educational settings.`,
-        whyWeWantIt: `Ensure comprehensive compliance and clarity for ${sec} across all academic and extracurricular settings.`,
-        supportingEvidence: fileName || "Section 504 Plan / IEP Records",
+        possibleIepWording: `The team reviewed ${sec} and documented specific, measurable supports across school settings.`,
+        whyWeWantIt: `${sec} was flagged in the imported source notes for team review.`,
+        supportingEvidence: fileName || "Imported Plan Source Notes",
         sources: [fileName || "Imported Plan Source Notes"],
         ifTeamDisagrees: `If the team proposes removing or altering supports under ${sec}, please provide Prior Written Notice with the objective data justifying the change.`,
-        parentWhatWeWant: `Clear and enforceable supports in ${sec}`,
-        parentWhyWeWantIt: "To protect the student's educational access and well-being.",
-        parentSupportingEvidence: "504 Plan and evaluation records.",
+        parentWhatWeFound: `${sec} was flagged in the imported notes for review with the team.`,
+        parentWhatWeWant: `Review ${sec} with the team and write specific, measurable wording into the plan.`,
+        parentWhyWeWantIt: "",
+        parentSupportingEvidence: fileName || "Imported Plan Source Notes",
         meetingStatus: "NOT_DISCUSSED",
         requestRaised: false,
         pwnNeeded: false,
@@ -741,24 +767,25 @@ export function parseFlexibleAdvocateDocument(
       const extId = `TARGET-${String(idx + 1).padStart(3, "0")}`;
       const firstSentence = chunk.split(".")[0];
       const targetLabel = firstSentence.split(" ").slice(0, 7).join(" ");
-      targets.push({
+      const chunkTarget: ParsedAdvocateTarget = {
         id: `${batchId}-${extId}`,
         externalTargetId: extId,
         targetName: targetLabel || `Target ${idx + 1}`,
-        iepSection: "Accommodations / Supports",
+        iepSection: "Present Levels / Academics",
         sectionOrder: idx + 1,
         targetOrder: idx + 1,
-        quickAdvocateSayThis: `We request that the team include: "${chunk}"`,
-        fullAdvocateScript: `We are requesting the following accommodation: ${chunk}`,
-        putItHereLocation: "Accommodations / Supports",
+        quickAdvocateSayThis: chunk,
+        fullAdvocateScript: chunk,
+        putItHereLocation: "Relevant IEP Section",
         possibleIepWording: chunk,
-        whyWeWantIt: "To remove educational barriers and support student progress.",
-        supportingEvidence: fileName || "Imported Case Records",
+        whyWeWantIt: chunk,
+        supportingEvidence: chunk,
         sources: [fileName || "Imported Advocate Document"],
         ifTeamDisagrees: "If refused, please provide Prior Written Notice under 34 CFR §300.503.",
-        parentWhatWeWant: targetLabel,
-        parentWhyWeWantIt: "To support the student's learning needs.",
-        parentSupportingEvidence: "School and parent records.",
+        parentWhatWeFound: chunk,
+        parentWhatWeWant: chunk,
+        parentWhyWeWantIt: "",
+        parentSupportingEvidence: fileName || "Imported Advocate Document",
         meetingStatus: "NOT_DISCUSSED",
         requestRaised: false,
         pwnNeeded: false,
@@ -766,7 +793,10 @@ export function parseFlexibleAdvocateDocument(
         followUpNeeded: false,
         included: true,
         validationErrors: [],
-      });
+      };
+      chunkTarget.parentWhatWeWant = buildConcreteTeamRequest(chunkTarget);
+      chunkTarget.whatToSayToParentStyle = detectBlueprintItemType(chunkTarget);
+      targets.push(chunkTarget);
     });
   }
 
@@ -784,14 +814,16 @@ export function parseFlexibleAdvocateDocument(
           "ESY & Transportation",
         ];
 
+  const enrichedFlex = enrichTargetsSequentiallyWithWaypointVoice(targets);
+
   return {
-    success: targets.length > 0,
+    success: enrichedFlex.updatedTargets.length > 0,
     detectedOrder: finalDetectedOrder,
-    targets,
+    targets: enrichedFlex.updatedTargets,
     additionalItems,
-    totalTargetsCount: targets.length,
+    totalTargetsCount: enrichedFlex.updatedTargets.length,
     validationErrors: [],
     batchId,
-    rawSummary: `Parsed ${targets.length} targets across ${finalDetectedOrder.length} sections from document notes.`,
+    rawSummary: `Parsed ${enrichedFlex.updatedTargets.length} targets across ${finalDetectedOrder.length} sections from document notes.`,
   };
 }

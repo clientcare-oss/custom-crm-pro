@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Printer, Mail, HeartHandshake, Target, Lightbulb, FileBarChart2, X, Check, Copy, Bookmark } from "lucide-react";
 import type { MeetingTarget } from "../types";
+import { buildConcreteTeamRequest, buildPlainWhatWeFound, buildPlainWhyItMatters } from "@shared/blueprintParentVoice";
 import { openPrintDialog } from "../print/PrintableMeetingDocument";
 import { toast } from "sonner";
 
@@ -118,24 +119,21 @@ export function ParentFriendlyPreviewModal({
                   (target as any).status === "APPROVED";
                 const sanitize = (s: string) =>
                   s
-                    .replace(/\b(AI[- ]generated|AI[- ]prepared|LLM|human[- ]verified|automated\s+pipeline|local\s+worker|QA\s+exception)\b/gi, "")
                     .replace(/\b(Crofty|AI[- ]generated|AI[- ]prepared|LLM|human[- ]verified|automated\s+pipeline|local\s+worker|QA\s+exception)\b/gi, "")
                     .replace(/\s{2,}/g, " ")
                     .trim();
                 const whatWeFound = sanitize(
-                  target.parentWhatWeFound ||
+                  buildPlainWhatWeFound(target) ||
                   target.parentSupportingEvidence ||
                   target.supportingEvidence ||
                   "Educational area identified for collaborative team discussion."
                 );
                 const whatWeWant = sanitize(
-                  target.parentWhatWeWant ||
-                  target.targetName
+                  buildConcreteTeamRequest(target)
                 );
                 const whyWeWantIt = sanitize(
-                  target.parentWhyWeWantIt ||
-                  target.whyWeWantIt ||
-                  "To support meaningful educational progress and access in the classroom."
+                  buildPlainWhyItMatters(target) ||
+                  "Helps the team align support with current student data."
                 );
                 const parentInput =
                   target.parentInput ||
@@ -178,160 +176,138 @@ export function ParentFriendlyPreviewModal({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {/* 1. WHAT WE FOUND */}
-                      <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-blue-300 uppercase tracking-wider mb-1">
-                          <FileBarChart2 className="w-3.5 h-3.5 text-blue-300" />
-                          <span>WHAT WE FOUND</span>
-                          {target.concernOriginalWords ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                              <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                                <div className="text-[10.5px] font-bold text-[#F5B544] uppercase tracking-wider mb-1">
-                                  YOUR WORDS
-                                </div>
-                                <p className="text-xs text-white leading-relaxed">
-                                  “{target.concernOriginalWords}”
-                                </p>
-                                {target.concernParentCorrection && (
-                                  <p className="text-xs text-emerald-300 mt-1.5">
-                                    <strong>Your clarification:</strong> “{target.concernParentCorrection}”
-                                  </p>
-                                )}
-                              </div>
-                              <p className="text-xs text-blue-100 leading-relaxed">
-                                {whatWeFound}
-                              </p>
-                              <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                                <div className="text-[10.5px] font-bold text-blue-300 uppercase tracking-wider mb-1">
-                                  WHAT WE CHECKED
-                                </div>
-                                <p className="text-xs text-blue-100 leading-relaxed">
-                                  {sanitize(
-                                    target.concernWhatWeChecked ||
-                                    target.parentSupportingEvidence ||
-                                    "We reviewed the school records on file for this question."
-                                  )}
-                                </p>
-                              </div>
-                              <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                                <div className="text-[10.5px] font-bold text-amber-300 uppercase tracking-wider mb-1">
-                                  WHAT WE FOUND OR STILL NEED
-                                </div>
-                                <p className="text-xs text-blue-100 leading-relaxed">
-                                  {sanitize(target.concernWhatWeFoundOrStillNeed || whatWeFound)}
-                                </p>
-                              </div>
-                              <div className="bg-[#092244] border border-emerald-500/30 rounded-lg p-3.5">
-                                <div className="text-[10.5px] font-bold text-emerald-400 uppercase tracking-wider mb-1">
-                                  WHAT YOU WANT TO ASK
-                                </div>
-                                <p className="text-xs font-semibold text-white leading-relaxed">
-                                  {sanitize(target.concernWhatYouWantToAsk || whatWeWant)}
-                                </p>
-                              </div>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {/* 1. WHAT WE FOUND */}
-                                <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                                  <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-blue-300 uppercase tracking-wider mb-1">
-                                    <FileBarChart2 className="w-3.5 h-3.5 text-blue-300" />
-                                    <span>WHAT WE FOUND</span>
-                                  </div>
-                                  <p className="text-xs text-blue-100 leading-relaxed">
-                                    {whatWeFound}
-                                  </p>
-                                </div>
-
-                                {/* 2. WHY IT MATTERS */}
-                                <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                                  <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#F5B544] uppercase tracking-wider mb-1">
-                                    <Lightbulb className="w-3.5 h-3.5 text-[#F5B544]" />
-                                    <span>WHY IT MATTERS</span>
-                                    {/* 2. WHY IT MATTERS */}
-                                    <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                                      <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#F5B544] uppercase tracking-wider mb-1">
-                                        <Lightbulb className="w-3.5 h-3.5 text-[#F5B544]" />
-                                        <span>WHY IT MATTERS</span>
-                                      </div>
-                                      <p className="text-xs text-blue-100 leading-relaxed">
-                                        {whyWeWantIt}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <p className="text-xs text-blue-100 leading-relaxed">
-                                    {whyWeWantIt}
-                                  </p>
-                                </div>
-                              </div>
-
-                              {/* 3. WHAT WE WANT TO ASK FOR */}
-                              <div className="bg-[#092244] border border-emerald-500/30 rounded-lg p-3.5">
-                                <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-1">
-                                  <Target className="w-3.5 h-3.5 text-emerald-400" />
-                                  <span>WHAT WE WANT TO ASK FOR</span>
-                                </div>
-                                <p className="text-xs font-semibold text-white leading-relaxed">
-                                  {whatWeWant}
-                                </p>
-                              </div>
-                              {/* 3. WHAT WE WANT TO ASK FOR */}
-                              <div className="bg-[#092244] border border-emerald-500/30 rounded-lg p-3.5">
-                                <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-1">
-                                  <Target className="w-3.5 h-3.5 text-emerald-400" />
-                                  <span>WHAT WE WANT TO ASK FOR</span>
-                                </div>
-                                <p className="text-xs font-semibold text-white leading-relaxed">
-                                  {whatWeWant}
-                                </p>
-                              </div>
-                            </>
+                    {target.concernOriginalWords ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {/* 1. YOUR WORDS */}
+                        <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
+                          <div className="text-[10.5px] font-bold text-[#F5B544] uppercase tracking-wider mb-1">
+                            YOUR WORDS
+                          </div>
+                          <p className="text-xs text-white leading-relaxed">
+                            “{target.concernOriginalWords}”
+                          </p>
+                          {target.concernParentCorrection && (
+                            <p className="text-xs text-emerald-300 mt-1.5">
+                              <strong>Your clarification:</strong> “{target.concernParentCorrection}”
+                            </p>
                           )}
+                        </div>
 
-                          {/* 4. YOUR INPUT & SUPPORTING EVIDENCE */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                              <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#FFE394] uppercase tracking-wider mb-1">
-                                <span>💬 YOUR INPUT</span>
-                              </div>
-                              <p className="text-xs text-blue-100 leading-relaxed">
-                                {parentInput}
-                              </p>
-                            </div>
+                        {/* 2. WHAT WE CHECKED */}
+                        <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
+                          <div className="text-[10.5px] font-bold text-blue-300 uppercase tracking-wider mb-1">
+                            WHAT WE CHECKED
+                          </div>
+                          <p className="text-xs text-blue-100 leading-relaxed">
+                            {sanitize(
+                              target.concernWhatWeChecked ||
+                              target.parentSupportingEvidence ||
+                              "We reviewed the school records on file for this question."
+                            )}
+                          </p>
+                        </div>
 
-                            <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
-                              <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-blue-300 uppercase tracking-wider mb-1">
-                                <span>📊 SUPPORTING EVIDENCE</span>
-                              </div>
-                              <p className="text-xs text-blue-200 leading-relaxed">
-                                {evidence}
-                              </p>
+                        {/* 3. WHAT WE FOUND OR STILL NEED */}
+                        <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
+                          <div className="text-[10.5px] font-bold text-amber-300 uppercase tracking-wider mb-1">
+                            WHAT WE FOUND OR STILL NEED
+                          </div>
+                          <p className="text-xs text-blue-100 leading-relaxed">
+                            {sanitize(target.concernWhatWeFoundOrStillNeed || whatWeFound)}
+                          </p>
+                        </div>
+
+                        {/* 4. WHAT YOU WANT TO ASK */}
+                        <div className="bg-[#092244] border border-emerald-500/30 rounded-lg p-3.5">
+                          <div className="text-[10.5px] font-bold text-emerald-400 uppercase tracking-wider mb-1">
+                            WHAT YOU WANT TO ASK
+                          </div>
+                          <p className="text-xs font-semibold text-white leading-relaxed">
+                            {sanitize(target.concernWhatYouWantToAsk || whatWeWant)}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {/* 1. WHAT WE FOUND */}
+                          <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
+                            <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-blue-300 uppercase tracking-wider mb-1">
+                              <FileBarChart2 className="w-3.5 h-3.5 text-blue-300" />
+                              <span>WHAT WE FOUND</span>
                             </div>
+                            <p className="text-xs text-blue-100 leading-relaxed">
+                              {whatWeFound}
+                            </p>
+                          </div>
+
+                          {/* 2. WHY IT MATTERS */}
+                          <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
+                            <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#F5B544] uppercase tracking-wider mb-1">
+                              <Lightbulb className="w-3.5 h-3.5 text-[#F5B544]" />
+                              <span>WHY IT MATTERS</span>
+                            </div>
+                            <p className="text-xs text-blue-100 leading-relaxed">
+                              {whyWeWantIt}
+                            </p>
                           </div>
                         </div>
-                        );
-              })}
-                      </div>
-                    </div>
 
-                    {/* Footer */}
-                    <div className="px-6 py-3.5 border-t border-[#0E3E75] bg-[#071C3C] flex items-center justify-between gap-4">
-                      <div className="text-xs text-blue-300/70">
-                        Parent-friendly output is optional and only shared upon intentional advocate action.
+                        {/* 3. WHAT WE WANT TO ASK FOR */}
+                        <div className="bg-[#092244] border border-emerald-500/30 rounded-lg p-3.5">
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-1">
+                            <Target className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>WHAT WE WANT TO ASK FOR</span>
+                          </div>
+                          <p className="text-xs font-semibold text-white leading-relaxed">
+                            {whatWeWant}
+                          </p>
+                        </div>
+                      </>
+                    )}
+
+                    {/* 4. YOUR INPUT & SUPPORTING EVIDENCE */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
+                        <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#FFE394] uppercase tracking-wider mb-1">
+                          <span>💬 YOUR INPUT</span>
+                        </div>
+                        <p className="text-xs text-blue-100 leading-relaxed">
+                          {parentInput}
+                        </p>
                       </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={onClose}
-                        className="text-xs border-[#144A7E] bg-[#092244] text-white hover:bg-[#0E3E75] cursor-pointer"
-                      >
-                        Close Preview
-                      </Button>
+
+                      <div className="bg-[#092244]/70 border border-[#103E70] rounded-lg p-3.5">
+                        <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-blue-300 uppercase tracking-wider mb-1">
+                          <span>📊 SUPPORTING EVIDENCE</span>
+                        </div>
+                        <p className="text-xs text-blue-200 leading-relaxed">
+                          {evidence}
+                        </p>
+                      </div>
                     </div>
-                  </DialogContent>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="px-6 py-3.5 border-t border-[#0E3E75] bg-[#071C3C] flex items-center justify-between gap-4">
+            <div className="text-xs text-blue-300/70">
+              Parent-friendly output is optional and only shared upon intentional advocate action.
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+              className="text-xs border-[#144A7E] bg-[#092244] text-white hover:bg-[#0E3E75] cursor-pointer"
+            >
+              Close Preview
+            </Button>
+          </div>
+        </DialogContent>
       </Dialog>
 
             {/* Email to Client Intentional Confirmation Modal */}

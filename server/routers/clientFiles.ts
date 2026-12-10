@@ -6,6 +6,7 @@ import {
   router,
   publicProcedure,
   protectedProcedure,
+  vaultActorProcedure,
   staffProcedure,
   adminProcedure,
   portalProcedure,
@@ -17,7 +18,11 @@ import {
   setClientFileVisibility,
   type FileVisibilityClassification,
 } from "../db/fileVisibility";
-import { checkBackendCaseAccess, checkBackendActionPermission } from "../_core/staffAccess";
+import {
+  checkBackendCaseAccess,
+  checkBackendActionPermission,
+  isStaffAssignedToStudentCase,
+} from "../_core/staffAccess";
 import { ENV } from "../_core/env";
 import { storagePut } from "../storage";
 import { notifyOwner } from "../_core/notification";
@@ -39,6 +44,12 @@ import {
   compareDates,
   deriveSchoolYear,
 } from "../services/documentReadingService";
+import {
+  getVaultScanSessionByFileId,
+  getVaultScanSessionById,
+  listVaultScanSessionsForStudent,
+  processVaultScanOcrJob,
+} from "../services/searchablePdfOcrService";
 
 // In-memory acknowledgment tracker for tests/offline resilience
 const inMemoryAcknowledgments = new Map<string, {
@@ -148,6 +159,32 @@ async function assertVaultAccess(
         message: "Modifying Student Document Vault & IEP files is restricted for your role.",
       });
     }
+
+    // Strict case-assignment isolation for non-admin advocates (unrelated advocates are blocked!)
+    if (ctx.staffAccess.primaryRole === "advocate" && !ctx.staffAccess.hasAdminAccess) {
+      const targetIds: number[] = [];
+      if (options.studentId && options.studentId > 0) targetIds.push(options.studentId);
+      if (options.clientId && options.clientId > 0) targetIds.push(options.clientId);
+      if (options.fileId && options.fileId > 0) {
+        const file = await findVaultFileById(options.fileId);
+        if (file?.studentContactId) targetIds.push(Number(file.studentContactId));
+        if (file?.clientId) targetIds.push(Number(file.clientId));
+      }
+      if (options.familyId && options.familyId > 0) {
+        const fam = await findIepFamilyById(options.familyId);
+        if (fam?.studentContactId) targetIds.push(Number(fam.studentContactId));
+      }
+      // If caller passed an explicit target case/file/student, enforce strict assignment isolation
+      if (targetIds.length > 0) {
+        const assigned = await isStaffAssignedToStudentCase(ctx.staffAccess, targetIds);
+        if (!assigned) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Access denied: you are not assigned as an advocate on this student case.",
+          });
+        }
+      }
+    }
     return;
   }
 
@@ -208,6 +245,44 @@ async function assertVaultAccess(
   }
 }
 
+async function buildEnrichedCaseVaultFileList(clientId: number): Promise<any[]> {
+  const dbFiles = await db.getClientFilesByClient(clientId);
+  const memFiles = inMemoryVaultFiles.get(clientId) || [];
+  const seenKeys = new Set<string>();
+  const merged: any[] = [];
+  for (const f of [...(dbFiles || []), ...memFiles]) {
+    const dedup = String(f.fileKey || f.fileUrl || f.id);
+    if (seenKeys.has(dedup)) continue;
+    seenKeys.add(dedup);
+    merged.push(f);
+  }
+  const scanSessions = await listVaultScanSessionsForStudent(clientId);
+  const scanByFileId = new Map<number, any>();
+  const scanByKey = new Map<string, any>();
+  for (const s of scanSessions) {
+    if (s.fileId) scanByFileId.set(Number(s.fileId), s);
+    if (s.fileKey) scanByKey.set(s.fileKey, s);
+  }
+  return merged.map((file) => {
+    const scan =
+      scanByFileId.get(Number(file.id)) ||
+      (file.fileKey ? scanByKey.get(String(file.fileKey)) : undefined);
+    return scan
+      ? {
+          ...file,
+          scanSessionId: scan.scanSessionId,
+          pageCount: scan.pageCount,
+          ocrStatus: scan.ocrStatus,
+          ocrProvider: scan.ocrProvider,
+          ocrPagesCompleted: scan.ocrPagesCompleted,
+          ocrPagesTotal: scan.ocrPagesTotal,
+          ocrErrorMessage: scan.ocrErrorMessage,
+          searchablePdfReady: scan.searchablePdfReady,
+        }
+      : file;
+  });
+}
+
 export const clientFilesRouter = router({
   /**
    * Status-aware Document Vault telemetry:
@@ -215,7 +290,7 @@ export const clientFilesRouter = router({
    * whether the pre-enrollment acknowledgment has already been accepted,
    * and provides a smart inventory of which key documents are currently on file.
    */
-  getVaultStatus: protectedProcedure
+  getVaultStatus: vaultActorProcedure
     .input(
       z.object({
         studentId: z.number().optional(),
@@ -494,8 +569,26 @@ export const clientFilesRouter = router({
 
   listForAdmin: adminProcedure
     .input(z.object({ clientId: z.number() }))
-    .query(async ({ input }) => {
-      return await db.getClientFilesByClient(input.clientId);
+    .query(async ({ ctx, input }) => {
+      await assertVaultAccess(ctx, {
+        studentId: input.clientId,
+        minStaffLevel: "view",
+      });
+      return await buildEnrichedCaseVaultFileList(input.clientId);
+    }),
+
+  /**
+   * Staff/Advocate Case Document Vault listing — accessible to assigned advocates & staff with
+   * case file view access (including non-admin advocates), enforcing strict staff/case boundaries.
+   */
+  listForCase: staffProcedure
+    .input(z.object({ clientId: z.number() }))
+    .query(async ({ ctx, input }) => {
+      await assertVaultAccess(ctx, {
+        studentId: input.clientId,
+        minStaffLevel: "view",
+      });
+      return await buildEnrichedCaseVaultFileList(input.clientId);
     }),
 
   listByProject: adminProcedure
@@ -508,7 +601,7 @@ export const clientFilesRouter = router({
    * Comprehensive Status-Aware Document Vault Lister:
    * Returns all documents in the vault along with classification, origin tag, and review status.
    */
-  listVault: protectedProcedure
+  listVault: vaultActorProcedure
     .input(
       z.object({
         clientId: z.number().optional(),
@@ -522,9 +615,23 @@ export const clientFilesRouter = router({
         minStaffLevel: "view",
       });
       const targetClientId = input?.studentId || input?.clientId || ctx.user.id;
-      let files = await db.getClientFilesByClient(targetClientId);
-      if (!files || files.length === 0) {
-        files = inMemoryVaultFiles.get(targetClientId) || [];
+      const dbFiles = await db.getClientFilesByClient(targetClientId);
+      const memFiles = inMemoryVaultFiles.get(targetClientId) || [];
+      const seenKeys = new Set<string>();
+      const files: any[] = [];
+      for (const f of [...(dbFiles || []), ...memFiles]) {
+        const dedup = String(f.fileKey || f.fileUrl || f.id);
+        if (seenKeys.has(dedup)) continue;
+        seenKeys.add(dedup);
+        files.push(f);
+      }
+
+      const scanSessions = await listVaultScanSessionsForStudent(targetClientId);
+      const scanByFileId = new Map<number, any>();
+      const scanByKey = new Map<string, any>();
+      for (const s of scanSessions) {
+        if (s.fileId) scanByFileId.set(Number(s.fileId), s);
+        if (s.fileKey) scanByKey.set(s.fileKey, s);
       }
 
       const isStaffCaller = Boolean(ctx.staffAccess?.isStaff);
@@ -533,6 +640,9 @@ export const clientFilesRouter = router({
       return await Promise.all(
         scopedFiles.map(async (file) => {
           const classified = classifyDocument(file.fileName || "");
+          const scan =
+            scanByFileId.get(Number(file.id)) ||
+            (file.fileKey ? scanByKey.get(String(file.fileKey)) : undefined);
           const visibleToClient = isStaffCaller
             ? await isFileVisibleToClient({
                 id: file.id,
@@ -562,6 +672,14 @@ export const clientFilesRouter = router({
             isCurrentPlan: file.isCurrentPlan || (classified.isCurrentPlanCandidate ? 1 : 0),
             visibleToClient,
             uploadedAt: file.uploadedAt || new Date().toISOString(),
+            scanSessionId: scan?.scanSessionId ?? null,
+            pageCount: scan?.pageCount ?? null,
+            ocrStatus: scan?.ocrStatus ?? null,
+            ocrProvider: scan?.ocrProvider ?? null,
+            ocrPagesCompleted: scan?.ocrPagesCompleted ?? null,
+            ocrPagesTotal: scan?.ocrPagesTotal ?? null,
+            ocrErrorMessage: scan?.ocrErrorMessage ?? null,
+            searchablePdfReady: Boolean(scan?.searchablePdfReady),
           };
         })
       );
@@ -751,11 +869,12 @@ export const clientFilesRouter = router({
         ? (input.visibleToClient ?? true)
         : true;
 
-      // Save file metadata to database
+      // Save file metadata to database (omit hardcoded `id` so D1/SQLite auto-increments cleanly without cold-start PK collisions)
       let savedResult: any;
       if (database) {
         try {
-          savedResult = await db.createClientFile(fileDataRecord);
+          const { id: _omitId, ...dbInsertRecord } = fileDataRecord;
+          savedResult = await db.createClientFile(dbInsertRecord);
         } catch (e) {
           console.warn("[DocumentVault] DB insert error, using local fallback:", e);
         }
@@ -774,19 +893,22 @@ export const clientFilesRouter = router({
         });
       }
 
-      // Maintain in-memory vault files
-      const existing = inMemoryVaultFiles.get(ctx.user.id) || [];
+      // Maintain in-memory vault files under both uploader and target student IDs
       const mockRecord = {
         ...fileDataRecord,
+        id: persistedFileId,
         visibleToClient: resolvedVisibleToClient,
         uploadedAt: new Date(),
       };
-      inMemoryVaultFiles.set(ctx.user.id, [mockRecord, ...existing]);
+      for (const bucketId of Array.from(new Set([ctx.user.id, ...(input.studentId ? [input.studentId] : [])]))) {
+        const existing = inMemoryVaultFiles.get(bucketId) || [];
+        inMemoryVaultFiles.set(bucketId, [mockRecord, ...existing]);
+      }
 
       // Save structured analysis record (Cost & Processing Control)
       const analysisRecord = {
         id: nextAnalysisId++,
-        fileId,
+        fileId: persistedFileId,
         studentContactId: targetStudentId,
         nativeTextStatus: nativeExtraction.status,
         ocrRan,
@@ -815,10 +937,11 @@ export const clientFilesRouter = router({
         updatedAt: new Date(),
       };
 
-      inMemoryVaultAnalyses.set(fileId, analysisRecord);
+      inMemoryVaultAnalyses.set(persistedFileId, analysisRecord);
       if (database) {
         try {
-          await database.insert(documentVaultAnalyses).values(analysisRecord);
+          const { id: _omitAnalysisId, ...dbAnalysisInsert } = analysisRecord;
+          await database.insert(documentVaultAnalyses).values(dbAnalysisInsert);
         } catch {}
       }
 
@@ -831,9 +954,9 @@ export const clientFilesRouter = router({
             studentContactId: targetStudentId,
             clientId: ctx.user.id,
             schoolYear: aiAnalysis.schoolYear || deriveSchoolYear(documentDate),
-            baseIepDocumentId: isBaseIep ? fileId : null,
+            baseIepDocumentId: isBaseIep ? persistedFileId : null,
             baseIepDate: isBaseIep ? documentDate : null,
-            latestVersionDocumentId: fileId,
+            latestVersionDocumentId: persistedFileId,
             latestVersionDate: documentDate,
             latestVersionType: isAmendment ? "IEP Amendment" : "Annual IEP",
             isCurrentIep: 1,
@@ -847,7 +970,8 @@ export const clientFilesRouter = router({
 
           if (database) {
             try {
-              await database.insert(iepFamilies).values(newFamilyRecord);
+              const { id: _omitFamId, ...dbFamInsert } = newFamilyRecord;
+              await database.insert(iepFamilies).values(dbFamInsert);
             } catch {}
           }
         } else if (isAmendment && comparisonResult.outcome === "amendment_connected") {
@@ -855,7 +979,7 @@ export const clientFilesRouter = router({
           const updatedFamily = {
             ...existingCurrentFamily,
             latestVersionDocumentId: comparisonResult.isLatestVersion
-              ? fileId
+              ? persistedFileId
               : existingCurrentFamily.latestVersionDocumentId,
             latestVersionDate: comparisonResult.isLatestVersion
               ? documentDate
@@ -886,7 +1010,7 @@ export const clientFilesRouter = router({
           // Newer IEP candidate detected!
           const updatedFamily = {
             ...existingCurrentFamily,
-            pendingReviewDocumentId: fileId,
+            pendingReviewDocumentId: persistedFileId,
             pendingReviewDate: documentDate,
             pendingReviewReason: "Possible Newer IEP Detected",
             updatedAt: new Date(),
@@ -903,7 +1027,7 @@ export const clientFilesRouter = router({
               await database
                 .update(iepFamilies)
                 .set({
-                  pendingReviewDocumentId: fileId,
+                  pendingReviewDocumentId: persistedFileId,
                   pendingReviewDate: documentDate,
                   pendingReviewReason: "Possible Newer IEP Detected",
                 })
@@ -918,7 +1042,7 @@ export const clientFilesRouter = router({
         try {
           const { triggerAutomationFlow } = await import("../db/automations");
           await triggerAutomationFlow("file_completed", autoTargetId, false, {
-            eventKey: `vault_upload_${fileId}_${autoTargetId}`,
+            eventKey: `vault_upload_${persistedFileId}_${autoTargetId}`,
             fileName: input.fileName,
           });
         } catch (autoErr) {
@@ -1370,6 +1494,101 @@ export const clientFilesRouter = router({
       });
 
       return created;
+    }),
+
+  /**
+   * Real-time OCR & Searchable PDF status lookup for a scanned Document Vault file.
+   * Accessible to both the owning parent and authorized Waypoint staff/advocates.
+   */
+  getScanStatus: vaultActorProcedure
+    .input(
+      z.object({
+        scanSessionId: z.string().min(1).optional(),
+        fileId: z.number().int().positive().optional(),
+        studentId: z.number().int().positive().optional(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      const session = input.scanSessionId
+        ? await getVaultScanSessionById(input.scanSessionId)
+        : input.fileId
+        ? await getVaultScanSessionByFileId(input.fileId)
+        : null;
+
+      if (!session) {
+        return null;
+      }
+
+      await assertVaultAccess(ctx, {
+        studentId: session.studentContactId,
+        minStaffLevel: "view",
+      });
+
+      return {
+        scanSessionId: session.scanSessionId,
+        fileId: session.fileId,
+        fileName: session.fileName,
+        fileUrl: session.fileUrl,
+        fileSize: session.fileSize,
+        pageCount: session.pageCount,
+        ocrStatus: session.ocrStatus,
+        ocrProvider: session.ocrProvider,
+        ocrPagesCompleted: session.ocrPagesCompleted,
+        ocrPagesTotal: session.ocrPagesTotal,
+        ocrErrorMessage: session.ocrErrorMessage,
+        ocrAttempts: session.ocrAttempts,
+        searchablePdfReady: session.searchablePdfReady,
+        accessibleToAdvocate: Boolean(session.fileId && session.status === "saved"),
+        storagePath: session.uploadMode === "r2_presign" ? "r2" : "d1_vault_file_chunks",
+        updatedAt: session.updatedAt,
+      };
+    }),
+
+  /**
+   * Retries text recognition (OCR) on a saved scanned PDF without creating any duplicate file.
+   * Respects Waypoint's privacy policy (fail-closed `local_only_ai` stays `awaiting_local_worker`).
+   */
+  retryScanOcr: vaultActorProcedure
+    .input(
+      z.object({
+        scanSessionId: z.string().min(1).optional(),
+        fileId: z.number().int().positive().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const session = input.scanSessionId
+        ? await getVaultScanSessionById(input.scanSessionId)
+        : input.fileId
+        ? await getVaultScanSessionByFileId(input.fileId)
+        : null;
+
+      if (!session) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Scanned document record not found for OCR retry.",
+        });
+      }
+
+      await assertVaultAccess(ctx, {
+        studentId: session.studentContactId,
+        minStaffLevel: "edit",
+      });
+
+      const updated = await processVaultScanOcrJob(session.scanSessionId, {
+        batchSize: 8,
+        forceRetry: true,
+      });
+
+      return {
+        scanSessionId: updated.scanSessionId,
+        fileId: updated.fileId,
+        ocrStatus: updated.ocrStatus,
+        ocrProvider: updated.ocrProvider,
+        ocrPagesCompleted: updated.ocrPagesCompleted,
+        ocrPagesTotal: updated.ocrPagesTotal,
+        ocrErrorMessage: updated.ocrErrorMessage,
+        searchablePdfReady: updated.searchablePdfReady,
+      };
     }),
 });
 

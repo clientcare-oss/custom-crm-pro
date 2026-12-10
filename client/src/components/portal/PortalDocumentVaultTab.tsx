@@ -93,6 +93,13 @@ export interface VaultDocument {
   documentType?: string;
   documentDate?: string;
   fileUrl?: string;
+  pageCount?: number | null;
+  scanSessionId?: string | null;
+  ocrStatus?: string | null;
+  ocrPagesCompleted?: number | null;
+  ocrPagesTotal?: number | null;
+  ocrErrorMessage?: string | null;
+  searchablePdfReady?: boolean;
 }
 
 const INITIAL_WORKSPACES: VaultWorkspace[] = [
@@ -324,8 +331,27 @@ export default function PortalDocumentVaultTab({
 
   const { data: serverVaultFiles, refetch: refetchVaultFiles } = trpc.clientFiles.listVault.useQuery(
     { studentId },
-    { retry: false }
+    {
+      retry: false,
+      refetchInterval: (query) => {
+        const list = (query.state.data || []) as any[];
+        const anyRunning = list.some(
+          (f) => f.ocrStatus === "queued" || f.ocrStatus === "running"
+        );
+        return anyRunning ? 3500 : false;
+      },
+    }
   );
+
+  const retryOcrMutation = trpc.clientFiles.retryScanOcr.useMutation({
+    onSuccess: () => {
+      toast.success("Retrying text recognition...");
+      refetchVaultFiles();
+    },
+    onError: (err) => {
+      toast.error(err.message || "Could not retry text recognition.");
+    },
+  });
 
   const [showPreEnrollmentAckModal, setShowPreEnrollmentAckModal] = useState(false);
   const [showStatusAwareUploadModal, setShowStatusAwareUploadModal] = useState(false);
@@ -360,24 +386,35 @@ export default function PortalDocumentVaultTab({
     [isRelationshipActive, isAckAccepted]
   );
 
-  // Synchronize server-side uploaded files into local documents state
+  // Synchronize server-side uploaded files (and live OCR status updates) into vault documents state
   useEffect(() => {
     if (serverVaultFiles && serverVaultFiles.length > 0) {
       setDocuments((prevDocs) => {
-        const existingIds = new Set(prevDocs.map((d) => d.id));
-        const newServerDocs: VaultDocument[] = serverVaultFiles
-          .filter((sf) => !existingIds.has(String(sf.id)))
-          .map((sf) => ({
+        const mappedById = new Map<string, VaultDocument>();
+        for (const sf of serverVaultFiles as any[]) {
+          mappedById.set(String(sf.id), {
             id: String(sf.id),
             title: sf.fileName,
             workspaceId: sf.category || "ieps-504s",
             workspaceName: sf.categoryName || "IEPs & 504s",
-            fileType: sf.fileName.endsWith(".xlsx") || sf.fileName.endsWith(".csv") ? "xlsx" 
-              : sf.fileName.endsWith(".docx") || sf.fileName.endsWith(".doc") ? "doc"
-              : sf.fileName.endsWith(".eml") ? "eml"
-              : "pdf",
-            fileSize: sf.fileSize ? `${(sf.fileSize / 1024 / 1024).toFixed(1)} MB` : "1.8 MB",
-            updatedAt: new Date(sf.uploadedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+            fileType:
+              sf.fileName.endsWith(".xlsx") || sf.fileName.endsWith(".csv")
+                ? "xlsx"
+                : sf.fileName.endsWith(".docx") || sf.fileName.endsWith(".doc")
+                ? "doc"
+                : sf.fileName.endsWith(".eml")
+                ? "eml"
+                : "pdf",
+            fileSize: sf.fileSize
+              ? sf.fileSize >= 1024 * 1024
+                ? `${(sf.fileSize / 1024 / 1024).toFixed(1)} MB`
+                : `${Math.max(1, Math.round(sf.fileSize / 1024))} KB`
+              : "1.8 MB",
+            updatedAt: new Date(sf.uploadedAt).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
             relativeDate: "Recently",
             isPinned: false,
             uploadedBy: sf.uploadOrigin === "Advocate" ? "Waypoint" : "Parent",
@@ -387,12 +424,23 @@ export default function PortalDocumentVaultTab({
             documentType: sf.documentType,
             documentDate: sf.documentDate || undefined,
             fileUrl: sf.fileUrl,
-          }));
-
-        if (newServerDocs.length > 0) {
-          return [...newServerDocs, ...prevDocs];
+            pageCount: sf.pageCount ?? null,
+            scanSessionId: sf.scanSessionId ?? null,
+            ocrStatus: sf.ocrStatus ?? null,
+            ocrPagesCompleted: sf.ocrPagesCompleted ?? null,
+            ocrPagesTotal: sf.ocrPagesTotal ?? null,
+            ocrErrorMessage: sf.ocrErrorMessage ?? null,
+            searchablePdfReady: Boolean(sf.searchablePdfReady),
+          });
         }
-        return prevDocs;
+
+        const updatedExisting = prevDocs.map((d) => mappedById.get(d.id) ?? d);
+        const existingIds = new Set(updatedExisting.map((d) => d.id));
+        const brandNew: VaultDocument[] = [];
+        mappedById.forEach((doc, id) => {
+          if (!existingIds.has(id)) brandNew.push(doc);
+        });
+        return brandNew.length > 0 ? [...brandNew, ...updatedExisting] : updatedExisting;
       });
     }
   }, [serverVaultFiles]);
@@ -919,14 +967,26 @@ export default function PortalDocumentVaultTab({
                 PDF, DOC, JPG, PNG
               </p>
 
-              <button
-                type="button"
-                data-testid="vault-upload-new-iep-link"
-                onClick={handleInitiateUpload}
-                className="mt-3 text-[13.5px] sm:text-[14px] text-[#D7E4F5]/90 hover:text-[#F4D284] underline underline-offset-4 decoration-[#A8BCD6]/60 hover:decoration-[#F4D284] cursor-pointer transition-colors"
-              >
-                Upload a new IEP or 504 plan
-              </button>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+                <button
+                  type="button"
+                  data-testid="vault-upload-new-iep-link"
+                  onClick={handleInitiateUpload}
+                  className="text-[13.5px] sm:text-[14px] text-[#D7E4F5]/90 hover:text-[#F4D284] underline underline-offset-4 decoration-[#A8BCD6]/60 hover:decoration-[#F4D284] cursor-pointer transition-colors"
+                >
+                  Upload a new IEP or 504 plan
+                </button>
+                <span aria-hidden="true" className="text-[#6F88AA]/60 hidden sm:inline">•</span>
+                <button
+                  type="button"
+                  data-testid="vault-scan-camera-link"
+                  onClick={() => setShowCameraScannerModal(true)}
+                  className="inline-flex items-center gap-1.5 text-[13.5px] sm:text-[14px] text-[#F4D284] hover:text-[#FFE7A8] underline underline-offset-4 decoration-[#D4AF37]/60 hover:decoration-[#FFE7A8] font-medium cursor-pointer transition-colors"
+                >
+                  <Camera className="w-3.5 h-3.5 shrink-0" />
+                  <span>Scan paper IEP with camera</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -1046,10 +1106,31 @@ export default function PortalDocumentVaultTab({
                                 Current IEP
                               </span>
                             )}
+                            {doc.ocrStatus === "completed" && doc.searchablePdfReady && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950/80 text-sky-300 border border-sky-500/40">
+                                Searchable PDF
+                              </span>
+                            )}
+                            {(doc.ocrStatus === "queued" || doc.ocrStatus === "running") && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/70 text-amber-300 border border-amber-500/40">
+                                Preparing searchable text ({doc.ocrPagesCompleted ?? 0}/{doc.ocrPagesTotal ?? doc.pageCount ?? "?"})
+                              </span>
+                            )}
+                            {doc.ocrStatus === "awaiting_local_worker" && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/70 text-amber-200 border border-amber-400/40">
+                                Local-Only OCR Queued
+                              </span>
+                            )}
+                            {doc.ocrStatus === "failed" && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-950/80 text-red-300 border border-red-500/40">
+                                OCR Needs Retry
+                              </span>
+                            )}
                           </div>
 
                           <p className="text-[11px] text-[#A8BCD6]/80 mt-0.5">
                             {doc.updatedAt} • {doc.fileSize}
+                            {doc.pageCount ? ` • ${doc.pageCount} ${doc.pageCount === 1 ? "page" : "pages"}` : ""}
                           </p>
                         </div>
                       </div>
@@ -1096,7 +1177,18 @@ export default function PortalDocumentVaultTab({
                                 type="button"
                                 onClick={() => {
                                   setActiveDropdownDocId(null);
-                                  toast.success(`Downloading ${doc.title}...`);
+                                  if (doc.fileUrl) {
+                                    const a = document.createElement("a");
+                                    a.href = doc.fileUrl;
+                                    a.download = doc.title;
+                                    a.target = "_blank";
+                                    a.rel = "noopener noreferrer";
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    document.body.removeChild(a);
+                                  } else {
+                                    toast.info("This sample placeholder has no uploaded PDF yet.");
+                                  }
                                 }}
                                 className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer"
                               >
@@ -1289,18 +1381,60 @@ export default function PortalDocumentVaultTab({
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-3 rounded-xl bg-[#030E1F] border border-blue-900/40">
-                  <span className="text-slate-400 block text-[10px]">Encryption Status:</span>
+                  <span className="text-slate-400 block text-[10px]">Document Details:</span>
                   <span className="font-bold text-emerald-400 flex items-center gap-1 mt-0.5">
-                    <ShieldCheck className="w-3.5 h-3.5" /> AES-256 Vault Stored
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {selectedDocForPreview.pageCount
+                      ? `${selectedDocForPreview.pageCount} pages · Vault Stored`
+                      : "Vault Stored"}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-[#030E1F] border border-blue-900/40">
-                  <span className="text-slate-400 block text-[10px]">Authoritative Status:</span>
+                  <span className="text-slate-400 block text-[10px]">Searchable Text (OCR):</span>
                   <span className="font-bold text-white mt-0.5 block">
-                    {selectedDocForPreview.documentType === "Current IEP" ? "★ Authoritative IEP" : "Verified Record"}
+                    {selectedDocForPreview.ocrStatus === "completed" && selectedDocForPreview.searchablePdfReady
+                      ? "Searchable PDF Ready"
+                      : selectedDocForPreview.ocrStatus === "running" || selectedDocForPreview.ocrStatus === "queued"
+                      ? `Running (${selectedDocForPreview.ocrPagesCompleted ?? 0}/${selectedDocForPreview.ocrPagesTotal ?? selectedDocForPreview.pageCount ?? "?"})`
+                      : selectedDocForPreview.ocrStatus === "awaiting_local_worker"
+                      ? "Awaiting Local-Only Processor"
+                      : selectedDocForPreview.ocrStatus === "failed"
+                      ? "OCR Failed (Retry available)"
+                      : selectedDocForPreview.documentType === "Current IEP"
+                      ? "★ Authoritative IEP"
+                      : "Verified Record"}
                   </span>
                 </div>
               </div>
+
+              {selectedDocForPreview.ocrStatus === "failed" && selectedDocForPreview.scanSessionId && (
+                <div className="p-3 rounded-xl bg-red-950/40 border border-red-400/40 flex items-center justify-between gap-2 text-xs text-red-200">
+                  <span className="min-w-0">
+                    {selectedDocForPreview.ocrErrorMessage || "Text recognition failed; your PDF is safely saved."}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={retryOcrMutation.isPending}
+                    onClick={() =>
+                      retryOcrMutation.mutate({ scanSessionId: selectedDocForPreview.scanSessionId! })
+                    }
+                    className="shrink-0 h-7 px-2.5 text-[11px] border-amber-400/50 text-amber-200 hover:bg-amber-400 hover:text-slate-950 cursor-pointer"
+                  >
+                    Retry OCR
+                  </Button>
+                </div>
+              )}
+
+              {selectedDocForPreview.fileUrl && (
+                <div className="rounded-xl overflow-hidden border border-blue-900/60 bg-slate-950 h-64">
+                  <iframe
+                    src={selectedDocForPreview.fileUrl}
+                    title={selectedDocForPreview.title}
+                    className="w-full h-full border-0"
+                  />
+                </div>
+              )}
             </div>
 
             <DialogFooter className="flex-col sm:flex-row gap-2">
@@ -1317,15 +1451,39 @@ export default function PortalDocumentVaultTab({
                 AI Document Analysis
               </Button>
 
+              {selectedDocForPreview.fileUrl && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    window.open(selectedDocForPreview.fileUrl, "_blank", "noopener,noreferrer");
+                  }}
+                  className="border-sky-400/50 text-sky-200 hover:bg-sky-500/15 text-xs rounded-xl gap-1.5 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  View PDF
+                </Button>
+              )}
+
               <Button
                 onClick={() => {
-                  toast.success(`Downloading ${selectedDocForPreview.title}...`);
+                  if (selectedDocForPreview.fileUrl) {
+                    const a = document.createElement("a");
+                    a.href = selectedDocForPreview.fileUrl;
+                    a.download = selectedDocForPreview.title;
+                    a.target = "_blank";
+                    a.rel = "noopener noreferrer";
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                  } else {
+                    toast.info("This sample record has no uploaded PDF file attached.");
+                  }
                   setSelectedDocForPreview(null);
                 }}
-                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs rounded-xl gap-1.5"
+                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs rounded-xl gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                Download Document
+                Download PDF
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1505,6 +1663,10 @@ export default function PortalDocumentVaultTab({
         onClose={() => setShowCameraScannerModal(false)}
         studentName={studentFullName}
         studentId={studentId}
+        onSuccess={() => {
+          refetchVaultFiles();
+          refetchVaultStatus();
+        }}
       />
 
       {/* Modal 6: Pre-Enrollment Acknowledgment Modal */}

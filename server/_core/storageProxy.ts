@@ -4,8 +4,12 @@ import path from "path";
 import { eq, or } from "drizzle-orm";
 import { getR2SignedDownloadUrl } from "./r2Client";
 import { createContext } from "./context";
-import { resolveStaffAccess, checkBackendCaseAccess } from "./staffAccess";
-import { isClientOwnedContactId } from "./trpc";
+import {
+  resolveStaffAccess,
+  checkBackendCaseAccess,
+  isStaffAssignedToStudentCase,
+} from "./staffAccess";
+import { isClientOwnedContactId, resolveValidPortalSessionContactId } from "./trpc";
 import { getDb } from "../db";
 import { clientFiles, iepDocuments, draftIepHistory, portalSessions, agreements } from "../../drizzle/schema";
 import { inMemoryVaultFiles } from "../routers/clientFiles";
@@ -39,6 +43,90 @@ function extractPortalTokenFromReq(req: any): string | undefined {
   return undefined;
 }
 
+async function resolveStorageKeyScanOwners(cleanKey: string): Promise<number[]> {
+  const ids = new Set<number>();
+  const studentPrefixMatch = cleanKey.match(/^client-files\/student-(\d+)\//i);
+  if (studentPrefixMatch && Number(studentPrefixMatch[1]) > 0) {
+    ids.add(Number(studentPrefixMatch[1]));
+  }
+  const cfDb = (globalThis as Record<string, any>).__CF_ENV_DB__;
+  if (cfDb) {
+    try {
+      const row = (await cfDb
+        .prepare("SELECT student_contact_id, client_id FROM vault_scan_sessions WHERE file_key = ? LIMIT 1")
+        .bind(cleanKey)
+        .first()) as any;
+      if (row) {
+        if (Number(row.student_contact_id) > 0) ids.add(Number(row.student_contact_id));
+        if (Number(row.client_id) > 0) ids.add(Number(row.client_id));
+      }
+    } catch {}
+  }
+  return Array.from(ids);
+}
+
+async function resolveStorageKeyOwnerContactIds(cleanKey: string): Promise<number[]> {
+  const targetUrl = `/storage/${cleanKey}`;
+  const ids = new Set<number>(await resolveStorageKeyScanOwners(cleanKey));
+
+  for (const files of Array.from(inMemoryVaultFiles.values())) {
+    for (const f of files) {
+      if (
+        f.fileKey === cleanKey ||
+        f.fileUrl === targetUrl ||
+        (typeof f.fileUrl === "string" && f.fileUrl.endsWith(`/${cleanKey}`))
+      ) {
+        if (Number(f.studentContactId) > 0) ids.add(Number(f.studentContactId));
+        if (Number(f.studentId) > 0) ids.add(Number(f.studentId));
+        if (Number(f.clientId) > 0) ids.add(Number(f.clientId));
+      }
+    }
+  }
+
+  const conn = await getDb();
+  if (conn) {
+    try {
+      const dbFiles = await conn
+        .select()
+        .from(clientFiles)
+        .where(or(eq(clientFiles.fileKey, cleanKey), eq(clientFiles.fileUrl, targetUrl)));
+      for (const f of dbFiles) {
+        if (Number(f.studentContactId) > 0) ids.add(Number(f.studentContactId));
+        if (Number(f.clientId) > 0) ids.add(Number(f.clientId));
+      }
+    } catch {}
+
+    try {
+      const dbIeps = await conn
+        .select()
+        .from(iepDocuments)
+        .where(
+          or(
+            eq(iepDocuments.currentFileKey, cleanKey),
+            eq(iepDocuments.currentFileUrl, targetUrl),
+            eq(iepDocuments.previousFileKey, cleanKey),
+            eq(iepDocuments.previousFileUrl, targetUrl)
+          )
+        );
+      for (const d of dbIeps) {
+        if (Number(d.contactId) > 0) ids.add(Number(d.contactId));
+      }
+    } catch {}
+
+    try {
+      const dbDrafts = await conn
+        .select()
+        .from(draftIepHistory)
+        .where(or(eq(draftIepHistory.fileKey, cleanKey), eq(draftIepHistory.fileUrl, targetUrl)));
+      for (const d of dbDrafts) {
+        if (Number(d.contactId) > 0) ids.add(Number(d.contactId));
+      }
+    } catch {}
+  }
+
+  return Array.from(ids);
+}
+
 export async function authorizeStorageKeyAccess(
   req: any,
   res: any,
@@ -66,17 +154,7 @@ export async function authorizeStorageKeyAccess(
   let portalContactId: number | null = null;
   const portalToken = extractPortalTokenFromReq(req);
   if (!user && portalToken) {
-    const conn = await getDb();
-    if (conn) {
-      const [session] = await conn
-        .select()
-        .from(portalSessions)
-        .where(eq(portalSessions.token, portalToken))
-        .limit(1);
-      if (session && session.expiresAt >= new Date()) {
-        portalContactId = Number(session.contactId);
-      }
-    }
+    portalContactId = await resolveValidPortalSessionContactId(portalToken);
   }
 
   if (!user && !portalContactId) {
@@ -115,6 +193,27 @@ export async function authorizeStorageKeyAccess(
           status: 403,
           message: "Staff role does not have case document access ('files' permission is 'none')",
         };
+      }
+      // Enforce strict assigned-advocate isolation for non-admin advocates on student/client files
+      if (staffAccess.primaryRole === "advocate" && !staffAccess.hasAdminAccess) {
+        const staffTargetIds = await resolveStorageKeyOwnerContactIds(cleanKey);
+        if (staffTargetIds.length > 0) {
+          const assigned = await isStaffAssignedToStudentCase(staffAccess, staffTargetIds);
+          if (!assigned) {
+            return {
+              status: 403,
+              message: "Access denied: you are not assigned to this student case",
+            };
+          }
+        } else if (
+          cleanKey.startsWith("client-files/") ||
+          cleanKey.startsWith("iep-documents/")
+        ) {
+          return {
+            status: 403,
+            message: "Access denied: student case assignment could not be verified for this document",
+          };
+        }
       }
       return { status: 200 };
     }
@@ -229,6 +328,12 @@ export async function authorizeStorageKeyAccess(
     } catch {}
   }
 
+  // Also include deterministic student key owner & vault_scan_sessions (covers freshly uploaded scans!)
+  const extraScanOwners = await resolveStorageKeyScanOwners(cleanKey);
+  for (const oid of extraScanOwners) {
+    candidateOwnerIds.add(oid);
+  }
+
   if (matchedExplicitlyHidden && candidateOwnerIds.size === 0) {
     return {
       status: 403,
@@ -300,6 +405,9 @@ export function registerStorageProxy(app: Express) {
           ".wav": "audio/wav",
         };
         res.set("Content-Type", mimeTypes[ext] || "application/octet-stream");
+        if (ext === ".pdf") {
+          res.set("Content-Disposition", "inline");
+        }
         res.set("Cache-Control", key.startsWith("Waypoint Radio/") ? "private, max-age=3600" : "private, no-store");
         res.set("Vary", "Cookie, Authorization");
         res.sendFile(localFilePath);
@@ -334,12 +442,30 @@ export function registerStorageProxy(app: Express) {
       );
       if (rows && rows.length > 0 && rows[0].base64_data) {
         const buffer = Buffer.from(rows[0].base64_data, "base64");
-        res.set("Content-Type", rows[0].mime_type || "application/pdf");
+        const ct = rows[0].mime_type || "application/pdf";
+        res.set("Content-Type", ct);
+        if (String(ct).includes("pdf")) {
+          res.set("Content-Disposition", "inline");
+        }
         res.set("Cache-Control", key.startsWith("Waypoint Radio/") ? "private, max-age=3600" : "private, no-store");
         res.set("Vary", "Cookie, Authorization");
         res.send(buffer);
         return;
       }
+
+      // 1a. Check chunked Vault Scanned PDFs in D1 / SQLite vault_file_chunks or memory
+      try {
+        const { readVaultScanBinary } = await import("../services/searchablePdfOcrService");
+        const scanBuf = await readVaultScanBinary(key);
+        if (scanBuf && scanBuf.length > 0) {
+          res.set("Content-Type", "application/pdf");
+          res.set("Content-Disposition", "inline");
+          res.set("Cache-Control", "private, no-store");
+          res.set("Vary", "Cookie, Authorization");
+          res.send(scanBuf);
+          return;
+        }
+      } catch {}
 
       // 1b. Check chunked Waypoint Radio audio in D1 / SQLite radio_audio_chunks
       try {

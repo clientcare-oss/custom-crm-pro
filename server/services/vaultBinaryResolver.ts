@@ -24,7 +24,7 @@ export interface ResolvedVaultBinary {
   matchedKey: string | null;
 }
 
-const MAX_REMOTE_FETCH_BYTES = 30 * 1024 * 1024;
+const MAX_REMOTE_FETCH_BYTES = 60 * 1024 * 1024;
 
 function safeDecodeUriComponent(raw: string): string {
   try {
@@ -195,6 +195,17 @@ export async function resolveStudentVaultFileBinary(
         const buf = extractBlobBuffer(res.rows?.[0] as Record<string, unknown> | undefined);
         if (buf) return { buffer: buf, source: "sqlite_file_blobs", matchedKey: key };
       } catch {}
+    }
+  } catch {}
+
+  // 6b. Chunked Vault Scanned PDFs (`vault_file_chunks` in D1 / SQLite / memory)
+  try {
+    const { readVaultScanBinary } = await import("./searchablePdfOcrService");
+    for (const key of candidateKeys) {
+      const scanBuf = await readVaultScanBinary(key);
+      if (scanBuf && scanBuf.length > 0) {
+        return { buffer: scanBuf, source: "d1_file_blobs", matchedKey: key };
+      }
     }
   } catch {}
 

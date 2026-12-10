@@ -39,6 +39,13 @@ interface ConsolidatedDoc {
   summary?: string;
   isReviewed?: number;
   isCurrentIep?: boolean;
+  pageCount?: number | null;
+  scanSessionId?: string | null;
+  ocrStatus?: string | null;
+  ocrPagesCompleted?: number | null;
+  ocrPagesTotal?: number | null;
+  ocrErrorMessage?: string | null;
+  searchablePdfReady?: boolean;
 }
 
 const VAULT_CATEGORIES = [
@@ -85,10 +92,26 @@ export function StudentDocumentVaultMirror({
     { enabled: !!studentId }
   );
 
-  const { data: vaultFiles = [], refetch: refetchVault } = trpc.clientFiles.listForAdmin.useQuery(
+  const { data: vaultFiles = [], refetch: refetchVault } = trpc.clientFiles.listForCase.useQuery(
     { clientId: studentId },
-    { enabled: !!studentId }
+    {
+      enabled: !!studentId,
+      refetchInterval: (query) => {
+        const list = (query.state.data || []) as any[];
+        return list.some((f) => f.ocrStatus === "queued" || f.ocrStatus === "running")
+          ? 3500
+          : false;
+      },
+    }
   );
+
+  const retryOcrMutation = trpc.clientFiles.retryScanOcr.useMutation({
+    onSuccess: () => {
+      toast.success("Retrying text recognition on scanned PDF...");
+      refetchVault();
+    },
+    onError: (err) => toast.error(err.message || "Could not retry OCR."),
+  });
 
   const { data: vaultStatus, refetch: refetchStatus } = trpc.clientFiles.getVaultStatus.useQuery(
     { studentId },
@@ -189,7 +212,11 @@ export function StudentDocumentVaultMirror({
             fileName: f.fileName,
             fileUrl: f.fileUrl,
             fileType,
-            fileSize: f.fileSize ? `${(f.fileSize / 1024 / 1024).toFixed(1)} MB` : "1.8 MB",
+            fileSize: f.fileSize
+              ? f.fileSize >= 1024 * 1024
+                ? `${(f.fileSize / 1024 / 1024).toFixed(1)} MB`
+                : `${Math.max(1, Math.round(f.fileSize / 1024))} KB`
+              : "1.8 MB",
             rawSize: f.fileSize || 0,
             category,
             categoryName: VAULT_CATEGORIES.find(c => c.id === category)?.name || "Records",
@@ -201,6 +228,13 @@ export function StudentDocumentVaultMirror({
             uploadedBy: (f.uploadOrigin as any) || "Parent",
             summary: f.summary || "Student record archived in Document Vault storage.",
             isReviewed: f.isReviewed,
+            pageCount: (f as any).pageCount ?? null,
+            scanSessionId: (f as any).scanSessionId ?? null,
+            ocrStatus: (f as any).ocrStatus ?? null,
+            ocrPagesCompleted: (f as any).ocrPagesCompleted ?? null,
+            ocrPagesTotal: (f as any).ocrPagesTotal ?? null,
+            ocrErrorMessage: (f as any).ocrErrorMessage ?? null,
+            searchablePdfReady: Boolean((f as any).searchablePdfReady),
           });
         }
       });
@@ -651,6 +685,38 @@ export function StudentDocumentVaultMirror({
                         <Badge className="bg-[#020A17] text-[#C6B697] border border-[#3A2C18] text-[9px] px-1.5 py-0">
                           {doc.categoryName}
                         </Badge>
+                        {doc.pageCount && (
+                          <Badge className="bg-blue-950/70 text-blue-200 border border-blue-700/40 text-[9px] px-1.5 py-0">
+                            {doc.pageCount} {doc.pageCount === 1 ? "pg" : "pgs"}
+                          </Badge>
+                        )}
+                        {doc.ocrStatus === "completed" && doc.searchablePdfReady && (
+                          <Badge className="bg-emerald-950/70 text-emerald-300 border border-emerald-500/40 text-[9px] px-1.5 py-0">
+                            Searchable PDF
+                          </Badge>
+                        )}
+                        {(doc.ocrStatus === "queued" || doc.ocrStatus === "running") && (
+                          <Badge className="bg-sky-950/70 text-sky-300 border border-sky-500/40 text-[9px] px-1.5 py-0">
+                            Preparing searchable text ({doc.ocrPagesCompleted ?? 0}/{doc.ocrPagesTotal ?? doc.pageCount ?? "?"})
+                          </Badge>
+                        )}
+                        {doc.ocrStatus === "awaiting_local_worker" && (
+                          <Badge className="bg-amber-950/70 text-amber-200 border border-amber-400/40 text-[9px] px-1.5 py-0">
+                            Awaiting Local OCR
+                          </Badge>
+                        )}
+                        {doc.ocrStatus === "failed" && doc.scanSessionId && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              retryOcrMutation.mutate({ scanSessionId: doc.scanSessionId! })
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-400/50 cursor-pointer"
+                            title={doc.ocrErrorMessage || "Retry OCR"}
+                          >
+                            OCR Failed · Retry
+                          </button>
+                        )}
                       </div>
                       <p className="text-[11px] text-[#C6B697] truncate mt-0.5">
                         {doc.summary || "Stored record in vault"}

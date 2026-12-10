@@ -104,7 +104,7 @@ export async function getR2SignedDownloadUrl(
   return await getSignedUrl(client, command, { expiresIn });
 }
 
-const MAX_R2_DOWNLOAD_BYTES = 30 * 1024 * 1024;
+const MAX_R2_DOWNLOAD_BYTES = 60 * 1024 * 1024;
 
 /**
  * Downloads an object from R2 as a Buffer via signed URL. Returns null on test runs, missing credentials, 404, or size limit exceed.

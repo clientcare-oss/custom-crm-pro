@@ -324,7 +324,7 @@ export async function resolveClientParentContactIds(ctx: {
   if (conn && userId > 0) {
     try {
       const byPortalUser = await conn
-        .select()
+        .select({ id: contacts.id })
         .from(contacts)
         .where(eq(contacts.portalUserId, userId));
       for (const row of byPortalUser) {
@@ -478,6 +478,61 @@ function getPortalToken(ctx: TrpcContext): string | undefined {
 }
 
 /**
+ * Safely parses SQLite/MySQL/Drizzle timestamp strings (including double-Z edge cases from MySQL datetime mappers)
+ * and resolves a verified, unexpired `portal_sessions.contact_id` (fail-closed on NaN or expiry).
+ */
+export function parsePortalExpiryMs(raw: unknown): number {
+  if (raw instanceof Date) {
+    return raw.getTime();
+  }
+  const s = String(raw ?? "").trim();
+  if (!s) return NaN;
+  // Normalize "YYYY-MM-DD HH:MM:SS" or "YYYY-MM-DDTHH:MM:SS.000ZZ" -> single trailing Z
+  const normalized = s.includes("T")
+    ? s.replace(/Z+$/i, "") + "Z"
+    : s.replace(" ", "T").replace(/Z+$/i, "") + "Z";
+  const ms = Date.parse(normalized);
+  if (Number.isFinite(ms)) return ms;
+  return Date.parse(s);
+}
+
+export async function resolveValidPortalSessionContactId(
+  token: string | undefined
+): Promise<number | null> {
+  if (!token) return null;
+  const cleanToken = String(token).trim();
+  if (!cleanToken) return null;
+
+  // 1. Direct Cloudflare D1 lookup avoids MySQL datetime mapper quirks on SQLite ISO strings
+  const cfDb = (globalThis as Record<string, any>).__CF_ENV_DB__;
+  if (cfDb) {
+    try {
+      const row = (await cfDb
+        .prepare("SELECT contact_id, expires_at FROM portal_sessions WHERE token = ? LIMIT 1")
+        .bind(cleanToken)
+        .first()) as { contact_id?: number; expires_at?: string } | null;
+      if (!row) return null;
+      const expMs = parsePortalExpiryMs(row.expires_at);
+      if (!Number.isFinite(expMs) || expMs < Date.now()) return null;
+      return Number(row.contact_id) > 0 ? Number(row.contact_id) : null;
+    } catch {}
+  }
+
+  // 2. Standard Drizzle DB lookup (Node / MySQL / SQLite / Vitest)
+  const conn = await getDb();
+  if (!conn) return null;
+  const [session] = await conn
+    .select()
+    .from(portalSessions)
+    .where(eq(portalSessions.token, cleanToken))
+    .limit(1);
+  if (!session) return null;
+  const expMs = parsePortalExpiryMs(session.expiresAt);
+  if (!Number.isFinite(expMs) || expMs < Date.now()) return null;
+  return Number(session.contactId) > 0 ? Number(session.contactId) : null;
+}
+
+/**
  * Portal procedure: authenticates via the portal_session cookie or X-Portal-Token header.
  * Injects portalContactId into ctx. Also allows verified admin users to pass through (for preview mode).
  */
@@ -522,7 +577,7 @@ export const portalProcedure = t.procedure.use(
       }
       if (!contactId && conn) {
         const [contact] = await conn
-          .select()
+          .select({ id: contacts.id })
           .from(contacts)
           .where(eq(contacts.portalUserId, ctx.user.id))
           .limit(1);
@@ -541,28 +596,114 @@ export const portalProcedure = t.procedure.use(
 
     // Read the portal session token (cookie first, then header fallback)
     const token = getPortalToken(ctx);
-    if (!token) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
-    }
-
-    // Validate the portal session
-    const conn = await getDb();
-    if (!conn) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-
-    const now = new Date();
-    const [session] = await conn.select().from(portalSessions)
-      .where(eq(portalSessions.token, token)).limit(1);
-
-    if (!session || session.expiresAt < now) {
+    const contactId = await resolveValidPortalSessionContactId(token);
+    if (!contactId) {
       throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
     }
 
     return next({
       ctx: {
         ...ctx,
-        portalContactId: session.contactId as number,
+        portalContactId: contactId,
         isAdminPreview: false,
       },
     });
   }),
+);
+
+/**
+ * Vault actor procedure: accepts EITHER a standard authenticated user (Clerk/SDK staff or client)
+ * OR a verified parent `portal_session` token (cookie or `x-portal-token` header).
+ * Magic-link portal sessions are strictly bound to `role: "client"` and `portalContactId`.
+ */
+export const vaultActorProcedure = t.procedure.use(
+  t.middleware(async (opts) => {
+    const { ctx, next } = opts;
+
+    if (ctx.user) {
+      const staffAccess = await resolveStaffAccess(ctx.user);
+      if (
+        staffAccess.accountStatus === "inactive" ||
+        ctx.user.id === 9060031 ||
+        ctx.user.openId === "katkins-admin-openid"
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Account is deactivated or not authorized.",
+        });
+      }
+      const authoritativeRole: "admin" | "user" | "client" = staffAccess.hasAdminAccess
+        ? "admin"
+        : staffAccess.isStaff
+        ? "user"
+        : "client";
+      const verifiedUser = {
+        ...ctx.user,
+        role: authoritativeRole as any,
+        staffRole: staffAccess.primaryRole,
+        additionalRoles: staffAccess.additionalRoles,
+        isProtectedOwner: staffAccess.isProtectedOwner,
+        hasAdminAccess: staffAccess.hasAdminAccess,
+        isStaff: staffAccess.isStaff,
+        accountStatus: staffAccess.accountStatus,
+        employeeId: staffAccess.employeeId,
+        modulePermissions: staffAccess.modulePermissions,
+        caseWorkspaceAccess: staffAccess.caseWorkspaceAccess,
+        permissionOverrides: staffAccess.permissionOverrides,
+      };
+      return next({
+        ctx: {
+          ...ctx,
+          user: verifiedUser,
+          staffAccess,
+        },
+      });
+    }
+
+    const token = getPortalToken(ctx);
+    const contactId = await resolveValidPortalSessionContactId(token);
+    if (!contactId) {
+      throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+    }
+    const portalClientUser: AuthenticatedUser = {
+      id: contactId,
+      openId: `portal_contact_${contactId}`,
+      name: "Parent Portal User",
+      email: null,
+      loginMethod: "portal_session",
+      role: "client" as any,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      lastSignedIn: new Date(),
+      isStaff: false,
+      hasAdminAccess: false,
+      isProtectedOwner: false,
+      accountStatus: "active",
+      staffRole: "none",
+    } as any;
+    const clientStaffAccess: StaffAccessProfile = {
+      userId: contactId,
+      openId: portalClientUser.openId,
+      employeeId: null,
+      name: "Parent Portal User",
+      email: "",
+      primaryRole: "none",
+      additionalRoles: [],
+      isProtectedOwner: false,
+      hasAdminAccess: false,
+      isStaff: false,
+      accountStatus: "active",
+      modulePermissions: {},
+      caseWorkspaceAccess: {},
+      permissionOverrides: {},
+    };
+    return next({
+      ctx: {
+        ...ctx,
+        user: portalClientUser,
+        portalContactId: contactId,
+        staffAccess: clientStaffAccess,
+      },
+    });
+  })
 );

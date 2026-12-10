@@ -65,7 +65,7 @@ export function IepDocumentBlocks({ contactId }: IepDocumentBlocksProps) {
   );
 
   // ── Document Vault Records (evaluations, historical plans, correspondence) ───
-  const { data: vaultFiles = [], isLoading: vaultLoading } = trpc.clientFiles.listForAdmin.useQuery(
+  const { data: vaultFiles = [], isLoading: vaultLoading } = trpc.clientFiles.listForCase.useQuery(
     { clientId: contactId },
     { enabled: !!contactId }
   );
@@ -102,7 +102,7 @@ export function IepDocumentBlocks({ contactId }: IepDocumentBlocksProps) {
     onSuccess: (res) => {
       toast.success("Current IEP/504 uploaded and secured in Document Vault");
       utils.iep.get.invalidate({ contactId });
-      utils.clientFiles.listForAdmin.invalidate();
+      utils.clientFiles.listForCase.invalidate();
       utils.clientFiles.listVault.invalidate();
       utils.contacts.detail.invalidate();
       if ((res as any)?.syncResult) {
@@ -129,7 +129,7 @@ export function IepDocumentBlocks({ contactId }: IepDocumentBlocksProps) {
     onSuccess: () => {
       toast.success("Draft IEP saved to history and Document Vault");
       utils.iep.listDraftHistory.invalidate({ contactId });
-      utils.clientFiles.listForAdmin.invalidate();
+      utils.clientFiles.listForCase.invalidate();
       utils.clientFiles.listVault.invalidate();
       setUploadingDraft(false);
     },

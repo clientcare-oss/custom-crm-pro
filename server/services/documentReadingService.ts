@@ -96,7 +96,7 @@ export async function extractNativePdfText(pdfBuffer: Buffer | Uint8Array): Prom
     const pdfDoc = await loadingTask.promise;
     let fullText = "";
 
-    const maxPages = Math.min(pdfDoc.numPages, 40); // Cap to 40 pages for speed/efficiency
+    const maxPages = Math.min(pdfDoc.numPages, 250); // Support full 80+ page IEPs without truncation
     for (let i = 1; i <= maxPages; i++) {
       const page = await pdfDoc.getPage(i);
       const textContent = await page.getTextContent();

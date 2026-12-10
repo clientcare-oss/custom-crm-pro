@@ -257,8 +257,12 @@ class SDKServer {
   }
 
   async authenticateRequest(req: Request): Promise<User> {
-    // Regular authentication flow
-    const cookies = this.parseCookies(req.headers.cookie);
+    // Regular authentication flow (supports both Express Request and Cloudflare Worker Fetch Request)
+    const rawCookieHeader =
+      typeof (req as any)?.headers?.get === "function"
+        ? (req as any).headers.get("cookie") ?? undefined
+        : (req as any)?.headers?.cookie;
+    const cookies = this.parseCookies(rawCookieHeader);
     const sessionCookie = cookies.get(COOKIE_NAME);
     const session = await this.verifySession(sessionCookie);
 

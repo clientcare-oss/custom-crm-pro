@@ -81,6 +81,15 @@ import { EmailBlueprintModal } from "./EmailBlueprintModal";
 import { BlueprintConcernWalkthrough } from "./BlueprintConcernWalkthrough";
 import { CozyPullChainLamp } from "../CozyPullChainLamp";
 import { openPrintDialog } from "../print/PrintableMeetingDocument";
+import { trpc } from "@/lib/trpc";
+import {
+  BLUEPRINT_SCRIPT_STYLE_META,
+  buildConcreteTeamRequest,
+  buildPlainWhatWeFound,
+  buildPlainWhyItMatters,
+  extractOpeningStem,
+  getBlueprintItemTypeLabel,
+} from "@shared/blueprintParentVoice";
 import { toast } from "sonner";
 
 export type BlueprintFilterTab =
@@ -169,15 +178,7 @@ const DESTINATION_META: Array<{
   },
 ];
 
-const PARENT_SCRIPT_STYLE_META: Array<{
-  value: ParentScriptStyleType;
-  label: string;
-}> = [
-  { value: "auto", label: "Auto-Tailored" },
-  { value: "accommodation", label: "Possible accommodation" },
-  { value: "missing_goal", label: "Missing goal" },
-  { value: "clarification", label: "Clarification needed" },
-];
+const PARENT_SCRIPT_STYLE_META = BLUEPRINT_SCRIPT_STYLE_META;
 
 export function BlueprintView({
   studentContactId,
@@ -208,8 +209,13 @@ export function BlueprintView({
     Record<string, boolean>
   >({});
   const [scriptSuggestionPreviews, setScriptSuggestionPreviews] = useState<
-    Record<string, { script: string; style?: ParentScriptStyleType }>
+    Record<string, { script: string; style?: ParentScriptStyleType; whatWeWant?: string }>
   >({});
+  const [refreshingTargetId, setRefreshingTargetId] = useState<string | null>(null);
+  const [isRefreshingAllScripts, setIsRefreshingAllScripts] = useState(false);
+
+  const refreshScriptsMutation =
+    trpc.meetingWorkspace.refreshBlueprintParentScripts.useMutation();
 
   const [showReorganizeModal, setShowReorganizeModal] = useState(false);
   const [showParentPreviewModal, setShowParentPreviewModal] = useState(false);
@@ -374,9 +380,15 @@ export function BlueprintView({
     targetId: string,
     updates: Partial<MeetingTarget>
   ) => {
+    const previousOpenings: string[] = [];
     onUpdateTargets(
-      targets.map((t) => {
-        if (t.id !== targetId) return t;
+      targets.map((t, idx) => {
+        if (t.id !== targetId) {
+          if (t.whatToSayToParent) {
+            previousOpenings.push(extractOpeningStem(t.whatToSayToParent));
+          }
+          return t;
+        }
         const merged: MeetingTarget = { ...t, ...updates };
         // Preserve manual edits to "What to Say to the Parent" — only auto-refresh if not manually edited
         if (
@@ -386,6 +398,8 @@ export function BlueprintView({
           merged.whatToSayToParent = generateWhatToSayToParentScript(merged, {
             studentName,
             style: merged.whatToSayToParentStyle || "auto",
+            itemIndex: idx,
+            previousOpenings,
           });
         }
         return merged;
@@ -401,13 +415,65 @@ export function BlueprintView({
     );
   };
 
-  const handleRegenerateItemScript = (
+  const handleRegenerateItemScript = async (
     target: MeetingTarget,
     style?: ParentScriptStyleType
   ) => {
+    const nextStyle = style ?? target.whatToSayToParentStyle ?? "auto";
+    const targetIdx = targets.findIndex((t) => t.id === target.id);
+    const priorOpenings = targets
+      .slice(0, Math.max(0, targetIdx))
+      .map((t) => extractOpeningStem(t.whatToSayToParent || ""))
+      .filter(Boolean);
+
+    if (studentContactId && studentContactId > 0) {
+      setRefreshingTargetId(target.id);
+      try {
+        const serverRes = await refreshScriptsMutation.mutateAsync({
+          studentContactId,
+          onlyTargetId: target.id,
+          styleOverride: nextStyle,
+          forceOverwriteEdited: false,
+          previewOnly: Boolean(target.whatToSayToParentEdited),
+          persist: !target.whatToSayToParentEdited,
+          targetsOverride: targets,
+        });
+
+        if (target.whatToSayToParentEdited) {
+          if (serverRes.previewScript) {
+            setScriptSuggestionPreviews((prev) => ({
+              ...prev,
+              [target.id]: {
+                script: serverRes.previewScript!,
+                style: serverRes.previewItemType ?? nextStyle,
+                whatWeWant: serverRes.previewWhatWeWant,
+              },
+            }));
+          }
+          toast.info(
+            "Your edited script was preserved. Review the fresh suggestion below if you'd like to use it."
+          );
+          return;
+        }
+
+        if (Array.isArray(serverRes.targets) && serverRes.targets.length > 0) {
+          onUpdateTargets(serverRes.targets as MeetingTarget[]);
+          onWorkspaceSynced?.();
+          toast.success("Refreshed parent script using your Waypoint speaking style");
+          return;
+        }
+      } catch (err) {
+        console.warn("[BlueprintView] Server script refresh fallback:", err);
+      } finally {
+        setRefreshingTargetId(null);
+      }
+    }
+
     const res = regenerateWhatToSayToParentForTarget(target, {
       studentName,
-      style: style ?? target.whatToSayToParentStyle ?? "auto",
+      style: nextStyle,
+      itemIndex: Math.max(0, targetIdx),
+      previousOpenings: priorOpenings,
       forceOverwriteEdited: false,
     });
 
@@ -416,7 +482,7 @@ export function BlueprintView({
         ...prev,
         [target.id]: {
           script: res.suggestedScript,
-          style: style ?? target.whatToSayToParentStyle ?? "auto",
+          style: nextStyle,
         },
       }));
       toast.info(
@@ -434,13 +500,15 @@ export function BlueprintView({
   const handleApplyPreviewedScript = (target: MeetingTarget) => {
     const preview = scriptSuggestionPreviews[target.id];
     if (!preview) return;
-    const res = regenerateWhatToSayToParentForTarget(target, {
-      studentName,
-      style: preview.style ?? "auto",
-      forceOverwriteEdited: true,
-    });
+    const updatedTarget: MeetingTarget = {
+      ...target,
+      whatToSayToParent: preview.script,
+      whatToSayToParentEdited: false,
+      whatToSayToParentStyle: preview.style ?? target.whatToSayToParentStyle,
+      parentWhatWeWant: preview.whatWeWant || target.parentWhatWeWant,
+    };
     onUpdateTargets(
-      targets.map((t) => (t.id === target.id ? res.updatedTarget : t))
+      targets.map((t) => (t.id === target.id ? updatedTarget : t))
     );
     setScriptSuggestionPreviews((prev) => {
       const next = { ...prev };
@@ -458,7 +526,42 @@ export function BlueprintView({
     });
   };
 
-  const handleRegenerateAllUneditedScripts = () => {
+  const handleRegenerateAllUneditedScripts = async () => {
+    if (targets.length === 0) return;
+
+    if (studentContactId && studentContactId > 0) {
+      setIsRefreshingAllScripts(true);
+      try {
+        const serverRes = await refreshScriptsMutation.mutateAsync({
+          studentContactId,
+          forceOverwriteEdited: false,
+          previewOnly: false,
+          persist: true,
+          targetsOverride: targets,
+        });
+        if (Array.isArray(serverRes.targets) && serverRes.targets.length > 0) {
+          onUpdateTargets(serverRes.targets as MeetingTarget[]);
+          onWorkspaceSynced?.();
+          toast.success(
+            serverRes.preservedEditedCount > 0
+              ? `Refreshed ${serverRes.refreshedCount} parent script${
+                  serverRes.refreshedCount === 1 ? "" : "s"
+                } · Preserved ${serverRes.preservedEditedCount} advocate edit${
+                  serverRes.preservedEditedCount === 1 ? "" : "s"
+                }, source links, parent input & plan decisions`
+              : `Refreshed ${serverRes.refreshedCount} parent script${
+                  serverRes.refreshedCount === 1 ? "" : "s"
+                } in your Waypoint speaking style`
+          );
+          return;
+        }
+      } catch (err) {
+        console.warn("[BlueprintView] Bulk server refresh fallback:", err);
+      } finally {
+        setIsRefreshingAllScripts(false);
+      }
+    }
+
     const res = regenerateWhatToSayToParentAcrossTargets(targets, {
       studentName,
     });
@@ -752,23 +855,23 @@ export function BlueprintView({
     const isIncludedInFinalPlan = isTargetIncludedInFinalMeetingPlan(target);
 
     const whatWeFoundValue =
-      target.parentWhatWeFound ??
-      target.fullAdvocateScript ??
-      target.supportingEvidence ??
-      "";
+      target.parentWhatWeFound ?? buildPlainWhatWeFound(target);
     const whyItMattersValue =
-      target.parentWhyWeWantIt || target.whyWeWantIt || "";
-    const whatWeWantValue =
-      target.parentWhatWeWant || target.quickAdvocateSayThis || "";
+      buildPlainWhyItMatters(target) || target.parentWhyWeWantIt || target.whyWeWantIt || "";
+    const whatWeWantValue = buildConcreteTeamRequest(target);
     const yourInputValue = target.parentInput ?? "";
+    const priorOpeningsForCard = visibleTargetsForCurrentTab
+      .slice(0, indexInList)
+      .map((prevT) => extractOpeningStem(prevT.whatToSayToParent || ""))
+      .filter(Boolean);
     const whatToSayToParentValue = getEffectiveWhatToSayToParentScript(
       target,
-      studentName
+      studentName,
+      indexInList,
+      priorOpeningsForCard
     );
     const detectedScriptStyle = detectWhatToSayToParentStyle(target);
-    const activeScriptStyleLabel =
-      PARENT_SCRIPT_STYLE_META.find((m) => m.value === detectedScriptStyle)
-        ?.label || "Possible accommodation";
+    const activeScriptStyleLabel = getBlueprintItemTypeLabel(detectedScriptStyle);
     const pendingScriptPreview = scriptSuggestionPreviews[target.id];
 
     const hasSourceEvidence = Boolean(
@@ -1296,46 +1399,46 @@ export function BlueprintView({
                   </p>
                 </div>
 
-                {/* Framing Style Switcher + Refresh / Copy Actions */}
+                {/* Item Type Selector + Refresh / Copy Actions */}
                 <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                  {PARENT_SCRIPT_STYLE_META.map((styleOpt) => {
-                    const currentSetting =
-                      target.whatToSayToParentStyle || "auto";
-                    const isActive =
-                      currentSetting === styleOpt.value ||
-                      (currentSetting === "auto" &&
-                        styleOpt.value === detectedScriptStyle);
-                    return (
-                      <button
+                  <select
+                    aria-label="Blueprint item type"
+                    data-testid={`script-style-select-${target.id}`}
+                    value={target.whatToSayToParentStyle || detectedScriptStyle}
+                    onChange={(e) =>
+                      handleRegenerateItemScript(
+                        target,
+                        e.target.value as ParentScriptStyleType
+                      )
+                    }
+                    disabled={refreshingTargetId === target.id}
+                    className="h-7 px-2 rounded-lg text-[10.5px] font-semibold bg-[#051126] text-[#FFE394] border border-[#2C4A82] focus:border-[#DFBE77] cursor-pointer outline-none"
+                    title="Item type used to frame this read-aloud script"
+                  >
+                    {PARENT_SCRIPT_STYLE_META.map((styleOpt) => (
+                      <option
                         key={styleOpt.value}
-                        type="button"
-                        data-testid={`script-style-${styleOpt.value}-${target.id}`}
-                        onClick={() =>
-                          handleRegenerateItemScript(target, styleOpt.value)
-                        }
-                        className={cn(
-                          "h-7 px-2.5 rounded-lg text-[10.5px] font-semibold border transition-colors cursor-pointer",
-                          isActive
-                            ? "bg-[#1A3B7A] text-[#FFE394] border-[#DFBE77]/70"
-                            : "bg-[#051126] text-[#9BB7E0] border-[#223B6D] hover:text-white"
-                        )}
-                        title={`Generate suggestion using "${styleOpt.label}" framing`}
+                        value={styleOpt.value}
+                        className="bg-[#051126] text-white"
                       >
                         {styleOpt.label}
-                      </button>
-                    );
-                  })}
+                      </option>
+                    ))}
+                  </select>
 
                   <button
                     type="button"
                     data-testid={`regenerate-script-btn-${target.id}`}
+                    disabled={refreshingTargetId === target.id}
                     onClick={() => handleRegenerateItemScript(target)}
-                    className="h-7 px-2.5 rounded-lg text-[10.5px] font-semibold bg-[#081A3B] hover:bg-[#102857] text-[#FFE394] border border-[#2E4E8A] inline-flex items-center gap-1 cursor-pointer"
-                    title="Generate a fresh suggested script (will not overwrite your edits automatically)"
+                    className="h-7 px-2.5 rounded-lg text-[10.5px] font-semibold bg-[#081A3B] hover:bg-[#102857] text-[#FFE394] border border-[#2E4E8A] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                    title="Generate a fresh suggested script (preserves manual edits, source links, parent input, and plan decisions)"
                   >
-                    <Sparkles className="h-3 w-3 text-[#FFE394]" />
+                    <Sparkles className={cn("h-3 w-3 text-[#FFE394]", refreshingTargetId === target.id && "animate-spin")} />
                     <span>
-                      {target.whatToSayToParentEdited
+                      {refreshingTargetId === target.id
+                        ? "Refreshing..."
+                        : target.whatToSayToParentEdited
                         ? "Preview Suggestion"
                         : "Refresh Suggestion"}
                     </span>
@@ -1955,7 +2058,21 @@ export function BlueprintView({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="blueprint-toolbar-refresh-scripts-btn"
+                  onClick={handleRegenerateAllUneditedScripts}
+                  disabled={targets.length === 0 || isRefreshingAllScripts}
+                  title="Refresh existing generated parent scripts while preserving advocate edits, source links, parent input, and plan decisions"
+                  className="h-8 text-xs font-semibold border-[#3E63A8] bg-[#0B1C3D] text-[#FFE394] hover:bg-[#132B59] hover:text-white cursor-pointer gap-1.5"
+                >
+                  <RotateCcw className={cn("h-3.5 w-3.5 text-[#FFE394]", isRefreshingAllScripts && "animate-spin")} />
+                  <span>{isRefreshingAllScripts ? "Refreshing..." : "Refresh Scripts"}</span>
+                </Button>
+
                 <Button
                   type="button"
                   variant="outline"

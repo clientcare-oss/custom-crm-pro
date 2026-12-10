@@ -8,6 +8,13 @@ import { isFileLinkedToStudent, resolveVaultFileBinary } from "../db/meetingWork
 import { invokeLLM, CF_MODELS } from "../_core/llm";
 import { recordCaseActivity } from "../services/caseActivityService";
 import { parseAdvocateReadyDocument } from "../services/advocateReadyParser";
+import { generateBlueprintParentScriptsWithGate } from "../services/blueprintParentScriptService";
+import {
+  buildConcreteTeamRequest,
+  buildPlainWhatWeFound,
+  buildPlainWhyItMatters,
+  detectBlueprintItemType,
+} from "../../shared/blueprintParentVoice";
 import { classifyDocument } from "../services/documentClassifier";
 import { inMemoryVaultFiles } from "./clientFiles";
 import {
@@ -105,7 +112,7 @@ async function assertAuthorizedStudentVaultFile(
       if (rows && rows.length > 0) {
         fileRecord = rows[0];
       }
-    } catch {}
+    } catch { }
   }
 
   if (!fileRecord) {
@@ -253,7 +260,7 @@ export const meetingWorkspaceRouter = router({
           const child = allContacts.find((c: any) => (c.parentContactId ?? c.parent_contact_id) === input.studentContactId);
           if (child) resolvedId = child.id;
         }
-      } catch {}
+      } catch { }
       return db.listWorkspacesByStudentId(resolvedId);
     }),
 
@@ -769,13 +776,13 @@ export const meetingWorkspaceRouter = router({
         try {
           const parsed = JSON.parse(existingWs.iepIntelFindings);
           if (Array.isArray(parsed)) existingFindings = parsed;
-        } catch {}
+        } catch { }
       }
       if (existingWs?.detectedIepOrder) {
         try {
           const parsed = JSON.parse(existingWs.detectedIepOrder);
           if (Array.isArray(parsed) && parsed.length > 0) existingOrder = parsed;
-        } catch {}
+        } catch { }
       }
 
       return {
@@ -815,7 +822,7 @@ export const meetingWorkspaceRouter = router({
           try {
             const parsed = JSON.parse(existingWs.parentIntelConcerns);
             if (Array.isArray(parsed)) savedConcerns = parsed;
-          } catch {}
+          } catch { }
         }
         return {
           status: "unavailable" as const,
@@ -1062,7 +1069,16 @@ Build 5-8 distinct meeting targets.`;
         const raw = extractLLMText(response);
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.targets) && parsed.targets.length > 0) {
-          return parsed;
+          const voiced = await generateBlueprintParentScriptsWithGate(parsed.targets, {
+            studentName,
+            studentContextSummary: [contact?.gradeLevel, contact?.challenges, contact?.notes]
+              .filter(Boolean)
+              .join(" · "),
+          });
+          return {
+            ...parsed,
+            targets: voiced.targets,
+          };
         }
       } catch (err) {
         console.warn("[meetingWorkspace] LLM fallback for Blueprint targets:", err);
@@ -1080,11 +1096,10 @@ Build 5-8 distinct meeting targets.`;
             : `target-from-${finding.id}`
           : `tgt-${Date.now()}-${orderIdx}`;
         const sourceLabel = finding.sourceRef?.fileName
-          ? `${finding.sourceRef.fileName}${
-              finding.sourceRef.pdfPageNumber
-                ? ` · PDF p. ${finding.sourceRef.pdfPageNumber}`
-                : ""
-            }`
+          ? `${finding.sourceRef.fileName}${finding.sourceRef.pdfPageNumber
+            ? ` · PDF p. ${finding.sourceRef.pdfPageNumber}`
+            : ""
+          }`
           : finding.quote || "Source needs verification";
         const evidenceText =
           finding.sourceRef?.excerpt ||
@@ -1151,8 +1166,15 @@ Build 5-8 distinct meeting targets.`;
         orderIdx++;
       }
 
+      const voicedDynamic = await generateBlueprintParentScriptsWithGate(dynamicTargets, {
+        studentName,
+        studentContextSummary: [contact?.gradeLevel, contact?.challenges, contact?.notes]
+          .filter(Boolean)
+          .join(" · "),
+      });
+
       return {
-        targets: dynamicTargets,
+        targets: voicedDynamic.targets,
       };
     }),
 
@@ -1244,8 +1266,8 @@ Build 5-8 distinct meeting targets.`;
           const nextStep = summary.followUpItems[0]?.title
             ? `Follow up on: ${summary.followUpItems[0].title}`
             : pwnCount > 0
-            ? "Review school Prior Written Notice document"
-            : "Review finalized IEP document against blueprint";
+              ? "Review school Prior Written Notice document"
+              : "Review finalized IEP document against blueprint";
 
           await db.upsertCaseCompass(contact.caseId, {
             currentStatus: statusText,
@@ -1305,7 +1327,12 @@ Build 5-8 distinct meeting targets.`;
       }
 
       const contact = effectiveStudentId ? await db.getContactById(effectiveStudentId) : null;
-      const studentName = contact ? `${contact.firstName} ${contact.lastName}` : "Jeremiah Mitchell";
+      const studentName = contact
+        ? `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || "Student"
+        : "Student";
+      const studentContextSummary = [contact?.gradeLevel, contact?.challenges, contact?.notes]
+        .filter(Boolean)
+        .join(" · ");
 
       // 1. Run deterministic & flexible parser
       let parseResult = parseAdvocateReadyDocument(rawContent, fileName);
@@ -1350,24 +1377,25 @@ Output valid JSON only with this schema:
             const batchId = `draft-${Date.now()}`;
             const aiTargets = parsedAi.targets.map((t: any, idx: number) => {
               const extId = `TARGET-${String(idx + 1).padStart(3, "0")}`;
-              return {
+              const candidate: any = {
                 id: `${batchId}-${extId}`,
                 externalTargetId: extId,
                 targetName: t.targetName || `Target ${idx + 1}`,
-                iepSection: t.iepSection || "Accommodations / Supports",
+                iepSection: t.iepSection || "Present Levels / Academics",
                 sectionOrder: idx + 1,
                 targetOrder: idx + 1,
-                quickAdvocateSayThis: t.quickAdvocateSayThis || `We request: ${t.targetName}`,
-                fullAdvocateScript: t.quickAdvocateSayThis || `We request: ${t.targetName}`,
-                putItHereLocation: t.iepSection || "Accommodations / Supports",
-                possibleIepWording: t.possibleIepWording || t.targetName,
-                whyWeWantIt: t.whyWeWantIt || "To support student access and educational progress.",
-                supportingEvidence: fileName || "Section 504 / IEP case records.",
+                quickAdvocateSayThis: t.quickAdvocateSayThis || t.possibleIepWording || `Review ${t.targetName}`,
+                fullAdvocateScript: t.quickAdvocateSayThis || t.possibleIepWording || `Review ${t.targetName}`,
+                putItHereLocation: t.iepSection || "Relevant IEP Section",
+                possibleIepWording: t.possibleIepWording || "",
+                whyWeWantIt: t.whyWeWantIt || "",
+                supportingEvidence: t.supportingEvidence || fileName || "Imported case records",
                 sources: [fileName || "Imported Document"],
                 ifTeamDisagrees: t.ifTeamDisagrees || "If refused, request Prior Written Notice.",
-                parentWhatWeWant: t.targetName,
-                parentWhyWeWantIt: t.whyWeWantIt || "To remove educational barriers.",
-                parentSupportingEvidence: "Case records.",
+                parentWhatWeFound: "",
+                parentWhatWeWant: "",
+                parentWhyWeWantIt: "",
+                parentSupportingEvidence: t.supportingEvidence || fileName || "Imported case records",
                 meetingStatus: "NOT_DISCUSSED" as const,
                 requestRaised: false,
                 pwnNeeded: false,
@@ -1376,6 +1404,11 @@ Output valid JSON only with this schema:
                 included: true,
                 validationErrors: [],
               };
+              candidate.parentWhatWeWant = buildConcreteTeamRequest(candidate);
+              candidate.parentWhatWeFound = buildPlainWhatWeFound(candidate);
+              candidate.parentWhyWeWantIt = buildPlainWhyItMatters(candidate);
+              candidate.whatToSayToParentStyle = detectBlueprintItemType(candidate);
+              return candidate;
             });
 
             parseResult = {
@@ -1403,6 +1436,16 @@ Output valid JSON only with this schema:
           message: errorMsg,
         });
       }
+
+      // 3. Generate permanent Waypoint speaking-style parent scripts & concrete team requests with pre-save read-aloud gate
+      const voicedImport = await generateBlueprintParentScriptsWithGate(parseResult.targets, {
+        studentName,
+        studentContextSummary,
+      });
+      parseResult = {
+        ...parseResult,
+        targets: voicedImport.targets,
+      };
 
       // Check existing workspace to check for duplicates and meeting details
       let workspace = effectiveStudentId ? await db.getWorkspaceByStudentId(effectiveStudentId) : null;
@@ -1466,9 +1509,19 @@ Output valid JSON only with this schema:
             supportingEvidence: z.string().optional(),
             sources: z.array(z.string()).optional(),
             ifTeamDisagrees: z.string().optional(),
+            parentWhatWeFound: z.string().optional(),
             parentWhatWeWant: z.string().optional(),
             parentWhyWeWantIt: z.string().optional(),
             parentSupportingEvidence: z.string().optional(),
+            parentInput: z.string().optional(),
+            whatToSayToParent: z.string().optional(),
+            whatToSayToParentEdited: z.boolean().optional(),
+            whatToSayToParentStyle: z.string().optional(),
+            parentReviewStatus: z.string().optional(),
+            blueprintDestination: z.string().optional(),
+            priority: z.enum(["high", "medium", "low"]).optional(),
+            sourceRef: z.any().optional(),
+            evalSourceRef: z.any().optional(),
             included: z.boolean().optional(),
           })
         ),
@@ -1514,32 +1567,61 @@ Output valid JSON only with this schema:
       }
 
       // Format discrete target records with all 6 tracking checkboxes initialized to unchecked
-      const formattedNewTargets = incomingTargets
+      const rawFormattedNewTargets = incomingTargets
         .filter((t) => t.included !== false)
-        .map((t, idx) => ({
-          id: t.id || `tgt-imp-${Date.now()}-${idx + 1}`,
-          externalTargetId: t.externalTargetId || `TARGET-${String(idx + 1).padStart(3, "0")}`,
-          targetName: t.targetName,
-          iepSection: t.iepSection || "Accommodations / Supports",
-          sectionOrder: t.sectionOrder ?? (idx + 1),
-          targetOrder: t.targetOrder ?? (idx + 1),
-          quickAdvocateSayThis: t.quickAdvocateSayThis || `We are requesting ${t.targetName.toLowerCase()}.`,
-          fullAdvocateScript: t.fullAdvocateScript || t.quickAdvocateSayThis || "",
-          putItHereLocation: t.putItHereLocation || t.iepSection || "IEP Accommodations",
-          possibleIepWording: t.possibleIepWording || "",
-          whyWeWantIt: t.whyWeWantIt || "To support educational progress.",
-          supportingEvidence: t.supportingEvidence || "Documented observations and records.",
-          sources: t.sources && t.sources.length > 0 ? t.sources : ["Imported Advocate Ready"],
-          ifTeamDisagrees: t.ifTeamDisagrees || "If refused, please document refusal rationale in Prior Written Notice.",
-          parentWhatWeWant: t.parentWhatWeWant || t.targetName,
-          parentWhyWeWantIt: t.parentWhyWeWantIt || t.whyWeWantIt || "To help the student succeed in school.",
-          parentSupportingEvidence: t.parentSupportingEvidence || t.supportingEvidence || "Evaluations and school reports.",
-          meetingStatus: "NOT_DISCUSSED" as const,
-          requestRaised: false,
-          pwnNeeded: false,
-          addedToIep: false,
-          followUpNeeded: false,
-        }));
+        .map((t, idx) => {
+          const item: any = {
+            id: t.id || `tgt-imp-${Date.now()}-${idx + 1}`,
+            externalTargetId: t.externalTargetId || `TARGET-${String(idx + 1).padStart(3, "0")}`,
+            targetName: t.targetName,
+            iepSection: t.iepSection || "Present Levels / Academics",
+            sectionOrder: t.sectionOrder ?? (idx + 1),
+            targetOrder: t.targetOrder ?? (idx + 1),
+            quickAdvocateSayThis: t.quickAdvocateSayThis || "",
+            fullAdvocateScript: t.fullAdvocateScript || t.quickAdvocateSayThis || "",
+            putItHereLocation: t.putItHereLocation || t.iepSection || "Relevant IEP Section",
+            possibleIepWording: t.possibleIepWording || "",
+            whyWeWantIt: t.whyWeWantIt || "",
+            supportingEvidence: t.supportingEvidence || "",
+            sources: t.sources && t.sources.length > 0 ? t.sources : ["Imported Advocate Ready"],
+            ifTeamDisagrees: t.ifTeamDisagrees || "If refused, please document refusal rationale in Prior Written Notice.",
+            parentWhatWeFound: t.parentWhatWeFound || "",
+            parentWhatWeWant: t.parentWhatWeWant || "",
+            parentWhyWeWantIt: t.parentWhyWeWantIt || "",
+            parentSupportingEvidence: t.parentSupportingEvidence || t.supportingEvidence || "",
+            parentInput: t.parentInput || "",
+            whatToSayToParent: t.whatToSayToParent || undefined,
+            whatToSayToParentEdited: Boolean(t.whatToSayToParentEdited),
+            whatToSayToParentStyle: t.whatToSayToParentStyle as any,
+            parentReviewStatus: (t.parentReviewStatus as any) || "review_with_parent",
+            blueprintDestination: (t.blueprintDestination as any) || "keep_in_blueprint",
+            priority: t.priority,
+            sourceRef: t.sourceRef,
+            evalSourceRef: t.evalSourceRef,
+            meetingStatus: "NOT_DISCUSSED" as const,
+            requestRaised: false,
+            pwnNeeded: false,
+            addedToIep: false,
+            followUpNeeded: false,
+          };
+          item.parentWhatWeWant = buildConcreteTeamRequest(item);
+          item.parentWhatWeFound = buildPlainWhatWeFound(item);
+          item.parentWhyWeWantIt = buildPlainWhyItMatters(item);
+          if (!item.whatToSayToParentStyle || item.whatToSayToParentStyle === "auto") {
+            item.whatToSayToParentStyle = detectBlueprintItemType(item);
+          }
+          return item;
+        });
+
+      // Enforce permanent Waypoint voice & pre-save read-aloud check before persisting any imported draft
+      const voicedDraft = await generateBlueprintParentScriptsWithGate(rawFormattedNewTargets, {
+        studentName,
+        studentContextSummary: [contact?.gradeLevel, contact?.challenges, contact?.notes]
+          .filter(Boolean)
+          .join(" · "),
+        skipAlreadyPassingScripts: true,
+      });
+      const formattedNewTargets = voicedDraft.targets;
 
       const currentWorkspace = workspace || ({
         id: 1,
@@ -1593,12 +1675,12 @@ Output valid JSON only with this schema:
       let currentFindings: any[] = [];
       try {
         currentFindings = currentWorkspace.iepIntelFindings ? JSON.parse(currentWorkspace.iepIntelFindings) : [];
-      } catch {}
+      } catch { }
 
       let currentConcerns: any[] = [];
       try {
         currentConcerns = currentWorkspace.parentIntelConcerns ? JSON.parse(currentWorkspace.parentIntelConcerns) : [];
-      } catch {}
+      } catch { }
 
       const derivedFindings = currentFindings.length > 0 ? currentFindings : finalTargets
         .filter((t: any) => t.iepSection !== "Parent Concerns")
@@ -1655,6 +1737,103 @@ Output valid JSON only with this schema:
         savedTargetsCount: finalTargets.length,
         isUnassignedDraft: !currentWorkspace.appointmentId,
         studentName,
+        targets: finalTargets,
+      };
+    }),
+
+  /**
+   * Refresh generated "What to Say to the Parent" scripts & concrete "What we want to ask for"
+   * requests across an existing Blueprint (or a single item) using the permanent Waypoint
+   * speaking style + pre-save read-aloud check, while strictly preserving advocate manual
+   * edits, source links, parent input, and plan decisions.
+   */
+  refreshBlueprintParentScripts: staffProcedure
+    .input(
+      z.object({
+        studentContactId: z.number(),
+        workspaceId: z.number().optional(),
+        onlyTargetId: z.string().optional(),
+        styleOverride: z
+          .enum([
+            "auto",
+            "evaluation_update",
+            "academic_baseline",
+            "goal",
+            "missing_goal",
+            "service",
+            "accommodation",
+            "behavior_support",
+            "placement",
+            "transition_esy",
+            "parent_concern",
+            "clarification",
+          ])
+          .optional(),
+        forceOverwriteEdited: z.boolean().optional().default(false),
+        previewOnly: z.boolean().optional().default(false),
+        persist: z.boolean().optional().default(true),
+        targetsOverride: z.array(z.any()).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertMeetingWorkspaceStaffAccess(ctx, "edit");
+      const contact = await db.getContactById(input.studentContactId);
+      const studentName = contact
+        ? `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || "Student"
+        : "Student";
+      const studentContextSummary = [contact?.gradeLevel, contact?.challenges, contact?.notes]
+        .filter(Boolean)
+        .join(" · ");
+
+      const workspace = input.workspaceId
+        ? await db.getWorkspaceById(input.workspaceId)
+        : await db.getWorkspaceByStudentId(input.studentContactId);
+
+      let sourceTargets: any[] = [];
+      if (Array.isArray(input.targetsOverride) && input.targetsOverride.length > 0) {
+        sourceTargets = input.targetsOverride;
+      } else if (workspace?.meetingTargets) {
+        try {
+          const parsed = JSON.parse(workspace.meetingTargets);
+          if (Array.isArray(parsed)) sourceTargets = parsed;
+        } catch {
+          sourceTargets = [];
+        }
+      }
+
+      if (sourceTargets.length === 0) {
+        return {
+          success: true,
+          targets: [],
+          refreshedCount: 0,
+          preservedEditedCount: 0,
+          rewrittenByGateCount: 0,
+          generationMode: "deterministic_waypoint_voice" as const,
+          previewScript: undefined,
+          previewWhatWeWant: undefined,
+          previewItemType: undefined,
+          itemAudits: [],
+        };
+      }
+
+      const result = await generateBlueprintParentScriptsWithGate(sourceTargets, {
+        studentName,
+        studentContextSummary,
+        onlyTargetId: input.onlyTargetId,
+        styleOverride: input.styleOverride,
+        forceOverwriteEdited: input.forceOverwriteEdited,
+        previewOnly: input.previewOnly,
+      });
+
+      if (input.persist && !input.previewOnly && workspace?.id) {
+        await db.updateWorkspace(workspace.id, {
+          meetingTargets: JSON.stringify(result.targets),
+        });
+      }
+
+      return {
+        success: true,
+        ...result,
       };
     }),
 });

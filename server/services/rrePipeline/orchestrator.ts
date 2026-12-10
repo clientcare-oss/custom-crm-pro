@@ -43,6 +43,7 @@ import {
   generateParentFriendlyConcernsStatement,
   listParentConcernsForStudent,
 } from "../../db/parentConcernsRegistry";
+import { enrichTargetWithWaypointVoice } from "../../../shared/blueprintParentVoiceComposer";
 import {
   listConcernThreadsForStudent,
   recordBlueprintParentDecision,
@@ -1283,10 +1284,16 @@ export async function applyBlueprintConcernDecisionAndSync(params: {
     followUpNeeded: Boolean(prev?.followUpNeeded ?? false),
   };
 
+  const voicedConcernTarget = enrichTargetWithWaypointVoice(updatedTarget, {
+    studentName: studentFullName,
+    itemIndex: matchIdx >= 0 ? matchIdx : targets.length,
+    forceOverwriteEdited: false,
+  }).updatedTarget;
+
   if (matchIdx >= 0) {
-    targets[matchIdx] = updatedTarget;
+    targets[matchIdx] = voicedConcernTarget;
   } else {
-    targets.push(updatedTarget);
+    targets.push(voicedConcernTarget);
   }
 
   if (existingWs) {

@@ -43,6 +43,7 @@ import {
   updateWorkspace,
 } from "../../db/meetingWorkspace";
 import { queryCloudflareD1, getLocalDbClient } from "../../_core/d1Client";
+import { enrichTargetsSequentiallyWithWaypointVoice } from "../../../shared/blueprintParentVoiceComposer";
 import { invokeStructuredWithSchema } from "../aiGateway/gateway";
 import { findCitationInDocs } from "./stations01to04";
 import type {
@@ -2470,7 +2471,11 @@ export async function runStation09DispatchTerminal(
         nextOrder++;
       }
 
-      const targets = Array.from(mergedTargetMap.values());
+      const rawTargets = Array.from(mergedTargetMap.values());
+      const targets = enrichTargetsSequentiallyWithWaypointVoice(rawTargets, {
+        studentName,
+        forceOverwriteEdited: false,
+      }).updatedTargets;
 
       const intelFindings = input.step7Findings.findings.map((f) => ({
         id: f.id,

@@ -9,6 +9,18 @@ import type {
   TargetTagType,
 } from "../types";
 import {
+  type ConcreteBlueprintItemType,
+  buildConcreteTeamRequest,
+  buildPlainWhatWeFound,
+  buildPlainWhyItMatters,
+  detectBlueprintItemType,
+} from "@shared/blueprintParentVoice";
+import {
+  composeWaypointSpokenScript,
+  enrichTargetWithWaypointVoice,
+  enrichTargetsSequentiallyWithWaypointVoice,
+} from "@shared/blueprintParentVoiceComposer";
+import {
   type VaultDocumentOption,
   getCanonicalIepSectionOrder,
 } from "./intelUnitTypes";
@@ -134,90 +146,10 @@ export function restoreTargetToActivePlan(
 
 // ─── "What to Say to the Parent" Read-Aloud Script Generator & Edit Preservation ───
 
-function replaceUnexplainedJargon(raw: string): string {
-  return raw
-    .replace(/\bPLAAFP\b/gi, "present levels")
-    .replace(/\bPWN\b/gi, "written explanation from the school")
-    .replace(/\bFAPE\b/gi, "appropriate support")
-    .replace(/\bLRE\b/gi, "classroom setting")
-    .replace(/\bFBA\b/gi, "functional behavior assessment")
-    .replace(/\bBIP\b/gi, "behavior support plan")
-    .replace(/\bESY\b/gi, "extended school year support")
-    .replace(/\bSDIs?\b/gi, "specially designed instruction")
-    .replace(/\bIEE\b/gi, "independent evaluation")
-    .replace(/\bviolates?\b/gi, "may not fully address")
-    .replace(/\bviolation\b/gi, "gap")
-    .replace(/\bnon-?compliant\b/gi, "incomplete")
-    .replace(/\bmust\s+provide\b/gi, "could consider providing")
-    .replace(/\bwill\s+guarantee\b/gi, "may help support");
-}
-
-function stripOuterQuotesAndPunctuation(text: string): string {
-  return text
-    .trim()
-    .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
-    .replace(/[.?!]+$/g, "")
-    .trim();
-}
-
-function lowerFirstUnlessAcronym(text: string): string {
-  const trimmed = text.trim();
-  if (!trimmed) return "";
-  if (/^(IEP|OT|PT|SLP|AAC|ADHD|ASD)\b/.test(trimmed)) {
-    return trimmed;
-  }
-  return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
-}
-
 export function detectWhatToSayToParentStyle(
   target: Partial<MeetingTarget>
-): Exclude<ParentScriptStyleType, "auto"> {
-  if (
-    target.whatToSayToParentStyle &&
-    target.whatToSayToParentStyle !== "auto"
-  ) {
-    return target.whatToSayToParentStyle;
-  }
-
-  const section = (target.iepSection || "").toLowerCase();
-  const combined = [
-    target.targetName,
-    target.iepSection,
-    target.parentWhatWeFound,
-    target.fullAdvocateScript,
-    target.parentWhatWeWant,
-    target.quickAdvocateSayThis,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  if (
-    section.includes("goal") ||
-    /\b(missing goal|no goal|without a .*goal|does not include a .*goal|doesn't include a .*goal|measurable .*goal|annual goal|reading goal|math goal|writing goal|speech goal|behavior goal)\b/i.test(
-      combined
-    )
-  ) {
-    return "missing_goal";
-  }
-
-  const requestText = (
-    target.parentWhatWeWant ||
-    target.quickAdvocateSayThis ||
-    ""
-  ).trim();
-
-  if (
-    /\b(clarif|unclear|isn't clear|is not clear|not clear|explain more clearly|contradict|inconsistent|discrepancy|how often|whether)\b/i.test(
-      combined
-    ) ||
-    (requestText.endsWith("?") &&
-      !/\b(accommodation|measurable goal)\b/i.test(requestText))
-  ) {
-    return "clarification";
-  }
-
-  return "accommodation";
+): ConcreteBlueprintItemType {
+  return detectBlueprintItemType(target);
 }
 
 export function generateWhatToSayToParentScript(
@@ -225,171 +157,32 @@ export function generateWhatToSayToParentScript(
   options?: {
     studentName?: string;
     style?: ParentScriptStyleType;
+    itemIndex?: number;
+    previousOpenings?: string[];
   }
 ): string {
-  const resolvedStyle =
-    options?.style && options.style !== "auto"
-      ? options.style
-      : detectWhatToSayToParentStyle(target);
-
-  const rawStudent = (options?.studentName || "").trim();
-  const studentFirst =
-    rawStudent &&
-    rawStudent.toLowerCase() !== "student" &&
-    rawStudent.toLowerCase() !== "your child"
-      ? rawStudent.split(/\s+/)[0]
-      : "your child";
-
-  const rawFound = replaceUnexplainedJargon(
-    stripOuterQuotesAndPunctuation(
-      target.parentWhatWeFound ||
-        target.fullAdvocateScript ||
-        target.supportingEvidence ||
-        target.targetName ||
-        "an area in the IEP worth reviewing together"
-    )
-  );
-
-  const rawWhy = replaceUnexplainedJargon(
-    stripOuterQuotesAndPunctuation(
-      target.parentWhyWeWantIt ||
-        target.whyWeWantIt ||
-        "have the right day-to-day support in class"
-    )
-  );
-
-  const rawWant = replaceUnexplainedJargon(
-    stripOuterQuotesAndPunctuation(
-      target.parentWhatWeWant ||
-        target.quickAdvocateSayThis ||
-        target.possibleIepWording ||
-        target.targetName ||
-        "additional support"
-    )
-  );
-
-  if (resolvedStyle === "missing_goal") {
-    // Extract the skill/difficulty from rawFound
-    let skillClause = rawFound
-      .replace(/^the\s+iep\s+(describes|notes|mentions|shows)\s+/i, "")
-      .replace(/^we\s+noticed\s+(that\s+)?(the\s+iep\s+(describes|notes)\s+)?/i, "")
-      .replace(
-        /,?\s*(but|however|yet)\s+(it\s+)?(does\s+not|doesn't|did\s+not|didn't)\s+(include|have|contain|provide).*$/i,
-        ""
-      )
-      .trim();
-
-    skillClause = lowerFirstUnlessAcronym(skillClause || "this area");
-    const describesPart = /^difficulty\s+with\b/i.test(skillClause)
-      ? skillClause
-      : /\b(difficulties|challenges|needs|delays|struggles|concerns)\b/i.test(
-          skillClause
-        )
-      ? skillClause
-      : `difficulty with ${skillClause}`;
-
-    let goalRequestClause = rawWant
-      .replace(
-        /^(we\s+would\s+like\s+to\s+|we'd\s+like\s+to\s+|ask\s+the\s+(iep\s+)?team\s+(to\s+|about\s+)?|request\s+|add\s+|adding\s+)/i,
-        ""
-      )
-      .trim();
-    goalRequestClause = lowerFirstUnlessAcronym(goalRequestClause);
-
-    const addingGoalPhrase =
-      goalRequestClause &&
-      goalRequestClause.toLowerCase().includes("goal") &&
-      goalRequestClause.length <= 120
-        ? `adding ${goalRequestClause}`
-        : "adding a measurable goal";
-
-    return `We noticed the IEP describes ${describesPart}, but we didn’t find a goal addressing it. We’d like to ask the team about ${addingGoalPhrase} so we can track progress. Is this something you want us to bring up?`;
-  }
-
-  if (resolvedStyle === "clarification") {
-    let detailClause = rawFound
-      .replace(/^the\s+iep\s+(says|states|notes|describes)\s+(that\s+)?/i, "")
-      .replace(/^page\s+\d+\s*:\s*/i, "")
-      .replace(
-        /,?\s*(but|however)\s+it\s+(isn't|is\s+not)\s+clear.*$/i,
-        ""
-      )
-      .trim();
-    detailClause = lowerFirstUnlessAcronym(
-      detailClause || "how this support is currently delivered"
-    );
-
-    let questionClause = rawWant
-      .replace(
-        /^(can\s+the\s+team\s+(clarify|explain)\s+|we\s+would\s+like\s+to\s+ask\s+(the\s+team\s+)?(to\s+clarify\s+|about\s+)?|ask\s+the\s+team\s+(to\s+clarify\s+|about\s+)?|it\s+(isn't|is\s+not)\s+clear\s+)/i,
-        ""
-      )
-      .trim();
-    questionClause = lowerFirstUnlessAcronym(
-      questionClause || "how this works day to day in the classroom"
-    );
-
-    if (
-      !/^(how|when|what|where|who|whether|why|if)\b/i.test(questionClause)
-    ) {
-      questionClause = `how ${questionClause}`;
-    }
-
-    return `We found something we’d like the team to explain more clearly. The IEP says ${detailClause}, but it isn’t clear ${questionClause}. We’d like to ask about that during the meeting. What has your experience been?`;
-  }
-
-  // Default / "accommodation": Possible accommodation or support
-  let difficultyClause = rawFound
-    .replace(/^[^:]{2,35}:\s*/, "")
-    .replace(
-      /^(the\s+iep\s+(describes|notes|states)\s+(that\s+)?|difficulty\s+with\s+)/i,
-      ""
-    )
-    .trim();
-  difficultyClause = lowerFirstUnlessAcronym(
-    difficultyClause || "this classroom challenge"
-  );
-
-  let accommodationClause = rawWant
-    .replace(
-      /^(we\s+would\s+like\s+to\s+(discuss\s+|ask\s+for\s+|request\s+)?|we'd\s+like\s+to\s+ask\s+(the\s+(iep\s+)?team\s+to\s+consider\s+)?|ask\s+the\s+(iep\s+)?team\s+to\s+consider\s+|can\s+the\s+team\s+consider\s+)/i,
-      ""
-    )
-    .trim();
-  accommodationClause = lowerFirstUnlessAcronym(
-    accommodationClause ||
-      lowerFirstUnlessAcronym(target.targetName || "this support")
-  );
-
-  let benefitClause = rawWhy
-    .replace(/^[^:]{2,35}:\s*/, "")
-    .replace(
-      /^(so\s+(that\s+)?(your\s+child|the\s+student|\w+)\s+can\s+|to\s+help\s+(your\s+child|the\s+student|\w+)\s+|we\s+need\s+a\s+clear\s+way\s+to\s+)/i,
-      ""
-    )
-    .trim();
-  benefitClause = lowerFirstUnlessAcronym(
-    benefitClause || "feel supported and make steady progress in class"
-  );
-
-  // Choose natural connector for intended benefit
-  const benefitPhrase = /^(stay|access|participate|focus|complete|learn|transition|manage|regulate|receive|track|have|build|use|communicate|understand|work)\b/i.test(
-    benefitClause
-  )
-    ? `so ${studentFirst} can ${benefitClause}`
-    : `so ${studentFirst} can have better support (${benefitClause})`;
-
-  return `We found a possible accommodation that may help with ${difficultyClause}. We’d like to ask the IEP team to consider ${accommodationClause} ${benefitPhrase}. Does that sound helpful based on what you see?`;
+  return composeWaypointSpokenScript(target, {
+    studentName: options?.studentName,
+    style: options?.style,
+    itemIndex: options?.itemIndex,
+    previousOpenings: options?.previousOpenings,
+  }).script;
 }
 
 export function getEffectiveWhatToSayToParentScript(
   target: Partial<MeetingTarget>,
-  studentName?: string
+  studentName?: string,
+  itemIndex?: number,
+  previousOpenings?: string[]
 ): string {
   if (target.whatToSayToParent && target.whatToSayToParent.trim().length > 0) {
     return target.whatToSayToParent;
   }
-  return generateWhatToSayToParentScript(target, { studentName });
+  return generateWhatToSayToParentScript(target, {
+    studentName,
+    itemIndex,
+    previousOpenings,
+  });
 }
 
 export function updateWhatToSayToParentManualEdit(
@@ -408,6 +201,8 @@ export function regenerateWhatToSayToParentForTarget(
   options?: {
     studentName?: string;
     style?: ParentScriptStyleType;
+    itemIndex?: number;
+    previousOpenings?: string[];
     forceOverwriteEdited?: boolean;
   }
 ): {
@@ -415,36 +210,18 @@ export function regenerateWhatToSayToParentForTarget(
   wasSkippedBecauseEdited: boolean;
   suggestedScript: string;
 } {
-  const nextStyle = options?.style ?? target.whatToSayToParentStyle ?? "auto";
-  const suggestedScript = generateWhatToSayToParentScript(
-    {
-      ...target,
-      whatToSayToParentStyle: nextStyle,
-    },
-    {
-      studentName: options?.studentName,
-      style: nextStyle,
-    }
-  );
-
-  // Preserve manual edits: never overwrite an edited script unless explicitly forced by the user
-  if (target.whatToSayToParentEdited && !options?.forceOverwriteEdited) {
-    return {
-      updatedTarget: target,
-      wasSkippedBecauseEdited: true,
-      suggestedScript,
-    };
-  }
+  const res = enrichTargetWithWaypointVoice(target, {
+    studentName: options?.studentName,
+    style: options?.style,
+    itemIndex: options?.itemIndex,
+    previousOpenings: options?.previousOpenings,
+    forceOverwriteEdited: options?.forceOverwriteEdited,
+  });
 
   return {
-    updatedTarget: {
-      ...target,
-      whatToSayToParent: suggestedScript,
-      whatToSayToParentEdited: false,
-      whatToSayToParentStyle: nextStyle,
-    },
-    wasSkippedBecauseEdited: false,
-    suggestedScript,
+    updatedTarget: res.updatedTarget,
+    wasSkippedBecauseEdited: res.wasSkippedBecauseEdited,
+    suggestedScript: res.suggestedScript,
   };
 }
 
@@ -456,27 +233,10 @@ export function regenerateWhatToSayToParentAcrossTargets(
   regeneratedCount: number;
   preservedEditedCount: number;
 } {
-  let regeneratedCount = 0;
-  let preservedEditedCount = 0;
-
-  const updatedTargets = targets.map((t) => {
-    const res = regenerateWhatToSayToParentForTarget(t, {
-      studentName: options?.studentName,
-      forceOverwriteEdited: false,
-    });
-    if (res.wasSkippedBecauseEdited) {
-      preservedEditedCount += 1;
-      return t;
-    }
-    regeneratedCount += 1;
-    return res.updatedTarget;
+  return enrichTargetsSequentiallyWithWaypointVoice(targets, {
+    studentName: options?.studentName,
+    forceOverwriteEdited: false,
   });
-
-  return {
-    updatedTargets,
-    regeneratedCount,
-    preservedEditedCount,
-  };
 }
 
 export function getCanonicalTargetIdForFinding(findingId: string): string {

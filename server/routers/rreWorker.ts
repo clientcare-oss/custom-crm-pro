@@ -23,6 +23,10 @@ import {
   type RreJobStepCapability,
 } from "../db/rreJobs";
 import { AiGatewayError } from "../services/aiGateway/types";
+import {
+  claimNextLocalScanOcrJob,
+  completeLocalScanOcrJob,
+} from "../services/searchablePdfOcrService";
 
 const capabilityEnum = z.enum([
   "intake",
@@ -255,6 +259,24 @@ export async function handleRreWorkerRequest(request: Request): Promise<Response
       }
       const result = await failRreJobStep(parsed.data);
       return jsonResponse(result, 200);
+    }
+
+    if (subpath === "scan-ocr/claim") {
+      const job = await claimNextLocalScanOcrJob();
+      return jsonResponse({ job }, 200);
+    }
+
+    if (subpath === "scan-ocr/complete") {
+      const scanSessionId = String((body as any)?.scanSessionId || "").trim();
+      if (!scanSessionId) {
+        return jsonResponse({ error: "scanSessionId is required" }, 400);
+      }
+      const session = await completeLocalScanOcrJob({
+        scanSessionId,
+        pageOcr: Array.isArray((body as any)?.pageOcr) ? (body as any).pageOcr : [],
+        errorMessage: (body as any)?.errorMessage ? String((body as any).errorMessage) : null,
+      });
+      return jsonResponse({ session }, 200);
     }
 
     return jsonResponse({ error: `Unknown RRE worker endpoint: ${subpath}` }, 404);

@@ -344,7 +344,10 @@ export default {
         const hash = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
         const sanitizedName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
         const prefix = isIepPresign ? "iep-documents" : "client-files";
-        const fileKey = `${prefix}/${Date.now()}_${hash}_${sanitizedName}`;
+        const fileKey =
+          !isIepPresign && body?.scanSessionId && targetContactId
+            ? `client-files/student-${targetContactId}/${String(body.scanSessionId).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48)}_${sanitizedName}`
+            : `${prefix}/${Date.now()}_${hash}_${sanitizedName}`;
         const mimeMap: Record<string, string> = {
           pdf: "application/pdf",
           doc: "application/msword",
@@ -371,6 +374,31 @@ export default {
         console.error("[Worker Presign Error]", err);
         return new Response(
           JSON.stringify({ error: "Failed to generate upload URL" }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          }
+        );
+      }
+    }
+
+    // 4b-bis. Handle Parent Portal Camera Scanner chunked upload, completion, OCR self-chain & file confirmation
+    if (
+      cleanPath === "/api/files/scan-upload/chunk" ||
+      cleanPath === "/api/files/scan-upload/complete" ||
+      cleanPath === "/api/files/confirm" ||
+      cleanPath === "/api/internal/scan-ocr/step"
+    ) {
+      try {
+        const { handleScanUploadWorkerRequest } = await import("./fileUpload");
+        const scanRes = await handleScanUploadWorkerRequest(request);
+        if (scanRes) return scanRes;
+      } catch (scanRouteErr: any) {
+        console.error("[Worker ScanUpload Route Error]", scanRouteErr);
+        return new Response(
+          JSON.stringify({
+            error: scanRouteErr?.message || "Scan upload handler error",
+          }),
           {
             status: 500,
             headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -460,6 +488,9 @@ export default {
                 status: 200,
                 headers: {
                   "Content-Type": row.mime_type || "application/pdf",
+                  ...(String(row.mime_type || "application/pdf").includes("pdf")
+                    ? { "Content-Disposition": "inline" }
+                    : {}),
                   "Cache-Control": isRadioAudio ? "private, max-age=3600" : "private, no-store",
                   "Vary": "Cookie, Authorization",
                 },
@@ -467,6 +498,79 @@ export default {
             }
           } catch (d1Err) {
             console.warn("[Worker Storage D1 Lookup Error]", d1Err);
+          }
+
+          // First-b: Stream chunked Vault Scanned PDFs stored in D1 `vault_file_chunks`
+          // Streams 2 chunks (~1 MB raw) per D1 pull so 15–60 MB PDFs use ~2 MB Worker RAM and never hit D1's query limit!
+          try {
+            const metaRow = (await env.DB.prepare(
+              "SELECT COUNT(*) AS cnt, MAX(mime_type) AS mime_type, MAX(total_bytes) AS total_bytes FROM vault_file_chunks WHERE file_key = ?"
+            )
+              .bind(key)
+              .first()) as { cnt?: number; mime_type?: string; total_bytes?: number } | null;
+
+            const chunkCount = Number(metaRow?.cnt || 0);
+            if (chunkCount > 0) {
+              const ct = String(metaRow?.mime_type || "application/pdf");
+              const totalBytes = Number(metaRow?.total_bytes || 0);
+              const baseHeaders: Record<string, string> = {
+                "Content-Type": ct,
+                ...(ct.includes("pdf") ? { "Content-Disposition": "inline" } : {}),
+                "Cache-Control": "private, no-store",
+                "Vary": "Cookie, Authorization",
+                "X-Waypoint-Storage": "d1_vault_file_chunks",
+              };
+
+              if (request.method === "HEAD") {
+                return new Response(null, {
+                  status: 200,
+                  headers: totalBytes > 0 ? { ...baseHeaders, "Content-Length": String(totalBytes) } : baseHeaders,
+                });
+              }
+
+              let nextIdx = 0;
+              const CHUNKS_PER_PULL = 2;
+              const stream = new ReadableStream<Uint8Array>({
+                async pull(controller) {
+                  try {
+                    if (nextIdx >= chunkCount) {
+                      controller.close();
+                      return;
+                    }
+                    const endIdx = Math.min(chunkCount, nextIdx + CHUNKS_PER_PULL);
+                    const chunkRes = await env.DB.prepare(
+                      "SELECT chunk_index, data_b64 FROM vault_file_chunks WHERE file_key = ? AND chunk_index >= ? AND chunk_index < ? ORDER BY chunk_index ASC"
+                    )
+                      .bind(key, nextIdx, endIdx)
+                      .all();
+                    const rows = Array.isArray(chunkRes?.results) ? chunkRes.results : [];
+                    nextIdx = endIdx;
+                    if (rows.length === 0) {
+                      controller.close();
+                      return;
+                    }
+                    for (const row of rows) {
+                      const decoded = Buffer.from(String((row as any).data_b64 || ""), "base64");
+                      if (decoded.length > 0) {
+                        controller.enqueue(new Uint8Array(decoded));
+                      }
+                    }
+                    if (nextIdx >= chunkCount) {
+                      controller.close();
+                    }
+                  } catch (streamErr) {
+                    controller.error(streamErr);
+                  }
+                },
+              });
+
+              return new Response(stream, {
+                status: 200,
+                headers: baseHeaders,
+              });
+            }
+          } catch (vcErr) {
+            console.warn("[Worker Storage Vault Chunk Lookup Error]", vcErr);
           }
 
           // Second: Check chunked Waypoint Radio audio stored in D1 radio_audio_chunks (range-sliced for large files)
@@ -645,6 +749,10 @@ export default {
           maxSteps: 6,
           nowMs: scheduledTime.getTime(),
         });
+        const { processPendingVaultScanOcrJobs } = await import(
+          "./services/searchablePdfOcrService"
+        );
+        await processPendingVaultScanOcrJobs(2, 6, 16);
         const { runScheduledWaypointPlacesRefresh } = await import(
           "./services/waypointPlacesDataEngine"
         );
