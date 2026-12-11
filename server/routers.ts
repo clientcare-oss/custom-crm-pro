@@ -82,6 +82,8 @@ import { waypointRadioRouter } from "./routers/waypointRadio";
 import { recordsReviewEngineRouter } from "./routers/recordsReviewEngine";
 import { studentPhotosRouter } from "./routers/studentPhotos";
 import { croftyVoiceMetricsRouter } from "./routers/croftyVoiceMetrics";
+import { mediaLibraryRouter } from "./routers/mediaLibrary";
+import { stateComplaintFormsRouter } from "./routers/stateComplaintForms";
 
 export const appRouter = router({
   studentPhotos: studentPhotosRouter,
@@ -105,6 +107,7 @@ export const appRouter = router({
   meetingWorkspace: meetingWorkspaceRouter,
   metrics: metricsRouter,
   croftyVoiceMetrics: croftyVoiceMetricsRouter,
+  mediaLibrary: mediaLibraryRouter,
   timeTracking: timeTrackingRouter,
   crewMessages: crewMessagesRouter,
   nationalCoverage: nationalCoverageRouter,
@@ -148,6 +151,7 @@ export const appRouter = router({
   callLogs: callLogsRouter,
   team: teamRouter,
   stateComplaint: stateComplaintRouter,
+  stateComplaintForms: stateComplaintFormsRouter,
   brainDump: brainDumpRouter,
   billGuardian: billGuardianRouter,
   notes: notesRouter,

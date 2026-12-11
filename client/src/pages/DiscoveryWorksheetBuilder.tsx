@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -478,6 +478,7 @@ export default function DiscoveryWorksheetBuilder() {
   // Saved Worksheets List state
   const [savedWorksheets, setSavedWorksheets] = useState<SavedWorksheet[]>([]);
   const [activeWorksheetId, setActiveWorksheetId] = useState<string | null>(null);
+  const [workingCopySourceName, setWorkingCopySourceName] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Current active worksheet template data state
@@ -709,10 +710,82 @@ export default function DiscoveryWorksheetBuilder() {
     }
 
     const savedList = localStorage.getItem("waypoint_saved_worksheets");
+    let parsedSavedList: SavedWorksheet[] = [];
     if (savedList) {
       try {
-        setSavedWorksheets(JSON.parse(savedList));
+        parsedSavedList = JSON.parse(savedList);
+        if (Array.isArray(parsedSavedList)) {
+          setSavedWorksheets(parsedSavedList);
+        }
       } catch (e) {}
+    }
+
+    // Check explicit launch parameters from Forms Press (PG-011) or Tools Hub
+    const params =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const launchMode = params?.get("mode");
+    const sourceId = params?.get("sourceId");
+    const worksheetId = params?.get("worksheetId");
+    const launchTab = params?.get("tab");
+    const launchTemplate = params?.get("template");
+
+    if (launchMode === "start-copy" && sourceId) {
+      const master = parsedSavedList.find((w) => w.id === sourceId);
+      if (master) {
+        const clonedWorksheet = JSON.parse(JSON.stringify(master.worksheet));
+        const clonedBrand = master.brand
+          ? JSON.parse(JSON.stringify(master.brand))
+          : DEFAULT_BRAND;
+        setActiveWorksheetId(null); // Brand-new editable copy — never overwrites master
+        setActiveTemplate(master.templateName || "discovery-call");
+        setActiveTheme((master.theme as ThemeKey) || "navy");
+        setBrandSettings(clonedBrand);
+        setWorksheetData(clonedWorksheet);
+        setFillState({});
+        setIsEditMode(false);
+        setPrintAsBlank(false);
+        setWorkingCopySourceName(master.name);
+        setView("editor");
+        return;
+      }
+    }
+
+    if (launchMode === "edit-master" && worksheetId) {
+      const master = parsedSavedList.find((w) => w.id === worksheetId);
+      if (master) {
+        setActiveWorksheetId(master.id);
+        setActiveTemplate(master.templateName || "discovery-call");
+        setActiveTheme((master.theme as ThemeKey) || "navy");
+        if (master.brand) setBrandSettings(master.brand);
+        setWorksheetData(master.worksheet);
+        setFillState(master.fill || {});
+        setIsEditMode(true);
+        setWorkingCopySourceName(null);
+        setView("editor");
+        return;
+      }
+    }
+
+    if (launchTab === "create") {
+      if (launchTemplate) {
+        setActiveWorksheetId(null);
+        setFillState({});
+        setWorkingCopySourceName(null);
+        setPrintAsBlank(false);
+        setActiveTemplate(launchTemplate);
+        if (launchTemplate === "discovery-call") setWorksheetData(TEMPLATE_DISCOVERY);
+        else if (launchTemplate === "meltdown-reflection") setWorksheetData(TEMPLATE_MELTDOWN);
+        else if (launchTemplate === "behavior-log") setWorksheetData(TEMPLATE_BEHAVIOR_LOG);
+        setView("editor");
+      } else {
+        setView("create-gallery");
+      }
+      return;
+    }
+
+    if (launchTab === "saved") {
+      setView("saved-list");
+      return;
     }
 
     const savedDraft = localStorage.getItem("waypoint_worksheet_draft");
@@ -1629,6 +1702,14 @@ export default function DiscoveryWorksheetBuilder() {
               <span className="font-sans font-bold tracking-wider text-[11px] text-white uppercase opacity-90">
                 Worksheet Studio
               </span>
+              {workingCopySourceName && (
+                <span
+                  data-testid="worksheet-working-copy-banner"
+                  className="inline-flex items-center gap-1.5 bg-amber-950/70 border border-amber-400/50 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold text-amber-200 ml-1"
+                >
+                  New copy from &ldquo;{workingCopySourceName}&rdquo; · Master preserved
+                </span>
+              )}
               {saveStatus && (
                 <div className="flex items-center gap-1 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full text-[9px] font-medium text-slate-300 ml-2 shrink-0 animate-fade-in">
                   <span className={`h-1.5 w-1.5 rounded-full ${saveStatus === "saving" ? "bg-amber-400 animate-pulse" : "bg-emerald-400"}`} />

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,14 +21,27 @@ import {
   Copy,
 } from "lucide-react";
 import { WaypointSignaturePad } from "@/components/portal/WaypointSignaturePad";
+import { AgreementPaperDocument } from "@/components/agreements/AgreementPaperDocument";
+import { BrassSignatureTab } from "@/components/agreements/BrassSignatureTab";
+import {
+  DESTINATION_CROP_RULES,
+  type SharedMediaCropPreset,
+} from "@shared/mediaCropRules";
 
 interface AgreementsExperienceProps {
+  initialAgreementId?: number | null;
   onComplete?: () => void;
   onNavigateTab?: (tabId: string) => void;
 }
 
-export function AgreementsExperience({ onComplete, onNavigateTab }: AgreementsExperienceProps) {
-  const [selectedAgreementId, setSelectedAgreementId] = useState<number | null>(null);
+export function AgreementsExperience({
+  initialAgreementId = null,
+  onComplete,
+  onNavigateTab,
+}: AgreementsExperienceProps) {
+  const [selectedAgreementId, setSelectedAgreementId] = useState<number | null>(
+    initialAgreementId && initialAgreementId > 0 ? initialAgreementId : null
+  );
   const [signerName, setSignerName] = useState("");
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   const [showSignDialog, setShowSignDialog] = useState(false);
@@ -36,15 +49,38 @@ export function AgreementsExperience({ onComplete, onNavigateTab }: AgreementsEx
   const [initials, setInitials] = useState<Record<string, string>>({});
   const [eSignConsent, setESignConsent] = useState(false);
 
+  const signatureSectionRef = useRef<HTMLDivElement | null>(null);
+  const signerNameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const focusParentSignatureField = () => {
+    if (signatureSectionRef.current) {
+      signatureSectionRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    window.setTimeout(() => {
+      signerNameInputRef.current?.focus();
+    }, 180);
+  };
+
+  // Sync deep-linked agreementId from email cover or "Open your service agreement" link
+  React.useEffect(() => {
+    if (initialAgreementId && initialAgreementId > 0) {
+      setSelectedAgreementId(initialAgreementId);
+    }
+  }, [initialAgreementId]);
+
   // Queries
   const { data: clientAgreements = [], isLoading: loadingList, refetch: refetchList } =
     trpc.agreements.clientList.useQuery();
 
-  const { data: agreementDetail, isLoading: loadingDetail, refetch: refetchDetail } =
-    trpc.agreements.clientGet.useQuery(
-      { id: selectedAgreementId! },
-      { enabled: !!selectedAgreementId }
-    );
+  const {
+    data: agreementDetail,
+    isLoading: loadingDetail,
+    error: detailError,
+    refetch: refetchDetail,
+  } = trpc.agreements.clientGet.useQuery(
+    { id: selectedAgreementId! },
+    { enabled: !!selectedAgreementId, retry: false }
+  );
 
   // Auto-select first active agreement if none selected
   React.useEffect(() => {
@@ -93,6 +129,10 @@ export function AgreementsExperience({ onComplete, onNavigateTab }: AgreementsEx
 
   const activeAgreement = agreementDetail?.agreement;
   const template = agreementDetail?.template;
+  const agreementCover = (agreementDetail as any)?.cover || null;
+  const showCoverInPortal = Boolean(
+    agreementCover?.showInParentPortal && agreementCover?.asset?.url
+  );
   const isExecuted =
     activeAgreement?.status === "Completed" ||
     activeAgreement?.status === "Signed" ||
@@ -205,7 +245,15 @@ export function AgreementsExperience({ onComplete, onNavigateTab }: AgreementsEx
 
       {loadingList ? (
         <div className="p-12 text-center text-xs text-white/60">Loading your agreements...</div>
-      ) : clientAgreements.length === 0 ? (
+      ) : detailError && !activeAgreement ? (
+        <Card className="border-amber-500/40 bg-amber-950/20 p-8 text-center rounded-2xl space-y-2">
+          <Lock className="w-8 h-8 text-amber-300 mx-auto" />
+          <h3 className="text-base font-bold text-white">Agreement Not Accessible</h3>
+          <p className="text-xs text-white/70 max-w-md mx-auto">
+            {detailError.message || "This service agreement is not assigned to your family portal account."}
+          </p>
+        </Card>
+      ) : clientAgreements.length === 0 && !activeAgreement ? (
         <Card className="border-white/15 bg-white/[0.03] p-10 text-center rounded-2xl">
           <FileText className="w-10 h-10 text-white/40 mx-auto mb-3" />
           <h3 className="text-base font-bold text-white">No pending agreements requiring action</h3>
@@ -215,36 +263,67 @@ export function AgreementsExperience({ onComplete, onNavigateTab }: AgreementsEx
         </Card>
       ) : (
         <div className="space-y-6">
-          {/* Document Content View */}
-          <Card className="border-white/15 bg-slate-950/80 rounded-2xl overflow-hidden shadow-xl">
-            <div className="p-4 sm:p-5 bg-slate-900 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-amber-300 font-mono">
-                  REF: AG-{activeAgreement?.id.toString().padStart(5, "0")}
-                </span>
-                <span className="text-xs text-white/40">|</span>
-                <span className="text-xs text-white/70">
-                  Effective: {activeAgreement?.createdAt ? new Date(activeAgreement.createdAt).toLocaleDateString() : ""}
-                </span>
+          {/* Optional Agreement Cover Banner (controlled by staff Parent Portal visibility toggle) */}
+          {showCoverInPortal && agreementCover?.asset?.url && (() => {
+            const cropKey = (agreementCover.cropPreset || "cover_16_9") as SharedMediaCropPreset;
+            const rule = DESTINATION_CROP_RULES[cropKey] || DESTINATION_CROP_RULES.cover_16_9;
+            return (
+              <div
+                className="rounded-2xl overflow-hidden border border-[#C5A059]/60 bg-[#05142B] shadow-2xl max-w-3xl mx-auto"
+                data-testid="portal-agreement-cover"
+                data-crop-preset={cropKey}
+              >
+                <div className={`${rule.aspectClass} w-full overflow-hidden`}>
+                  <img
+                    src={agreementCover.asset.url}
+                    alt={agreementCover.asset.name || activeAgreement?.title || "Service Agreement Cover"}
+                    style={{
+                      objectFit: rule.objectFit,
+                      objectPosition: rule.objectPosition,
+                    }}
+                    className="w-full h-full block"
+                  />
+                </div>
               </div>
+            );
+          })()}
 
-              {isExecuted && activeAgreement?.signedPdfUrl && (
-                <Button
-                  onClick={() => window.open(activeAgreement.signedPdfUrl!, "_blank")}
-                  size="sm"
-                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs h-8 gap-1.5 cursor-pointer shadow-sm"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Download Executed PDF
-                </Button>
-              )}
-            </div>
-
-            <div
-              className="p-6 sm:p-8 max-h-[460px] overflow-y-auto text-xs sm:text-sm text-white/90 leading-relaxed font-sans prose prose-invert max-w-none divide-y divide-white/10 space-y-4"
-              dangerouslySetInnerHTML={{ __html: activeAgreement?.content || "" }}
-            />
-          </Card>
+          {/* Straight-On Warm Ivory Agreement Reader with Brass Jump & Sign Here Tab */}
+          <AgreementPaperDocument
+            mode="parent"
+            title={activeAgreement?.title || "Service Agreement"}
+            familyLabel={(agreementDetail as any)?.familyName || activeAgreement?.signerName || ""}
+            templateVersion={
+              (agreementDetail as any)?.templateVersion ??
+              (activeAgreement as any)?.templateVersion ??
+              1
+            }
+            dateMetaLabel={
+              isExecuted && (activeAgreement?.signedAt || activeAgreement?.completedAt)
+                ? `Signed ${new Date(
+                    activeAgreement.signedAt || activeAgreement.completedAt
+                  ).toLocaleDateString("en-US", { month: "long", day: "numeric" })}`
+                : activeAgreement?.sentAt
+                  ? `Sent ${new Date(activeAgreement.sentAt).toLocaleDateString("en-US", {
+                      month: "long",
+                      day: "numeric",
+                    })}`
+                  : activeAgreement?.createdAt
+                    ? `Effective ${new Date(activeAgreement.createdAt).toLocaleDateString("en-US", {
+                        month: "long",
+                        day: "numeric",
+                      })}`
+                    : "Ready for signature"
+            }
+            contentHtml={activeAgreement?.content || ""}
+            isExecuted={isExecuted}
+            vaultFiled={Boolean(isExecuted && activeAgreement?.signedPdfUrl)}
+            signerName={activeAgreement?.signerName}
+            signedAt={activeAgreement?.signedAt || activeAgreement?.completedAt}
+            signatureUrl={activeAgreement?.signatureUrl}
+            signatureTargetRef={!isExecuted ? signatureSectionRef : undefined}
+            onActivateSignature={!isExecuted ? focusParentSignatureField : undefined}
+          />
 
           {/* Acknowledgments Checklist */}
           {!isExecuted && requiredAcks.length > 0 && (
@@ -291,7 +370,7 @@ export function AgreementsExperience({ onComplete, onNavigateTab }: AgreementsEx
           )}
 
           {/* Initials Section if required */}
-          {!isExecuted && template?.initialsRequired && (
+          {!isExecuted && Boolean(template?.initialsRequired) && (
             <Card className="border-white/15 bg-white/[0.02] p-5 rounded-2xl space-y-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Pen className="w-4 h-4 text-amber-400" />
@@ -316,29 +395,40 @@ export function AgreementsExperience({ onComplete, onNavigateTab }: AgreementsEx
 
           {/* Electronic Signature Submission Block */}
           {!isExecuted ? (
-            <Card className="border-amber-400/30 bg-amber-950/10 p-5 sm:p-6 rounded-2xl space-y-5 shadow-lg">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <FileSignature className="w-5 h-5 text-amber-400" />
-                    Electronic Signature Execution
-                  </h3>
-                  <p className="text-xs text-white/70 mt-0.5">
-                    Draw your signature below and submit to execute this agreement.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-white/80">Full Legal Printed Name *</Label>
-                  <Input
-                    value={signerName}
-                    onChange={(e) => setSignerName(e.target.value)}
-                    placeholder="Enter your full legal name"
-                    className="bg-slate-900 border-white/20 text-white focus:border-amber-400 h-10 text-xs sm:text-sm"
+            <div ref={signatureSectionRef} data-testid="portal-signature-field-section">
+              <Card className="border-[#D4B062]/55 bg-[#081A33]/95 p-5 sm:p-6 rounded-2xl space-y-5 shadow-[0_14px_34px_rgba(0,0,0,0.75)]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                      <FileSignature className="w-5 h-5 text-[#E5C16C]" />
+                      Electronic Signature Execution
+                    </h3>
+                    <p className="text-xs text-white/70 mt-0.5">
+                      Enter your printed legal name, draw your signature, and submit to execute this agreement.
+                    </p>
+                  </div>
+                  <BrassSignatureTab
+                    label="Sign here"
+                    onActivate={() => signerNameInputRef.current?.focus()}
+                    ariaLabel="Focus legal printed name signature field"
                   />
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="portal-signer-legal-name" className="text-xs font-semibold text-white/80">
+                      Full Legal Printed Name *
+                    </Label>
+                    <Input
+                      id="portal-signer-legal-name"
+                      ref={signerNameInputRef}
+                      data-testid="portal-signer-name-input"
+                      value={signerName}
+                      onChange={(e) => setSignerName(e.target.value)}
+                      placeholder="Enter your full legal name"
+                      className="bg-slate-900 border-white/20 text-white focus:border-[#E5C16C] h-10 text-xs sm:text-sm"
+                    />
+                  </div>
 
                 <div className="space-y-1.5 flex flex-col justify-end">
                   <Label className="text-xs font-semibold text-white/80">Authorized Signature *</Label>
@@ -409,7 +499,8 @@ export function AgreementsExperience({ onComplete, onNavigateTab }: AgreementsEx
                   {signMutation.isPending ? "Executing Agreement..." : "Submit Executed Agreement"}
                 </Button>
               </div>
-            </Card>
+              </Card>
+            </div>
           ) : (
             /* Executed Banner & Download */
             <Card className="border-emerald-500/30 bg-emerald-950/15 p-6 rounded-2xl space-y-4">

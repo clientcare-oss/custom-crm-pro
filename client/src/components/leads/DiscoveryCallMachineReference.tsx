@@ -1,4 +1,9 @@
 import React, { useEffect } from "react";
+import {
+  WaypointBrassButton,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import { FileText, Play, X } from "lucide-react";
 import type { FamilyResponsesSheetData } from "./DiscoveryDeskPassSheet";
 
@@ -88,49 +93,30 @@ export function DiscoveryMachineFullAnswersModal({
   onClose,
   onOpenFullPassSheet,
 }: DiscoveryMachineFullAnswersModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#000514]/80 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Full Submitted Family Answers"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+    <WaypointWindow
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
+      title={`Submitted Family Answers — ${passData.familyTopLine}${passData.hasFamilySuffix ? " Family" : ""}`}
+      description="Reference view (your active call step and notes remain preserved)."
+      size="form"
+      className="sm:max-w-[680px]"
+      data-testid="discovery-full-answers-window"
+      footer={
+        <>
+          <WaypointSecondaryButton onClick={onOpenFullPassSheet}>
+            Open full boarding pass sheet
+          </WaypointSecondaryButton>
+          <WaypointBrassButton onClick={onClose}>
+            Return to call
+          </WaypointBrassButton>
+        </>
+      }
     >
-      <div className="w-full max-w-xl rounded-2xl border border-[#c5a059]/55 bg-[#040d21] p-6 text-[#e6ecf6] shadow-2xl space-y-4 max-h-[86vh] overflow-y-auto">
-        <div className="flex items-center justify-between gap-3 border-b border-[#1c3154] pb-3">
-          <div>
-            <h3 className="font-serif text-lg font-bold text-[#f4e6c6]">
-              Submitted Family Answers — {passData.familyTopLine}
-              {passData.hasFamilySuffix ? " Family" : ""}
-            </h3>
-            <p className="text-xs text-[#93a9c7]">
-              Reference view (your active call step and notes remain preserved)
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close submitted answers"
-            className="dcm-btn-steel !p-1.5"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-[#1d3254] bg-[#02091b] p-4 text-xs">
+      <div className="space-y-4">
+        <div className="wp-recessed-group grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 text-xs">
           <div>
             <span className="text-[10px] uppercase tracking-wider text-[#8ea6c7] block">
               Parent
@@ -205,16 +191,7 @@ export function DiscoveryMachineFullAnswersModal({
             </p>
           )}
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1c3154] pt-3">
-          <button type="button" onClick={onOpenFullPassSheet} className="dcm-btn-steel">
-            Open Full Boarding Pass Sheet
-          </button>
-          <button type="button" onClick={onClose} className="dcm-btn-gold">
-            Return to Call
-          </button>
-        </div>
       </div>
-    </div>
+    </WaypointWindow>
   );
 }

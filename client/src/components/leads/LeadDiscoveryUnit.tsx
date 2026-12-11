@@ -158,7 +158,7 @@ export function LeadDiscoveryUnit({
       if (discoveryCall?.questionNotes) {
         try {
           return JSON.parse(discoveryCall.questionNotes);
-        } catch {}
+        } catch { }
       }
       return {};
     }
@@ -197,8 +197,8 @@ export function LeadDiscoveryUnit({
   );
   const [intakeStudentLast, setIntakeStudentLast] = useState(
     students[0]?.lastName ||
-      lead.studentName?.split(" ").slice(1).join(" ") ||
-      ""
+    lead.studentName?.split(" ").slice(1).join(" ") ||
+    ""
   );
   const [intakeStudentGrade, setIntakeStudentGrade] = useState(
     students[0]?.gradeLevel || lead.studentGrade || ""
@@ -281,7 +281,7 @@ export function LeadDiscoveryUnit({
     if (discoveryCall.questionNotes) {
       try {
         setQuestionNotes(JSON.parse(discoveryCall.questionNotes));
-      } catch {}
+      } catch { }
     }
   }, [discoveryCall?.id]);
 
@@ -384,8 +384,8 @@ export function LeadDiscoveryUnit({
             nextPricing.selectedPlan === "advocacy_55"
               ? "Advocacy Only"
               : nextPricing.selectedPlan === "single_complaint"
-              ? "State Complaint Support"
-              : "Advocacy + State Complaints";
+                ? "State Complaint Support"
+                : "Advocacy + State Complaints";
           toast.success(
             `Published ${planTitle} to ${parentFirstName}'s portal`
           );
@@ -424,14 +424,13 @@ export function LeadDiscoveryUnit({
         onSetSessionMode(false);
       } else {
         toast.success(
-          `Recorded outcome: ${
-            vars.outcome === "no_answer"
-              ? "No answer"
-              : vars.outcome === "reschedule_needed"
+          `Recorded outcome: ${vars.outcome === "no_answer"
+            ? "No answer"
+            : vars.outcome === "reschedule_needed"
               ? "Reschedule needed"
               : vars.outcome === "follow_up_later"
-              ? "Follow up later"
-              : "Canceled"
+                ? "Follow up later"
+                : "Canceled"
           }`
         );
         onSetSessionMode(false);
@@ -496,15 +495,15 @@ export function LeadDiscoveryUnit({
       note: outcomeNote.trim() || undefined,
       nextActionLabel:
         selectedOutcome === "no_answer" ||
-        selectedOutcome === "follow_up_later" ||
-        selectedOutcome === "cancelled"
+          selectedOutcome === "follow_up_later" ||
+          selectedOutcome === "cancelled"
           ? nextActionLabel
           : undefined,
       nextActionDate:
         (selectedOutcome === "no_answer" ||
           selectedOutcome === "follow_up_later" ||
           selectedOutcome === "cancelled") &&
-        nextActionDate
+          nextActionDate
           ? new Date(`${nextActionDate}T10:00:00`)
           : null,
       rescheduleStartTime,
@@ -589,13 +588,12 @@ export function LeadDiscoveryUnit({
                   style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
                 >
                   {journey.discoveryOutcome !== "pending"
-                    ? `Discovery · ${
-                        journey.discoveryOutcome === "no_answer"
-                          ? "No answer"
-                          : journey.discoveryOutcome === "reschedule_needed"
-                          ? "Needs rescheduling"
-                          : "Canceled"
-                      }`
+                    ? `Discovery · ${journey.discoveryOutcome === "no_answer"
+                      ? "No answer"
+                      : journey.discoveryOutcome === "reschedule_needed"
+                        ? "Needs rescheduling"
+                        : "Canceled"
+                    }`
                     : "Start or Schedule Discovery Conversation"}
                 </h2>
                 <Badge className="bg-[#0D1E47] text-[#FFE394] border-[#C5A059]/45 text-[11px]">
@@ -631,7 +629,7 @@ export function LeadDiscoveryUnit({
               >
                 <PhoneCall className="w-3.5 h-3.5 mr-1.5" />
                 {journey.hasStartedDiscovery ||
-                journey.hasSavedDiscoveryProgress
+                  journey.hasSavedDiscoveryProgress
                   ? "Resume discovery"
                   : "Start discovery now"}
               </Button>
@@ -708,13 +706,13 @@ export function LeadDiscoveryUnit({
                   {journey.scheduledAppointment?.formattedDateTimeTz ||
                     (scheduledAt
                       ? new Date(scheduledAt).toLocaleString("en-US", {
-                          weekday: "short",
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })
                       : "Appointment linked")}
                 </span>
               </div>
@@ -760,7 +758,7 @@ export function LeadDiscoveryUnit({
               >
                 <PhoneCall className="w-3.5 h-3.5 mr-1.5" />
                 {journey.hasStartedDiscovery ||
-                journey.hasSavedDiscoveryProgress
+                  journey.hasSavedDiscoveryProgress
                   ? "Resume discovery"
                   : "Start discovery"}
               </Button>
@@ -960,11 +958,10 @@ export function LeadDiscoveryUnit({
                     setNextActionLabel("Reschedule discovery");
                   }
                 }}
-                className={`rounded-lg border p-2.5 text-left transition-all cursor-pointer ${
-                  selectedOutcome === opt.key
+                className={`rounded-lg border p-2.5 text-left transition-all cursor-pointer ${selectedOutcome === opt.key
                     ? "bg-[#102347] border-[#DFBE77] text-white shadow-[0_0_12px_rgba(223,190,119,0.25)]"
                     : "bg-[#030A18] border-[#C5A059]/30 text-slate-300 hover:border-[#C5A059]/60"
-                }`}
+                  }`}
               >
                 <p className="text-xs font-serif font-bold">{opt.label}</p>
                 <p className="text-[10px] text-[#C6B697] mt-0.5">{opt.desc}</p>
@@ -975,31 +972,31 @@ export function LeadDiscoveryUnit({
           {(selectedOutcome === "no_answer" ||
             selectedOutcome === "follow_up_later" ||
             selectedOutcome === "cancelled") && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <label className="text-[11px] text-[#D8C7A5] mb-1 block">
-                  Next Action
-                </label>
-                <Input
-                  value={nextActionLabel}
-                  onChange={(e) => setNextActionLabel(e.target.value)}
-                  placeholder="e.g. Reschedule discovery"
-                  className="h-9 bg-[#030A18] border-[#C5A059]/35 text-white text-xs"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="text-[11px] text-[#D8C7A5] mb-1 block">
+                    Next Action
+                  </label>
+                  <Input
+                    value={nextActionLabel}
+                    onChange={(e) => setNextActionLabel(e.target.value)}
+                    placeholder="e.g. Reschedule discovery"
+                    className="h-9 bg-[#030A18] border-[#C5A059]/35 text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-[#D8C7A5] mb-1 block">
+                    Follow-up / Retry Date
+                  </label>
+                  <Input
+                    type="date"
+                    value={nextActionDate}
+                    onChange={(e) => setNextActionDate(e.target.value)}
+                    className="h-9 bg-[#030A18] border-[#C5A059]/35 text-white text-xs"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="text-[11px] text-[#D8C7A5] mb-1 block">
-                  Follow-up / Retry Date
-                </label>
-                <Input
-                  type="date"
-                  value={nextActionDate}
-                  onChange={(e) => setNextActionDate(e.target.value)}
-                  className="h-9 bg-[#030A18] border-[#C5A059]/35 text-white text-xs"
-                />
-              </div>
-            </div>
-          )}
+            )}
 
           {selectedOutcome === "reschedule_needed" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -1365,11 +1362,10 @@ export function LeadDiscoveryUnit({
                       setRightPanelTab("intake");
                       setShowInlineIntakeEditor(true);
                     }}
-                    className={`px-5 py-1 rounded-md text-xs sm:text-[14px] font-serif transition-all cursor-pointer ${
-                      rightPanelTab === "intake"
+                    className={`px-5 py-1 rounded-md text-xs sm:text-[14px] font-serif transition-all cursor-pointer ${rightPanelTab === "intake"
                         ? "bg-gradient-to-b from-[#F4DF9E] via-[#D4AF5A] to-[#9A7328] text-[#071326] font-bold shadow-[0_2px_6px_rgba(0,0,0,0.6)]"
                         : "text-[#E2E8F0] hover:text-white"
-                    }`}
+                      }`}
                     style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
                   >
                     Intake
@@ -1378,11 +1374,10 @@ export function LeadDiscoveryUnit({
                     type="button"
                     data-testid="discovery-subtab-scripts"
                     onClick={() => setRightPanelTab("scripts")}
-                    className={`px-5 py-1 rounded-md text-xs sm:text-[14px] font-serif transition-all cursor-pointer ${
-                      rightPanelTab === "scripts"
+                    className={`px-5 py-1 rounded-md text-xs sm:text-[14px] font-serif transition-all cursor-pointer ${rightPanelTab === "scripts"
                         ? "bg-gradient-to-b from-[#F4DF9E] via-[#D4AF5A] to-[#9A7328] text-[#071326] font-bold shadow-[0_2px_6px_rgba(0,0,0,0.6)]"
                         : "text-[#E2E8F0] hover:text-white"
-                    }`}
+                      }`}
                     style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
                   >
                     Scripts
@@ -1404,11 +1399,11 @@ export function LeadDiscoveryUnit({
                     {(missingDetailItems.length > 0
                       ? missingDetailItems.slice(0, 2)
                       : [
-                          {
-                            label: "School / district",
-                            status: intakeStudentSchool || "Provided",
-                          },
-                        ]
+                        {
+                          label: "School / district",
+                          status: intakeStudentSchool || "Provided",
+                        },
+                      ]
                     ).map((item, idx) => (
                       <div
                         key={idx}
@@ -1559,18 +1554,18 @@ export function LeadDiscoveryUnit({
                         },
                         students: intakeStudentFirst.trim()
                           ? [
-                              {
-                                id: students[0]?.id || undefined,
-                                firstName: intakeStudentFirst.trim(),
-                                lastName:
-                                  intakeStudentLast.trim() ||
-                                  lead.parentName?.split(" ").slice(-1)[0] ||
-                                  "Student",
-                                gradeLevel: intakeStudentGrade,
-                                schoolName: intakeStudentSchool,
-                                iepOr504: students[0]?.iepOr504 || "IEP",
-                              },
-                            ]
+                            {
+                              id: students[0]?.id || undefined,
+                              firstName: intakeStudentFirst.trim(),
+                              lastName:
+                                intakeStudentLast.trim() ||
+                                lead.parentName?.split(" ").slice(-1)[0] ||
+                                "Student",
+                              gradeLevel: intakeStudentGrade,
+                              schoolName: intakeStudentSchool,
+                              iepOr504: students[0]?.iepOr504 || "IEP",
+                            },
+                          ]
                           : undefined,
                         concerns: intakeConcerns,
                         desiredOutcome: intakeDesiredOutcome,

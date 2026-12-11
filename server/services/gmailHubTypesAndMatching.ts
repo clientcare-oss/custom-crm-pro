@@ -58,6 +58,7 @@ export interface EmailAttachmentRecord {
   url?: string;
   clientFileId?: number | null;
   gmailAttachmentId?: string | null;
+  mediaPublicId?: string | null;
 }
 
 export interface AssociationHistoryEntry {

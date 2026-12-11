@@ -23,6 +23,11 @@ import {
   hydrateTemplateCategoriesFromDbIfNeeded,
   type EnrichedEmailTemplate,
 } from "../services/emailTemplateCategories";
+import {
+  getEmailTemplateAttachments,
+  resolveMediaCompanyId,
+  setEmailTemplateAttachments,
+} from "../db/mediaLibrary";
 
 async function loadAllEnrichedTemplates(): Promise<EnrichedEmailTemplate[]> {
   await hydrateTemplateCategoriesFromDbIfNeeded();
@@ -158,7 +163,7 @@ export const emailTemplatesRouter = router({
         })
         .optional()
     )
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
       let all = await loadAllEnrichedTemplates();
 
       if (input?.folderId === null) {
@@ -185,7 +190,13 @@ export const emailTemplatesRouter = router({
         );
       }
 
-      return all;
+      const companyId = resolveMediaCompanyId(ctx);
+      return await Promise.all(
+        all.map(async (tpl) => ({
+          ...tpl,
+          attachments: await getEmailTemplateAttachments(companyId, tpl.id),
+        }))
+      );
     }),
 
   recentlyUsed: staffProcedure.query(async () => {
@@ -211,10 +222,11 @@ export const emailTemplatesRouter = router({
         category: z.string().optional(),
         description: z.string().nullable().optional(),
         folderId: z.number().nullable().optional(),
+        attachmentPublicIds: z.array(z.string().min(1)).optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
-      return createTemplateInOverlay({
+      const created = await createTemplateInOverlay({
         ownerId: ctx.user.id,
         name: input.name,
         subject: input.subject,
@@ -223,6 +235,17 @@ export const emailTemplatesRouter = router({
         description: input.description ?? null,
         folderId: input.folderId ?? null,
       });
+      const companyId = resolveMediaCompanyId(ctx);
+      const attachments =
+        input.attachmentPublicIds !== undefined
+          ? await setEmailTemplateAttachments({
+              companyId,
+              emailTemplateId: created.id,
+              assetPublicIds: input.attachmentPublicIds,
+              updatedBy: ctx.user.id,
+            })
+          : [];
+      return { ...created, attachments };
     }),
 
   update: staffProcedure
@@ -235,10 +258,22 @@ export const emailTemplatesRouter = router({
         category: z.string().optional(),
         description: z.string().nullable().optional(),
         folderId: z.number().nullable().optional(),
+        attachmentPublicIds: z.array(z.string().min(1)).optional(),
       })
     )
-    .mutation(async ({ input }) => {
-      return updateTemplateInOverlay(input);
+    .mutation(async ({ ctx, input }) => {
+      const updated = await updateTemplateInOverlay(input);
+      const companyId = resolveMediaCompanyId(ctx);
+      const attachments =
+        input.attachmentPublicIds !== undefined
+          ? await setEmailTemplateAttachments({
+              companyId,
+              emailTemplateId: input.id,
+              assetPublicIds: input.attachmentPublicIds,
+              updatedBy: ctx.user.id,
+            })
+          : await getEmailTemplateAttachments(companyId, input.id);
+      return { ...updated, attachments };
     }),
 
   checkAutomationUsage: staffProcedure

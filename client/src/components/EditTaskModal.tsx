@@ -17,12 +17,10 @@ import VoiceInput from "@/components/VoiceInput";
 import { Textarea } from "@/components/ui/textarea";
 import VoiceTextarea from "@/components/VoiceTextarea";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  WaypointBrassButton,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import {
   Select,
   SelectContent,
@@ -314,40 +312,71 @@ export function EditTaskModal({ task, open, onClose }: Props) {
   const showStudentSelector = taskType !== "general" && task?.kind === "internal";
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Edit Task</DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4 py-2">
-          {/* Title */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium">Title</Label>
+    <WaypointWindow
+      open={open}
+      onOpenChange={(v) => { if (!v) onClose(); }}
+      title="Edit Task"
+      size="form"
+      usePlaceMarker
+      preventClose={isPending}
+      className="sm:max-w-[580px]"
+      footer={
+        <>
+          <WaypointSecondaryButton onClick={onClose} disabled={isPending}>
+            Cancel
+          </WaypointSecondaryButton>
+          <WaypointBrassButton
+            onClick={handleSave}
+            disabled={!title.trim() || isPending}
+            isPending={isPending}
+            pendingLabel="Saving..."
+          >
+            Save changes
+          </WaypointBrassButton>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        {/* Section 1: Task details */}
+        <section data-waypoint-section="task-details" className="space-y-3">
+          <h3 data-waypoint-heading className="wp-section-heading">
+            Task details
+          </h3>
+          <div>
+            <Label className="wp-field-label">Title *</Label>
             <VoiceInput
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Task title..."
-              className="text-sm"
+              className="wp-input"
             />
           </div>
 
-          {/* Description */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium">Description</Label>
+          <div>
+            <Label className="wp-field-label">Description</Label>
             <VoiceTextarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional description..."
-              className="text-sm min-h-[60px] resize-none"
+              className="wp-textarea min-h-[70px] resize-none"
             />
           </div>
+        </section>
+
+        {/* Section 2: Schedule & assignment */}
+        <section
+          data-waypoint-section="task-assignment"
+          className="space-y-3 pt-4 border-t border-[rgba(141,171,206,0.24)]"
+        >
+          <h3 data-waypoint-heading className="wp-section-heading">
+            Schedule &amp; assignment
+          </h3>
 
           {/* Task Type */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium">Task Type</Label>
+          <div>
+            <Label className="wp-field-label">Task type</Label>
             <Select value={taskType} onValueChange={(v) => setTaskType(v as TaskType)}>
-              <SelectTrigger className="text-xs h-9">
+              <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -360,10 +389,10 @@ export function EditTaskModal({ task, open, onClose }: Props) {
 
           {/* Student selector — only shown when converting General → Client-Facing/Case */}
           {showStudentSelector && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Student (Case)</Label>
+            <div>
+              <Label className="wp-field-label">Student (Case)</Label>
               <Select value={studentId} onValueChange={setStudentId}>
-                <SelectTrigger className="text-xs h-9">
+                <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
                   <SelectValue placeholder="Select student..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -377,12 +406,12 @@ export function EditTaskModal({ task, open, onClose }: Props) {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Status */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Status</Label>
+            <div>
+              <Label className="wp-field-label">Status</Label>
               <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger className="text-xs h-9">
+                <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -406,21 +435,21 @@ export function EditTaskModal({ task, open, onClose }: Props) {
             </div>
 
             {/* Due Date */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Due Date</Label>
+            <div>
+              <Label className="wp-field-label">Due date</Label>
               <VoiceInput
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="text-xs h-9"
+                className="wp-input text-xs"
               />
             </div>
 
             {/* Priority */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Priority</Label>
+            <div>
+              <Label className="wp-field-label">Priority</Label>
               <Select value={priority} onValueChange={setPriority}>
-                <SelectTrigger className="text-xs h-9">
+                <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -432,27 +461,26 @@ export function EditTaskModal({ task, open, onClose }: Props) {
             </div>
 
             {/* Assignee — staff + parent contacts, never students */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Assign to</Label>
+            <div>
+              <Label className="wp-field-label">Assign to</Label>
               <Select value={assigneeId} onValueChange={setAssigneeId}>
-                <SelectTrigger className="text-xs h-9">
+                <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
                   <SelectValue placeholder="Unassigned" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__" className="text-xs text-muted-foreground">
+                  <SelectItem value="__none__" className="text-xs text-[#9FB2CA]">
                     Unassigned
                   </SelectItem>
 
-                  {/* Team Members (Staff) */}
                   {(teamUsers as any[]).length > 0 && (
-                    <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    <div className="px-2 py-1 text-[10px] font-semibold text-[#9FB2CA] uppercase tracking-wider">
                       Staff
                     </div>
                   )}
                   {(teamUsers as any[]).map((u: any) => (
                     <SelectItem key={`user-${u.id}`} value={`user-${u.id}`} className="text-xs">
                       <span className="flex items-center gap-1.5">
-                        <div className="h-4 w-4 rounded-full bg-primary/20 flex items-center justify-center text-[9px] font-bold text-primary">
+                        <div className="h-4 w-4 rounded-full bg-amber-400/20 flex items-center justify-center text-[9px] font-bold text-[#FFE394]">
                           {(u.name ?? "?").charAt(0).toUpperCase()}
                         </div>
                         {u.name}
@@ -460,16 +488,15 @@ export function EditTaskModal({ task, open, onClose }: Props) {
                     </SelectItem>
                   ))}
 
-                  {/* Parent Contacts */}
                   {parentContacts.length > 0 && (
-                    <div className="px-2 py-1 mt-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-t">
+                    <div className="px-2 py-1 mt-1 text-[10px] font-semibold text-[#9FB2CA] uppercase tracking-wider border-t border-[rgba(141,171,206,0.2)]">
                       Parents / Contacts
                     </div>
                   )}
                   {parentContacts.map((c: any) => (
                     <SelectItem key={`contact-${c.id}`} value={`contact-${c.id}`} className="text-xs">
                       <span className="flex items-center gap-1.5">
-                        <div className="h-4 w-4 rounded-full bg-green-100 flex items-center justify-center text-[9px] font-bold text-green-700">
+                        <div className="h-4 w-4 rounded-full bg-emerald-500/20 flex items-center justify-center text-[9px] font-bold text-emerald-300">
                           {(c.firstName ?? "?").charAt(0).toUpperCase()}
                         </div>
                         {c.firstName} {c.lastName}
@@ -482,52 +509,42 @@ export function EditTaskModal({ task, open, onClose }: Props) {
           </div>
 
           {/* Assignment Origin */}
-          <div className="space-y-1.5 pt-1">
-            <Label className="text-xs font-medium text-muted-foreground flex items-center justify-between">
-              <span>Assignment Origin</span>
-              <span className="text-[11px] font-normal text-muted-foreground/80">Who assigned this task</span>
+          <div className="pt-1">
+            <Label className="wp-field-label flex items-center justify-between">
+              <span>Assignment origin</span>
+              <span className="text-[11px] font-normal text-[#9FB2CA]">Who assigned this task</span>
             </Label>
             <Select value={assignmentSource} onValueChange={(v) => setAssignmentSource(v as any)}>
-              <SelectTrigger className="text-xs h-9 bg-background border-border">
+              <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="manager" className="text-xs">
                   <span className="flex items-center gap-1.5">
-                    <Shield className="h-3.5 w-3.5 text-indigo-500" />
+                    <Shield className="h-3.5 w-3.5 text-indigo-400" />
                     <span className="font-medium">Manager</span>
-                    <span className="text-muted-foreground text-[11px]">(Supervisor Assigned)</span>
+                    <span className="text-[#9FB2CA] text-[11px]">(Supervisor Assigned)</span>
                   </span>
                 </SelectItem>
                 <SelectItem value="system_automation" className="text-xs">
                   <span className="flex items-center gap-1.5">
-                    <Bot className="h-3.5 w-3.5 text-cyan-500" />
+                    <Bot className="h-3.5 w-3.5 text-cyan-400" />
                     <span className="font-medium">System Automation</span>
-                    <span className="text-muted-foreground text-[11px]">(Triggered Workflow)</span>
+                    <span className="text-[#9FB2CA] text-[11px]">(Triggered Workflow)</span>
                   </span>
                 </SelectItem>
                 <SelectItem value="employee" className="text-xs">
                   <span className="flex items-center gap-1.5">
-                    <UserCheck className="h-3.5 w-3.5 text-emerald-500" />
+                    <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
                     <span className="font-medium">Team Member</span>
-                    <span className="text-muted-foreground text-[11px]">(Self / Peer Assigned)</span>
+                    <span className="text-[#9FB2CA] text-[11px]">(Self / Peer Assigned)</span>
                   </span>
                 </SelectItem>
               </SelectContent>
             </Select>
           </div>
-        </div>
-
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={isPending} className="text-sm">
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={!title.trim() || isPending} className="text-sm">
-            {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" />}
-            Save Changes
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </section>
+      </div>
+    </WaypointWindow>
   );
 }

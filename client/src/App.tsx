@@ -32,6 +32,7 @@ import StudentWorkspace from "./pages/StudentWorkspace";
 import Students from "./pages/Students";
 import Tasks from "./pages/Tasks";
 import Tools from "./pages/Tools";
+import MediaLibrary from "./pages/MediaLibrary";
 import VoyageRecorder from "./pages/VoyageRecorder";
 import Templates from "./pages/Templates";
 import LeadForms from "./pages/LeadForms";
@@ -264,6 +265,23 @@ function Router() {
     // or Privacy Lock is active so in-progress work (e.g. State Complaint Builder, IEP Comparator,
     // unsaved drafts, and open tabs) is 100% preserved when locking and unlocking.
     const showStartScreen = isLocked || isStartScreenOpen || location === "/start";
+    const isMediaLibraryFullViewport =
+      location === "/tools/media-library" || location === "/media-library";
+    const isBillGuardianFullViewport = location === "/bill-guardian";
+
+    if (isMediaLibraryFullViewport || isBillGuardianFullViewport) {
+      return (
+        <>
+          {showStartScreen && <WaypointStartScreen />}
+          <div
+            className={showStartScreen ? "hidden" : "contents"}
+            aria-hidden={showStartScreen ? "true" : undefined}
+          >
+            {isBillGuardianFullViewport ? <BillGuardian /> : <MediaLibrary />}
+          </div>
+        </>
+      );
+    }
 
     return (
       <>
@@ -356,6 +374,8 @@ function Router() {
           <Route path="/tools/worksheet-builder" component={DiscoveryWorksheetBuilder} />
           <Route path="/tools/iep-comparator" component={IepComparator} />
           <Route path="/tools/voyage-recorder" component={VoyageRecorder} />
+          <Route path="/tools/media-library" component={MediaLibrary} />
+          <Route path="/media-library" component={MediaLibrary} />
           <Route path="/templates" component={Templates} />
           <Route path="/leads/forms" component={LeadForms} />
           <Route path="/automations" component={Automations} />

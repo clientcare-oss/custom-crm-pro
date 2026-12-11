@@ -126,6 +126,56 @@ export function buildAllInstruments({
                 : "/tools/records-review-engine"
             ),
         },
+        {
+          id: "media-library",
+          sku: "PG-010-MED · COMPANY ASSETS",
+          drawerTitle: "Media Library",
+          drawerSubtitle: "Company covers, banners, and reusable files for emails & agreements.",
+          icon: FolderKanban,
+          categoryOverline: "TOOLS · COMPANY MEDIA LIBRARY",
+          stageTitle: "Company Media Library",
+          stageSubtitle:
+            "Organize company-isolated covers, email graphics, and attachments across nested folders with stable links that never break on rename or move.",
+          inspectorSubtitle: "Shared company gallery (Student Vault excluded)",
+          valueHeadline: "One company gallery for every email, template, and agreement cover.",
+          valueSubheadline:
+            "Upload directly from any editor without losing your draft, and preview covers at their exact destination crop.",
+          includedLabel: "Company Staff Only",
+          previewCardTitle: "Stable Media References",
+          previewLines: [
+            {
+              speaker: "Agreements:",
+              text: "Set default contract template covers, override individual agreements, and toggle Parent Portal display.",
+            },
+            {
+              speaker: "Emails:",
+              text: "Insert images, attach files, and turn agreement covers into personalized per-family links.",
+            },
+          ],
+          placardHeader: "COMPANY ISOLATION",
+          placardQuote:
+            "Student Document Vault records stay private and completely separate from your company Media Library.",
+          ctaLabel: "Open Media Library",
+          capabilities: [
+            "Folders, subfolders & search",
+            "Destination crop preview picker",
+            "Rename & move-safe asset links",
+          ],
+          howItWorksSteps: [
+            {
+              title: "1. Upload & file company assets",
+              detail:
+                "Drop multiple covers, graphics, or PDFs into folders and subfolders inside PG-010-MED.",
+            },
+            {
+              title: "2. Choose from Library anywhere",
+              detail:
+                "Insert images or attach files in emails and templates, or set contract covers with live crop previews.",
+            },
+          ],
+          taskCategory: "document",
+          onOpen: () => setLocation("/tools/media-library"),
+        },
       ]
     : [];
 

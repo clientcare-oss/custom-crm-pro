@@ -50,35 +50,35 @@ const DISPOSITION_TABS: ReadonlyArray<{
   nextStageLabel: string;
   ctaLabel: string;
 }> = [
-  {
-    id: "completed",
-    title: "Approve for Decision",
-    subtitle: "Advance to Decision Stage",
-    nextStageLabel: "Next stage · Decision",
-    ctaLabel: "Approve & Open Sign-Up",
-  },
-  {
-    id: "follow_up_later",
-    title: "Follow Up Later",
-    subtitle: "Keep open & schedule check-in",
-    nextStageLabel: "Next stage · Follow-Up",
-    ctaLabel: "Save & Schedule Check-in",
-  },
-  {
-    id: "reschedule_needed",
-    title: "Needs Rescheduling",
-    subtitle: "Set new discovery time",
-    nextStageLabel: "Next stage · Reschedule",
-    ctaLabel: "Save & Reschedule Call",
-  },
-  {
-    id: "declined",
-    title: "Not Proceeding",
-    subtitle: "Close & archive inquiry",
-    nextStageLabel: "Next stage · Archived",
-    ctaLabel: "Save & Archive",
-  },
-];
+    {
+      id: "completed",
+      title: "Approve for Decision",
+      subtitle: "Advance to Decision Stage",
+      nextStageLabel: "Next stage · Decision",
+      ctaLabel: "Approve & Open Sign-Up",
+    },
+    {
+      id: "follow_up_later",
+      title: "Follow Up Later",
+      subtitle: "Keep open & schedule check-in",
+      nextStageLabel: "Next stage · Follow-Up",
+      ctaLabel: "Save & Schedule Check-in",
+    },
+    {
+      id: "reschedule_needed",
+      title: "Needs Rescheduling",
+      subtitle: "Set new discovery time",
+      nextStageLabel: "Next stage · Reschedule",
+      ctaLabel: "Save & Reschedule Call",
+    },
+    {
+      id: "declined",
+      title: "Not Proceeding",
+      subtitle: "Close & archive inquiry",
+      nextStageLabel: "Next stage · Archived",
+      ctaLabel: "Save & Archive",
+    },
+  ];
 
 export function DiscoveryMachineOutcomePanel({
   canRecordOutcome,
@@ -122,9 +122,8 @@ export function DiscoveryMachineOutcomePanel({
 
   return (
     <div
-      className={`dcm-out-console ${showTopOutcomeHeader ? "is-followup-mode" : ""} ${
-        isRescheduleView ? "is-reschedule-mode" : ""
-      }`}
+      className={`dcm-out-console ${showTopOutcomeHeader ? "is-followup-mode" : ""} ${isRescheduleView ? "is-reschedule-mode" : ""
+        }`}
       data-testid="dcm-panel-step-3"
     >
       {/* Top Machined Header Bar shown on Follow Up Later & Not Proceeding views */}

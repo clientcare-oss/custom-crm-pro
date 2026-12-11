@@ -156,31 +156,32 @@ export function StudentsHeader({
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              className="w-64 p-4 bg-[#0A1729] border border-[#B88943]/55 text-[#F0DFC5] shadow-2xl rounded-xl space-y-3 z-50"
+              data-testid="students-filter-popover"
+              className="w-72 p-4 space-y-3 z-50"
             >
-              <div className="flex items-center justify-between pb-2 border-b border-[#B88943]/25">
-                <span className="font-serif font-bold text-xs uppercase tracking-wider text-[#E9BA6B]">
+              <div className="flex items-center justify-between pb-2 border-b border-[rgba(141,171,206,0.24)]">
+                <span className="wp-dialog-title-auto !text-[15px] !max-w-none">
                   Filter Records
                 </span>
                 {hasActiveFilters && (
                   <button
                     type="button"
                     onClick={onResetFilters}
-                    className="text-[11px] text-[#E9BA6B] hover:underline cursor-pointer"
+                    className="text-xs text-[#DFBE77] hover:text-[#FFF4D4] hover:underline cursor-pointer"
                   >
                     Reset all
                   </button>
                 )}
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] text-[#8DA2BE] font-semibold uppercase">
-                  Plan Type
+              <div>
+                <label className="wp-field-label">
+                  Plan type
                 </label>
                 <select
                   value={selectedPlanFilter}
                   onChange={(e) => onPlanFilterChange(e.target.value)}
-                  className="w-full text-xs rounded-lg bg-[#050E1C] border border-[#B88943]/35 text-[#F0DFC5] p-2 focus:border-[#E9BA6B] outline-none"
+                  className="wp-select !h-8 !text-xs"
                 >
                   <option value="ALL">All Plans</option>
                   <option value="IEP">IEP</option>
@@ -189,14 +190,14 @@ export function StudentsHeader({
                 </select>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] text-[#8DA2BE] font-semibold uppercase">
-                  Grade Level
+              <div>
+                <label className="wp-field-label">
+                  Grade level
                 </label>
                 <select
                   value={selectedGradeFilter}
                   onChange={(e) => onGradeFilterChange(e.target.value)}
-                  className="w-full text-xs rounded-lg bg-[#050E1C] border border-[#B88943]/35 text-[#F0DFC5] p-2 focus:border-[#E9BA6B] outline-none"
+                  className="wp-select !h-8 !text-xs"
                 >
                   <option value="ALL">All Grades</option>
                   <option value="Elementary">Elementary (K-5)</option>
@@ -206,14 +207,14 @@ export function StudentsHeader({
               </div>
 
               {onTagFilterChange && (
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[#8DA2BE] font-semibold uppercase">
-                    Tag Filter
+                <div>
+                  <label className="wp-field-label">
+                    Tag filter
                   </label>
                   <select
                     value={selectedTagFilter}
                     onChange={(e) => onTagFilterChange(e.target.value)}
-                    className="w-full text-xs rounded-lg bg-[#050E1C] border border-[#B88943]/35 text-[#F0DFC5] p-2 focus:border-[#E9BA6B] outline-none"
+                    className="wp-select !h-8 !text-xs"
                   >
                     <option value="ALL">All Tags</option>
                     {companyTags.map((t) => (

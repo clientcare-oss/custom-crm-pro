@@ -1203,7 +1203,12 @@ function ParentTabs({
 
       {/* BILLING / FINANCIALS TAB */}
       <TabsContent value="financials" className="mt-4 space-y-3">
-        <ContactFinancialsTab contactId={contactId} invoices={invoices} contracts={contracts} />
+        <ContactFinancialsTab
+          contactId={contactId}
+          invoices={invoices}
+          contracts={contracts}
+          onCreateContract={() => setLocation(`/agreements?clientId=${contactId}&prepare=1`)}
+        />
       </TabsContent>
 
       {/* ACTIVITY & COMMUNICATIONS */}

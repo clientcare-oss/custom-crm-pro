@@ -15,6 +15,11 @@ import {
   Award,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  WaypointBrassButton,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 
 interface TimeEntry {
   id: string;
@@ -198,84 +203,77 @@ export default function EmployeeTimesheetTab() {
       </Card>
 
       {/* Log Time Modal */}
-      {showLogModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-[#000d2b] border border-blue-900/80 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Timer className="w-4 h-4 text-amber-400" />
-              <span>Log Time Entry</span>
-            </h3>
-
-            <form onSubmit={handleAddEntry} className="space-y-3">
-              <div>
-                <Label className="text-xs text-slate-300">Student or Case Name</Label>
-                <Input
-                  value={newEntry.student}
-                  onChange={(e) => setNewEntry({ ...newEntry, student: e.target.value })}
-                  placeholder="e.g. Emma Carter or General Practice"
-                  className="bg-[#001438] border-blue-900 text-xs text-white"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label className="text-xs text-slate-300">Hours</Label>
-                  <Input
-                    type="number"
-                    step="0.25"
-                    min="0.25"
-                    max="12"
-                    value={newEntry.hours}
-                    onChange={(e) => setNewEntry({ ...newEntry, hours: Number(e.target.value) })}
-                    className="bg-[#001438] border-blue-900 text-xs text-white font-mono"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs text-slate-300">Date</Label>
-                  <Input
-                    type="date"
-                    value={newEntry.date}
-                    onChange={(e) => setNewEntry({ ...newEntry, date: e.target.value })}
-                    className="bg-[#001438] border-blue-900 text-xs text-white"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label className="text-xs text-slate-300">Notes / Tasks Completed</Label>
-                <Input
-                  value={newEntry.notes}
-                  onChange={(e) => setNewEntry({ ...newEntry, notes: e.target.value })}
-                  placeholder="Summary of advocacy action..."
-                  className="bg-[#001438] border-blue-900 text-xs text-white"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-blue-950">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowLogModal(false)}
-                  className="text-xs text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs"
-                >
-                  Save Entry
-                </Button>
-              </div>
-            </form>
+      <WaypointWindow
+        open={showLogModal}
+        onOpenChange={setShowLogModal}
+        title="Log Time Entry"
+        size="compact"
+        footer={
+          <>
+            <WaypointSecondaryButton onClick={() => setShowLogModal(false)}>
+              Cancel
+            </WaypointSecondaryButton>
+            <WaypointBrassButton type="submit" form="log-time-entry-form">
+              Save entry
+            </WaypointBrassButton>
+          </>
+        }
+      >
+        <form
+          id="log-time-entry-form"
+          onSubmit={handleAddEntry}
+          className="space-y-3"
+        >
+          <div>
+            <Label className="wp-field-label">Student or case name *</Label>
+            <input
+              type="text"
+              value={newEntry.student}
+              onChange={(e) => setNewEntry({ ...newEntry, student: e.target.value })}
+              placeholder="e.g. Emma Carter or General Practice"
+              className="wp-input"
+              required
+            />
           </div>
-        </div>
-      )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <Label className="wp-field-label">Hours *</Label>
+              <input
+                type="number"
+                step="0.25"
+                min="0.25"
+                max="12"
+                value={newEntry.hours}
+                onChange={(e) => setNewEntry({ ...newEntry, hours: Number(e.target.value) })}
+                className="wp-input font-mono"
+                required
+              />
+            </div>
+            <div>
+              <Label className="wp-field-label">Date *</Label>
+              <input
+                type="date"
+                value={newEntry.date}
+                onChange={(e) => setNewEntry({ ...newEntry, date: e.target.value })}
+                className="wp-input"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label className="wp-field-label">Notes / tasks completed</Label>
+            <input
+              type="text"
+              value={newEntry.notes}
+              onChange={(e) => setNewEntry({ ...newEntry, notes: e.target.value })}
+              placeholder="Summary of advocacy action..."
+              className="wp-input"
+            />
+          </div>
+        </form>
+      </WaypointWindow>
     </div>
   );
 }

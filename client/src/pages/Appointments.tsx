@@ -920,7 +920,7 @@ export default function Appointments() {
         {/* ── Under-Header Body Area: Aligned Flush With Controls Deck ── */}
         <div className="w-full flex-1 relative z-10">
           <div className="w-full min-h-full">
-            <div className="px-6 sm:px-10 lg:px-14 pt-1 pb-8 space-y-5 max-w-[1460px] mx-auto">
+            <div className="px-5 sm:px-8 lg:px-12 pt-1 pb-8 space-y-5 max-w-[1460px] mx-auto">
 
         {/* ── Slide-Out Appointment Detail Drawer (PG-007) ── */}
         <AppointmentDetailDrawer

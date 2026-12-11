@@ -440,6 +440,9 @@ export const messagesRouter = router({
         portalVisible: z.boolean().optional().default(false),
         isMarketing: z.boolean().optional(),
         doNotServeAcknowledged: z.boolean().optional(),
+        isAgreementEmail: z.boolean().optional().default(false),
+        agreementId: z.number().int().positive().nullable().optional(),
+        coverAssetPublicId: z.string().nullable().optional(),
         attachments: z
           .array(
             z.object({
@@ -449,6 +452,7 @@ export const messagesRouter = router({
               sizeBytes: z.number().default(0),
               url: z.string().optional(),
               clientFileId: z.number().optional().nullable(),
+              mediaPublicId: z.string().optional().nullable(),
             })
           )
           .optional(),
@@ -529,8 +533,102 @@ export const messagesRouter = router({
             "DO_NOT_SERVE_REVIEW_REQUIRED: One or more recipients match a Do Not Serve restriction. Review before sending.",
         });
       }
+
+      // Resolve Media Library attachments' latest names/URLs so moved or renamed assets remain accurate
+      let resolvedAttachments = input.attachments ? [...input.attachments] : [];
+      const { resolveMediaCompanyId, getMediaAssetByPublicId, resolveAgreementCover } = await import(
+        "../db/mediaLibrary"
+      );
+      const companyId = resolveMediaCompanyId(ctx);
+      if (resolvedAttachments.length > 0) {
+        resolvedAttachments = await Promise.all(
+          resolvedAttachments.map(async (att) => {
+            if (!att.mediaPublicId) return att;
+            const latest = await getMediaAssetByPublicId(att.mediaPublicId, companyId);
+            if (!latest) return att;
+            return {
+              ...att,
+              fileName: latest.name,
+              mimeType: latest.mimeType,
+              sizeBytes: latest.fileSize,
+              url: latest.url,
+            };
+          })
+        );
+      }
+
+      // Agreement email guard: resolve per-family agreement BEFORE sending and flag if missing
+      let finalBodyHtml = input.bodyHtml;
+      let finalBodyText = input.bodyText;
+      const mentionsAgreementToken =
+        /\{\{\s*agreement_(?:link|url|cover)\s*\}\}/i.test(input.bodyHtml);
+      if (input.isAgreementEmail || mentionsAgreementToken) {
+        const targetFamilyId = input.parentContactId ?? input.studentContactId ?? null;
+        if (!targetFamilyId) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              "MISSING_AGREEMENT: Select a family or student contact before sending a service agreement email so the recipient's agreement can be verified.",
+          });
+        }
+        const {
+          resolveAgreementForFamily,
+          renderAgreementEmailHtml,
+        } = await import("../services/agreementEmailService");
+        const { inMemoryAgreements } = await import("./agreements");
+        const origin =
+          process.env.PUBLIC_APP_URL ||
+          process.env.VITE_APP_URL ||
+          "https://custom-crm-pro.clientcare-fa6.workers.dev";
+        const resolvedAgr = await resolveAgreementForFamily({
+          familyContactId: targetFamilyId,
+          studentContactId: input.studentContactId ?? null,
+          preferredAgreementId: input.agreementId ?? null,
+          recipientEmailOverride: input.toEmails[0] ?? null,
+          origin,
+          inMemoryAgreements,
+        });
+        if (!resolvedAgr.found || !resolvedAgr.agreement || !resolvedAgr.agreementAccessUrl) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `MISSING_AGREEMENT: ${resolvedAgr.missingReason || "No active service agreement found for this family. Generate an agreement before sending."}`,
+          });
+        }
+        const agrCover = await resolveAgreementCover({
+          companyId,
+          agreementId: resolvedAgr.agreement.id,
+          templateId: resolvedAgr.agreement.templateId,
+        });
+        const explicitCover = input.coverAssetPublicId
+          ? await getMediaAssetByPublicId(input.coverAssetPublicId, companyId)
+          : null;
+        const inlineMatch = input.bodyHtml.match(/\/api\/media\/asset\/(med_[a-f0-9]+)/i);
+        const inlineCover =
+          !explicitCover && inlineMatch?.[1]
+            ? await getMediaAssetByPublicId(inlineMatch[1], companyId)
+            : null;
+        const effectiveCover =
+          agrCover.source === "agreement_override"
+            ? agrCover.asset
+            : explicitCover || agrCover.asset || inlineCover;
+        const rendered = renderAgreementEmailHtml({
+          origin,
+          familyName: resolvedAgr.familyName,
+          studentName: resolvedAgr.studentName,
+          agreementTitle: resolvedAgr.agreement.title,
+          agreementAccessUrl: resolvedAgr.agreementAccessUrl,
+          bodyHtml: input.bodyHtml,
+          coverAsset: effectiveCover,
+        });
+        finalBodyHtml = rendered.html;
+        finalBodyText = rendered.text;
+      }
+
       return await composeAndSendEmail({
         ...input,
+        bodyHtml: finalBodyHtml,
+        bodyText: finalBodyText,
+        attachments: resolvedAttachments,
         actorUserId: ctx.user.id,
         actorName: ctx.staffAccess?.name || ctx.user.name || "Waypoint Staff",
       });

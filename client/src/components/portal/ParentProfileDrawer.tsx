@@ -23,6 +23,10 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import {
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import { cn } from "@/lib/utils";
 
 interface ParentProfileDrawerProps {
@@ -251,70 +255,52 @@ export function ParentProfileDrawer({
     });
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden select-none">
-      {/* Dark overlay backdrop */}
-      <div
-        className="absolute inset-0 bg-[#000511]/75 backdrop-blur-[3px] transition-opacity duration-250 animate-in fade-in"
-        onClick={handleAttemptClose}
-      />
-
-      {/* Sliding Drawer Container */}
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
-        <div className="w-screen max-w-xl bg-gradient-to-b from-[#07162B] via-[#051428] to-[#020A17] border-l border-[#3A2C18]/80 text-[#F1E8D9] shadow-2xl flex flex-col h-full transform transition-transform duration-250 ease-out animate-in slide-in-from-right">
-          
-          {/* ─── Header ──────────────────────────────────────────────────────── */}
-          <div className="p-6 border-b border-[#3A2C18]/60 bg-[#030D1A]/80 backdrop-blur-md flex items-center justify-between shrink-0">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-[#C5A059]/15 text-[#FAD77B] border border-[#C5A059]/30">
-                  PG-023-PRF · Waypoint Identity
-                </span>
-                <span className="flex items-center gap-1 text-[11px] text-[#A69371]">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  Account Protected
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#FFF4D4] tracking-wide">
-                My Profile
-              </h2>
-              <p className="text-xs text-[#C6B697]">
-                Manage your personal information, contact methods, and advocacy communication preferences.
-              </p>
-            </div>
-
-            <button
-              onClick={handleAttemptClose}
-              className="p-2 rounded-lg border border-[#3A2C18] text-[#C6B697] hover:text-[#FFF4D4] hover:bg-[#102B4E]/50 transition-colors cursor-pointer"
-              title="Close Drawer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+    <WaypointWindow
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) handleAttemptClose();
+      }}
+      title="My Profile"
+      description="Manage your personal information, contact methods, and advocacy communication preferences."
+      size="form"
+      usePlaceMarker
+      hasUnsavedChanges={hasUnsavedChanges}
+      className="sm:max-w-[760px]"
+      data-testid="parent-profile-window"
+      footer={
+        <div className="w-full flex items-center justify-between gap-3 text-xs text-[#9FB2CA]">
+          <span>Waypoint Advocates · Parent Care</span>
+          <WaypointSecondaryButton onClick={handleAttemptClose}>
+            Done
+          </WaypointSecondaryButton>
+        </div>
+      }
+    >
+      <div className="space-y-5 text-sm">
+        {/* Account Protection Policy Banner */}
+        <div className="wp-recessed-group p-3.5 text-xs text-[#C6D4E6] flex items-start gap-3">
+          <Lock className="w-4 h-4 text-[#DFBE77] shrink-0 mt-0.5" />
+          <div>
+            <strong className="text-[#FFF4D4] block font-sans">Permanent Contact Protection Active</strong>
+            <span>
+              Updates are recorded into Waypoint&apos;s permanent, append-only history. Previous emails, phone numbers, and signed agreements remain connected to your family account ID for legitimate case-management and legal compliance.
+            </span>
           </div>
+        </div>
 
-          {/* ─── Content Body (Vertical Scrolling) ──────────────────────────── */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 text-sm">
-            
-            {/* Account Protection Policy Banner */}
-            <div className="p-3.5 rounded-xl border border-[#3A2C18] bg-[#020A17]/80 text-xs text-[#C6B697] flex items-start gap-3 shadow-inner">
-              <Lock className="w-4 h-4 text-[#D8B467] shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-[#FFF4D4] block font-sans">Permanent Contact Protection Active</strong>
-                <span>
-                  Updates are recorded into Waypoint's permanent, append-only history. Previous emails, phone numbers, and signed agreements remain connected to your family account ID for legitimate case-management and legal compliance.
-                </span>
-              </div>
+        {/* ─── Section 1: Personal Details ──────────────────────────────── */}
+        <section
+          data-waypoint-section="profile-personal"
+          className="wp-recessed-group p-4 space-y-3"
+        >
+          <div className="flex items-center justify-between border-b border-[rgba(141,171,206,0.22)] pb-2">
+            <div className="flex items-center gap-2">
+              <User className="w-4 h-4 text-[#DFBE77]" />
+              <h3 data-waypoint-heading className="wp-section-heading text-base">
+                Personal Details
+              </h3>
             </div>
-
-            {/* ─── Section 1: Personal Details ──────────────────────────────── */}
-            <div className="p-4 rounded-xl border border-[#3A2C18] bg-[#05142B]/90 shadow-md space-y-3">
-              <div className="flex items-center justify-between border-b border-[#3A2C18]/60 pb-2">
-                <div className="flex items-center gap-2">
-                  <User className="w-4 h-4 text-[#D8B467]" />
-                  <h3 className="font-serif font-bold text-[#FFF4D4]">Personal Details</h3>
-                </div>
                 {activeSection !== "personal" && (
                   <button
                     onClick={() => {
@@ -418,14 +404,19 @@ export function ParentProfileDrawer({
                   </div>
                 </div>
               )}
-            </div>
+            </section>
 
             {/* ─── Section 2: Contact Information ───────────────────────────── */}
-            <div className="p-4 rounded-xl border border-[#3A2C18] bg-[#05142B]/90 shadow-md space-y-4">
-              <div className="flex items-center justify-between border-b border-[#3A2C18]/60 pb-2">
+            <section
+              data-waypoint-section="profile-contact"
+              className="wp-recessed-group p-4 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-[rgba(141,171,206,0.22)] pb-2">
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-[#D8B467]" />
-                  <h3 className="font-serif font-bold text-[#FFF4D4]">Contact Information</h3>
+                  <Mail className="w-4 h-4 text-[#DFBE77]" />
+                  <h3 data-waypoint-heading className="wp-section-heading text-base">
+                    Contact Information
+                  </h3>
                 </div>
               </div>
 
@@ -637,14 +628,19 @@ export function ParentProfileDrawer({
                   {profile?.altPhone || "Not specified"}
                 </span>
               </div>
-            </div>
+            </section>
 
             {/* ─── Section 3: Mailing Address ───────────────────────────────── */}
-            <div className="p-4 rounded-xl border border-[#3A2C18] bg-[#05142B]/90 shadow-md space-y-3">
-              <div className="flex items-center justify-between border-b border-[#3A2C18]/60 pb-2">
+            <section
+              data-waypoint-section="profile-address"
+              className="wp-recessed-group p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between border-b border-[rgba(141,171,206,0.22)] pb-2">
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#D8B467]" />
-                  <h3 className="font-serif font-bold text-[#FFF4D4]">Mailing Address</h3>
+                  <MapPin className="w-4 h-4 text-[#DFBE77]" />
+                  <h3 data-waypoint-heading className="wp-section-heading text-base">
+                    Mailing Address
+                  </h3>
                 </div>
                 {activeSection !== "address" && (
                   <button
@@ -737,14 +733,19 @@ export function ParentProfileDrawer({
                   )}
                 </div>
               )}
-            </div>
+            </section>
 
             {/* ─── Section 4: Communication Preferences ──────────────────────── */}
-            <div className="p-4 rounded-xl border border-[#3A2C18] bg-[#05142B]/90 shadow-md space-y-3">
-              <div className="flex items-center justify-between border-b border-[#3A2C18]/60 pb-2">
+            <section
+              data-waypoint-section="profile-preferences"
+              className="wp-recessed-group p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between border-b border-[rgba(141,171,206,0.22)] pb-2">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#D8B467]" />
-                  <h3 className="font-serif font-bold text-[#FFF4D4]">Communication Preferences</h3>
+                  <Clock className="w-4 h-4 text-[#DFBE77]" />
+                  <h3 data-waypoint-heading className="wp-section-heading text-base">
+                    Communication Preferences
+                  </h3>
                 </div>
                 {activeSection !== "preferences" && (
                   <button
@@ -839,16 +840,21 @@ export function ParentProfileDrawer({
                   </div>
                 </div>
               )}
-            </div>
+            </section>
 
             {/* ─── Section 5: Emergency Contact ─────────────────────────────── */}
-            <div className="p-4 rounded-xl border border-[#3A2C18] bg-[#05142B]/90 shadow-md space-y-3">
-              <div className="flex items-center justify-between border-b border-[#3A2C18]/60 pb-2">
+            <section
+              data-waypoint-section="profile-emergency"
+              className="wp-recessed-group p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between border-b border-[rgba(141,171,206,0.22)] pb-2">
                 <div className="flex items-center gap-2">
-                  <HeartHandshake className="w-4 h-4 text-[#D8B467]" />
+                  <HeartHandshake className="w-4 h-4 text-[#DFBE77]" />
                   <div>
-                    <h3 className="font-serif font-bold text-[#FFF4D4]">Emergency Contact</h3>
-                    <span className="text-[10px] text-[#A69371]">
+                    <h3 data-waypoint-heading className="wp-section-heading text-base">
+                      Emergency Contact
+                    </h3>
+                    <span className="text-[10px] text-[#A4B5CC]">
                       Authorized staff reference for urgent situations.
                     </span>
                   </div>
@@ -936,15 +942,20 @@ export function ParentProfileDrawer({
                   )}
                 </div>
               )}
-            </div>
+            </section>
 
             {/* ─── Section 6: Linked Students (Multi-Student Harmonization) ──── */}
-            <div className="p-4 rounded-xl border border-[#3A2C18] bg-[#05142B]/90 shadow-md space-y-3">
-              <div className="flex items-center gap-2 border-b border-[#3A2C18]/60 pb-2">
-                <UsersRound className="w-4 h-4 text-[#D8B467]" />
+            <section
+              data-waypoint-section="profile-students"
+              className="wp-recessed-group p-4 space-y-3"
+            >
+              <div className="flex items-center gap-2 border-b border-[rgba(141,171,206,0.22)] pb-2">
+                <UsersRound className="w-4 h-4 text-[#DFBE77]" />
                 <div>
-                  <h3 className="font-serif font-bold text-[#FFF4D4]">Linked Student Cases</h3>
-                  <span className="text-[10px] text-[#A69371]">
+                  <h3 data-waypoint-heading className="wp-section-heading text-base">
+                    Linked Student Cases
+                  </h3>
+                  <span className="text-[10px] text-[#A4B5CC]">
                     Family records connected to this verified parent account.
                   </span>
                 </div>
@@ -976,23 +987,8 @@ export function ParentProfileDrawer({
                   No sibling student records linked.
                 </div>
               )}
-            </div>
-
-          </div>
-
-          {/* ─── Footer ──────────────────────────────────────────────────────── */}
-          <div className="p-4 border-t border-[#3A2C18]/60 bg-[#030D1A]/90 backdrop-blur-md flex items-center justify-between text-xs text-[#A69371] shrink-0">
-            <span>Waypoint Advocates · Parent Care</span>
-            <button
-              onClick={handleAttemptClose}
-              className="px-4 py-1.5 rounded-md border border-[#3A2C18] bg-[#020A17] text-[#D8C7A5] hover:bg-[#07162B] hover:text-[#FFF4D4] font-medium"
-            >
-              Done
-            </button>
-          </div>
-
-        </div>
+            </section>
       </div>
-    </div>
+    </WaypointWindow>
   );
 }

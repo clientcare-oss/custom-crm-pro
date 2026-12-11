@@ -137,6 +137,20 @@ export default {
       if (radioRes) return radioRes;
     }
 
+    // 2f. Handle Company Media Library Asset Delivery & Upload Endpoints
+    if (cleanPath.startsWith("/api/media/")) {
+      const { handleWorkerMediaRequest } = await import("./mediaRoutes");
+      const mediaRes = await handleWorkerMediaRequest(request);
+      if (mediaRes) return mediaRes;
+    }
+
+    // 2g. Handle PG-020 State Complaint Forms Immutable Version File Delivery
+    if (cleanPath.startsWith("/api/state-complaint-forms/")) {
+      const { handleWorkerStateComplaintFormRequest } = await import("./stateComplaintFormRoutes");
+      const scfRes = await handleWorkerStateComplaintFormRequest(request);
+      if (scfRes) return scfRes;
+    }
+
     // 3. Handle AssemblyAI Temporary Token Endpoint for First Mate (Strictly active Waypoint staff only)
     if (url.pathname === "/api/first-mate/assembly-token") {
       try {

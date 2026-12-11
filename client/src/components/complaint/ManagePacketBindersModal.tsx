@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { WaypointConfirmDialog } from "@/components/ui/WaypointWindow";
 import {
   getDocketTotalPages,
   getBinderPageRange,
@@ -918,66 +919,23 @@ export const ManagePacketBindersModal: React.FC<ManagePacketBindersModalProps> =
       </div>
 
       {/* ── EXPLICIT YES / NO REMOVAL CONFIRMATION DIALOG OVERLAY ─────────── */}
-      {binderPendingRemoval && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs animate-in fade-in duration-150">
-          <div
-            className="w-full max-w-md p-5 rounded-xl border border-[#C5A059]/80 bg-[#07162B] text-slate-100 shadow-2xl flex flex-col gap-4 animate-in zoom-in-95 duration-150"
-            style={{
-              backgroundImage:
-                "linear-gradient(180deg, rgba(14, 42, 82, 0.98) 0%, rgba(7, 22, 43, 0.98) 100%), url('/decor/folio-leather-texture.png')",
-              backgroundRepeat: "repeat",
-              backgroundSize: "220px",
-            }}
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-rose-950/80 border border-rose-600/60 flex items-center justify-center text-rose-400 shrink-0 shadow-lg">
-                <AlertTriangle className="w-5 h-5 text-rose-400" />
-              </div>
-
-              <div className="text-left flex-1 min-w-0">
-                <h4 className="font-serif font-bold text-base text-[#FFF4D4]">
-                  Remove Binder from Packet?
-                </h4>
-                <p className="text-xs text-[#C6B697] mt-1.5 leading-relaxed">
-                  Are you sure you want to remove{" "}
-                  <span className="text-[#FFE394] font-bold">
-                    "{binderPendingRemoval.page.title}"
-                  </span>{" "}
-                  from the state complaint packet?
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-lg bg-[#020A17]/80 border border-[#3A2C18] text-xs text-[#A69371] leading-relaxed">
-              <span className="text-[#FFE394] font-medium block mb-1">
-                ✓ Automatic Page Renumbering Guarantee:
-              </span>
-              All remaining binders and continuous docket page numbers will automatically shift up and recalculate without gaps. You can re-add this binder anytime from the packet manager.
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#3A2C18]">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setBinderPendingRemoval(null)}
-                className="border-[#3A2C18] bg-[#020A17] text-[#D8C7A5] hover:bg-[#07162B] text-xs h-8 cursor-pointer"
-              >
-                No, Keep Binder
-              </Button>
-
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleConfirmRemove}
-                className="bg-rose-600 hover:bg-rose-500 text-white font-serif font-bold text-xs h-8 px-4 shadow-md transition-all cursor-pointer"
-              >
-                Yes, Remove Binder
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <WaypointConfirmDialog
+        open={Boolean(binderPendingRemoval)}
+        onOpenChange={(next) => {
+          if (!next) setBinderPendingRemoval(null);
+        }}
+        title="Remove Binder from Packet?"
+        description={
+          binderPendingRemoval
+            ? `Remove "${binderPendingRemoval.page.title}" from the state complaint packet?`
+            : undefined
+        }
+        consequence="All remaining binders and continuous docket page numbers will automatically shift up and recalculate without gaps. You can re-add this binder anytime from the packet manager."
+        cancelLabel="No, keep binder"
+        confirmLabel="Remove binder"
+        tone="destructive"
+        onConfirm={handleConfirmRemove}
+      />
 
       {/* Small Window: Rename Binder Modal */}
       {binderToRename && (

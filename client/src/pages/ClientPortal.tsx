@@ -630,6 +630,11 @@ export default function ClientPortal() {
   const urlParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const stageFromUrl = urlParams?.get("stage") as ClientStage | null;
   const tabFromUrl = urlParams?.get("tab");
+  const agreementIdFromUrl = (() => {
+    const raw = urlParams?.get("agreementId");
+    const parsed = raw ? Number(raw) : NaN;
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  })();
 
   const [clientStage, setClientStage] = useState<ClientStage>(() => {
     if (stageFromUrl) return stageFromUrl;
@@ -1721,6 +1726,7 @@ export default function ClientPortal() {
       case "agreements":
         return (
           <AgreementsExperience
+            initialAgreementId={agreementIdFromUrl}
             onComplete={() => {
               addCompletedStep("agreements");
               setActiveTab("student-setup");

@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import {
+  WaypointBrassButton,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Printer, Mail, HeartHandshake, Target, Lightbulb, FileBarChart2, X, Check, Copy, Bookmark } from "lucide-react";
+import { Printer, Mail, Target, Lightbulb, FileBarChart2, Check, Bookmark } from "lucide-react";
 import type { MeetingTarget } from "../types";
 import { buildConcreteTeamRequest, buildPlainWhatWeFound, buildPlainWhyItMatters } from "@shared/blueprintParentVoice";
 import { openPrintDialog } from "../print/PrintableMeetingDocument";
@@ -58,59 +59,63 @@ export function ParentFriendlyPreviewModal({
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="!w-[94vw] !max-w-4xl max-h-[90vh] bg-[#07172C] border border-[#144E8A] text-white p-0 overflow-hidden flex flex-col shadow-2xl rounded-2xl">
-          {/* Header Deck */}
-          <div className="px-6 py-4 border-b border-[#0E3E75] bg-gradient-to-r from-[#0B3767] via-[#0A254D] to-[#071C3C] flex items-center justify-between gap-4 flex-wrap">
-            <div className="space-y-0.5 min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="p-1 rounded-md bg-emerald-500/20 text-emerald-400">
-                  <HeartHandshake className="h-4 w-4" />
-                </span>
-                <DialogTitle className="text-base sm:text-lg font-bold text-white tracking-wide truncate">
-                  Parent Presentation Mode · Blueprint Call Discussion Guide
-                </DialogTitle>
-                <Badge variant="outline" className="border-emerald-500/40 text-emerald-300 bg-emerald-950/50 text-[10px] uppercase font-bold shrink-0">
-                  Parent-Safe View
-                </Badge>
-              </div>
-              <p className="text-xs text-blue-200/80 truncate">
-                {studentName} · {meetingType} · {meetingDate} · {targets.length} Discussion Topic(s)
-              </p>
-            </div>
-
-            {/* Top Preview Actions */}
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                type="button"
+      <WaypointWindow
+        open={isOpen}
+        onOpenChange={(open) => !open && onClose()}
+        title="Parent Presentation Mode"
+        description={`${studentName} · ${meetingType} · ${meetingDate} · ${targets.length} Discussion Topic(s) · Parent-Safe View`}
+        size="reader"
+        data-testid="parent-blueprint-reader-window"
+        headerActions={
+          <div className="hidden sm:flex items-center gap-2">
+            <WaypointSecondaryButton onClick={handlePrint}>
+              <Printer className="h-3.5 w-3.5 text-[#DFBE77]" />
+              <span>Printer-friendly</span>
+            </WaypointSecondaryButton>
+            <WaypointBrassButton
+              onClick={handleOpenEmailDialog}
+              className="!min-h-[32px] !px-3.5 !text-xs"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>Email to client</span>
+            </WaypointBrassButton>
+          </div>
+        }
+        footer={
+          <div className="w-full flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-[#9FB2CA]">
+              Parent-friendly output is optional and only shared upon intentional advocate action.
+            </span>
+            <div className="flex items-center gap-2">
+              <WaypointSecondaryButton
                 onClick={handlePrint}
-                className="h-8 text-xs font-bold bg-[#0D4B84] hover:bg-[#155C9E] text-white border border-[#206BBC] px-3 cursor-pointer shadow-md inline-flex items-center gap-1.5"
+                className="sm:hidden"
               >
-                <Printer className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Printer-Friendly Version</span>
-              </Button>
-
-              <Button
-                type="button"
-                onClick={handleOpenEmailDialog}
-                className="h-8 text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white border border-emerald-400/40 px-3 cursor-pointer shadow-md inline-flex items-center gap-1.5"
-              >
+                <Printer className="h-3.5 w-3.5 text-[#DFBE77]" />
+                <span>Print</span>
+              </WaypointSecondaryButton>
+              <WaypointBrassButton onClick={handleOpenEmailDialog} className="sm:hidden">
                 <Mail className="h-3.5 w-3.5" />
-                <span>Email to Client</span>
-              </Button>
+                <span>Email</span>
+              </WaypointBrassButton>
+              <WaypointSecondaryButton onClick={onClose}>
+                Close preview
+              </WaypointSecondaryButton>
             </div>
           </div>
+        }
+      >
+        <div className="space-y-5">
+          {/* Explanatory Banner */}
+          <div className="wp-recessed-group p-4 text-xs text-[#C6D4E6] leading-relaxed">
+            <span className="font-semibold text-[#FFF4D4] block mb-1">
+              Parent &amp; Family Discussion Guide
+            </span>
+            This presentation highlights proposed discussion topics and recommendations alongside any agreed family decisions in plain, collaborative language. Internal workflow notes, technical flags, and operational status indicators are hidden.
+          </div>
 
-          {/* Scrollable Parent Content */}
-          <div className="p-6 overflow-y-auto flex-1 space-y-5 bg-[#000820]">
-            {/* Explanatory Banner */}
-            <div className="p-4 rounded-xl bg-[#092244]/80 border border-[#144A7E] text-xs text-blue-200 leading-relaxed">
-              <span className="font-bold text-white block mb-1">Parent &amp; Family Discussion Guide</span>
-              This presentation highlights proposed discussion topics and recommendations alongside any agreed family decisions in plain, collaborative language. Internal workflow notes, technical flags, and operational status indicators are hidden.
-            </div>
-
-            {/* Target Items List — Explicitly Distinguishing Agreed Decisions vs. Proposed Recommendations */}
-            <div className="space-y-4">
+          {/* Target Items List — Explicitly Distinguishing Agreed Decisions vs. Proposed Recommendations */}
+          <div className="space-y-4">
               {targets.map((target, idx) => {
                 const isAgreedDecision =
                   target.parentReviewStatus === "parent_approved" ||
@@ -289,85 +294,60 @@ export function ParentFriendlyPreviewModal({
                   </div>
                 );
               })}
-            </div>
           </div>
+        </div>
+      </WaypointWindow>
 
-          {/* Footer */}
-          <div className="px-6 py-3.5 border-t border-[#0E3E75] bg-[#071C3C] flex items-center justify-between gap-4">
-            <div className="text-xs text-blue-300/70">
-              Parent-friendly output is optional and only shared upon intentional advocate action.
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClose}
-              className="text-xs border-[#144A7E] bg-[#092244] text-white hover:bg-[#0E3E75] cursor-pointer"
+      {/* Email to Client Intentional Confirmation Modal */}
+      <WaypointWindow
+        open={showEmailConfirm}
+        onOpenChange={(open) => !isSendingEmail && !open && setShowEmailConfirm(false)}
+        title="Email Meeting Blueprint to Client"
+        description="This sends the clean, parent-friendly Meeting Blueprint directly to the family without internal advocate notes."
+        size="confirm"
+        preventClose={isSendingEmail}
+        footer={
+          <>
+            <WaypointSecondaryButton
+              onClick={() => setShowEmailConfirm(false)}
+              disabled={isSendingEmail}
             >
-              Close Preview
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-            {/* Email to Client Intentional Confirmation Modal */}
-            <Dialog open={showEmailConfirm} onOpenChange={(open) => !open && setShowEmailConfirm(false)}>
-              <DialogContent className="!w-[90vw] !max-w-md bg-[#07172C] border border-[#144E8A] text-white p-5 shadow-2xl space-y-4 rounded-xl">
-                <DialogHeader>
-                  <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-emerald-400" />
-                    <span>Email Meeting Blueprint to Client</span>
-                  </DialogTitle>
-                </DialogHeader>
-
-                <div className="space-y-3 text-xs">
-                  <p className="text-blue-200/80">
-                    This action will send the clean, parent-friendly Meeting Blueprint directly to the family. Internal advocate strategy and notes will not be included.
-                  </p>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-blue-300">Recipient Email Address:</label>
-                    <Input
-                      value={emailTo}
-                      onChange={(e) => setEmailTo(e.target.value)}
-                      placeholder="parent@example.com"
-                      className="h-8 text-xs bg-[#030D1A] border-[#144E8A] text-white"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-blue-300">Subject Line:</label>
-                    <Input
-                      value={emailSubject}
-                      onChange={(e) => setEmailSubject(e.target.value)}
-                      className="h-8 text-xs bg-[#030D1A] border-[#144E8A] text-white"
-                    />
-                  </div>
-                </div>
-
-                <DialogFooter className="flex items-center justify-end gap-2 pt-2 border-t border-[#0E3E75]">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowEmailConfirm(false)}
-                    className="text-xs border-[#144A7E] bg-[#092244] text-white cursor-pointer"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleSendEmail}
-                    disabled={isSendingEmail}
-                    className="text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Mail className="h-3.5 w-3.5" />
-                    {isSendingEmail ? "Sending..." : "Send Email Now"}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+              Cancel
+            </WaypointSecondaryButton>
+            <WaypointBrassButton
+              onClick={handleSendEmail}
+              isPending={isSendingEmail}
+              pendingLabel="Sending..."
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>Send email now</span>
+            </WaypointBrassButton>
           </>
-          );
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <label className="wp-field-label">Recipient email address</label>
+            <input
+              type="email"
+              value={emailTo}
+              onChange={(e) => setEmailTo(e.target.value)}
+              placeholder="parent@example.com"
+              className="wp-input"
+            />
+          </div>
+
+          <div>
+            <label className="wp-field-label">Subject line</label>
+            <input
+              type="text"
+              value={emailSubject}
+              onChange={(e) => setEmailSubject(e.target.value)}
+              className="wp-input"
+            />
+          </div>
+        </div>
+      </WaypointWindow>
+    </>
+  );
 }

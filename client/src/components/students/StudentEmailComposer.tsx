@@ -15,6 +15,8 @@ import {
   EmailTemplateSelectorDropdown,
   type SelectedEmailTemplatePayload,
 } from "@/components/email/EmailTemplateSelectorDropdown";
+import { MediaLibraryPickerModal } from "@/components/media/MediaLibraryPickerModal";
+import type { MediaAssetRecord } from "@/components/media/mediaLibraryTypes";
 
 interface StudentEmailComposerProps {
   studentId: number;
@@ -162,6 +164,7 @@ export function StudentEmailComposer({
   const [body, setBody] = useState(defaultBody || "");
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
   const [attachments, setAttachments] = useState<string[]>([]);
+  const [mediaPickerMode, setMediaPickerMode] = useState<"insert_image" | "attach_file" | null>(null);
 
   // UI Menus & Toggles
   const [showFormattingBar, setShowFormattingBar] = useState(true);
@@ -179,6 +182,11 @@ export function StudentEmailComposer({
     setSelectedTemplateId(tpl.id);
     setSubject(tpl.subject);
     setBody(tpl.bodyText);
+    if (tpl.attachments && tpl.attachments.length > 0) {
+      setAttachments((prev) =>
+        Array.from(new Set([...prev, ...tpl.attachments!.map((a) => a.name)]))
+      );
+    }
   };
 
   const aiAssistMutation = trpc.emailTemplates.aiAssist.useMutation({
@@ -773,15 +781,12 @@ export function StudentEmailComposer({
             <Link2 className="w-4 h-4" />
           </button>
 
-          {/* Image */}
+          {/* Image — Choose from Company Media Library */}
           <button
             type="button"
-            onClick={() => {
-              const img = prompt("Enter image URL or description:", "https://");
-              if (img) setBody((prev) => prev + ` ![Image](${img}) `);
-            }}
+            onClick={() => setMediaPickerMode("insert_image")}
             className="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-[#FFE394] transition-colors cursor-pointer"
-            title="Insert Image"
+            title="Insert image from Media Library"
           >
             <Image className="w-4 h-4" />
           </button>
@@ -862,12 +867,12 @@ export function StudentEmailComposer({
 
         {/* Right Side: Paperclip Attachment & Send Button */}
         <div className="flex items-center gap-2">
-          {/* Paperclip */}
+          {/* Paperclip — Attach file from Company Media Library */}
           <button
             type="button"
-            onClick={simulateAttachment}
+            onClick={() => setMediaPickerMode("attach_file")}
             className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/70 hover:text-white transition-colors cursor-pointer relative"
-            title="Add File Attachment"
+            title="Attach file from Media Library"
           >
             <Paperclip className="w-4 h-4" />
             {attachments.length > 0 && (
@@ -930,6 +935,25 @@ export function StudentEmailComposer({
           </div>
         </div>
       </div>
+
+      <MediaLibraryPickerModal
+        open={mediaPickerMode !== null}
+        onClose={() => setMediaPickerMode(null)}
+        mode={mediaPickerMode || "insert_image"}
+        cropPreset={mediaPickerMode === "insert_image" ? "email_banner" : "natural"}
+        multiple={mediaPickerMode === "attach_file"}
+        onSelect={(picked: MediaAssetRecord[]) => {
+          if (mediaPickerMode === "insert_image" && picked[0]) {
+            setBody((prev) => `${prev}\n![${picked[0].name}](${picked[0].url})\n`);
+            toast.success(`Inserted "${picked[0].name}" from Media Library`);
+          } else if (mediaPickerMode === "attach_file" && picked.length > 0) {
+            setAttachments((prev) =>
+              Array.from(new Set([...prev, ...picked.map((a) => a.name)]))
+            );
+            toast.success(`Attached ${picked.length} file(s) from Media Library`);
+          }
+        }}
+      />
     </div>
   );
 }

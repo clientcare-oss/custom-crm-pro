@@ -532,6 +532,54 @@ export function Tool3DAppIcon({
     );
   }
 
+  // Company Media Library — Deep Navy & Brushed Gold Gallery Frame
+  if (id === "media-library") {
+    return (
+      <svg viewBox="0 0 96 96" fill="none" className={`${dims} shrink-0 select-none`}>
+        <defs>
+          <radialGradient id="medBg" cx="28%" cy="18%" r="85%">
+            <stop offset="0%" stopColor="#1B3B6F" />
+            <stop offset="52%" stopColor="#081C3A" />
+            <stop offset="100%" stopColor="#030C1B" />
+          </radialGradient>
+          <linearGradient id="medGold" x1="16" y1="18" x2="80" y2="78" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFF4D4" />
+            <stop offset="50%" stopColor="#DFBE77" />
+            <stop offset="100%" stopColor="#9E7D3B" />
+          </linearGradient>
+        </defs>
+        <rect
+          x="2"
+          y="2"
+          width="92"
+          height="92"
+          rx="22"
+          fill="url(#medBg)"
+          stroke="#DFBE77"
+          strokeOpacity="0.7"
+          strokeWidth="1.6"
+        />
+        <rect
+          x="16"
+          y="21"
+          width="64"
+          height="48"
+          rx="9"
+          fill="#05142B"
+          stroke="url(#medGold)"
+          strokeWidth="2.4"
+        />
+        <circle cx="33" cy="37" r="6" fill="url(#medGold)" />
+        <path
+          d="M22 63L39 45L51 56L62 43L74 63H22Z"
+          fill="url(#medGold)"
+          fillOpacity="0.9"
+        />
+        <rect x="26" y="74" width="44" height="5" rx="2.5" fill="url(#medGold)" fillOpacity="0.7" />
+      </svg>
+    );
+  }
+
   // Remaining Waypoint Tools 3D Glossy Badge
   return (
     <svg viewBox="0 0 96 96" fill="none" className={`${dims} shrink-0 select-none`}>

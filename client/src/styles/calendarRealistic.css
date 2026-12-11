@@ -696,3 +696,81 @@
     0 12px 28px rgba(0, 0, 0, 0.9),
     inset 0 1px 0 rgba(255, 224, 162, 0.32);
 }
+
+/* ── 9. REVISED BELOW-SHELF MATTE NAVY & RESTRAINED BRUSHED-GOLD CONTROLS ── */
+.wp-cal-matte-btn {
+  background: linear-gradient(180deg, #132844 0%, #0B1B31 55%, #071324 100%);
+  border: 1px solid rgba(197, 160, 89, 0.42);
+  color: #F4ECDA;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 246, 220, 0.1);
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.wp-cal-matte-btn:hover {
+  border-color: rgba(236, 201, 123, 0.78);
+  color: #FFF9EC;
+  background: linear-gradient(180deg, #183254 0%, #0E223C 55%, #09172B 100%);
+}
+
+.wp-cal-matte-btn:active {
+  transform: scale(0.985);
+}
+
+.wp-cal-matte-brass-btn {
+  background: linear-gradient(180deg, #EBD08A 0%, #CCA04D 52%, #AA7E30 100%);
+  border: 1px solid rgba(250, 230, 174, 0.85);
+  color: #140E05;
+  text-shadow: 0 1px 0 rgba(255, 246, 214, 0.45);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 252, 236, 0.65),
+    inset 0 -1px 2px rgba(68, 44, 10, 0.42);
+  transition: filter 140ms ease, transform 120ms ease;
+}
+
+.wp-cal-matte-brass-btn:hover {
+  filter: brightness(1.06);
+}
+
+.wp-cal-matte-brass-btn:active {
+  transform: scale(0.985);
+}
+
+.wp-cal-summary-strip {
+  background: linear-gradient(180deg, rgba(11, 26, 46, 0.88) 0%, rgba(7, 18, 34, 0.94) 100%);
+  border-top: 1px solid rgba(197, 160, 89, 0.28);
+  border-bottom: 1px solid rgba(197, 160, 89, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.05);
+}
+
+.wp-cal-hairline-divider {
+  width: 1px;
+  height: 16px;
+  background: linear-gradient(180deg, transparent 0%, rgba(197, 160, 89, 0.5) 50%, transparent 100%);
+  flex-shrink: 0;
+}
+
+.wp-cal-month-hairline {
+  flex: 1 1 auto;
+  height: 1px;
+  max-width: 180px;
+  background: linear-gradient(90deg, transparent 0%, rgba(197, 160, 89, 0.48) 50%, transparent 100%);
+}
+
+.wp-cal-matte-view-track {
+  background: linear-gradient(180deg, #0A182B 0%, #06101E 100%);
+  border: 1px solid rgba(197, 160, 89, 0.42);
+  border-radius: 9px;
+  padding: 2px;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.52),
+    inset 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.wp-cal-matte-legend-strip {
+  background: rgba(8, 21, 39, 0.78);
+  border: 1px solid rgba(197, 160, 89, 0.24);
+  border-radius: 8px;
+}

@@ -1,10 +1,17 @@
 import nodemailer from "nodemailer";
 
+export type EmailAttachmentPayload = {
+  filename: string;
+  content: Buffer | string;
+  contentType?: string;
+};
+
 export type EmailPayload = {
   to: string;
   subject: string;
   html: string;
   text?: string;
+  attachments?: EmailAttachmentPayload[];
   idempotencyKey?: string;
   isMarketing?: boolean;
   contactId?: number | null;
@@ -218,6 +225,14 @@ export async function sendEmailDetailed(
       subject: payload.subject,
       html: payload.html,
       text: payload.text,
+      attachments:
+        Array.isArray(payload.attachments) && payload.attachments.length > 0
+          ? payload.attachments.map((att) => ({
+              filename: att.filename,
+              content: att.content,
+              contentType: att.contentType,
+            }))
+          : undefined,
       headers: payload.idempotencyKey
         ? { "X-Waypoint-Idempotency-Key": payload.idempotencyKey }
         : undefined,

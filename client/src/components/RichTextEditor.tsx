@@ -14,9 +14,12 @@ import { useState, useCallback, useRef, useEffect, lazy, Suspense } from "react"
 import {
   Bold, Italic, Underline as UnderlineIcon, AlignLeft, AlignCenter, AlignRight,
   List, ListOrdered, RemoveFormatting, Minus, Smile, Link2, Type, Palette,
-  Highlighter, Image as ImageIcon, Sparkles, FileSignature, Unlink, Calendar,
-  MailX, Wand2, ArrowDown, Check, Copy, ChevronDown,
+  Highlighter, Image as ImageIcon, Paperclip, Sparkles, FileSignature, Unlink, Calendar,
+  MailX, Wand2, ArrowDown, Check, Copy, ChevronDown, X, FileText,
 } from "lucide-react";
+import { MediaLibraryPickerModal } from "@/components/media/MediaLibraryPickerModal";
+import { formatMediaBytes, type MediaAssetRecord } from "@/components/media/mediaLibraryTypes";
+import { buildDestinationImageInlineStyle, type SharedMediaCropPreset } from "@shared/mediaCropRules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -40,6 +43,8 @@ interface RichTextEditorProps {
   placeholder?: string;
   minHeight?: string;
   showInsertOptions?: boolean; // show signature, unsubscribe, calendar links
+  attachments?: MediaAssetRecord[];
+  onAttachmentsChange?: (attachments: MediaAssetRecord[]) => void;
 }
 
 // ─── Smart Fields ─────────────────────────────────────────────────────────────
@@ -52,6 +57,8 @@ const SMART_FIELDS = [
   { label: "Phone", value: "{{phone}}" },
   { label: "Student Name", value: "{{student_name}}" },
   { label: "Case ID", value: "{{case_id}}" },
+  { label: "Agreement Cover (Clickable)", value: "{{agreement_cover}}" },
+  { label: "Agreement Link (Open your service agreement)", value: "{{agreement_link}}" },
   { label: "Meeting Date", value: "{{meeting_date}}" },
   { label: "Meeting Time", value: "{{meeting_time}}" },
   { label: "Company Name", value: "{{company_name}}" },
@@ -97,6 +104,8 @@ export default function RichTextEditor({
   placeholder = "Start typing...",
   minHeight = "200px",
   showInsertOptions = true,
+  attachments = [],
+  onAttachmentsChange,
 }: RichTextEditorProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
@@ -106,6 +115,7 @@ export default function RichTextEditor({
   const [aiResult, setAiResult] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiMode, setAiMode] = useState<"rewrite" | "rephrase">("rewrite");
+  const [mediaPickerMode, setMediaPickerMode] = useState<"insert_image" | "attach_file" | null>(null);
 
   const aiRewrite = trpc.ai.rewriteText.useMutation();
 
@@ -173,9 +183,38 @@ export default function RichTextEditor({
   };
 
   const handleInsertImage = () => {
-    const url = prompt("Enter image URL:");
-    if (url) {
-      editor.chain().focus().setImage({ src: url }).run();
+    setMediaPickerMode("insert_image");
+  };
+
+  const handleAttachFile = () => {
+    setMediaPickerMode("attach_file");
+  };
+
+  const handleMediaSelected = (
+    picked: MediaAssetRecord[],
+    options?: { cropPreset: SharedMediaCropPreset }
+  ) => {
+    if (!picked.length) return;
+    if (mediaPickerMode === "insert_image") {
+      const asset = picked[0];
+      const cropStyle = buildDestinationImageInlineStyle(
+        options?.cropPreset || "email_banner"
+      );
+      editor
+        .chain()
+        .focus()
+        .insertContent(
+          `<p><img src="${asset.url}" alt="${asset.name.replace(/"/g, "&quot;")}" style="${cropStyle}border-radius:6px;" /></p>`
+        )
+        .run();
+      toast.success(`Inserted "${asset.name}" from Media Library`);
+    } else if (mediaPickerMode === "attach_file" && onAttachmentsChange) {
+      const existing = new Map(attachments.map((a) => [a.publicId, a]));
+      for (const a of picked) existing.set(a.publicId, a);
+      onAttachmentsChange(Array.from(existing.values()));
+      toast.success(
+        `Attached ${picked.length} file${picked.length === 1 ? "" : "s"} from Media Library`
+      );
     }
   };
 
@@ -404,10 +443,29 @@ export default function RichTextEditor({
               <FileSignature className="h-3.5 w-3.5" />
             </ToolbarBtn>
 
-            {/* Image */}
-            <ToolbarBtn onClick={handleInsertImage} title="Insert image">
+            {/* Insert image from Company Media Library */}
+            <button
+              type="button"
+              onClick={handleInsertImage}
+              title="Insert image from Media Library"
+              className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+            >
               <ImageIcon className="h-3.5 w-3.5" />
-            </ToolbarBtn>
+              <span className="hidden sm:inline">Insert image</span>
+            </button>
+
+            {/* Attach file from Company Media Library */}
+            {onAttachmentsChange && (
+              <button
+                type="button"
+                onClick={handleAttachFile}
+                title="Attach file from Media Library"
+                className="flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+              >
+                <Paperclip className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Attach file</span>
+              </button>
+            )}
 
             {/* Unsubscribe */}
             <ToolbarBtn onClick={handleInsertUnsubscribe} title="Insert unsubscribe link">
@@ -447,6 +505,52 @@ export default function RichTextEditor({
         editor={editor}
         className="prose prose-sm dark:prose-invert max-w-none px-4 py-3 focus:outline-none [&_.tiptap]:outline-none [&_.tiptap]:min-h-[var(--min-h)]"
         style={{ "--min-h": minHeight } as any}
+      />
+
+      {onAttachmentsChange && attachments.length > 0 && (
+        <div className="px-3 py-2 border-t bg-muted/20 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-muted-foreground mr-1">
+            Attached from Media Library:
+          </span>
+          {attachments.map((att) => (
+            <span
+              key={att.publicId}
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs border border-[#C5A059]/40 bg-[#07162B] text-[#FFE394]"
+            >
+              <FileText className="w-3 h-3 shrink-0" />
+              <span className="max-w-[180px] truncate">{att.name}</span>
+              <span className="text-[10px] text-[#C6B697]">
+                ({formatMediaBytes(att.fileSize)})
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onAttachmentsChange(
+                    attachments.filter((a) => a.publicId !== att.publicId)
+                  )
+                }
+                className="hover:text-white"
+                title="Remove attachment"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <MediaLibraryPickerModal
+        open={mediaPickerMode !== null}
+        onClose={() => setMediaPickerMode(null)}
+        mode={mediaPickerMode || "insert_image"}
+        cropPreset={mediaPickerMode === "insert_image" ? "email_banner" : "natural"}
+        multiple={mediaPickerMode === "attach_file"}
+        selectedPublicIds={
+          mediaPickerMode === "attach_file"
+            ? attachments.map((a) => a.publicId)
+            : []
+        }
+        onSelect={handleMediaSelected}
       />
 
       {/* Link Dialog */}

@@ -7,11 +7,13 @@ import {
   ExternalLink,
   Globe,
   RotateCcw,
-  Sliders,
   Sparkles,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  WaypointBrassButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import {
   DEFAULT_PUBLIC_SUBPAGE_TOGGLES,
   PUBLIC_SUBPAGE_TOGGLE_METADATA,
@@ -137,52 +139,38 @@ export async function getWaypointCountyDataFromCloudflare(countyFips5 = "${selec
   };
 
   return (
-    <div
+    <WaypointWindow
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      title="Public Website Sub-Page Controls & Wix Embed"
+      description="Toggle which sections appear publicly on waypointadvocates.com/relocation — changes sync live to Cloudflare."
+      size="wide"
+      usePlaceMarker
       data-testid="wix-embed-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto"
-      onClick={onClose}
+      footer={
+        <WaypointBrassButton onClick={onClose}>
+          Done
+        </WaypointBrassButton>
+      }
     >
-      <div
-        className="relative w-full max-w-4xl rounded-2xl bg-gradient-to-b from-[#0A1D3B] via-[#07152C] to-[#040D1E] border-2 border-[#DFBE77] p-5 sm:p-6 text-[#FFF8E7] shadow-[0_20px_60px_rgba(0,0,0,0.95),0_0_30px_rgba(223,190,119,0.22)] space-y-5 my-auto max-h-[92vh] overflow-y-auto custom-scrollbar"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Modal Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#C5A059]/40 pb-3.5">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-b from-[#FFE394] to-[#C59B43] text-[#07162B] flex items-center justify-center shadow-md shrink-0">
-              <Sliders className="h-5 w-5" />
-            </div>
-            <div>
-              <h2
-                className="text-lg sm:text-xl font-bold text-[#FFF8E7]"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                Public Website Sub-Page Controls &amp; Wix Embed
-              </h2>
-              <p className="text-xs text-[#EADBC0]">
-                Toggle which sections appear publicly on your Wix website (<span className="text-[#FFE394]">waypointadvocates.com/relocation</span>) — changes sync live to Cloudflare!
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg bg-[#091830] border border-[#C5A059]/50 text-[#EADBC0] hover:text-white hover:border-[#FFE394] cursor-pointer"
-            aria-label="Close embed modal"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
+      <div className="space-y-5">
         {/* SECTION 1: PUBLIC SUB-PAGE SECTION TOGGLES (ON/OFF FOR EACH SECTION) */}
-        <div className="rounded-xl bg-[#051126] border-2 border-[#22C55E]/70 p-4 space-y-3">
+        <section
+          data-waypoint-section="wix-toggles"
+          className="wp-recessed-group p-4 space-y-3"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#4ADE80]">
-                <Eye className="h-3.5 w-3.5" />
-                1. Public Sub-Page Section Toggles (Auto-Syncs to Wix Website)
-              </span>
-              <p className="text-[11px] text-[#EADBC0] mt-0.5">
+              <h3
+                data-waypoint-heading
+                className="wp-section-heading text-base inline-flex items-center gap-2"
+              >
+                <Eye className="h-4 w-4 text-[#DFBE77]" />
+                <span>1. Public Sub-Page Section Toggles</span>
+              </h3>
+              <p className="text-xs text-[#B4C4D8] mt-0.5">
                 Turn sections ON or OFF below to control exactly what clients &amp; the public see on your website.
               </p>
             </div>
@@ -265,7 +253,7 @@ export async function getWaypointCountyDataFromCloudflare(countyFips5 = "${selec
               );
             })}
           </div>
-        </div>
+        </section>
 
         {/* Optional Default County Toggle + Standalone Preview Link */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#091830] border border-[#C5A059]/45 px-3.5 py-2.5 text-xs">
@@ -292,14 +280,20 @@ export async function getWaypointCountyDataFromCloudflare(countyFips5 = "${selec
         </div>
 
         {/* STEP 2: WIX HTML EMBED CODE (RECOMMENDED 1-CLICK COPY) */}
-        <div className="rounded-xl bg-[#051126] border border-[#DFBE77]/65 p-4 space-y-2.5">
+        <section
+          data-waypoint-section="wix-html"
+          className="wp-recessed-group p-4 space-y-2.5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FFE394]">
-                <Sparkles className="h-3.5 w-3.5" />
-                2. Wix &ldquo;Embed HTML&rdquo; Drop-In Code (Public Sub-Page)
-              </span>
-              <p className="text-[11px] text-[#EADBC0] mt-0.5">
+              <h3
+                data-waypoint-heading
+                className="wp-section-heading text-base inline-flex items-center gap-2"
+              >
+                <Sparkles className="h-4 w-4 text-[#DFBE77]" />
+                <span>2. Wix &ldquo;Embed HTML&rdquo; Drop-In Code</span>
+              </h3>
+              <p className="text-xs text-[#B4C4D8] mt-0.5">
                 In Wix Editor: Click <strong>Add Elements (+)</strong> &rarr; <strong>Embed Code</strong> &rarr; <strong>Embed HTML</strong> &rarr; Paste this code &amp; stretch to full width.
               </p>
             </div>
@@ -327,17 +321,23 @@ export async function getWaypointCountyDataFromCloudflare(countyFips5 = "${selec
           <pre className="rounded-lg bg-[#020814] border border-[#1E3A6D] p-3 text-[11px] text-[#93C5FD] font-mono overflow-x-auto max-h-36 select-all">
             {wixHtmlIframeSnippet}
           </pre>
-        </div>
+        </section>
 
         {/* STEP 3: WIX VELO PAGE CODE + CLOUDFLARE API HOOK */}
-        <div className="rounded-xl bg-[#051126] border border-[#C5A059]/50 p-4 space-y-2.5">
+        <section
+          data-waypoint-section="wix-velo"
+          className="wp-recessed-group p-4 space-y-2.5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FFE394]">
-                <Code2 className="h-3.5 w-3.5" />
-                3. Wix Velo Page Code ($w.onReady + Direct Cloudflare Fetch)
-              </span>
-              <p className="text-[11px] text-[#EADBC0] mt-0.5">
+              <h3
+                data-waypoint-heading
+                className="wp-section-heading text-base inline-flex items-center gap-2"
+              >
+                <Code2 className="h-4 w-4 text-[#DFBE77]" />
+                <span>3. Wix Velo Page Code</span>
+              </h3>
+              <p className="text-xs text-[#B4C4D8] mt-0.5">
                 Optional: Turn on <strong>Dev Mode</strong> in Wix and paste into your page code to listen for county clicks or query Cloudflare D1 directly.
               </p>
             </div>
@@ -365,15 +365,21 @@ export async function getWaypointCountyDataFromCloudflare(countyFips5 = "${selec
           <pre className="rounded-lg bg-[#020814] border border-[#1E3A6D] p-3 text-[11px] text-[#E2E8F0] font-mono overflow-x-auto max-h-36 select-all">
             {wixVeloPageSnippet}
           </pre>
-        </div>
+        </section>
 
         {/* STEP 4: DIRECT EMBED URL (FOR WIX "EMBED A SITE" ELEMENT) */}
-        <div className="rounded-xl bg-[#051126] border border-[#C5A059]/45 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <section
+          data-waypoint-section="wix-url"
+          className="wp-recessed-group p-3.5 flex flex-wrap items-center justify-between gap-2.5"
+        >
           <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFE394]">
-              <Globe className="h-3.5 w-3.5" />
-              4. Direct Website Address (Wix &ldquo;Embed a Site&rdquo; URL)
-            </span>
+            <h3
+              data-waypoint-heading
+              className="wp-section-heading text-base inline-flex items-center gap-1.5"
+            >
+              <Globe className="h-4 w-4 text-[#DFBE77]" />
+              <span>4. Direct Website Address</span>
+            </h3>
             <p className="text-[11px] font-mono text-[#93C5FD] truncate mt-0.5 select-all">
               {embedUrl}
             </p>
@@ -382,7 +388,7 @@ export async function getWaypointCountyDataFromCloudflare(countyFips5 = "${selec
             type="button"
             data-testid="copy-wix-url-btn"
             onClick={() => handleCopy("url", embedUrl, "Direct Cloudflare Embed URL")}
-            className="px-3 py-1.5 rounded-lg bg-[#091830] hover:bg-[#132C54] text-[#FFE394] font-semibold text-xs border border-[#C5A059]/65 flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="wp-window-close-btn !text-xs flex items-center gap-1.5 shrink-0"
           >
             {copiedKey === "url" ? (
               <>
@@ -391,13 +397,13 @@ export async function getWaypointCountyDataFromCloudflare(countyFips5 = "${selec
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5 text-[#DFBE77]" />
                 <span>Copy URL</span>
               </>
             )}
           </button>
-        </div>
+        </section>
       </div>
-    </div>
+    </WaypointWindow>
   );
 }

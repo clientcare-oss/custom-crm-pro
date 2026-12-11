@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Paperclip,
   Plus,
   X,
 } from "lucide-react";
@@ -355,10 +356,12 @@ export default function CalendarView({
         ? "wp-cal-day-num-light"
         : "wp-cal-day-num";
 
+      const firstTentativeHold = dayAppointments.find((a) => Boolean((a as any).isHold));
+
       cells.push(
         <div
           key={`day-${day}`}
-          className={`wp-cal-parchment-cell min-h-[88px] px-1.5 pt-1.5 pb-1.5 cursor-pointer flex flex-col ${
+          className={`wp-cal-parchment-cell min-h-[104px] px-1.5 pt-1.5 pb-2 cursor-pointer flex flex-col ${
             isToday && !holidayOverlay ? "wp-cal-parchment-cell-today" : ""
           }`}
           onClick={() => onDateClick?.(new Date(year, month, day))}
@@ -382,10 +385,55 @@ export default function CalendarView({
             </>
           )}
 
-          {/* Upper-Left Date Number Row (+ compact live holiday label when appointments occupy the cell) */}
+          {/* Upper-Left Date Number Row (+ compact live holiday label when appointments occupy the cell + brass clip accent on tentative holds) */}
           <div className="relative z-10 flex items-center justify-between gap-1 mb-1 px-0.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className={`${dayNumClass} shrink-0`}>{day}</span>
+              {firstTentativeHold && (
+                <button
+                  type="button"
+                  data-testid="wp-cal-hold-clip"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEventClick?.(firstTentativeHold);
+                  }}
+                  title="Tentative hold — click to review or confirm time"
+                  aria-label="Tentative hold on this date"
+                  className="inline-flex items-center justify-center shrink-0 text-[#8B621D] hover:text-[#63430E] transition-transform hover:scale-110 cursor-pointer"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                    className="drop-shadow-[0_2px_3px_rgba(32,18,4,0.55)]"
+                  >
+                    <defs>
+                      <linearGradient id={`brassClip-${day}`} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#FFF2BF" />
+                        <stop offset="42%" stopColor="#D8AA4C" />
+                        <stop offset="82%" stopColor="#8A5E18" />
+                        <stop offset="100%" stopColor="#E6C26D" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M18.4 6.6a4.2 4.2 0 0 0-5.94 0L5.8 13.26a2.8 2.8 0 0 0 3.96 3.96l6.36-6.36a1.4 1.4 0 1 0-1.98-1.98l-5.66 5.66"
+                      stroke="#4B310A"
+                      strokeWidth="3.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M18.4 6.6a4.2 4.2 0 0 0-5.94 0L5.8 13.26a2.8 2.8 0 0 0 3.96 3.96l6.36-6.36a1.4 1.4 0 1 0-1.98-1.98l-5.66 5.66"
+                      stroke={`url(#brassClip-${day})`}
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              )}
               {holidayOverlay && hasScheduledItems && (
                 <span
                   className="wp-cal-holiday-inline-label truncate"
@@ -751,6 +799,12 @@ export default function CalendarView({
                                 <span className="flex items-center gap-1.5 truncate">
                                   {catDef.showAlertIcon && (
                                     <AlertCircle className="h-3.5 w-3.5 shrink-0 fill-white text-[#9E1D24]" />
+                                  )}
+                                  {Boolean((apt as any).isHold) && (
+                                    <Paperclip
+                                      aria-hidden="true"
+                                      className="h-3.5 w-3.5 shrink-0 text-[#593C0B]"
+                                    />
                                   )}
                                   <span className="truncate">
                                     {formatParchmentPillLabel(apt as any, loggedInAdvocateName)}

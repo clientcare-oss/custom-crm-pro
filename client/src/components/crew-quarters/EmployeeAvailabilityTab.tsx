@@ -21,6 +21,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
+import {
+  WaypointBrassButton,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 
 interface DaySchedule {
   day: string;
@@ -497,112 +502,93 @@ export default function EmployeeAvailabilityTab({
       </div>
 
       {/* ── ADD BLOCK MODAL ── */}
-      {showAddBlockModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-[#000d2b] border border-blue-900/80 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-amber-400" />
-              <span>Add Unavailability Block</span>
-            </h3>
-
-            <form onSubmit={handleAddBlock} className="space-y-3">
-              <div>
-                <label className="text-xs text-slate-300 font-semibold block mb-1">
-                  Block Reason / Title
-                </label>
-                <input
-                  type="text"
-                  value={newBlock.title}
-                  onChange={(e) => setNewBlock({ ...newBlock, title: e.target.value })}
-                  placeholder="e.g. Personal Block, Doctor Appointment, Court Hearing"
-                  className="w-full h-8 px-3 rounded-lg bg-[#001438] border border-blue-900 text-xs text-white"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-slate-300 font-semibold block mb-1">
-                    Month
-                  </label>
-                  <select
-                    value={newBlock.month}
-                    onChange={(e) => setNewBlock({ ...newBlock, month: e.target.value })}
-                    className="w-full h-8 px-2 rounded-lg bg-[#001438] border border-blue-900 text-xs text-white font-mono"
-                  >
-                    {["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].map((m) => (
-                      <option key={m} value={m}>{m}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs text-slate-300 font-semibold block mb-1">
-                    Day of Month
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={31}
-                    value={newBlock.dayNumber}
-                    onChange={(e) => setNewBlock({ ...newBlock, dayNumber: e.target.value })}
-                    className="w-full h-8 px-3 rounded-lg bg-[#001438] border border-blue-900 text-xs text-white font-mono"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs text-slate-300 font-semibold block mb-1">
-                  Time Range / Duration
-                </label>
-                <input
-                  type="text"
-                  value={newBlock.timeRange}
-                  onChange={(e) => setNewBlock({ ...newBlock, timeRange: e.target.value })}
-                  placeholder="e.g. All Day or 1:00 PM – 3:00 PM"
-                  className="w-full h-8 px-3 rounded-lg bg-[#001438] border border-blue-900 text-xs text-white"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="text-xs text-slate-300 font-semibold block mb-1">
-                  Category
-                </label>
-                <select
-                  value={newBlock.category}
-                  onChange={(e) => setNewBlock({ ...newBlock, category: e.target.value as any })}
-                  className="w-full h-8 px-2 rounded-lg bg-[#001438] border border-blue-900 text-xs text-white"
-                >
-                  <option value="personal">Personal Block</option>
-                  <option value="pto">PTO / Vacation</option>
-                  <option value="training">Training / Conference</option>
-                  <option value="medical">Doctor / Medical</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-blue-950">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowAddBlockModal(false)}
-                  className="text-xs text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  className="bg-[#f5b82e] hover:bg-[#eab308] text-slate-950 font-bold text-xs"
-                >
-                  Add Block
-                </Button>
-              </div>
-            </form>
+      <WaypointWindow
+        open={showAddBlockModal}
+        onOpenChange={setShowAddBlockModal}
+        title="Add Unavailability Block"
+        size="compact"
+        footer={
+          <>
+            <WaypointSecondaryButton onClick={() => setShowAddBlockModal(false)}>
+              Cancel
+            </WaypointSecondaryButton>
+            <WaypointBrassButton type="submit" form="add-unavailability-block-form">
+              Add block
+            </WaypointBrassButton>
+          </>
+        }
+      >
+        <form
+          id="add-unavailability-block-form"
+          onSubmit={handleAddBlock}
+          className="space-y-3"
+        >
+          <div>
+            <label className="wp-field-label">Block reason / title *</label>
+            <input
+              type="text"
+              value={newBlock.title}
+              onChange={(e) => setNewBlock({ ...newBlock, title: e.target.value })}
+              placeholder="e.g. Personal Block, Doctor Appointment, Court Hearing"
+              className="wp-input"
+              required
+            />
           </div>
-        </div>
-      )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="wp-field-label">Month</label>
+              <select
+                value={newBlock.month}
+                onChange={(e) => setNewBlock({ ...newBlock, month: e.target.value })}
+                className="wp-select font-mono"
+              >
+                {["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="wp-field-label">Day of month *</label>
+              <input
+                type="number"
+                min={1}
+                max={31}
+                value={newBlock.dayNumber}
+                onChange={(e) => setNewBlock({ ...newBlock, dayNumber: e.target.value })}
+                className="wp-input font-mono"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="wp-field-label">Time range / duration *</label>
+            <input
+              type="text"
+              value={newBlock.timeRange}
+              onChange={(e) => setNewBlock({ ...newBlock, timeRange: e.target.value })}
+              placeholder="e.g. All Day or 1:00 PM – 3:00 PM"
+              className="wp-input"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="wp-field-label">Category</label>
+            <select
+              value={newBlock.category}
+              onChange={(e) => setNewBlock({ ...newBlock, category: e.target.value as any })}
+              className="wp-select"
+            >
+              <option value="personal">Personal Block</option>
+              <option value="pto">PTO / Vacation</option>
+              <option value="training">Training / Conference</option>
+              <option value="medical">Doctor / Medical</option>
+            </select>
+          </div>
+        </form>
+      </WaypointWindow>
     </div>
   );
 }

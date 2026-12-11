@@ -39,6 +39,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { EmailTemplates } from "@/pages/Templates";
+import type { MediaAssetRecord } from "@/components/media/mediaLibraryTypes";
 
 export interface SelectedEmailTemplatePayload {
   id: number;
@@ -48,6 +49,7 @@ export interface SelectedEmailTemplatePayload {
   bodyText: string;
   bodyHtml: string;
   rawBody: string;
+  attachments?: MediaAssetRecord[];
 }
 
 export interface EmailTemplateSelectorDropdownProps {
@@ -352,6 +354,7 @@ export function EmailTemplateSelectorDropdown({
       bodyText: resolvedReadableText,
       bodyHtml: resolvedRawHtml,
       rawBody: tpl.body || "",
+      attachments: Array.isArray(tpl.attachments) ? tpl.attachments : [],
     });
 
     setPendingConfirmTemplate(null);

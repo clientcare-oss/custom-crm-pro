@@ -1498,10 +1498,26 @@ export async function composeAndSendEmail(params: {
   } else if (!process.env.VITEST && mailbox.authType === "app_password") {
     // Live SMTP transport when using App Password outside automated tests
     const { sendEmail } = await import("../_core/email");
+    const mediaPublicIds = (params.attachments || [])
+      .map((a) => a.mediaPublicId)
+      .filter((pid): pid is string => Boolean(pid));
+    let emailAttachments: import("../_core/email").EmailAttachmentPayload[] | undefined;
+    if (mediaPublicIds.length > 0) {
+      const { loadMediaAttachmentsForEmail } = await import("./agreementEmailService");
+      const { DEFAULT_MEDIA_COMPANY_ID } = await import("../db/mediaLibrary");
+      const loaded = await loadMediaAttachmentsForEmail({
+        companyId: DEFAULT_MEDIA_COMPANY_ID,
+        assetPublicIds: mediaPublicIds,
+      });
+      if (loaded.attachments.length > 0) {
+        emailAttachments = loaded.attachments;
+      }
+    }
     sendAccepted = await sendEmail({
       to: cleanTo.join(", "),
       subject: params.subject,
       html: sanitizedHtml,
+      attachments: emailAttachments,
     });
     if (!sendAccepted) {
       sendError = "Gmail SMTP transport failed to accept the message.";

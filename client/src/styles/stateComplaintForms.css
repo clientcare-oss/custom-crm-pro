@@ -1,0 +1,263 @@
+/* ============================================================================
+   PG-020 · STATE COMPLAINT FORMS REFERENCE DESK (Waypoint Realism)
+   Deep #000820 navy foundation, raised champagne-gold serif heading with fine
+   brushed-gold underline ending at title edge, crisp antique-brass hairline
+   frame borders, warm ivory paper reading surface, and machined brushed-brass
+   "Compare copies" pull bar.
+   ============================================================================ */
+
+.scf-desk-root {
+  background-color: #000820;
+  background-image:
+    radial-gradient(ellipse 75% 55% at 50% 0%, rgba(18, 43, 71, 0.72) 0%, rgba(4, 15, 36, 0.92) 55%, #000820 100%);
+  color: #f4eedc;
+  min-height: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.scf-title-lockup {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 100%;
+}
+
+.scf-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(24px, 2.3vw, 33px);
+  line-height: 1.08;
+  letter-spacing: -0.006em;
+  padding-bottom: 4px;
+  background: linear-gradient(180deg, #fffdf4 0%, #f5dca0 38%, #d9b05d 76%, #ab7f2e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 1.5px 0 rgba(0, 6, 18, 0.95))
+    drop-shadow(0 4px 10px rgba(0, 6, 18, 0.85));
+}
+
+.scf-title-underline {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(
+    90deg,
+    #8e6826 0%,
+    #dfbe77 25%,
+    #fff1c7 55%,
+    #c89c49 85%,
+    #8c6422 100%
+  );
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+/* Matte navy framed panels with fine antique brass perimeter */
+.scf-panel {
+  background: linear-gradient(180deg, rgba(10, 26, 52, 0.94) 0%, rgba(5, 16, 36, 0.97) 100%);
+  border: 1px solid rgba(154, 125, 72, 0.52);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 12px 30px rgba(0, 4, 14, 0.72);
+}
+
+.scf-subpanel {
+  background: linear-gradient(180deg, rgba(5, 16, 36, 0.9) 0%, rgba(2, 10, 25, 0.94) 100%);
+  border: 1px solid rgba(132, 106, 60, 0.42);
+  border-radius: 8px;
+  box-shadow: inset 0 2px 6px rgba(0, 4, 14, 0.55);
+}
+
+/* Brushed-gold active state highlight (Frequently Used pill & Directory row) */
+.scf-gold-plate {
+  background: linear-gradient(180deg, #f3dc9e 0%, #dab466 48%, #bc8f3d 100%);
+  color: #061326;
+  border: 1px solid #f7e2aa;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.75),
+    inset 0 -1px 0 rgba(92, 62, 16, 0.55),
+    0 4px 12px rgba(0, 4, 14, 0.65);
+}
+
+.scf-navy-btn {
+  background: linear-gradient(180deg, #102747 0%, #081831 100%);
+  border: 1px solid rgba(170, 138, 78, 0.58);
+  color: #f4eedc;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 212, 0.12),
+    0 4px 10px rgba(0, 4, 14, 0.6);
+  transition: border-color 140ms ease, background-color 140ms ease, filter 140ms ease;
+}
+
+.scf-navy-btn:hover:not(:disabled) {
+  border-color: rgba(235, 200, 120, 0.88);
+  filter: brightness(1.1);
+}
+
+.scf-navy-btn:focus-visible {
+  outline: 2px solid #ffe394;
+  outline-offset: 2px;
+}
+
+/* Warm ivory reading surface for actual state forms */
+.scf-ivory-stage {
+  background: #030c1c;
+  border: 1px solid rgba(98, 124, 160, 0.34);
+  border-radius: 8px;
+  box-shadow: inset 0 2px 12px rgba(0, 3, 10, 0.85);
+}
+
+.scf-ivory-sheet {
+  background-color: #f6f1e4;
+  color: #1a1610;
+  border: 1px solid #d7cbb2;
+  box-shadow:
+    0 12px 28px rgba(0, 4, 14, 0.78),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* ============================================================================
+   SIGNATURE CONTROL: Machined Brushed-Brass "Compare copies" Pull Track
+   ============================================================================ */
+.scf-brass-pull {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 520px;
+  height: 36px;
+  border-radius: 7px;
+  border: 1px solid #d4af5f;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 250, 232, 0.04) 0px,
+      rgba(255, 250, 232, 0.04) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(
+      180deg,
+      #e6c882 0%,
+      #c9a050 28%,
+      #a87e33 68%,
+      #8b6422 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 249, 224, 0.65),
+    inset 0 -1.5px 2px rgba(56, 36, 8, 0.65),
+    0 6px 16px rgba(0, 4, 14, 0.72);
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-y;
+  transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+
+.scf-brass-pull:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 235, 0.8),
+    inset 0 -1.5px 2px rgba(56, 36, 8, 0.65),
+    0 8px 20px rgba(0, 4, 14, 0.82),
+    0 0 16px rgba(223, 190, 119, 0.28);
+}
+
+.scf-brass-pull:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.scf-brass-pull:focus-visible {
+  outline: 2px solid #fff0c4;
+  outline-offset: 2px;
+}
+
+.scf-brass-pull:disabled {
+  cursor: not-allowed;
+  opacity: 0.44;
+  filter: saturate(0.55) brightness(0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.25),
+    0 3px 8px rgba(0, 4, 14, 0.5);
+}
+
+.scf-brass-slot {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3c290b 0%, #5e4316 55%, #9a7531 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 240, 194, 0.4);
+  pointer-events: none;
+}
+
+.scf-brass-knob {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 26px;
+  height: 30px;
+  border-radius: 5px;
+  border: 1px solid #f5dfa2;
+  background: linear-gradient(180deg, #f8e5ae 0%, #d8b162 45%, #a87d2e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 242, 0.88),
+    inset 0 -1px 1px rgba(72, 46, 10, 0.65),
+    0 3px 8px rgba(0, 0, 0, 0.65);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scf-brass-knob-ridge {
+  width: 1.5px;
+  height: 14px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #5d4012 0%, #8b6523 50%, #f5dfa4 100%);
+}
+
+.scf-brass-label {
+  position: relative;
+  z-index: 2;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  color: #161005;
+  text-shadow: 0 1px 0 rgba(255, 244, 210, 0.55);
+}
+
+/* Custom restrained dark-navy brass scrollbar for 50-state directory */
+.scf-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.scf-scroll::-webkit-scrollbar-track {
+  background: rgba(2, 10, 24, 0.75);
+  border-radius: 999px;
+}
+.scf-scroll::-webkit-scrollbar-thumb {
+  background: rgba(164, 180, 206, 0.36);
+  border-radius: 999px;
+}
+.scf-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(223, 190, 119, 0.62);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scf-brass-pull,
+  .scf-brass-knob,
+  .scf-navy-btn {
+    transition: none !important;
+  }
+}

@@ -24,7 +24,13 @@ import {
   Copy,
   ExternalLink,
   Lock,
+  Image as ImageIcon,
+  RotateCcw,
+  Mail,
 } from "lucide-react";
+import { MediaLibraryPickerModal } from "@/components/media/MediaLibraryPickerModal";
+import { AgreementEmailDispatchDialog } from "./AgreementEmailDispatchDialog";
+import type { MediaAssetRecord } from "@/components/media/mediaLibraryTypes";
 
 interface AgreementDetailModalProps {
   isOpen: boolean;
@@ -41,11 +47,22 @@ export function AgreementDetailModal({
 }: AgreementDetailModalProps) {
   const [voidConfirmOpen, setVoidConfirmOpen] = useState(false);
   const [voidReason, setVoidReason] = useState("");
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
 
   const { data, isLoading, refetch } = trpc.agreements.get.useQuery(
     { id: agreementId! },
     { enabled: !!agreementId && isOpen }
   );
+
+  const setAgreementCoverMut = trpc.mediaLibrary.setAgreementCover.useMutation({
+    onSuccess: () => {
+      toast.success("Agreement cover settings updated");
+      refetch();
+      onRefresh();
+    },
+    onError: (err) => toast.error(err.message || "Could not update cover"),
+  });
 
   const sendMutation = trpc.agreements.send.useMutation({
     onSuccess: () => {
@@ -77,6 +94,7 @@ export function AgreementDetailModal({
   const student = data?.student;
   const signers = data?.signers || [];
   const template = data?.template;
+  const cover = (data as any)?.cover || null;
 
   const isExecuted = agreement?.status === "Signed" || agreement?.status === "Completed" || Boolean(agreement?.contentLocked);
 
@@ -172,6 +190,109 @@ export function AgreementDetailModal({
                   {agreement?.viewedAt ? `Viewed: ${new Date(agreement.viewedAt).toLocaleDateString()}` : "Not viewed"}
                 </span>
               </div>
+            </div>
+
+            {/* Agreement Cover Thumbnail & Parent Portal Display Override */}
+            <div className="p-4 rounded-xl bg-[#020A17]/80 border border-[#3A2C18] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="text-xs font-serif font-bold text-[#FFF4D4] uppercase tracking-wider flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#FFE394]" />
+                    Agreement Cover Thumbnail
+                  </h4>
+                  <Badge variant="outline" className="text-[10px] bg-[#05142B] text-[#FFE394] border-[#C5A059]/40">
+                    {cover?.source === "agreement_override"
+                      ? "Individual Override"
+                      : cover?.source === "template_default"
+                      ? "Template Default"
+                      : "No Cover"}
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] ${
+                      cover?.showInParentPortal
+                        ? "bg-emerald-950/50 text-emerald-300 border-emerald-500/40"
+                        : "bg-slate-900 text-slate-300 border-slate-700"
+                    }`}
+                  >
+                    {cover?.showInParentPortal ? "Shown in Parent Portal" : "Hidden in Parent Portal"}
+                  </Badge>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setCoverPickerOpen(true)}
+                    className="h-7 border-[#C5A059]/60 bg-[#05142B] text-[#FFE394] hover:bg-[#07162B] text-[11px] gap-1"
+                  >
+                    <ImageIcon className="w-3 h-3" />
+                    Set thumbnail
+                  </Button>
+                  {cover?.source === "agreement_override" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setAgreementCoverMut.mutate({
+                          agreementId: agreement!.id,
+                          templateId: agreement?.templateId ?? null,
+                          overrideMode: "inherit",
+                          assetPublicId: null,
+                          portalVisibilityOverride:
+                            cover?.portalVisibilityOverride || "inherit",
+                        })
+                      }
+                      className="h-7 text-[#C6B697] hover:text-[#FFF4D4] text-[11px] gap-1"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Reset to Default
+                    </Button>
+                  )}
+                  <select
+                    value={cover?.portalVisibilityOverride || "inherit"}
+                    onChange={(e) =>
+                      setAgreementCoverMut.mutate({
+                        agreementId: agreement!.id,
+                        templateId: agreement?.templateId ?? null,
+                        overrideMode: cover?.overrideMode || "inherit",
+                        assetPublicId:
+                          cover?.overrideMode === "override"
+                            ? cover?.asset?.publicId ?? null
+                            : null,
+                        portalVisibilityOverride: e.target.value as
+                          | "inherit"
+                          | "show"
+                          | "hide",
+                        cropPreset: cover?.cropPreset || "cover_16_9",
+                      })
+                    }
+                    className="h-7 rounded-md bg-[#05142B] border border-[#3A2C18] px-2 text-[11px] text-[#FFF4D4] outline-none"
+                  >
+                    <option value="inherit">Portal: Inherit template</option>
+                    <option value="show">Portal: Show cover</option>
+                    <option value="hide">Portal: Hide cover</option>
+                  </select>
+                </div>
+              </div>
+
+              {cover?.asset?.url && (
+                <div className="max-w-sm rounded-lg overflow-hidden border border-[#C5A059]/40 bg-[#05142B]">
+                  <img
+                    src={cover.asset.url}
+                    alt={cover.asset.name}
+                    className="w-full aspect-video object-cover"
+                  />
+                  <div className="px-2.5 py-1.5 text-[11px] text-[#C6B697] flex items-center justify-between">
+                    <span className="truncate text-[#FFF4D4]">{cover.asset.name}</span>
+                    <span className="font-mono text-[10px] text-[#DFBE77] shrink-0">
+                      {cover.asset.publicId}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Document Content Frozen Snapshot Preview */}
@@ -310,7 +431,18 @@ export function AgreementDetailModal({
             Close
           </Button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {agreement && !isExecuted && agreement.status !== "Voided" && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEmailDialogOpen(true)}
+                className="border-[#C5A059]/60 bg-[#05142B] text-[#FFE394] hover:bg-[#07162B] text-xs h-9 gap-1.5 cursor-pointer"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Send Agreement Email
+              </Button>
+            )}
             {agreement?.status === "Draft" && (
               <>
                 <Button
@@ -417,6 +549,41 @@ export function AgreementDetailModal({
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <MediaLibraryPickerModal
+          open={coverPickerOpen}
+          onClose={() => setCoverPickerOpen(false)}
+          mode="set_thumbnail"
+          cropPreset={cover?.cropPreset || "cover_16_9"}
+          selectedPublicIds={cover?.asset ? [cover.asset.publicId] : []}
+          onSelect={(picked: MediaAssetRecord[], opts) => {
+            if (picked[0] && agreement) {
+              setAgreementCoverMut.mutate({
+                agreementId: agreement.id,
+                templateId: agreement.templateId ?? null,
+                overrideMode: "override",
+                assetPublicId: picked[0].publicId,
+                portalVisibilityOverride:
+                  cover?.portalVisibilityOverride || "inherit",
+                cropPreset: opts.cropPreset,
+              });
+            }
+          }}
+        />
+
+        {agreement && (
+          <AgreementEmailDispatchDialog
+            open={emailDialogOpen}
+            onClose={() => setEmailDialogOpen(false)}
+            defaultFamilyContactId={agreement.clientId}
+            defaultAgreementId={agreement.id}
+            defaultCoverAsset={cover?.asset || null}
+            onSent={() => {
+              refetch();
+              onRefresh();
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

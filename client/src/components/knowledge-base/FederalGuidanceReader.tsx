@@ -21,6 +21,10 @@ import {
 import { toast } from "sonner";
 import type { FederalGuidanceDocumentData } from "../../../../shared/federalGuidanceArchiveData";
 import SaveFederalLegalToCaseNoteModal from "./SaveFederalLegalToCaseNoteModal";
+import {
+  WaypointBrassButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 
 interface FederalGuidanceReaderProps {
   document: FederalGuidanceDocumentData | null;
@@ -91,85 +95,85 @@ export default function FederalGuidanceReader({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/75 backdrop-blur-sm transition-opacity">
-        <div className="relative w-full max-w-3xl h-full bg-[#05142B] border-l border-[#3A2C18] text-[#FFF4D4] shadow-[-16px_0_40px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden animate-in slide-in-from-right duration-250">
-          {/* ── Top Command Bar ── */}
-          <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[#3A2C18] bg-[#020A17]/90 shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-[#05142B] text-[#C5A059] border border-[#3A2C18]">
-                <FileText className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#C5A059] font-semibold">
-                  The Correspondence Archive
-                </span>
-                <div className="text-xs text-[#C6B697] flex items-center gap-2">
-                  <span>{document.issuingOffice}</span>
-                  <span>•</span>
-                  <span>{document.documentType}</span>
-                  <span>•</span>
-                  <span>{document.dateIssued}</span>
-                </div>
-              </div>
-            </div>
+      <WaypointWindow
+        open={isOpen}
+        onOpenChange={(next) => {
+          if (!next) onClose();
+        }}
+        title={document.title}
+        description={`${document.issuingOffice} · ${document.documentType} · ${document.dateIssued}`}
+        size="reader"
+        data-testid="federal-guidance-reader-window"
+        headerActions={
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleToggleBookmark}
+              className={`wp-window-close-btn !px-2.5 ${
+                isBookmarked ? "!border-[#DFBE77] !text-[#FFE394]" : ""
+              }`}
+              title={isBookmarked ? "Bookmarked" : "Bookmark Document"}
+              aria-label={isBookmarked ? "Remove bookmark" : "Bookmark document"}
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+            </button>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleToggleBookmark}
-                className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                  isBookmarked
-                    ? "bg-[#C5A059] text-[#07162B] border-[#FFE394]"
-                    : "bg-[#05142B] text-[#D8C7A5] border-[#3A2C18] hover:text-[#FFF4D4]"
-                }`}
-                title={isBookmarked ? "Bookmarked" : "Bookmark Document"}
-              >
-                <Bookmark className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyCitation}
-                className="p-2 rounded-xl bg-[#05142B] text-[#D8C7A5] border border-[#3A2C18] hover:text-[#FFF4D4] transition-colors cursor-pointer"
-                title="Copy Citation"
-              >
-                {copiedCitation ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="p-2 rounded-xl bg-[#05142B] text-[#D8C7A5] border border-[#3A2C18] hover:text-[#FFF4D4] transition-colors cursor-pointer"
-                title="Copy Link"
-              >
-                {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-2 rounded-xl bg-[#05142B] text-[#D8C7A5] border border-[#3A2C18] hover:text-[#FFF4D4] hover:border-[#C5A059] transition-colors cursor-pointer ml-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* ── Scrollable Document Body ── */}
-          <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
-            {/* Title & Document Number */}
-            <div className="space-y-2">
-              {document.documentNumber && (
-                <div className="inline-block px-2.5 py-0.5 rounded-md bg-[#020A17] border border-[#3A2C18] text-[11px] font-mono text-[#C5A059] font-bold">
-                  {document.documentNumber}
-                </div>
+            <button
+              type="button"
+              onClick={handleCopyCitation}
+              className="wp-window-close-btn !px-2.5"
+              title="Copy Citation"
+              aria-label="Copy citation"
+            >
+              {copiedCitation ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
               )}
-              <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#FFF4D4] leading-snug">
-                {document.title}
-              </h2>
-            </div>
+            </button>
 
-            {/* ── Mandatory Legal Authority Banner ── */}
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="wp-window-close-btn !px-2.5"
+              title="Copy Link"
+              aria-label="Copy link"
+            >
+              {copiedLink ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Share2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+        }
+        footer={
+          <div className="w-full flex items-center justify-between gap-3 flex-wrap">
+            <a
+              href={document.officialSourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="wp-window-close-btn !h-9 !px-3.5 inline-flex items-center gap-2"
+            >
+              <span>Read on ED / OSEP Repository</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[#DFBE77]" />
+            </a>
+
+            <WaypointBrassButton onClick={() => setIsCaseNoteOpen(true)}>
+              Save to case notes
+            </WaypointBrassButton>
+          </div>
+        }
+      >
+        <div className="space-y-6">
+          {/* Document Number Badge */}
+          {document.documentNumber && (
+            <div className="inline-block px-2.5 py-0.5 rounded-md bg-[#061326] border border-[rgba(197,160,89,0.45)] text-[11px] font-mono text-[#FFE394] font-semibold">
+              {document.documentNumber}
+            </div>
+          )}
+
+          {/* ── Mandatory Legal Authority Banner ── */}
             <div
               className={`p-4 rounded-xl border text-xs space-y-1.5 ${
                 isRescinded
@@ -349,32 +353,8 @@ export default function FederalGuidanceReader({
                 )}
               </div>
             )}
-          </div>
-
-          {/* ── Sticky Action Footer ── */}
-          <div className="p-4 sm:p-5 border-t border-[#3A2C18] bg-[#020A17]/95 flex items-center justify-between gap-3 shrink-0 flex-wrap">
-            <a
-              href={document.officialSourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 bg-[#05142B] border border-[#3A2C18] text-[#FFF4D4] hover:border-[#C5A059] hover:bg-[#07162B] transition-colors"
-            >
-              <span>Read on ED / OSEP Repository</span>
-              <ExternalLink className="w-3.5 h-3.5 text-[#C5A059]" />
-            </a>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsCaseNoteOpen(true)}
-                className="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] border border-[#FFE394]/50 shadow-[0_2px_10px_rgba(197,160,89,0.3)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <span>Save to Case Notes</span>
-              </button>
-            </div>
-          </div>
         </div>
-      </div>
+      </WaypointWindow>
 
       {/* Case Note Modal */}
       <SaveFederalLegalToCaseNoteModal

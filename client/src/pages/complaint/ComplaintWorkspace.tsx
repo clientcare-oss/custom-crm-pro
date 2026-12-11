@@ -100,6 +100,8 @@ import { sanitizeComplaintText, containsProhibitedComplaintTerms, formatFirstLas
 import { OpenRecentModal } from "@/components/complaint/OpenRecentModal";
 import { ComplaintAiWriterHelper } from "@/components/complaint/ComplaintAiWriterHelper";
 import { ManagePacketBindersModal } from "@/components/complaint/ManagePacketBindersModal";
+import { StateComplaintFormsDesk } from "@/components/complaint/forms/StateComplaintFormsDesk";
+import { normalizeStateCode50 } from "@shared/stateComplaintForms";
 import {
   loadComplaintDraft,
   saveComplaintDraft,
@@ -2168,7 +2170,39 @@ export default function ComplaintWorkspace() {
     return DEFAULT_PAGES;
   });
   const [activePageId, setActivePageId] = useState<string>("cover");
-  const [activeToolbarTab, setActiveToolbarTab] = useState<"setup" | "edit" | "arrange" | "cover" | "insert" | "compile">("setup");
+  const initialUrlTab = searchParams?.get("tab");
+  const initialUrlFormsState = normalizeStateCode50(searchParams?.get("state"));
+  const initialUrlFormIdRaw = searchParams?.get("formId");
+  const initialUrlFormId =
+    initialUrlFormIdRaw && !isNaN(Number(initialUrlFormIdRaw))
+      ? Number(initialUrlFormIdRaw)
+      : null;
+  const openedFormsFromDraft = searchParams?.get("fromDraft") === "1";
+
+  const [activeToolbarTab, setActiveToolbarTab] = useState<
+    "setup" | "edit" | "arrange" | "cover" | "insert" | "compile" | "forms"
+  >(() => (initialUrlTab === "forms" ? "forms" : "setup"));
+
+  const knownDraftStateCode = normalizeStateCode50(
+    officialFormState.stateCode || caseDetails.state
+  );
+  const currentDraftKeyForAttachment = `draft_${activeStudentId || params?.id || "active"}`;
+
+  const attachedCaseFormQuery = trpc.stateComplaintForms.getCaseAttachedForm.useQuery(
+    { draftKey: currentDraftKeyForAttachment },
+    { enabled: Boolean(isAuthenticated && currentDraftKeyForAttachment) }
+  );
+  const draftStateFormsQuery = trpc.stateComplaintForms.getStateDetail.useQuery(
+    { stateCode: knownDraftStateCode || "GA", recordUsage: false },
+    { enabled: Boolean(isAuthenticated && knownDraftStateCode && activeToolbarTab !== "forms") }
+  );
+  const attachCaseFormMutation = trpc.stateComplaintForms.attachVersionToCase.useMutation({
+    onSuccess: () => {
+      utils.stateComplaintForms.getCaseAttachedForm.invalidate({
+        draftKey: currentDraftKeyForAttachment,
+      });
+    },
+  });
 
   // State: Viewport, Proportional View Mode, Zoom, and Collapsible Panels
   // Default to "actual" (100% Letter view: 8.5" x 11" @ 816px) for true WYSIWYG parity with print preview & paper
@@ -2208,6 +2242,18 @@ export default function ComplaintWorkspace() {
         startedAt: complaintStartedAt,
         draftJson: JSON.stringify(draftData),
       });
+      // Pin the active state complaint form version to this case once (preserves historical version immutably)
+      const activeStateForm = draftStateFormsQuery.data?.forms?.find((f) => Boolean(f.currentVersion));
+      if (activeStateForm && knownDraftStateCode && !attachedCaseFormQuery.data) {
+        attachCaseFormMutation.mutate({
+          draftKey: currentDraftKeyForAttachment,
+          studentId: numStudentId,
+          stateCode: knownDraftStateCode,
+          formId: activeStateForm.id,
+          versionId: activeStateForm.currentVersion?.id ?? null,
+          forceUpdate: false,
+        });
+      }
       setRecentDraftsCount(listRecentComplaintDrafts().length);
     } catch (e) {
       console.warn("Could not save complaint draft snapshot:", e);
@@ -3647,7 +3693,7 @@ This document is incorporated herein and submitted in direct support of Complain
         <div className="relative z-10 flex flex-1 overflow-hidden px-0 pt-2 pb-2 gap-1.5 print:hidden">
           
           {/* ── LEFT COLUMN: Document Binder / Outline Rail (Resizable via Draggable Edge) ─────────────── */}
-          {!isFocusMode && !isIndexCollapsed && (
+          {!isFocusMode && !isIndexCollapsed && activeToolbarTab !== "forms" && (
             <aside 
               ref={indexAsideRef}
               style={{
@@ -4025,9 +4071,9 @@ This document is incorporated herein and submitted in direct support of Complain
                 }}
               />
 
-              <div className="flex items-end gap-1 sm:gap-1.5 md:gap-2 mb-0 min-w-0 flex-1 justify-center sm:justify-start relative z-20">
-                {/* Index icon tab when collapsed (always accessible) */}
-                {isIndexCollapsed && (
+              <div className="flex items-end gap-1 sm:gap-1.5 md:gap-2 mb-0 min-w-0 flex-1 justify-center sm:justify-start relative z-20 flex-wrap sm:flex-nowrap">
+                {/* Index icon tab when collapsed (always accessible in draft views) */}
+                {isIndexCollapsed && activeToolbarTab !== "forms" && (
                   <button
                     type="button"
                     onClick={() => setIsIndexCollapsed(false)}
@@ -4045,18 +4091,30 @@ This document is incorporated herein and submitted in direct support of Complain
                   { id: "cover", label: "State Form", icon: FileText },
                   { id: "edit", label: "Edit", icon: Pencil },
                   { id: "tools", label: "Tools", icon: PanelRight },
+                  { id: "forms", label: "State Complaint Forms", icon: BookOpen },
                 ]
-                  .filter((tab) => !(tab.id === "tools" && !isToolsCollapsed))
+                  .filter((tab) => !(tab.id === "tools" && !isToolsCollapsed && activeToolbarTab !== "forms"))
                   .map((tab) => {
-                  const isActive = tab.id === "tools" ? !isToolsCollapsed : activeToolbarTab === tab.id;
+                  const isActive =
+                    tab.id === "tools"
+                      ? !isToolsCollapsed && activeToolbarTab !== "forms"
+                      : activeToolbarTab === tab.id;
                   const Icon = tab.icon;
                   return (
                     <button
                       key={tab.id}
                       type="button"
+                      data-testid={`pg020-tab-${tab.id}`}
                       onClick={() => {
                         if (tab.id === "tools") {
-                          setIsToolsCollapsed((prev) => !prev);
+                          if (activeToolbarTab === "forms") {
+                            setActiveToolbarTab(activePageId === "setup" ? "setup" : activePageId === "cover" ? "cover" : "edit");
+                            setIsToolsCollapsed(false);
+                          } else {
+                            setIsToolsCollapsed((prev) => !prev);
+                          }
+                        } else if (tab.id === "forms") {
+                          setActiveToolbarTab("forms");
                         } else if (tab.id === "setup") {
                           setActiveToolbarTab("setup");
                           setActivePageId("setup");
@@ -4090,6 +4148,22 @@ This document is incorporated herein and submitted in direct support of Complain
                     </button>
                   );
                 })}
+
+                {/* "View state form" shortcut inside a complaint draft whenever state is known */}
+                {activeToolbarTab !== "forms" && knownDraftStateCode && (
+                  <a
+                    href={`/tools/state-complaint-builder?tab=forms&state=${encodeURIComponent(knownDraftStateCode)}&fromDraft=1`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="pg020-view-state-form-shortcut"
+                    className="ml-auto mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#C5A059]/65 bg-[#071A36] hover:bg-[#0C2850] hover:border-[#FFE394] text-[11.5px] font-medium text-[#FFE394] hover:text-[#FFF7DF] transition-colors shrink-0 shadow-xs"
+                    title={`Open ${knownDraftStateCode} official state complaint form in a new browser tab without leaving your draft`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-[#DFBE77]" />
+                    <span>View state form</span>
+                    <ExternalLink className="w-3 h-3 text-[#DFBE77]/90" />
+                  </a>
+                )}
               </div>
             </div>
 
@@ -4117,6 +4191,20 @@ This document is incorporated herein and submitted in direct support of Complain
                     <span>This form has been matched to your client's state</span>
                   </span>
                   <span className="text-[#DFBE77] font-semibold text-xs select-none">&gt;</span>
+
+                  {attachedCaseFormQuery.data && (
+                    <a
+                      href={attachedCaseFormQuery.data.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="pg020-attached-form-version-link"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#031124] border border-[#C5A059]/55 text-[11px] text-[#FFE394] hover:border-[#FFE394]"
+                      title={`Case pinned to ${attachedCaseFormQuery.data.fileName} (Version ${attachedCaseFormQuery.data.versionNumber})`}
+                    >
+                      <span>Case copy v{attachedCaseFormQuery.data.versionNumber}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
 
                   <div className="relative inline-flex items-center">
                     <select
@@ -4149,8 +4237,8 @@ This document is incorporated herein and submitted in direct support of Complain
               </div>
             )}
 
-            {/* If NOT on cover page and NOT on exhibit page, show compact single-line formatting toolbar */}
-            {activeToolbarTab !== "setup" && activePage.id !== "cover" && activePage.category !== "exhibit" && (
+            {/* If NOT on cover page and NOT on exhibit page and NOT on forms tab, show compact single-line formatting toolbar */}
+            {activeToolbarTab !== "setup" && activeToolbarTab !== "forms" && activePage.id !== "cover" && activePage.category !== "exhibit" && (
               <div 
                 style={{
                   backgroundColor: "#061833",
@@ -4280,7 +4368,7 @@ This document is incorporated herein and submitted in direct support of Complain
             )}
 
             {/* If on exhibit page, show Exhibit Evidentiary Document Info & Highlighting Bar */}
-            {activePage.category === "exhibit" && (
+            {activeToolbarTab !== "forms" && activePage.category === "exhibit" && (
               <div 
                 style={{
                   backgroundColor: "#061833",
@@ -4400,7 +4488,16 @@ This document is incorporated herein and submitted in direct support of Complain
             )}
 
             {/* ── Scrollable Document Canvas Viewport ───────────────────── */}
-            {/* Consistent rich Admiralty Blue leather from top to bottom (no dark fade) */}
+            {activeToolbarTab === "forms" ? (
+              <div className="flex-1 relative overflow-y-auto overflow-x-hidden bg-[#000820] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[#030C1C] [&::-webkit-scrollbar-thumb]:bg-[#4A3718] [&::-webkit-scrollbar-thumb]:rounded-sm">
+                <StateComplaintFormsDesk
+                  initialStateCode={initialUrlFormsState || knownDraftStateCode || "GA"}
+                  initialFormId={initialUrlFormId}
+                  openedFromDraft={openedFormsFromDraft}
+                />
+              </div>
+            ) : (
+            <>
             <div 
               className="flex-1 relative overflow-y-auto overflow-x-hidden pt-2.5 pb-6 px-4 sm:px-6 flex flex-col items-center bg-[#0C2A52] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-[#081F3D] [&::-webkit-scrollbar-thumb]:bg-[#4A3718] [&::-webkit-scrollbar-thumb]:rounded-sm hover:[&::-webkit-scrollbar-thumb]:bg-[#7A5A28]"
               style={{
@@ -4883,13 +4980,15 @@ This document is incorporated herein and submitted in direct support of Complain
               </div>
 
             </div>
+            </>
+            )}
 
             {/* Brass Corner Brackets in front covering editorial box corners */}
-            <FolioBoxCornerBrackets size={36} />
+            {activeToolbarTab !== "forms" && <FolioBoxCornerBrackets size={36} />}
           </main>
 
           {/* ── RIGHT COLUMN: Cover tools Panel (matching reference mockup) ── */}
-          {!isFocusMode && !isToolsCollapsed && (
+          {!isFocusMode && !isToolsCollapsed && activeToolbarTab !== "forms" && (
             <aside 
               className="w-44 lg:w-48 xl:w-52 shrink-0 flex flex-col justify-between rounded-l-[14px] rounded-r-none border border-[#3A2C18] bg-[#03152E] shadow-2xl relative p-2.5 z-20"
               style={{

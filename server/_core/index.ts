@@ -13,6 +13,8 @@ import { registerRestApiRoutes } from "../restApi";
 import { registerRreWorkerRoutes } from "../routers/rreWorker";
 import { registerVoiceUploadRoutes } from "../voiceUpload";
 import { registerImageUploadRoutes } from "../imageUpload";
+import { registerMediaLibraryRoutes } from "../mediaRoutes";
+import { registerStateComplaintFormRoutes } from "../stateComplaintFormRoutes";
 import { registerVoyageWebhookRoutes } from "../voyageWebhook";
 import { registerMycoWebhookRoutes } from "../mycoWebhook";
 import { registerWaypointPlacesRoutes } from "../waypointPlacesRoutes";
@@ -56,6 +58,8 @@ async function startServer() {
   registerFileUploadRoutes(app);
   registerVoiceUploadRoutes(app);
   registerImageUploadRoutes(app);
+  registerMediaLibraryRoutes(app);
+  registerStateComplaintFormRoutes(app);
   registerVoyageWebhookRoutes(app);
   registerMycoWebhookRoutes(app);
   registerWaypointPlacesRoutes(app);

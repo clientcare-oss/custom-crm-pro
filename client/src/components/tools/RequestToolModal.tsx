@@ -1,5 +1,10 @@
-import React, { useState, useEffect } from "react";
-import { Plus, Sparkles, CheckCircle2, X, Wrench, Send } from "lucide-react";
+import React, { useId, useState, useEffect } from "react";
+import { Plus, CheckCircle2, Send } from "lucide-react";
+import {
+  WaypointBrassButton,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 
 export interface ToolRequestSubmission {
   id: string;
@@ -83,6 +88,8 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
     );
   };
 
+  const formId = useId();
+
   const handleResetAndClose = () => {
     setToolName("");
     setDescription("");
@@ -91,70 +98,79 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#091326] border border-[#5B4827] shadow-[0_28px_80px_rgba(0,0,0,0.95),inset_0_1px_1px_rgba(255,255,255,0.14)] p-6 sm:p-7 text-[#FBF6EC]">
-        {/* Top Antique Brass Trim Line */}
-        <div className="absolute top-0 left-8 right-8 h-[2px] bg-gradient-to-r from-transparent via-[#D2AE68] to-transparent" />
+    <WaypointWindow
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) handleResetAndClose();
+      }}
+      title="Request a New Tool"
+      description="Tell us what advocacy instrument, calculator, or document builder you want in the cabinet next."
+      size="form"
+      usePlaceMarker
+      hidePlaceMarker={submitted}
+      className="sm:max-w-[680px]"
+      data-testid="request-tool-window"
+      footer={
+        !submitted ? (
+          <>
+            <WaypointSecondaryButton onClick={handleResetAndClose}>
+              Cancel
+            </WaypointSecondaryButton>
+            <WaypointBrassButton type="submit" form={formId}>
+              <Send className="h-3.5 w-3.5" />
+              <span>Submit tool request</span>
+            </WaypointBrassButton>
+          </>
+        ) : (
+          <>
+            <WaypointSecondaryButton
+              onClick={() => {
+                setToolName("");
+                setDescription("");
+                setSubmitted(false);
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Request another</span>
+            </WaypointSecondaryButton>
+            <WaypointBrassButton onClick={handleResetAndClose}>
+              Done
+            </WaypointBrassButton>
+          </>
+        )
+      }
+    >
+      {!submitted ? (
+        <form id={formId} onSubmit={handleSubmit} className="space-y-5 text-left">
+          <section data-waypoint-section="tool-basics" className="space-y-3">
+            <h3 data-waypoint-heading className="wp-section-heading">
+              Instrument details
+            </h3>
 
-        {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#1E2B48] pb-4">
-          <div className="flex items-start gap-3.5">
-            <div className="h-11 w-11 rounded-xl bg-gradient-to-b from-[#1A2747] to-[#0D1528] border border-[#C5A059]/60 flex items-center justify-center text-[#FFE394] shrink-0 shadow-md">
-              <Wrench className="h-5 w-5" />
-            </div>
             <div>
-              <span className="text-[10.5px] uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
-                Waypoint Instrument Workshop
-              </span>
-              <h3
-                className="text-2xl font-bold text-white mt-0.5"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                Request a New Tool
-              </h3>
-              <p className="text-xs text-[#B8C2D8] mt-1">
-                Tell us what advocacy instrument, calculator, or document
-                builder you want in the cabinet next.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleResetAndClose}
-            className="text-[#9AA4BC] hover:text-white p-1.5 rounded-lg bg-[#060C18] border border-[#24324F] cursor-pointer transition-colors"
-            title="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {!submitted ? (
-          <form onSubmit={handleSubmit} className="space-y-4 pt-5 text-left">
-            {/* Tool Name */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#FFE394]">
-                Instrument / Tool Name <span className="text-rose-400">*</span>
+              <label htmlFor={`${formId}-name`} className="wp-field-label">
+                Instrument or tool name *
               </label>
               <input
+                id={`${formId}-name`}
                 type="text"
                 value={toolName}
                 onChange={(e) => setToolName(e.target.value)}
                 placeholder="e.g., 504 Plan Builder, FBA Behavior Data Tracker, MDR Prep Guide..."
-                className="w-full h-10 px-3.5 rounded-lg bg-[#060C1A] border border-[#283655] text-sm text-[#FBF6EC] placeholder:text-[#6E7A96] focus:outline-none focus:border-[#C5A059]"
+                className="wp-input"
               />
             </div>
 
-            {/* Category & Audience Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#C6B697]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={`${formId}-cat`} className="wp-field-label">
                   Category
                 </label>
                 <select
+                  id={`${formId}-cat`}
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-[#060C1A] border border-[#283655] text-sm text-[#FBF6EC] focus:outline-none focus:border-[#C5A059]"
+                  className="wp-select"
                 >
                   <option value="Meeting Support">Meeting Support</option>
                   <option value="Document Review & Analysis">
@@ -172,21 +188,20 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
                 </select>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#C6B697]">
-                  Primary Audience
+              <div>
+                <label htmlFor={`${formId}-aud`} className="wp-field-label">
+                  Primary audience
                 </label>
                 <select
+                  id={`${formId}-aud`}
                   value={audience}
                   onChange={(e) => setAudience(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-[#060C1A] border border-[#283655] text-sm text-[#FBF6EC] focus:outline-none focus:border-[#C5A059]"
+                  className="wp-select"
                 >
                   <option value="Both Parents & Advocates">
                     Both Parents &amp; Advocates
                   </option>
-                  <option value="Parents & Families">
-                    Parents &amp; Families
-                  </option>
+                  <option value="Parents & Families">Parents &amp; Families</option>
                   <option value="Lead Special Education Advocates">
                     Lead Special Education Advocates
                   </option>
@@ -194,12 +209,9 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
               </div>
             </div>
 
-            {/* Urgency Pills */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#C6B697]">
-                Priority / Timing
-              </label>
-              <div className="grid grid-cols-3 gap-2">
+            <div>
+              <span className="wp-field-label">Priority / timing</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
                   "Nice to have",
                   "Needed for upcoming IEP",
@@ -210,12 +222,9 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
                     <button
                       key={level}
                       type="button"
+                      data-selected={active ? "true" : "false"}
                       onClick={() => setUrgency(level)}
-                      className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
-                        active
-                          ? "bg-[#1A274A] border-[#C5A059] text-[#FFE394] shadow-sm"
-                          : "bg-[#060C1A] border-[#24324F] text-[#9AA4BC] hover:text-white"
-                      }`}
+                      className="wp-choice-pill !px-2.5 !text-xs text-center"
                     >
                       {level}
                     </button>
@@ -223,41 +232,46 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
                 })}
               </div>
             </div>
+          </section>
 
-            {/* Description / Problem to solve */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#FFE394]">
-                What should this tool do?{" "}
-                <span className="text-rose-400">*</span>
+          <section
+            data-waypoint-section="tool-workflow"
+            className="space-y-3 pt-4 border-t border-[rgba(141,171,206,0.24)]"
+          >
+            <h3 data-waypoint-heading className="wp-section-heading">
+              Workflow description
+            </h3>
+
+            <div>
+              <label htmlFor={`${formId}-desc`} className="wp-field-label">
+                What should this tool do? *
               </label>
               <textarea
+                id={`${formId}-desc`}
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe the workflow, inputs (e.g. uploading an evaluation or logging service minutes), and the output you'd like it to generate..."
-                className="w-full p-3.5 rounded-lg bg-[#060C1A] border border-[#283655] text-sm text-[#FBF6EC] placeholder:text-[#6E7A96] focus:outline-none focus:border-[#C5A059] resize-none leading-relaxed"
+                className="wp-textarea resize-none leading-relaxed"
               />
             </div>
 
-            {/* Previous Requests Preview (if any) */}
             {savedRequests.length > 0 && (
-              <div className="pt-2 border-t border-[#1E2B48] space-y-2">
-                <span className="text-[10.5px] uppercase tracking-wider text-[#A69371] font-semibold block">
+              <div className="pt-2 border-t border-[rgba(141,171,206,0.2)] space-y-2">
+                <span className="text-[11px] uppercase tracking-wider text-[#B4C4D8] font-semibold block">
                   Your Recent Tool Requests ({savedRequests.length})
                 </span>
                 <div className="max-h-28 overflow-y-auto space-y-1.5 pr-1">
                   {savedRequests.slice(0, 3).map((req) => (
                     <div
                       key={req.id}
-                      className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#060C1A] border border-[#1E2B48] text-xs"
+                      className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#061326] border border-[rgba(141,171,206,0.22)] text-xs"
                     >
                       <div className="truncate pr-2">
                         <span className="font-semibold text-[#FFF4D4]">
                           {req.toolName}
                         </span>
-                        <span className="text-[#8E98B0] ml-2">
-                          · {req.category}
-                        </span>
+                        <span className="text-[#9FB2CA] ml-2">· {req.category}</span>
                       </div>
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
                         Submitted {req.createdAt}
@@ -267,74 +281,26 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
                 </div>
               </div>
             )}
-
-            {/* Submit & Cancel Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1E2B48]">
-              <button
-                type="button"
-                onClick={handleResetAndClose}
-                className="px-4 py-2.5 rounded-lg text-xs font-medium text-[#C8D0E4] hover:text-white border border-[#283655] bg-[#060C1A] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold bg-gradient-to-b from-[#E5C887] via-[#C69F56] to-[#987230] text-[#0E1322] border border-[#FCE7B6]/75 shadow-[0_6px_18px_rgba(0,0,0,0.75)] hover:brightness-110 transition-all cursor-pointer"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                <Send className="h-3.5 w-3.5" />
-                <span>Submit Tool Request</span>
-              </button>
-            </div>
-          </form>
-        ) : (
-          /* Confirmation View */
-          <div className="py-8 text-center space-y-5">
-            <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center mx-auto text-emerald-300 shadow-[0_0_25px_rgba(16,185,129,0.25)]">
-              <CheckCircle2 className="h-7 w-7" />
-            </div>
-            <div className="space-y-1.5 max-w-md mx-auto">
-              <h4
-                className="text-2xl font-bold text-white"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                Request Logged in Workshop
-              </h4>
-              <p className="text-sm text-[#C8D0E4] leading-relaxed">
-                We’ve added{" "}
-                <span className="text-[#FFE394] font-semibold">
-                  “{toolName}”
-                </span>{" "}
-                to our instrument roadmap under{" "}
-                <span className="text-white">{category}</span>.
-              </p>
-            </div>
-
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setToolName("");
-                  setDescription("");
-                  setSubmitted(false);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-[#FFE394] border border-[#C5A059]/50 bg-[#101C36] hover:bg-[#17284C] cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Request Another Tool</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleResetAndClose}
-                className="px-6 py-2 rounded-lg text-xs font-bold bg-gradient-to-b from-[#E5C887] via-[#C69F56] to-[#987230] text-[#0E1322] border border-[#FCE7B6]/75 cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
+          </section>
+        </form>
+      ) : (
+        <div className="py-6 text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center mx-auto text-emerald-300">
+            <CheckCircle2 className="h-6 w-6" />
           </div>
-        )}
-      </div>
-    </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h4 className="wp-section-heading text-xl">
+              Request logged in workshop
+            </h4>
+            <p className="text-sm text-[#C8D0E4] leading-relaxed">
+              We’ve added{" "}
+              <span className="text-[#FFE394] font-semibold">“{toolName}”</span> to our
+              instrument roadmap under <span className="text-white">{category}</span>.
+            </p>
+          </div>
+        </div>
+      )}
+    </WaypointWindow>
   );
 }
 

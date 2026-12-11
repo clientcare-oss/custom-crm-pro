@@ -1,37 +1,49 @@
-import React, { useState } from "react";
+/**
+ * client/src/components/leads/NewServiceInquiryModal.tsx
+ *
+ * Waypoint Lead Center — Create Family Service Inquiry interactive window.
+ * Matches the approved Precision Family Service Inquiry Form design:
+ *  - Deep navy #000820 frame, matte #122B47 work surface, brushed-gold corner caps
+ *  - Anchored champagne-gold serif title + edge-matched rule + top-right Close control
+ *  - Recessed vertical track + sliding brushed-brass right-pointing place marker
+ *  - Always-visible sans-serif field labels, multi-student focus & marker tracking
+ *  - Controlled validation that focuses the offending field & moves the brass marker
+ *  - Slim anchored footer with right-aligned brushed-brass "Create inquiry" press tab
+ */
+
+import React, { useEffect, useId, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import {
-  Plus,
-  Trash2,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  UserPlus,
-  Users,
-  Phone,
-  Mail,
-  Clock,
-  Loader2,
-  Sparkles,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { DoNotServeChannelGuard } from "@/components/do-not-serve/DoNotServeChannelGuard";
 import { hasUnresolvedMatch } from "@/components/do-not-serve/doNotServeStyles";
+import {
+  WaypointBrassButton,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
+import { useWaypointPlaceMarker } from "@/components/ui/WaypointPlaceMarker";
+import {
+  InquiryConcernsSection,
+  InquiryMatchAlertBanner,
+  InquiryParentSection,
+  InquirySavedConfirmation,
+  InquiryStudentCard,
+  type InquiryStudentDraft,
+} from "./NewServiceInquiryParts";
 
-export interface InquiryStudentDraft {
-  firstName: string;
-  lastName: string;
-  gradeLevel: string;
-  schoolName: string;
-  iepOr504: string;
-}
+export type { InquiryStudentDraft };
+
+type FieldErrorKey =
+  | "parentFirstName"
+  | "parentLastName"
+  | "parentContact"
+  | "studentFirstName"
+  | "concerns";
 
 interface NewServiceInquiryFormProps {
+  formId?: string;
   initialPhone?: string;
   initialName?: string;
   originatingCallLogId?: number;
@@ -42,44 +54,63 @@ interface NewServiceInquiryFormProps {
     stage: string;
   }) => void;
   onCancel?: () => void;
+  /** Hide the inline submit footer when hosted inside WaypointWindow's anchored footer. */
+  hideInlineFooter?: boolean;
+  onPendingChange?: (pending: boolean) => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  onSavedChange?: (saved: boolean) => void;
   compact?: boolean;
 }
 
+function createStudentDraft(defaultLastName = ""): InquiryStudentDraft {
+  return {
+    uid: `stu_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    firstName: "",
+    lastName: defaultLastName,
+    gradeLevel: "",
+    schoolName: "",
+    iepOr504: "IEP",
+  };
+}
+
 export function NewServiceInquiryForm({
+  formId: externalFormId,
   initialPhone = "",
   initialName = "",
   originatingCallLogId,
   initialCallNotes = "",
   onSuccess,
   onCancel,
+  hideInlineFooter = false,
+  onPendingChange,
+  onDirtyChange,
+  onSavedChange,
   compact = false,
 }: NewServiceInquiryFormProps) {
+  const generatedId = useId();
+  const formId = externalFormId || `family-inquiry-form-${generatedId}`;
   const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
+  const marker = useWaypointPlaceMarker();
 
   const nameParts = initialName.trim().split(/\s+/);
   const [parentFirstName, setParentFirstName] = useState(nameParts[0] || "");
-  const [parentLastName, setParentLastName] = useState(nameParts.slice(1).join(" ") || "");
+  const [parentLastName, setParentLastName] = useState(
+    nameParts.slice(1).join(" ") || ""
+  );
   const [parentPhone, setParentPhone] = useState(initialPhone);
   const [parentEmail, setParentEmail] = useState("");
   const [preferredContactMethod, setPreferredContactMethod] = useState("Phone");
   const [availability, setAvailability] = useState("");
 
-  const [students, setStudents] = useState<InquiryStudentDraft[]>([
-    {
-      firstName: "",
-      lastName: "",
-      gradeLevel: "",
-      schoolName: "",
-      iepOr504: "IEP",
-    },
+  const [students, setStudents] = useState<InquiryStudentDraft[]>(() => [
+    createStudentDraft(""),
   ]);
 
   const [concerns, setConcerns] = useState("");
   const [desiredOutcome, setDesiredOutcome] = useState("");
-  const [callNotes, setCallNotes] = useState(initialCallNotes);
-
-  // Duplicate match check state
+  const [callNotes] = useState(initialCallNotes);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldErrorKey, string>>>({});
   const [bypassMatchCheck, setBypassMatchCheck] = useState(false);
   const [savedResult, setSavedResult] = useState<{
     leadId: number;
@@ -87,6 +118,59 @@ export function NewServiceInquiryForm({
     stage: string;
     confirmation: string;
   } | null>(null);
+
+  // Field refs for deterministic focus & marker alignment on validation / add student
+  const parentFirstNameRef = useRef<HTMLInputElement | null>(null);
+  const parentLastNameRef = useRef<HTMLInputElement | null>(null);
+  const parentPhoneRef = useRef<HTMLInputElement | null>(null);
+  const concernsRef = useRef<HTMLTextAreaElement | null>(null);
+  const studentFirstNameRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const pendingFocusStudentUidRef = useRef<string | null>(null);
+
+  const isDirty = Boolean(
+    parentFirstName.trim() !== (nameParts[0] || "") ||
+      parentLastName.trim() !== (nameParts.slice(1).join(" ") || "") ||
+      parentPhone.trim() !== initialPhone.trim() ||
+      parentEmail.trim() ||
+      availability.trim() ||
+      concerns.trim() ||
+      desiredOutcome.trim() ||
+      students.length > 1 ||
+      students.some(
+        (s) => s.firstName.trim() || s.lastName.trim() || s.gradeLevel.trim()
+      )
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    onSavedChange?.(Boolean(savedResult));
+  }, [savedResult, onSavedChange]);
+
+  // Focus newly added student's first field & bring brass marker alongside its heading
+  useEffect(() => {
+    const uid = pendingFocusStudentUidRef.current;
+    if (!uid) return;
+    pendingFocusStudentUidRef.current = null;
+    requestAnimationFrame(() => {
+      const input = studentFirstNameRefs.current[uid];
+      if (!input) return;
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      input.scrollIntoView({
+        block: "nearest",
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+      input.focus({ preventScroll: true });
+      marker?.setActiveSection(`student-${uid}`, { instant: false });
+      window.setTimeout(() => {
+        marker?.recalculatePosition({ instant: true });
+      }, 220);
+    });
+  }, [students, marker]);
 
   const shouldCheckMatches = Boolean(
     (parentEmail.trim().length > 4 ||
@@ -103,9 +187,7 @@ export function NewServiceInquiryForm({
       parentPhone: parentPhone.trim(),
       studentName: students[0]?.firstName?.trim(),
     },
-    {
-      enabled: shouldCheckMatches,
-    }
+    { enabled: shouldCheckMatches }
   );
 
   const potentialMatches = matchData?.matches || [];
@@ -139,60 +221,100 @@ export function NewServiceInquiryForm({
         confirmation: res.confirmation || "Inquiry saved · Ready for discovery",
       });
       toast.success("Inquiry saved · Ready for discovery");
-      if (onSuccess) {
-        onSuccess({
-          leadId: res.leadId,
-          parentContactId: res.parentContactId,
-          stage: res.stage || "inquiry",
-        });
-      }
+      onSuccess?.({
+        leadId: res.leadId,
+        parentContactId: res.parentContactId,
+        stage: res.stage || "inquiry",
+      });
     },
     onError: (err) => {
       toast.error(err.message || "Failed to save service inquiry");
     },
   });
 
+  useEffect(() => {
+    onPendingChange?.(createInquiryMutation.isPending);
+  }, [createInquiryMutation.isPending, onPendingChange]);
+
+  const clearFieldError = (key: FieldErrorKey) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const focusFieldWithMarker = (
+    el: HTMLElement | null,
+    sectionId: string
+  ) => {
+    if (!el) return;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({
+      block: "nearest",
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+    el.focus({ preventScroll: true });
+    marker?.setActiveSection(sectionId, { instant: false });
+    window.setTimeout(() => {
+      marker?.recalculatePosition({ instant: true });
+    }, 180);
+  };
+
   const handleAddStudent = () => {
-    setStudents((prev) => [
-      ...prev,
-      {
-        firstName: "",
-        lastName: parentLastName || "",
-        gradeLevel: "",
-        schoolName: "",
-        iepOr504: "IEP",
-      },
-    ]);
+    const nextStudent = createStudentDraft(parentLastName.trim());
+    pendingFocusStudentUidRef.current = nextStudent.uid;
+    setStudents((prev) => [...prev, nextStudent]);
   };
 
   const handleRemoveStudent = (idx: number) => {
     if (students.length <= 1) return;
+    const removed = students[idx];
+    const fallback = students[Math.max(0, idx - 1)];
     setStudents((prev) => prev.filter((_, i) => i !== idx));
+    if (removed) {
+      delete studentFirstNameRefs.current[removed.uid];
+    }
+    if (fallback) {
+      requestAnimationFrame(() => {
+        marker?.setActiveSection(`student-${fallback.uid}`, { instant: false });
+      });
+    }
   };
 
   const handleStudentChange = (
     idx: number,
-    field: keyof InquiryStudentDraft,
+    field: keyof Omit<InquiryStudentDraft, "uid">,
     value: string
   ) => {
+    if (field === "firstName" && value.trim()) {
+      clearFieldError("studentFirstName");
+    }
     setStudents((prev) =>
       prev.map((s, i) => (i === idx ? { ...s, [field]: value } : s))
     );
   };
 
-  const handleSubmit = (
-    e: React.FormEvent,
-    options?: { existingContactId?: number; forceCreateSeparate?: boolean }
-  ) => {
-    e.preventDefault();
+  const submitInquiry = (options?: {
+    existingContactId?: number;
+    forceCreateSeparate?: boolean;
+  }) => {
+    if (createInquiryMutation.isPending) return;
+
+    const nextErrors: Partial<Record<FieldErrorKey, string>> = {};
     if (!parentFirstName.trim()) {
-      toast.error("Please enter the parent or guardian's first name.");
-      return;
+      nextErrors.parentFirstName = "Enter the parent or guardian's first name.";
+    }
+    if (!parentLastName.trim()) {
+      nextErrors.parentLastName = "Enter the parent or guardian's last name.";
     }
     if (!parentPhone.trim() && !parentEmail.trim()) {
-      toast.error("Please provide at least a phone number or email address.");
-      return;
+      nextErrors.parentContact = "Provide a phone number or email address.";
     }
+
     const validStudents = students
       .filter((s) => s.firstName.trim())
       .map((s) => ({
@@ -204,10 +326,40 @@ export function NewServiceInquiryForm({
       }));
 
     if (validStudents.length === 0) {
-      toast.error("Please enter at least one student's first name.");
+      nextErrors.studentFirstName = "Enter at least one student's first name.";
+    }
+    if (!concerns.trim()) {
+      nextErrors.concerns = "Describe the family's main concerns.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      if (nextErrors.parentFirstName) {
+        toast.error(nextErrors.parentFirstName);
+        focusFieldWithMarker(parentFirstNameRef.current, "parent");
+      } else if (nextErrors.parentLastName) {
+        toast.error(nextErrors.parentLastName);
+        focusFieldWithMarker(parentLastNameRef.current, "parent");
+      } else if (nextErrors.parentContact) {
+        toast.error(nextErrors.parentContact);
+        focusFieldWithMarker(parentPhoneRef.current, "parent");
+      } else if (nextErrors.studentFirstName) {
+        toast.error(nextErrors.studentFirstName);
+        const firstStu = students[0];
+        if (firstStu) {
+          focusFieldWithMarker(
+            studentFirstNameRefs.current[firstStu.uid] ?? null,
+            `student-${firstStu.uid}`
+          );
+        }
+      } else if (nextErrors.concerns) {
+        toast.error(nextErrors.concerns);
+        focusFieldWithMarker(concernsRef.current, "concerns");
+      }
       return;
     }
 
+    setFieldErrors({});
     createInquiryMutation.mutate({
       existingContactId: options?.existingContactId,
       forceCreateSeparate: options?.forceCreateSeparate || bypassMatchCheck,
@@ -228,64 +380,35 @@ export function NewServiceInquiryForm({
     });
   };
 
-  // Compact Confirmation State after saving
   if (savedResult) {
     return (
-      <div
-        data-testid="inquiry-saved-confirmation"
-        className="rounded-xl border border-[#1E3A6D] bg-[#040D26] p-6 text-slate-100 shadow-[0_12px_32px_rgba(0,0,0,0.65)] space-y-5"
-      >
-        <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center shrink-0 mt-0.5">
-            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-base font-semibold text-white tracking-tight">
-              Inquiry saved · Ready for discovery
-            </p>
-            <p className="text-xs text-slate-300">
-              {parentFirstName} {parentLastName} and{" "}
-              {students.filter((s) => s.firstName.trim()).length} student(s) are connected to a single Lead Center workspace.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Button
-            type="button"
-            data-testid="open-in-lead-center-btn"
-            onClick={() =>
-              setLocation(`/leads/${savedResult.leadId}/${savedResult.stage || "inquiry"}`)
-            }
-            className="bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#000820] font-semibold hover:brightness-110 cursor-pointer"
-          >
-            Go to Lead Center →
-          </Button>
-          {onCancel && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onCancel}
-              className="border-[#1E3358] bg-[#071333] text-slate-200 hover:bg-[#0D1E47] cursor-pointer"
-            >
-              Done
-            </Button>
-          )}
-        </div>
-      </div>
+      <InquirySavedConfirmation
+        parentFirstName={parentFirstName}
+        parentLastName={parentLastName}
+        studentCount={students.filter((s) => s.firstName.trim()).length}
+        leadId={savedResult.leadId}
+        stage={savedResult.stage}
+        onOpenLeadCenter={(path) => setLocation(path)}
+        onDone={onCancel}
+      />
     );
   }
 
   return (
     <form
-      onSubmit={(e) => handleSubmit(e)}
+      id={formId}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submitInquiry();
+      }}
       data-testid="new-service-inquiry-form"
-      className={`space-y-3 text-slate-100 ${compact ? "" : "p-0.5"}`}
+      className={compact ? "space-y-4" : "space-y-5"}
     >
       {/* Shared Do Not Serve Match Guard */}
       {hasUnresolvedMatch(dnsEvaluation) && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-[#1E3158] bg-[#040D24] px-3.5 py-2.5">
-          <span className="text-xs text-[#C7D4EC]">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-[#D4AE5E]/40 bg-[#061326] px-3.5 py-2.5">
+          <span className="text-xs text-[#D5E0EE]">
             Restricted record alert detected. Verify details before saving or scheduling.
           </span>
           <DoNotServeChannelGuard
@@ -301,316 +424,117 @@ export function NewServiceInquiryForm({
 
       {/* Existing Contact / Lead Match Warning Banner */}
       {potentialMatches.length > 0 && !bypassMatchCheck && (
-        <div
-          data-testid="inquiry-match-alert"
-          className="rounded-xl border border-[#D4AF37]/45 bg-[#0A193B] p-4 space-y-3"
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-[#FFE394] shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#FFE394]">
-                Matching family or lead record found
-              </p>
-              <p className="text-[11px] text-slate-300">
-                Review the matching record below. Choose to open or update the existing family record, or keep them separate if this is a different family.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {potentialMatches.map((m) => (
-              <div
-                key={m.contactId}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[#1E3358] bg-[#040D26] p-3"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-semibold text-white">
-                      {m.parentName}
-                    </span>
-                    <Badge className="bg-[#102347] text-[#FFE394] border-[#D4AF37]/40 text-[10px]">
-                      Stage: {m.stageLabel}
-                    </Badge>
-                    {m.isAmbiguous && (
-                      <Badge className="bg-blue-950/70 text-blue-200 border-blue-400/30 text-[10px]">
-                        Ambiguous match — verify before merging
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    {m.reason}
-                    {m.students.length > 0
-                      ? ` · Students: ${m.students.map((s) => s.name).join(", ")}`
-                      : ""}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  {m.leadId ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      data-testid={`match-open-lead-${m.leadId}`}
-                      onClick={() =>
-                        setLocation(`/leads/${m.leadId}/${m.currentStage || "inquiry"}`)
-                      }
-                      className="h-8 text-xs bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#000820] font-semibold cursor-pointer"
-                    >
-                      Open in Lead Center →
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={(e) => handleSubmit(e, { existingContactId: m.contactId })}
-                      className="h-8 text-xs bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#000820] font-semibold cursor-pointer"
-                    >
-                      Use Existing Family
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              data-testid="create-separate-inquiry-btn"
-              onClick={() => setBypassMatchCheck(true)}
-              className="text-[11px] text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer"
-            >
-              Not the same family — create separate record
-            </button>
-          </div>
-        </div>
+        <InquiryMatchAlertBanner
+          matches={potentialMatches}
+          onOpenLead={(leadId, stage) => setLocation(`/leads/${leadId}/${stage}`)}
+          onUseExistingFamily={(contactId) => submitInquiry({ existingContactId: contactId })}
+          onBypass={() => setBypassMatchCheck(true)}
+        />
       )}
 
-      {/* 1. Parent or Guardian Contact Information */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#D8B979]">
-            Parent / Guardian Information
-          </h4>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <div>
-            <label className="text-[11px] text-slate-300 mb-0.5 block">
-              First Name *
-            </label>
-            <Input
-              value={parentFirstName}
-              onChange={(e) => setParentFirstName(e.target.value)}
-              placeholder="e.g. Sarah"
-              className="h-8 bg-[#040D26] border-[#162952] text-white text-xs"
-              required
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-slate-300 mb-0.5 block">
-              Last Name *
-            </label>
-            <Input
-              value={parentLastName}
-              onChange={(e) => setParentLastName(e.target.value)}
-              placeholder="e.g. Sheep"
-              className="h-8 bg-[#040D26] border-[#162952] text-white text-xs"
-              required
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-slate-300 mb-0.5 block">
-              Phone Number
-            </label>
-            <Input
-              value={parentPhone}
-              onChange={(e) => setParentPhone(e.target.value)}
-              placeholder="(404) 555-0192"
-              className="h-8 bg-[#040D26] border-[#162952] text-white text-xs"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-slate-300 mb-0.5 block">
-              Email Address
-            </label>
-            <Input
-              type="email"
-              value={parentEmail}
-              onChange={(e) => setParentEmail(e.target.value)}
-              placeholder="parent@example.com"
-              className="h-8 bg-[#040D26] border-[#162952] text-white text-xs"
-            />
-          </div>
-        </div>
+      {/* ── SECTION 1: Parent or guardian ─────────────────────────────────── */}
+      <InquiryParentSection
+        formId={formId}
+        parentFirstName={parentFirstName}
+        parentLastName={parentLastName}
+        parentPhone={parentPhone}
+        parentEmail={parentEmail}
+        preferredContactMethod={preferredContactMethod}
+        availability={availability}
+        errors={fieldErrors}
+        firstNameRef={parentFirstNameRef}
+        lastNameRef={parentLastNameRef}
+        phoneRef={parentPhoneRef}
+        onFirstNameChange={(v) => {
+          setParentFirstName(v);
+          if (v.trim()) clearFieldError("parentFirstName");
+        }}
+        onLastNameChange={(v) => {
+          setParentLastName(v);
+          if (v.trim()) clearFieldError("parentLastName");
+        }}
+        onPhoneChange={(v) => {
+          setParentPhone(v);
+          if (v.trim()) clearFieldError("parentContact");
+        }}
+        onEmailChange={(v) => {
+          setParentEmail(v);
+          if (v.trim()) clearFieldError("parentContact");
+        }}
+        onMethodChange={setPreferredContactMethod}
+        onAvailabilityChange={setAvailability}
+      />
 
-        {/* Preferred Contact Method & Availability */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label className="text-[11px] text-slate-300 mb-0.5 block">
-              Preferred Contact Method
-            </label>
-            <div className="flex items-center gap-1.5">
-              {["Phone", "Email", "Text / SMS"].map((method) => (
-                <button
-                  key={method}
-                  type="button"
-                  onClick={() => setPreferredContactMethod(method)}
-                  className={`h-8 px-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                    preferredContactMethod === method
-                      ? "bg-[#102347] border-[#D4AF37]/60 text-[#FFE394]"
-                      : "bg-[#040D26] border-[#162952] text-slate-300 hover:border-slate-600"
-                  }`}
-                >
-                  {method}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="text-[11px] text-slate-300 mb-0.5 block">
-              Availability / Best Time to Reach
-            </label>
-            <Input
-              value={availability}
-              onChange={(e) => setAvailability(e.target.value)}
-              placeholder="e.g. Weekday mornings before 11am"
-              className="h-8 bg-[#040D26] border-[#162952] text-white text-xs"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Student Information (Supports Multiple Students) */}
-      <div className="space-y-2 pt-2 border-t border-[#162952]">
-        <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#D8B979]">
-            Student Information ({students.length})
-          </h4>
+      {/* ── SECTION 2: Student information (multi-student tracked headings) ── */}
+      <div className="pt-4 border-t border-[rgba(141,171,206,0.24)] space-y-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h3 className="wp-section-heading">Student information</h3>
           <button
             type="button"
             data-testid="add-student-btn"
             onClick={handleAddStudent}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#FFE394] hover:text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#F5EFE0] hover:text-[#FFE394] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9DCFF] rounded px-1.5 py-0.5"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Add Another Student
+            <Plus className="w-3.5 h-3.5 text-[#DFBE77]" />
+            <span>Add another student</span>
           </button>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           {students.map((stu, idx) => (
-            <div
-              key={idx}
-              className="rounded-xl border border-[#162952] bg-[#040D26]/90 p-2.5 space-y-1.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-slate-300">
-                  Student {idx + 1}
-                </span>
-                {students.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveStudent(idx)}
-                    className="text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
-                    title="Remove student"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                <Input
-                  value={stu.firstName}
-                  onChange={(e) => handleStudentChange(idx, "firstName", e.target.value)}
-                  placeholder="Student First Name *"
-                  className="h-8 bg-[#02091A] border-[#162952] text-white text-xs"
-                  required={idx === 0}
-                />
-                <Input
-                  value={stu.lastName}
-                  onChange={(e) => handleStudentChange(idx, "lastName", e.target.value)}
-                  placeholder={parentLastName ? `Last (${parentLastName})` : "Last Name"}
-                  className="h-8 bg-[#02091A] border-[#162952] text-white text-xs"
-                />
-                <Input
-                  value={stu.gradeLevel}
-                  onChange={(e) => handleStudentChange(idx, "gradeLevel", e.target.value)}
-                  placeholder="Grade (e.g. Grade 5)"
-                  className="h-8 bg-[#02091A] border-[#162952] text-white text-xs"
-                />
-                <select
-                  value={stu.iepOr504}
-                  onChange={(e) => handleStudentChange(idx, "iepOr504", e.target.value)}
-                  className="h-8 rounded-md bg-[#02091A] border border-[#162952] px-2.5 text-xs text-white"
-                >
-                  <option value="IEP">IEP</option>
-                  <option value="504 Plan">504 Plan</option>
-                  <option value="Evaluation Needed">Seeking Evaluation</option>
-                  <option value="General">Unsure / Other</option>
-                </select>
-              </div>
-            </div>
+            <InquiryStudentCard
+              key={stu.uid}
+              formId={formId}
+              student={stu}
+              index={idx}
+              canRemove={students.length > 1}
+              defaultLastName={parentLastName}
+              firstNameError={idx === 0 ? fieldErrors.studentFirstName : undefined}
+              firstNameRef={(el) => {
+                studentFirstNameRefs.current[stu.uid] = el;
+              }}
+              onChange={(field, value) => handleStudentChange(idx, field, value)}
+              onRemove={() => handleRemoveStudent(idx)}
+            />
           ))}
         </div>
       </div>
 
-      {/* 3. Concerns & Desired Outcome */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#162952]">
-        <div>
-          <label className="text-[11px] font-medium text-slate-300 mb-0.5 block">
-            Main Concerns *
-          </label>
-          <Textarea
-            value={concerns}
-            onChange={(e) => setConcerns(e.target.value)}
-            placeholder="What is happening at school right now? What prompted the family to reach out?"
-            rows={2}
-            className="bg-[#040D26] border-[#162952] text-white text-xs resize-none min-h-[52px]"
-            required
-          />
-        </div>
-        <div>
-          <label className="text-[11px] font-medium text-slate-300 mb-0.5 block">
-            Desired Outcome
-          </label>
-          <Textarea
-            value={desiredOutcome}
-            onChange={(e) => setDesiredOutcome(e.target.value)}
-            placeholder="What is the family hoping changes or gets resolved?"
-            rows={2}
-            className="bg-[#040D26] border-[#162952] text-white text-xs resize-none min-h-[52px]"
-          />
-        </div>
-      </div>
+      {/* ── SECTION 3: Main concerns & Desired outcome ────────────────────── */}
+      <InquiryConcernsSection
+        formId={formId}
+        concerns={concerns}
+        desiredOutcome={desiredOutcome}
+        concernsError={fieldErrors.concerns}
+        concernsRef={concernsRef}
+        onConcernsChange={(v) => {
+          setConcerns(v);
+          if (v.trim()) clearFieldError("concerns");
+        }}
+        onDesiredOutcomeChange={setDesiredOutcome}
+      />
 
-      {/* Actions */}
-      <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#162952]/70">
-        {onCancel && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            className="h-8 text-xs border-[#1E3358] bg-[#040D26] text-slate-300 hover:text-white cursor-pointer"
-          >
-            Cancel
-          </Button>
-        )}
-        <Button
-          type="submit"
-          data-testid="save-inquiry-btn"
-          disabled={createInquiryMutation.isPending}
-          className="h-8 text-xs bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#000820] font-semibold hover:brightness-110 cursor-pointer"
-        >
-          {createInquiryMutation.isPending ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-              Saving Inquiry...
-            </>
-          ) : (
-            "Save Service Inquiry"
+      {/* Inline footer ONLY when rendered outside WaypointWindow (e.g. Call Center NewLeadFlow) */}
+      {!hideInlineFooter && (
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[rgba(141,171,206,0.24)]">
+          {onCancel && (
+            <WaypointSecondaryButton
+              onClick={onCancel}
+              disabled={createInquiryMutation.isPending}
+            >
+              Cancel
+            </WaypointSecondaryButton>
           )}
-        </Button>
-      </div>
+          <WaypointBrassButton
+            type="submit"
+            data-testid="save-inquiry-btn"
+            isPending={createInquiryMutation.isPending}
+            pendingLabel="Creating inquiry..."
+          >
+            Create inquiry
+          </WaypointBrassButton>
+        </div>
+      )}
     </form>
   );
 }
@@ -622,42 +546,62 @@ export function NewServiceInquiryModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess?: (result: { leadId: number; parentContactId: number; stage: string }) => void;
+  onSuccess?: (result: {
+    leadId: number;
+    parentContactId: number;
+    stage: string;
+  }) => void;
 }) {
-  if (!open) return null;
+  const modalFormId = useId();
+  const [isPending, setIsPending] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+
+  // Reset modal tracking state whenever reopened
+  useEffect(() => {
+    if (open) {
+      setIsPending(false);
+      setIsDirty(false);
+      setIsSaved(false);
+    }
+  }, [open]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4">
-      <div className="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl border border-[#C5A059]/45 bg-[#000820] shadow-[0_24px_64px_rgba(0,0,0,0.9)] overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-[#162952] shrink-0 bg-[#020A1E]">
-          <div className="flex items-baseline gap-2.5 flex-wrap">
-            <h2
-              className="text-lg sm:text-xl font-serif font-bold text-white"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-            >
-              Create Family Service Inquiry
-            </h2>
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-[#D8B979]">
-              · New Service Inquiry
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="text-xs text-slate-300 hover:text-white px-2.5 py-1 rounded-lg border border-[#1E3358] bg-[#040D26] hover:border-[#C5A059]/60 transition-colors cursor-pointer"
+    <WaypointWindow
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Create Family Service Inquiry"
+      size="form"
+      usePlaceMarker
+      hidePlaceMarker={isSaved}
+      preventClose={isPending}
+      hasUnsavedChanges={isDirty && !isSaved}
+      data-testid="create-family-service-inquiry-window"
+      footer={
+        !isSaved ? (
+          <WaypointBrassButton
+            type="submit"
+            form={modalFormId}
+            data-testid="save-inquiry-btn"
+            isPending={isPending}
+            pendingLabel="Creating inquiry..."
           >
-            Close
-          </button>
-        </div>
-        <div className="px-5 py-3.5 overflow-y-auto flex-1">
-          <NewServiceInquiryForm
-            onCancel={() => onOpenChange(false)}
-            onSuccess={(res) => {
-              onSuccess?.(res);
-            }}
-          />
-        </div>
-      </div>
-    </div>
+            Create inquiry
+          </WaypointBrassButton>
+        ) : undefined
+      }
+    >
+      <NewServiceInquiryForm
+        formId={modalFormId}
+        hideInlineFooter
+        onPendingChange={setIsPending}
+        onDirtyChange={setIsDirty}
+        onSavedChange={setIsSaved}
+        onCancel={() => onOpenChange(false)}
+        onSuccess={(res) => {
+          onSuccess?.(res);
+        }}
+      />
+    </WaypointWindow>
   );
 }
-

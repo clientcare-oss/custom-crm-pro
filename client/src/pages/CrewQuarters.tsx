@@ -600,9 +600,9 @@ export default function CrewQuarters() {
             <div aria-hidden="true" className="adm-rim-glint-bottom" />
 
             {/* Row 1: Team & Daily Operations */}
-            <div className="flex items-center justify-between gap-1 sm:gap-1.5 w-full relative z-10 overflow-x-auto pb-0.5">
-              <div className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0">
-                <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest text-[#E5C57A] bg-[#061120] border border-[#d4bc88]/30 shrink-0 mr-1 select-none font-mono">
+            <div className="flex items-stretch justify-between gap-1 sm:gap-1.5 w-full relative z-10 pb-0.5">
+              <div className="grid grid-cols-2 sm:grid-cols-5 lg:flex lg:items-stretch gap-1 sm:gap-1.5 flex-1 min-w-0">
+                <span className="hidden xl:inline-flex items-center self-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest text-[#E5C57A] bg-[#061120] border border-[#d4bc88]/30 shrink-0 mr-1 select-none font-mono">
                   Team Ops
                 </span>
                 {[
@@ -618,13 +618,13 @@ export default function CrewQuarters() {
                     <button
                       key={tab.id}
                       onClick={() => handleTabChange(tab.id)}
-                      className={`flex-1 min-w-0 h-8 sm:h-9 px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-150 cursor-pointer whitespace-nowrap ${isActive
+                      className={`lg:flex-1 min-w-0 min-h-[36px] sm:min-h-[40px] px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer whitespace-normal text-center leading-tight ${isActive
                         ? "bg-gradient-to-r from-[#E6C87E] via-[#C8A257] to-[#9F7E3D] text-[#071528] shadow-[0_4px_12px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,248,224,0.45)] border border-[#FFF0C2]/55 font-bold"
                         : "text-[#CFDCEF] hover:text-[#FFF8E6] hover:bg-white/[0.05] border border-transparent"
                         }`}
                     >
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-[#071528]" : "text-[#E4C072]"}`} />
-                      <span className="truncate">{tab.label}</span>
+                      <span className="leading-[1.2] break-words">{tab.label}</span>
                       {Boolean(tab.badge && tab.badge > 0) && (
                         <span
                           className={`ml-0.5 text-[10px] font-black px-1.5 py-0.2 rounded-full leading-tight shrink-0 ${isActive
@@ -644,7 +644,7 @@ export default function CrewQuarters() {
                 <Button
                   size="sm"
                   onClick={() => handleTabChange("messages")}
-                  className="adm-sidebar-util-btn hidden lg:flex items-center gap-1.5 text-[#E4ECF7] hover:text-[#FFF4D6] text-xs font-semibold rounded-xl px-3 py-1.5 h-8 cursor-pointer transition-all shrink-0 ml-1"
+                  className="adm-sidebar-util-btn hidden lg:flex self-center items-center gap-1.5 text-[#E4ECF7] hover:text-[#FFF4D6] text-xs font-semibold rounded-xl px-3 py-1.5 h-8 cursor-pointer transition-all shrink-0 ml-1"
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-[#E4C072] shrink-0" />
                   <span>Messages</span>
@@ -654,9 +654,9 @@ export default function CrewQuarters() {
             </div>
 
             {/* Row 2: Employee Self-Service & Personal Management */}
-            <div className="flex items-center justify-between gap-1 sm:gap-1.5 w-full pt-1.5 border-t border-[#d4bc88]/20 relative z-10 overflow-x-auto">
-              <div className="flex items-center gap-1 sm:gap-1.5 w-full">
-                <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest text-[#F0D48C] bg-[#061120] border border-[#d4bc88]/30 shrink-0 mr-1 select-none font-mono">
+            <div className="flex items-stretch justify-between gap-1 sm:gap-1.5 w-full pt-1.5 border-t border-[#d4bc88]/20 relative z-10">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 xl:flex xl:items-stretch gap-1 sm:gap-1.5 w-full">
+                <span className="hidden xl:inline-flex items-center self-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest text-[#F0D48C] bg-[#061120] border border-[#d4bc88]/30 shrink-0 mr-1 select-none font-mono">
                   Employee Hub
                 </span>
                 {[
@@ -674,13 +674,13 @@ export default function CrewQuarters() {
                     <button
                       key={tab.id}
                       onClick={() => handleTabChange(tab.id)}
-                      className={`flex-1 min-w-0 h-8 sm:h-9 px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-150 cursor-pointer whitespace-nowrap ${isActive
+                      className={`xl:flex-1 min-w-0 min-h-[38px] sm:min-h-[42px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer whitespace-normal text-center leading-tight ${isActive
                         ? "bg-gradient-to-r from-[#E6C87E] via-[#C8A257] to-[#9F7E3D] text-[#071528] shadow-[0_4px_12px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,248,224,0.45)] border border-[#FFF0C2]/55 font-bold"
                         : "text-[#CFDCEF] hover:text-[#FFF8E6] hover:bg-white/[0.05] border border-transparent"
                         }`}
                     >
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-[#071528]" : "text-[#E4C072]"}`} />
-                      <span className="truncate">{tab.label}</span>
+                      <span className="leading-[1.2] break-words">{tab.label}</span>
                     </button>
                   );
                 })}

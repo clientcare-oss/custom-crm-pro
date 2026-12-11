@@ -14,7 +14,9 @@ import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { AgreementEditor } from "./AgreementEditor";
-import { Plus, Trash2, FileSignature, CheckCircle, ShieldCheck } from "lucide-react";
+import { Plus, Trash2, FileSignature, CheckCircle, ShieldCheck, Image as ImageIcon, Eye, X } from "lucide-react";
+import { MediaLibraryPickerModal } from "@/components/media/MediaLibraryPickerModal";
+import type { MediaAssetRecord, MediaCropPreset } from "@/components/media/mediaLibraryTypes";
 
 interface AgreementTemplateModalProps {
   isOpen: boolean;
@@ -32,10 +34,15 @@ export function AgreementTemplateModal({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [agreementType, setAgreementType] = useState("service_agreement");
+  const [status, setStatus] = useState<"active" | "draft">("active");
   const [content, setContent] = useState("");
   const [initialsRequired, setInitialsRequired] = useState(false);
   const [includeSecondParent, setIncludeSecondParent] = useState(false);
   const [requireCounterSignature, setRequireCounterSignature] = useState(false);
+  const [coverAsset, setCoverAsset] = useState<MediaAssetRecord | null>(null);
+  const [showCoverInParentPortal, setShowCoverInParentPortal] = useState(true);
+  const [coverCropPreset, setCoverCropPreset] = useState<MediaCropPreset>("cover_16_9");
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [acknowledgments, setAcknowledgments] = useState<Array<{ id: string; text: string; required: boolean }>>([
     {
       id: "ack-1",
@@ -59,6 +66,7 @@ export function AgreementTemplateModal({
       setName(existingTemplate.name);
       setDescription(existingTemplate.description || "");
       setAgreementType(existingTemplate.agreementType || "service_agreement");
+      setStatus(existingTemplate.status === "draft" ? "draft" : "active");
       setContent(existingTemplate.content || "");
       setInitialsRequired(Boolean(existingTemplate.initialsRequired));
 
@@ -76,11 +84,25 @@ export function AgreementTemplateModal({
           setRequireCounterSignature(Boolean(cfg.requireCounterSignature));
         } catch (e) {}
       }
+
+      const existingCover = (existingTemplate as any).cover;
+      if (existingCover) {
+        setCoverAsset(existingCover.templateDefaultAsset || existingCover.asset || null);
+        setShowCoverInParentPortal(
+          existingCover.templateDefaultShowInPortal ?? existingCover.showInParentPortal ?? true
+        );
+        setCoverCropPreset(existingCover.cropPreset || "cover_16_9");
+      } else {
+        setCoverAsset(null);
+        setShowCoverInParentPortal(true);
+        setCoverCropPreset("cover_16_9");
+      }
     } else if (!templateId && isOpen) {
       // Default initial template text for new templates
       setName("");
       setDescription("");
       setAgreementType("service_agreement");
+      setStatus("active");
       setContent(`<h2>ADVOCACY SERVICES AGREEMENT</h2>
 <p>This Educational Advocacy Services Agreement ("Agreement") is made effective as of <strong>{{agreement_date}}</strong>, by and between <strong>{{company_name}}</strong> ("Advocate") and <strong>{{client_name}}</strong> ("Parent/Client"), for educational advocacy and consulting services regarding <strong>{{student_name}}</strong> ("Student").</p>
 
@@ -99,6 +121,9 @@ export function AgreementTemplateModal({
       setInitialsRequired(true);
       setIncludeSecondParent(false);
       setRequireCounterSignature(false);
+      setCoverAsset(null);
+      setShowCoverInParentPortal(true);
+      setCoverCropPreset("cover_16_9");
     }
   }, [existingTemplate, templateId, isOpen]);
 
@@ -160,7 +185,10 @@ export function AgreementTemplateModal({
       requiredAcknowledgments: JSON.stringify(validAcks),
       initialsRequired: initialsRequired ? 1 : 0,
       signatureConfig,
-      status: "active",
+      status,
+      coverAssetPublicId: coverAsset ? coverAsset.publicId : null,
+      showCoverInParentPortal,
+      coverCropPreset,
     });
   };
 
@@ -217,7 +245,29 @@ export function AgreementTemplateModal({
                 </select>
               </div>
 
-              <div className="space-y-1.5 md:col-span-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-[#C6B697]">Approval Status</Label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as "active" | "draft")}
+                  data-testid="agreement-template-status-select"
+                  className="w-full h-9 rounded-md bg-[#020A17]/90 border border-[#3A2C18] px-3 text-sm text-[#FFF4D4] focus:outline-none focus:border-[#C5A059] cursor-pointer"
+                >
+                  <option value="active" className="bg-[#05142B] text-[#FFF4D4]">
+                    Approved — Available on Agreements Signing Desk
+                  </option>
+                  <option value="draft" className="bg-[#05142B] text-[#FFF4D4]">
+                    Draft — Internal only (not available for families)
+                  </option>
+                </select>
+                <p className="text-[11px] text-[#A69371]">
+                  {templateId
+                    ? `Current version: Version ${(existingTemplate as any)?.version || 1}. Updating wording publishes a newer version for future agreements while keeping sent family copies intact.`
+                    : "Approving publishes Version 1 for the Agreements Signing Desk."}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-[#C6B697]">Internal Description (Optional)</Label>
                 <Input
                   value={description}
@@ -225,6 +275,85 @@ export function AgreementTemplateModal({
                   placeholder="Brief internal note regarding when to use this template..."
                   className="bg-[#020A17]/90 border-[#3A2C18] text-[#FFF4D4] placeholder:text-[#A69371] focus:border-[#C5A059]"
                 />
+              </div>
+            </div>
+
+            {/* Default Cover Thumbnail & Parent Portal Visibility */}
+            <div className="p-4 bg-[#020A17]/80 border border-[#3A2C18] rounded-xl space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-serif font-bold text-[#FFF4D4] flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4 text-[#FFE394]" />
+                    Default Cover Thumbnail
+                  </h4>
+                  <p className="text-xs text-[#C6B697] mt-0.5">
+                    Used on agreements generated from this template and in agreement emails (can be overridden per agreement).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCoverPickerOpen(true)}
+                    className="h-8 border-[#C5A059]/60 bg-[#05142B] text-[#FFE394] hover:bg-[#07162B] gap-1.5 text-xs cursor-pointer"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    Set thumbnail
+                  </Button>
+                  {coverAsset && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCoverAsset(null)}
+                      className="h-8 text-[#A69371] hover:text-rose-400 text-xs gap-1"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                {coverAsset ? (
+                  <div className="rounded-lg border border-[#C5A059]/50 bg-[#05142B] overflow-hidden">
+                    <div className="aspect-video bg-[#020A17] overflow-hidden">
+                      <img
+                        src={coverAsset.url}
+                        alt={coverAsset.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="px-2.5 py-1.5 flex items-center justify-between text-[11px]">
+                      <span className="text-[#FFF4D4] truncate">{coverAsset.name}</span>
+                      <span className="text-[#DFBE77] font-mono text-[10px]">
+                        {coverCropPreset === "cover_3_2" ? "3:2" : "16:9"}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed border-[#3A2C18] bg-[#05142B]/60 p-4 text-center text-xs text-[#A69371]">
+                    No default cover selected. Click <strong className="text-[#FFE394]">Set thumbnail</strong> to choose or upload one from the Company Media Library.
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between p-3 rounded-lg bg-[#05142B]/90 border border-[#3A2C18]">
+                  <div className="pr-3">
+                    <p className="text-xs font-semibold text-[#FFF4D4] flex items-center gap-1.5">
+                      <Eye className="w-3.5 h-3.5 text-[#DFBE77]" />
+                      Show cover in Parent Portal
+                    </p>
+                    <p className="text-[11px] text-[#C6B697] mt-0.5">
+                      Display this cover banner at the top of the agreement in the family&apos;s portal.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={showCoverInParentPortal}
+                    onCheckedChange={setShowCoverInParentPortal}
+                  />
+                </div>
               </div>
             </div>
 
@@ -342,6 +471,20 @@ export function AgreementTemplateModal({
             {saveMutation.isPending ? "Saving..." : templateId ? "Save Changes" : "Create Template"}
           </Button>
         </DialogFooter>
+
+        <MediaLibraryPickerModal
+          open={coverPickerOpen}
+          onClose={() => setCoverPickerOpen(false)}
+          mode="set_thumbnail"
+          cropPreset={coverCropPreset}
+          selectedPublicIds={coverAsset ? [coverAsset.publicId] : []}
+          onSelect={(picked, opts) => {
+            if (picked[0]) {
+              setCoverAsset(picked[0]);
+              setCoverCropPreset(opts.cropPreset);
+            }
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

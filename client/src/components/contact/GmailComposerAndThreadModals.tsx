@@ -35,11 +35,16 @@ import {
   FileText,
   Loader2,
   Shield,
+  Image as ImageIcon,
+  FileSignature,
 } from "lucide-react";
 import {
   EmailTemplateSelectorDropdown,
   type SelectedEmailTemplatePayload,
 } from "@/components/email/EmailTemplateSelectorDropdown";
+import { MediaLibraryPickerModal } from "@/components/media/MediaLibraryPickerModal";
+import type { MediaAssetRecord } from "@/components/media/mediaLibraryTypes";
+import { buildDestinationImageInlineStyle } from "@shared/mediaCropRules";
 import { DoNotServeChannelGuard } from "@/components/do-not-serve/DoNotServeChannelGuard";
 import { isDoNotServeReviewError } from "@/components/do-not-serve/doNotServeStyles";
 
@@ -50,6 +55,11 @@ export interface ComposeEmailModalProps {
   defaultParentContactId?: number | null;
   defaultStudentContactId?: number | null;
   defaultSubject?: string;
+  defaultBodyText?: string;
+  defaultBodyHtml?: string;
+  defaultTemplateId?: number | null;
+  defaultTemplateName?: string | null;
+  defaultAttachments?: MediaAssetRecord[];
   replyThreadId?: string | null;
   replyToMessageId?: string | null;
   onSent?: () => void;
@@ -62,6 +72,11 @@ export function GmailComposeModal({
   defaultParentContactId = null,
   defaultStudentContactId = null,
   defaultSubject = "",
+  defaultBodyText = "",
+  defaultBodyHtml = "",
+  defaultTemplateId = null,
+  defaultTemplateName = null,
+  defaultAttachments = [],
   replyThreadId = null,
   replyToMessageId = null,
   onSent,
@@ -80,8 +95,11 @@ export function GmailComposeModal({
   const [portalVisible, setPortalVisible] = useState(false);
   const [attachmentName, setAttachmentName] = useState("");
   const [attachments, setAttachments] = useState<
-    Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number; url?: string }>
+    Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number; url?: string; mediaPublicId?: string }>
   >([]);
+  const [insertedImages, setInsertedImages] = useState<MediaAssetRecord[]>([]);
+  const [mediaPickerMode, setMediaPickerMode] = useState<"insert_image" | "attach_file" | null>(null);
+  const [isAgreementEmail, setIsAgreementEmail] = useState(false);
   const [dnsForceOpenKey, setDnsForceOpenKey] = useState(0);
   const [dnsAcknowledged, setDnsAcknowledged] = useState(false);
 
@@ -91,15 +109,40 @@ export function GmailComposeModal({
       setStudentContactId(defaultStudentContactId);
       setToEmail(defaultToEmail);
       setSubject(defaultSubject);
-      setBody("");
-      setSelectedBodyHtml("");
-      setSelectedTemplateId(null);
+      setBody(defaultBodyText);
+      setSelectedBodyHtml(defaultBodyHtml);
+      setSelectedTemplateId(defaultTemplateId);
       setPortalVisible(false);
-      setAttachments([]);
+      setAttachments(
+        (defaultAttachments || []).map((a) => ({
+          id: `media-${a.publicId}`,
+          fileName: a.name,
+          mimeType: a.mimeType,
+          sizeBytes: a.fileSize,
+          url: a.url,
+          mediaPublicId: a.publicId,
+        }))
+      );
+      setInsertedImages([]);
+      setIsAgreementEmail(
+        /\{\{\s*agreement_(?:link|url|cover)\s*\}\}/i.test(defaultBodyHtml) ||
+          /service agreement/i.test(defaultTemplateName || "")
+      );
       setDnsForceOpenKey(0);
       setDnsAcknowledged(false);
     }
-  }, [open, defaultToEmail, defaultParentContactId, defaultStudentContactId, defaultSubject]);
+  }, [
+    open,
+    defaultToEmail,
+    defaultParentContactId,
+    defaultStudentContactId,
+    defaultSubject,
+    defaultBodyText,
+    defaultBodyHtml,
+    defaultTemplateId,
+    defaultTemplateName,
+    defaultAttachments,
+  ]);
 
   const parentContacts = useMemo(
     () =>
@@ -171,20 +214,59 @@ export function GmailComposeModal({
     ? `${selectedStudentObj.firstName} ${selectedStudentObj.lastName}`.trim()
     : "Student";
 
-  const handleApplyTemplate = (payload: {
-    id: number;
-    name: string;
-    category: string;
-    subject: string;
-    bodyText: string;
-    bodyHtml: string;
-  }) => {
+  const targetFamilyId = parentContactId ?? studentContactId ?? null;
+  const { data: agreementPrecheck } = trpc.agreements.precheckAgreementEmail.useQuery(
+    {
+      recipients: targetFamilyId
+        ? [
+          {
+            familyContactId: targetFamilyId,
+            studentContactId,
+            email: primaryRecipientEmail || null,
+          },
+        ]
+        : [],
+    },
+    { enabled: open && isAgreementEmail && Boolean(targetFamilyId) }
+  );
+  const missingAgreementWarning = isAgreementEmail
+    ? !targetFamilyId
+      ? "Select a Client / Parent Guardian so Waypoint can verify their service agreement before sending."
+      : agreementPrecheck && !agreementPrecheck.allReady
+        ? agreementPrecheck.items[0]?.warning ||
+        "No active service agreement found for this family. Create an agreement before sending."
+        : null
+    : null;
+
+  const handleApplyTemplate = (payload: SelectedEmailTemplatePayload) => {
     setSelectedTemplateId(payload.id);
     if (!replyThreadId && payload.subject) {
       setSubject(payload.subject);
     }
     setBody(payload.bodyText);
     setSelectedBodyHtml(payload.bodyHtml);
+    if (payload.attachments && payload.attachments.length > 0) {
+      setAttachments((prev) => {
+        const map = new Map(prev.map((a) => [a.mediaPublicId || a.id, a]));
+        for (const a of payload.attachments || []) {
+          map.set(a.publicId, {
+            id: `media-${a.publicId}`,
+            fileName: a.name,
+            mimeType: a.mimeType,
+            sizeBytes: a.fileSize,
+            url: a.url,
+            mediaPublicId: a.publicId,
+          });
+        }
+        return Array.from(map.values());
+      });
+    }
+    if (
+      /\{\{\s*agreement_(?:link|url|cover)\s*\}\}/i.test(payload.bodyHtml) ||
+      /service agreement/i.test(payload.name)
+    ) {
+      setIsAgreementEmail(true);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -201,17 +283,32 @@ export function GmailComposeModal({
       toast.error("Subject and message body are required.");
       return;
     }
+    if (missingAgreementWarning) {
+      toast.error(missingAgreementWarning);
+      return;
+    }
 
     const ccList = ccEmail
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const emailBannerStyle = buildDestinationImageInlineStyle("email_banner");
+    const inlineImgHtml = insertedImages
+      .map(
+        (img) =>
+          `<p><img src="${img.url}" alt="${img.name.replace(/"/g, "&quot;")}" style="${emailBannerStyle}border-radius:8px;" /></p>`
+      )
+      .join("");
+    const composedBodyHtml = selectedBodyHtml
+      ? `${inlineImgHtml}${selectedBodyHtml}`
+      : `${inlineImgHtml}<p>${body.trim().replace(/\n/g, "<br/>")}</p>`;
+
     sendMutation.mutate({
       toEmails: toList,
       ccEmails: ccList.length > 0 ? ccList : undefined,
       subject: subject.trim(),
-      bodyHtml: selectedBodyHtml || body.trim(),
+      bodyHtml: composedBodyHtml,
       bodyText: body.trim(),
       parentContactId,
       studentContactId,
@@ -219,6 +316,8 @@ export function GmailComposeModal({
       replyToMessageId,
       templateId: selectedTemplateId,
       portalVisible,
+      isAgreementEmail,
+      coverAssetPublicId: insertedImages[0]?.publicId ?? null,
       attachments,
       doNotServeAcknowledged: dnsAcknowledged || undefined,
     });
@@ -226,12 +325,21 @@ export function GmailComposeModal({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-2xl bg-[#061830] border border-blue-800/80 text-white shadow-2xl rounded-2xl">
+      <DialogContent
+        data-testid="gmail-compose-draft-modal"
+        className="sm:max-w-[760px] w-[95vw] max-h-[92vh] overflow-y-auto bg-[#061830] border border-blue-800/80 text-white shadow-2xl rounded-2xl"
+      >
         <DialogHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap pr-6">
             <DialogTitle className="flex items-center gap-2 text-lg font-serif font-bold text-white">
               <Mail className="w-5 h-5 text-[#F5B544]" />
-              <span>{replyThreadId ? "Reply in Gmail Conversation Thread" : "Compose Client Email (Gmail)"}</span>
+              <span>
+                {replyThreadId
+                  ? "Reply in Gmail Conversation Thread"
+                  : defaultTemplateName
+                    ? "New Email Draft"
+                    : "Compose Client Email (Gmail)"}
+              </span>
             </DialogTitle>
             <DoNotServeChannelGuard
               evaluation={composeDnsEval}
@@ -242,6 +350,14 @@ export function GmailComposeModal({
               onResolved={() => setDnsAcknowledged(true)}
             />
           </div>
+          {defaultTemplateName && (
+            <p
+              data-testid="gmail-compose-draft-source"
+              className="text-xs text-[#E5C16C] pt-1"
+            >
+              Unsent draft started from template &ldquo;{defaultTemplateName}&rdquo; — edits here do not change the master template.
+            </p>
+          )}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-3.5 pt-1 text-xs">
@@ -323,6 +439,7 @@ export function GmailComposeModal({
             <div>
               <Label className="text-xs text-blue-200 mb-1 block">Subject *</Label>
               <Input
+                data-testid="gmail-compose-subject-input"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g. IEP Evaluation Request & Next Steps"
@@ -342,25 +459,122 @@ export function GmailComposeModal({
           </div>
 
           <div>
-            <Label className="text-xs text-blue-200 mb-1 block">Message *</Label>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <Label className="text-xs text-blue-200 block">Message *</Label>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerMode("insert_image")}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#C5A059]/50 bg-[#07162B] text-[#FFE394] hover:border-[#FFE394] text-[11px] font-medium"
+                >
+                  <ImageIcon className="w-3 h-3" />
+                  Insert image
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerMode("attach_file")}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#C5A059]/50 bg-[#07162B] text-[#FFE394] hover:border-[#FFE394] text-[11px] font-medium"
+                >
+                  <Paperclip className="w-3 h-3" />
+                  Attach file
+                </button>
+              </div>
+            </div>
+            {insertedImages.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {insertedImages.map((img) => (
+                  <div
+                    key={img.publicId}
+                    className="relative group rounded-lg overflow-hidden border border-[#C5A059]/50 bg-[#020A17] w-28"
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.name}
+                      className="w-full aspect-video object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setInsertedImages((prev) =>
+                          prev.filter((i) => i.publicId !== img.publicId)
+                        )
+                      }
+                      className="absolute top-1 right-1 bg-black/75 text-white rounded-full w-4 h-4 text-[10px] leading-none flex items-center justify-center"
+                      title="Remove image"
+                    >
+                      ×
+                    </button>
+                    <p className="text-[10px] text-[#FFE394] truncate px-1.5 py-0.5">
+                      {img.name}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
             <Textarea
+              data-testid="gmail-compose-body-textarea"
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value);
+                setSelectedBodyHtml("");
+              }}
               placeholder="Write your message here..."
               className="bg-blue-950/80 border-blue-800/80 text-white rounded-xl text-xs min-h-[140px]"
               required
             />
           </div>
 
+          {/* Agreement Link Resolution & Missing Agreement Pre-Send Flag */}
+          <div className="rounded-xl border border-[#3A2C18] bg-[#05142B]/90 p-3 space-y-2">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-[#FFF4D4] select-none">
+              <input
+                type="checkbox"
+                checked={isAgreementEmail}
+                onChange={(e) => setIsAgreementEmail(e.target.checked)}
+                className="rounded border-[#C5A059]"
+              />
+              <FileSignature className="w-3.5 h-3.5 text-[#DFBE77]" />
+              <span className="font-medium">
+                Agreement email (resolve this family&apos;s agreement &amp; include &ldquo;Open your service agreement&rdquo; link)
+              </span>
+            </label>
+            {isAgreementEmail && missingAgreementWarning && (
+              <div className="rounded-lg border border-amber-500/60 bg-amber-950/50 px-3 py-2 flex items-start gap-2 text-amber-200 text-[11px]">
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-amber-100">Missing Service Agreement Flagged</p>
+                  <p>{missingAgreementWarning}</p>
+                </div>
+              </div>
+            )}
+            {isAgreementEmail && !missingAgreementWarning && agreementPrecheck?.items?.[0]?.hasAgreement && (
+              <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-1.5 flex items-center gap-2 text-emerald-200 text-[11px]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>
+                  Resolved agreement: <strong>{agreementPrecheck.items[0].agreementTitle}</strong> — cover &amp; text link will open this family&apos;s agreement.
+                </span>
+              </div>
+            )}
+          </div>
+
           {/* Attachments + Portal Visibility */}
           <div className="rounded-xl border border-blue-800/70 bg-blue-950/50 p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-                <Paperclip className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setMediaPickerMode("attach_file")}
+                  className="h-8 border-[#C5A059]/60 bg-[#07162B] text-[#FFE394] hover:bg-[#0E274A] text-xs shrink-0 gap-1.5"
+                >
+                  <Paperclip className="w-3.5 h-3.5" />
+                  Choose from Library
+                </Button>
                 <Input
                   value={attachmentName}
                   onChange={(e) => setAttachmentName(e.target.value)}
-                  placeholder="Attach document filename (e.g. DPR_Request_Letter.pdf)"
+                  placeholder="Or note filename…"
                   className="bg-[#041022] border-blue-800/80 text-white rounded-lg text-xs h-8"
                 />
                 <Button
@@ -382,7 +596,7 @@ export function GmailComposeModal({
                   }}
                   className="h-8 border-blue-700 text-blue-200 hover:bg-blue-900/50 text-xs shrink-0"
                 >
-                  Attach
+                  Add
                 </Button>
               </div>
 
@@ -448,7 +662,7 @@ export function GmailComposeModal({
               </Button>
               <Button
                 type="submit"
-                disabled={sendMutation.isPending}
+                disabled={sendMutation.isPending || Boolean(missingAgreementWarning)}
                 className="bg-[#F5B544] hover:bg-[#F5B544]/90 text-slate-950 font-bold rounded-xl text-xs gap-1.5"
               >
                 {sendMutation.isPending ? (
@@ -461,6 +675,40 @@ export function GmailComposeModal({
             </div>
           </DialogFooter>
         </form>
+
+        <MediaLibraryPickerModal
+          open={mediaPickerMode !== null}
+          onClose={() => setMediaPickerMode(null)}
+          mode={mediaPickerMode || "insert_image"}
+          cropPreset={mediaPickerMode === "insert_image" ? "email_banner" : "natural"}
+          multiple={mediaPickerMode === "attach_file"}
+          onSelect={(picked) => {
+            if (mediaPickerMode === "insert_image" && picked[0]) {
+              setInsertedImages((prev) =>
+                prev.some((i) => i.publicId === picked[0].publicId)
+                  ? prev
+                  : [...prev, picked[0]]
+              );
+              toast.success(`Inserted "${picked[0].name}" without losing your draft`);
+            } else if (mediaPickerMode === "attach_file") {
+              setAttachments((prev) => {
+                const map = new Map(prev.map((a) => [a.mediaPublicId || a.id, a]));
+                for (const a of picked) {
+                  map.set(a.publicId, {
+                    id: `media-${a.publicId}`,
+                    fileName: a.name,
+                    mimeType: a.mimeType,
+                    sizeBytes: a.fileSize,
+                    url: a.url,
+                    mediaPublicId: a.publicId,
+                  });
+                }
+                return Array.from(map.values());
+              });
+              toast.success(`Attached ${picked.length} file(s) from Media Library`);
+            }
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -738,11 +986,10 @@ export function GmailThreadViewerModal({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                              msg.direction === "outbound"
+                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${msg.direction === "outbound"
                                 ? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
                                 : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            }`}
+                              }`}
                           >
                             {msg.direction === "outbound" ? "Outgoing" : "Incoming"}
                           </span>

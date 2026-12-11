@@ -437,7 +437,7 @@ export function buildMasterNavItems(projectLabelPlural: string, projectIcon: Rea
     {
       id: "documents",
       icon: FileSignature,
-      label: "Documents",
+      label: "Agreements",
       path: "/agreements",
       isActive: (loc) => loc === "/agreements" || loc === "/contracts" || loc.startsWith("/smart-files") || loc === "/invoices",
     },

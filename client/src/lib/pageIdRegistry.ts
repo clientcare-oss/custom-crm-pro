@@ -57,6 +57,8 @@ export const PAGE_IDS: Record<string, PageIdInfo> = {
   "/tools/waypoint-places": { id: "PG-010-PLC", name: "Waypoint Places", category: "Tools", description: "Family relocation intelligence platform, Georgia MapLibre/PMTiles explorer, and Places Studio" },
   "/waypoint-places": { id: "PG-010-PLC", name: "Waypoint Places Explorer", category: "Tools", description: "Independently deployable public Waypoint Places family relocation intelligence explorer" },
   "/tools/voyage-recorder": { id: "PG-010-REC", name: "Voyage Meeting Recorder", category: "Tools" },
+  "/tools/media-library": { id: "PG-010-MED", name: "Company Media Library", category: "Tools", description: "Company-specific media gallery with folders, subfolders, multi-file upload, and shared picker for emails and agreements" },
+  "/media-library": { id: "PG-010-MED", name: "Company Media Library", category: "Tools", description: "Company-specific media gallery with folders, subfolders, multi-file upload, and shared picker for emails and agreements" },
   "/tools/worksheet-builder": { id: "PG-010-WS", name: "Worksheet Studio", category: "Tools" },
   "/tools/iep-comparator": { id: "PG-010-IEP", name: "IEP Comparator", category: "Tools" },
   "/tools/pwn-decoder": { id: "PG-010-PWN", name: "🧭 PWN Decoder", category: "Tools", description: "Decode what the district proposed, refused, explained, and may have missed" },
@@ -96,6 +98,7 @@ export const PAGE_IDS: Record<string, PageIdInfo> = {
   // Special Advocacy Engines
   "/state-complaint-builder": { id: "PG-020", name: "State Complaint Builder", category: "Advocacy" },
   "/tools/state-complaint-builder": { id: "PG-020", name: "State Complaint Builder", category: "Advocacy" },
+  "/tools/state-complaint-builder?tab=forms": { id: "PG-020-FRM", name: "State Complaint Forms", category: "Advocacy", description: "50-state official complaint forms reference desk, source verification, and version comparison" },
   "/brain-dump": { id: "PG-021", name: "My Notes & Company Notes", category: "Productivity", description: "Business thinking space, Wall & List views, and company notes" },
   "/notes": { id: "PG-021", name: "My Notes", category: "Productivity" },
   "/bill-guardian": { id: "PG-022", name: "Bill Guardian", category: "Billing" },
