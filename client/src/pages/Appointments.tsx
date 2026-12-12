@@ -9,8 +9,9 @@ import { Calendar, Clock, ExternalLink, MapPin, Plus, Trash2, User, Video, X, Ba
 import { Checkbox } from "@/components/ui/checkbox";
 import VoiceTextarea from "@/components/VoiceTextarea";
 import VoiceInput from "@/components/VoiceInput";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
+import { serializeAppointmentDescription } from "@shared/appointmentClientMessage";
 import CalendarView, { CalendarViewMode, CalendarScope, CalendarLayerFilters } from "@/components/CalendarView";
 import ReassignAppointmentModal from "@/components/calendar/ReassignAppointmentModal";
 import StaffStatusManagerModal from "@/components/calendar/StaffStatusManagerModal";
@@ -33,11 +34,14 @@ import CalendarBottomConsole, {
 } from "@/components/calendar/CalendarBottomConsole";
 import { ScopedErrorBoundary } from "@/components/ScopedErrorBoundary";
 import PageIdBadge from "@/components/PageIdBadge";
+import { SchedulingTicket, TicketConfirmedPayload } from "@/components/calendar/ticket/SchedulingTicket";
+import type { CalendarDraftPreview } from "@/components/calendar/CalendarPaperEventItem";
 import type { OperationalBlock } from "../../../drizzle/schema";
 import { WaypointWaveIcon } from "@/components/portal/WaypointWavyBackdrop";
 import { cn } from "@/lib/utils";
 import "@/styles/admiraltyBridge.css";
 import "@/styles/calendarRealistic.css";
+import "@/styles/calendarTicketExperience.css";
 import type { CalendarOrbCategoryKey } from "@/components/calendar/calendarCategoryHelpers";
 import {
   formatDualTimes,
@@ -108,11 +112,13 @@ export default function Appointments() {
       : "month";
   const initialScope = (searchParams.get("scope") as CalendarScope) || "my";
   const initialFilter = searchParams.get("advocate") || "all";
+  const initialIsDispatchShortcut =
+    searchParams.get("tab") === "dispatch" && searchParams.get("legacy") !== "1";
   const initialTab = searchParams.get("tab") === "coverage"
     ? "coverage"
     : searchParams.get("tab") === "session-types" || searchParams.get("tab") === "scheduler"
     ? "session-types"
-    : searchParams.get("tab") === "dispatch"
+    : searchParams.get("tab") === "dispatch" && searchParams.get("legacy") === "1"
     ? "dispatch"
     : "calendar";
 
@@ -274,12 +280,74 @@ export default function Appointments() {
   const [scheduleModalTime, setScheduleModalTime] = useState<string>("10:00");
   const [scheduleModalAction, setScheduleModalAction] = useState<ScheduleActionType | undefined>(undefined);
 
+  // Floating Brass-Clipped Scheduling Ticket & Live Watercolor Draft State
+  const [isTicketOpen, setIsTicketOpen] = useState<boolean>(initialIsDispatchShortcut);
+  const [ticketActiveDate, setTicketActiveDate] = useState<Date>(() => new Date());
+  const [draftPreview, setDraftPreview] = useState<CalendarDraftPreview | null>(null);
+  const [recentlyConfirmedKeys, setRecentlyConfirmedKeys] = useState<Set<string>>(() => new Set());
+  const eraseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (eraseTimerRef.current) clearTimeout(eraseTimerRef.current);
+      if (confirmTimerRef.current) clearTimeout(confirmTimerRef.current);
+    };
+  }, []);
+
+  const triggerConfirmedSettleAnimation = useCallback((keys: string[]) => {
+    if (confirmTimerRef.current) clearTimeout(confirmTimerRef.current);
+    setRecentlyConfirmedKeys(new Set(keys));
+    confirmTimerRef.current = setTimeout(() => {
+      setRecentlyConfirmedKeys(new Set());
+    }, 1100);
+  }, []);
+
   const handleOpenSchedule = (date?: Date, time?: string, action?: ScheduleActionType) => {
-    setScheduleModalDate(date || selectedDate);
+    if (eraseTimerRef.current) {
+      clearTimeout(eraseTimerRef.current);
+      eraseTimerRef.current = null;
+    }
+    const targetDate = date || selectedDate;
+    setScheduleModalDate(targetDate);
+    setTicketActiveDate(targetDate);
     if (time) setScheduleModalTime(time);
-    setScheduleModalAction(action);
-    handleTabChange("dispatch");
+    // If ticket is already open and user simply clicked another date on the calendar,
+    // move the draft & ticket smoothly without resetting mode or losing entered form fields!
+    if (!isTicketOpen || action !== undefined) {
+      setScheduleModalAction(action);
+    }
+    setSelectedApt(null);
+    if (activeTab !== "calendar") {
+      handleTabChange("calendar");
+    }
+    setIsTicketOpen(true);
   };
+
+  const handleCancelTicket = useCallback(() => {
+    setIsTicketOpen(false);
+    setDraftPreview((prev) => (prev ? { ...prev, phase: "erasing" } : null));
+    if (eraseTimerRef.current) clearTimeout(eraseTimerRef.current);
+    eraseTimerRef.current = setTimeout(() => {
+      setDraftPreview(null);
+    }, 340);
+  }, []);
+
+  const handleTicketConfirmedSuccess = useCallback(
+    (payload: TicketConfirmedPayload) => {
+      setIsTicketOpen(false);
+      setDraftPreview(null);
+      if (payload.mode !== "HOLDS") {
+        const settleKeys = [`${payload.dateStr}|${payload.title}`, `${payload.dateStr}|*`];
+        if (payload.appointmentId) settleKeys.push(String(payload.appointmentId));
+        triggerConfirmedSettleAnimation(settleKeys);
+      }
+      refetch();
+      refetchUnified();
+      refetchOperationalBlocks();
+    },
+    [triggerConfirmedSettleAnimation]
+  );
 
   const { data: appointments = [], refetch } = trpc.appointments.list.useQuery(undefined, {
     refetchOnWindowFocus: false,
@@ -610,7 +678,10 @@ export default function Appointments() {
         assignedAdvocateName: "Byron Honea",
         status: "Confirmed",
         videoLink: "https://clayton-k12-ga-us.zoom.us/j/4762059781?omn=99514604640",
-        description: "Please log on 5 minutes early so we can do a quick pre-meeting check.\n<!--WAYPOINT_INTERNAL_NOTES-->\nReview OT evaluation and push for 2x30 pull-out sensory support.",
+        description: serializeAppointmentDescription(
+          "Please log on 5 minutes early so we can do a quick pre-meeting check.",
+          "Review OT evaluation and push for 2x30 pull-out sensory support."
+        ),
         startTime: new Date(y, m, d, 9, 0, 0),
         endTime: new Date(y, m, d, 10, 0, 0),
         clientTimeZone: "America/New_York",
@@ -650,7 +721,10 @@ export default function Appointments() {
         meetingType: "1:1 with Advocate",
         assignedAdvocateName: "Byron Honea",
         status: "Confirmed",
-        description: "Meeting link pending. Please forward the virtual meeting link to Waypoint Advocates as soon as the school sends it to you. Please do not assume the school will send it directly to us.\n<!--WAYPOINT_INTERNAL_NOTES-->\nAwaiting Microsoft Teams invite from Fulton County IEP chair.",
+        description: serializeAppointmentDescription(
+          "Meeting link pending. Please forward the virtual meeting link to Waypoint Advocates as soon as the school sends it to you. Please do not assume the school will send it directly to us.",
+          "Awaiting Microsoft Teams invite from Fulton County IEP chair."
+        ),
         startTime: new Date(y, m, d, 10, 30, 0),
         endTime: new Date(y, m, d, 11, 30, 0),
         clientTimeZone: "America/New_York",
@@ -705,10 +779,20 @@ export default function Appointments() {
   const [showCanceled, setShowCanceled] = useState<boolean>(false);
 
   const confirmSlotMutation = trpc.proposedMeetings.confirm.useMutation({
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       toast.success(
         `Meeting Confirmed! ${data.releasedCount} other proposed hold(s) released automatically.`
       );
+      const settleKeys: string[] = [];
+      if (data?.confirmedAppointmentId) settleKeys.push(String(data.confirmedAppointmentId));
+      if (data?.confirmedStartTime) {
+        const d = new Date(data.confirmedStartTime);
+        if (!isNaN(d.getTime())) {
+          const pad = (n: number) => String(n).padStart(2, "0");
+          settleKeys.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}|*`);
+        }
+      }
+      if (settleKeys.length > 0) triggerConfirmedSettleAnimation(settleKeys);
       refetch();
       refetchUnified();
     },
@@ -857,11 +941,12 @@ export default function Appointments() {
           onDateChange={setSelectedDate}
           activeNavTab={activeTab}
           onNavTabChange={(tab) => {
-            if (
+            if (tab === "dispatch") {
+              handleOpenSchedule(selectedDate);
+            } else if (
               tab === "coverage" ||
               tab === "session-types" ||
-              tab === "calendar" ||
-              tab === "dispatch"
+              tab === "calendar"
             ) {
               handleTabChange(tab);
             } else if (tab === "availability") {
@@ -917,10 +1002,10 @@ export default function Appointments() {
           }}
         />
 
-        {/* ── Under-Header Body Area: Aligned Flush With Controls Deck ── */}
+        {/* ── Under-Header Body Area: Aligned Flush With Controls Deck (~24px outer margins) ── */}
         <div className="w-full flex-1 relative z-10">
           <div className="w-full min-h-full">
-            <div className="px-5 sm:px-8 lg:px-12 pt-1 pb-8 space-y-5 max-w-[1460px] mx-auto">
+            <div className="px-4 sm:px-6 pt-0.5 pb-8 space-y-5 w-full mx-auto">
 
         {/* ── Slide-Out Appointment Detail Drawer (PG-007) ── */}
         <AppointmentDetailDrawer
@@ -1313,6 +1398,8 @@ export default function Appointments() {
                 if ((apt as any).isHold || (apt as any).proposedMeetingId) {
                   setActiveProposedMeetingId((apt as any).proposedMeetingId);
                 } else {
+                  setIsTicketOpen(false);
+                  setDraftPreview(null);
                   setSelectedApt(apt as Appointment);
                 }
               }}
@@ -1325,8 +1412,32 @@ export default function Appointments() {
               layerFilters={layerFilters}
               activeCategoryFilter={activeCategoryFilter}
               hideHeaderAndControls={true}
+              draftPreview={draftPreview}
+              recentlyConfirmedKeys={recentlyConfirmedKeys}
             />
           </div>
+
+          {/* ── Floating Brass-Clipped Scheduling Ticket (Over Live Calendar) ── */}
+          <SchedulingTicket
+            isOpen={isTicketOpen}
+            activeDate={ticketActiveDate}
+            initialTime={scheduleModalTime}
+            defaultAction={scheduleModalAction}
+            advocateList={staffList}
+            defaultAdvocateName={user?.name || "Byron Honea"}
+            onDraftPreviewChange={setDraftPreview}
+            onConfirmedSuccess={handleTicketConfirmedSuccess}
+            onRequestCancel={handleCancelTicket}
+            onDateEditedInTicket={(d) => {
+              setTicketActiveDate(d);
+              if (
+                d.getFullYear() !== selectedDate.getFullYear() ||
+                d.getMonth() !== selectedDate.getMonth()
+              ) {
+                setSelectedDate(d);
+              }
+            }}
+          />
 
           {/* ── BOTTOM DUAL CONSOLE (Today's Appts Tabs + Tentative Hold Manager + Availability Blocks) ── */}
           <div id="bottom-console-anchor" className="pt-2">
@@ -1414,7 +1525,10 @@ export default function Appointments() {
         proposedMeetingId={activeProposedMeetingId}
         isOpen={Boolean(activeProposedMeetingId)}
         onClose={() => setActiveProposedMeetingId(null)}
-        onSuccess={() => {
+        onSuccess={(confirmedDateStr) => {
+          if (confirmedDateStr) {
+            triggerConfirmedSettleAnimation([`${confirmedDateStr}|*`]);
+          }
           refetch();
           refetchUnified();
         }}

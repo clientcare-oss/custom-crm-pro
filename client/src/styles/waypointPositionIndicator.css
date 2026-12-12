@@ -1,0 +1,155 @@
+/* ============================================================================
+   client/src/styles/waypointPositionIndicator.css
+   CRM-Wide Signature Component: WaypointPositionIndicator
+   Dimensional aged brushed champagne-brass triangular pointer, mounting
+   carriage, narrow recessed vertical guide, and realistic contact shadow.
+   ============================================================================ */
+
+.wpi-rail {
+  position: relative;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+}
+
+.wpi-rail--recessed-navy {
+  width: 24px;
+}
+
+/* When hosted inside Waypoint Document Holder's dedicated 56px mechanical track */
+.wp-marker-rail .wpi-rail {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wp-marker-rail .wpi-guide-groove {
+  top: 16px;
+  bottom: 16px;
+  width: 9px;
+}
+
+.wp-marker-rail .wpi-guide-rod {
+  top: 20px;
+  bottom: 20px;
+  width: 3px;
+}
+
+.wpi-rail--brass-rod {
+  width: 26px;
+}
+
+.wpi-rail--receipt-margin {
+  width: 22px;
+}
+
+.wpi-guide-groove {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #020814 0%, #081529 52%, #020814 100%);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.92),
+    1px 0 0 rgba(235, 205, 134, 0.2);
+}
+
+.wpi-guide-rod {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #6e5019 0%,
+    #f2d896 46%,
+    #b68d3f 78%,
+    #523910 100%
+  );
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.65);
+}
+
+.wpi-rail--receipt-margin .wpi-guide-groove {
+  width: 3px;
+  background: rgba(94, 68, 22, 0.25);
+  box-shadow: none;
+}
+
+.wpi-rail--receipt-margin .wpi-guide-rod {
+  width: 1.5px;
+  background: linear-gradient(180deg, #c6a054 0%, #906c29 100%);
+}
+
+/* Moving Mechanical Brass Pointer + Mounting Carriage */
+.wpi-pointer {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 3px 5px rgba(0, 4, 14, 0.78));
+}
+
+.wpi-pointer--glide {
+  transition:
+    transform 215ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease;
+}
+
+.wpi-pointer--instant {
+  transition: opacity 120ms ease;
+}
+
+/* Machined Brass Mounting Carriage riding the vertical rail */
+.wpi-carriage {
+  width: 6px;
+  border-radius: 2px;
+  margin-right: -2px;
+  background: linear-gradient(180deg, #f6e1a6 0%, #c89f4e 48%, #735218 100%);
+  border: 1px solid #4a330c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 234, 0.78),
+    0 2px 4px rgba(0, 0, 0, 0.7);
+}
+
+.wpi-pointer--small .wpi-carriage {
+  height: 16px;
+}
+
+.wpi-pointer--standard .wpi-carriage {
+  height: 22px;
+}
+
+.wpi-pointer--large .wpi-carriage {
+  height: 30px;
+}
+
+/* Dimensional Triangular Brass Tip */
+.wpi-tip-svg {
+  display: block;
+  overflow: visible;
+}
+
+.wpi-tip-img {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wpi-pointer--glide,
+  .wpi-pointer--instant {
+    transition: none !important;
+  }
+}

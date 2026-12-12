@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
+import { adminProcedure, router, staffProcedure } from "../_core/trpc";
+import { encryptCompanySecret, maskCompanySecret } from "../_core/credentialVault";
+import { resolveAuthenticatedCompanyId } from "../services/aiPrivacy/orgAuth";
 import {
   deleteMycoSpore,
   listMycoSpores,
@@ -23,11 +25,22 @@ const sporeKindSchema = z.enum([
 ]);
 
 export const mycoRouter = router({
-  getStatus: protectedProcedure.query(async () => {
-    return await getMycoIntegrationOverview(1);
+  getStatus: staffProcedure.query(async () => {
+    const overview = await getMycoIntegrationOverview(1);
+    if (overview?.config && (overview.config as any).webhookSecret) {
+      return {
+        ...overview,
+        config: {
+          ...overview.config,
+          webhookSecret: maskCompanySecret((overview.config as any).webhookSecret),
+          webhookSecretConfigured: true,
+        },
+      };
+    }
+    return overview;
   }),
 
-  saveConfig: protectedProcedure
+  saveConfig: adminProcedure
     .input(
       z.object({
         enabled: z.boolean().optional(),
@@ -40,11 +53,22 @@ export const mycoRouter = router({
         autoSyncMeetings: z.boolean().optional(),
       })
     )
-    .mutation(async ({ input }) => {
-      return await saveMycoConfig(1, input);
+    .mutation(async ({ input, ctx }) => {
+      const companyId = resolveAuthenticatedCompanyId(ctx.user);
+      const safeInput = { ...input };
+      if (safeInput.webhookSecret && !safeInput.webhookSecret.includes("••••")) {
+        safeInput.webhookSecret = encryptCompanySecret(companyId, safeInput.webhookSecret).encrypted;
+      } else if (safeInput.webhookSecret?.includes("••••")) {
+        delete safeInput.webhookSecret;
+      }
+      const saved = await saveMycoConfig(1, safeInput);
+      return {
+        ...saved,
+        webhookSecret: saved?.webhookSecret ? maskCompanySecret(saved.webhookSecret) : "",
+      };
     }),
 
-  listSpores: protectedProcedure
+  listSpores: staffProcedure
     .input(
       z
         .object({
@@ -63,7 +87,7 @@ export const mycoRouter = router({
       });
     }),
 
-  createSpore: protectedProcedure
+  createSpore: staffProcedure
     .input(
       z.object({
         kind: sporeKindSchema.default("discovery"),
@@ -96,19 +120,19 @@ export const mycoRouter = router({
       });
     }),
 
-  deleteSpore: protectedProcedure
+  deleteSpore: adminProcedure
     .input(z.object({ sporeId: z.string().min(1) }))
     .mutation(async ({ input }) => {
       const deleted = await deleteMycoSpore(1, input.sporeId);
       return { ok: deleted };
     }),
 
-  syncCrmSnapshot: protectedProcedure.mutation(async ({ ctx }) => {
+  syncCrmSnapshot: adminProcedure.mutation(async ({ ctx }) => {
     const actorName = ctx.user?.name || ctx.user?.email || "Byron Honea";
     return await captureCrmSnapshotToMyco(1, actorName);
   }),
 
-  simulateWebhook: protectedProcedure
+  simulateWebhook: adminProcedure
     .input(
       z.object({
         event: z.string().default("spore.created"),

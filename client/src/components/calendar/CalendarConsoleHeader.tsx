@@ -250,363 +250,446 @@ export default function CalendarConsoleHeader({
         <div className="wp-cal-shelf-cast-shadow" aria-hidden="true" />
       </div>
 
-      {/* ── 2. REVISED MATTE-NAVY & RESTRAINED BRUSHED-GOLD CONTROLS DECK (Starts strictly below the wooden shelf) ── */}
+      {/* ── 2. REFERENCE-FIDELITY BELOW-SHELF CONTROLS DECK (Image 2 — Starts strictly below wooden shelf) ── */}
       <div
         data-testid="calendar-controls-below-shelf"
-        className="relative z-20 max-w-[1460px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-1 pb-1"
+        className="relative z-20 w-full mx-auto px-4 sm:px-6 pt-2 pb-2"
       >
-        <div className="flex flex-col gap-1.5">
-          {/* ── ROW 1: Compact Matte-Navy Command Toolbar (Inset clears hanging ivy leaf tips cleanly) ── */}
+        <div className="flex flex-col gap-2">
+          {/* ── ROW 1: Approved 4-Button Machined Navy & Champagne-Gold Toolbar (Inset clears hanging ivy cleanly!) ── */}
           <div
             data-testid="calendar-toolbar-row"
-            className="flex items-center justify-between gap-2 flex-wrap py-0.5 px-2 sm:px-4 lg:px-6"
+            className="flex items-center justify-between gap-2 sm:gap-3 flex-wrap lg:flex-nowrap py-0.5 px-4 sm:px-14 lg:px-[88px] xl:px-[96px]"
           >
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              {/* Calendar / Sub-page Return Pill (always keeps switching back to Calendar effortless) */}
-              {!isCalendarTabActive && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => onNavTabChange("calendar")}
-                    className="wp-cal-matte-btn inline-flex items-center gap-1.5 rounded-[8px] px-3 h-8 text-[12.5px] font-serif font-semibold cursor-pointer whitespace-nowrap"
-                  >
-                    <CalendarIcon className="h-3.5 w-3.5 text-[#DFBE77] shrink-0" />
-                    <span>Calendar</span>
-                  </button>
-                  <span aria-hidden="true" className="wp-cal-hairline-divider hidden sm:inline-block" />
-                </>
-              )}
-
-              {/* Scope & Views Dropdown: My Schedule / Team Schedule + Desks & Operations */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    data-testid="calendar-scope-dropdown"
-                    className="wp-cal-matte-btn inline-flex items-center gap-2 rounded-[8px] px-3.5 h-8 text-[13px] font-serif font-semibold cursor-pointer whitespace-nowrap"
-                    title="Switch between My Schedule & Team Schedule, or open scheduling consoles"
-                  >
-                    <CalendarIcon className="h-3.5 w-3.5 text-[#DFBE77] shrink-0" />
-                    <span>{scopeBadgeLabel}</span>
-                    <ChevronDown className="h-3.5 w-3.5 text-[#DFBE77] opacity-90 shrink-0" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  className="adm-cal-dropdown w-64 text-[#FAF6EC] rounded-xl p-2 space-y-1 z-50"
-                >
-                  <div className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider px-2 py-1 font-bold border-b border-white/10">
-                    Schedule Scope Filter
-                  </div>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      onNavTabChange("calendar");
-                      onScopeChange?.("all");
-                      onAdvocateFilterChange?.("all");
-                    }}
-                    className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Users className="h-3.5 w-3.5 text-[#ECC97B]" />
-                      <span>Team Schedule (All Staff)</span>
-                    </div>
-                    {scope === "all" && activeNavTab === "calendar" && (
-                      <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      onNavTabChange("calendar");
-                      onScopeChange?.("my");
-                    }}
-                    className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
-                  >
-                    <div className="flex items-center gap-2">
-                      <CalendarIcon className="h-3.5 w-3.5 text-[#ECC97B]" />
-                      <span>My Schedule (Byron)</span>
-                    </div>
-                    {scope === "my" && activeNavTab === "calendar" && (
-                      <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
-                    )}
-                  </DropdownMenuItem>
-
-                  <div className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider px-2 pt-2 pb-1 font-bold border-t border-b border-white/10 mt-1">
-                    Desks &amp; Consoles
-                  </div>
-                  <DropdownMenuItem
-                    onClick={() => onNavTabChange("dispatch")}
-                    className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="h-3.5 w-3.5 text-[#ECC97B]" />
-                      <span>Schedule Dispatch Desk</span>
-                    </div>
-                    {activeNavTab === "dispatch" && (
-                      <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => onNavTabChange("session-types")}
-                    className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-3.5 w-3.5 text-[#ECC97B]" />
-                      <span>Session Types (PG-008)</span>
-                    </div>
-                    {activeNavTab === "session-types" && (
-                      <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      onNavTabChange("requests");
-                      const el = document.getElementById("bottom-console-anchor");
-                      if (el) el.scrollIntoView({ behavior: "smooth" });
-                    }}
-                    className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Briefcase className="h-3.5 w-3.5 text-[#ECC97B]" />
-                      <span>Scheduling Requests</span>
-                    </div>
-                    <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-mono font-extrabold text-white shadow-sm">
-                      {stats.pendingRequestsCount || 3}
-                    </span>
-                  </DropdownMenuItem>
-
-                  <div className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider px-2 pt-2 pb-1 font-bold border-t border-b border-white/10 mt-1">
-                    Operations &amp; Working Hours
-                  </div>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      onNavTabChange("availability");
-                      onOpenAvailabilityClick?.();
-                    }}
-                    className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center gap-2 p-2 rounded-lg"
-                  >
-                    <Clock className="h-3.5 w-3.5 text-cyan-400" />
-                    <span>Availability &amp; Time Blocks</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      onNavTabChange("closures");
-                      onOpenClosuresClick?.();
-                    }}
-                    className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center gap-2 p-2 rounded-lg"
-                  >
-                    <Building2 className="h-3.5 w-3.5 text-orange-400" />
-                    <span>Holidays &amp; Office Closures</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <span aria-hidden="true" className="wp-cal-hairline-divider hidden sm:inline-block" />
-
-              {/* Session Types Button */}
-              <button
-                type="button"
-                data-testid="calendar-session-types-btn"
-                onClick={() =>
-                  onNavTabChange(activeNavTab === "session-types" ? "calendar" : "session-types")
-                }
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-[8px] px-3.5 h-8 text-[13px] font-serif font-semibold cursor-pointer whitespace-nowrap",
-                  activeNavTab === "session-types"
-                    ? "wp-cal-matte-brass-btn font-bold"
-                    : "wp-cal-matte-btn"
-                )}
-                title="Configure Session Types & Durations (1:1 Advocate 1 hr, IEP 3 hrs, etc.)"
-              >
-                <Layers
-                  className={cn(
-                    "h-3.5 w-3.5 shrink-0",
-                    activeNavTab === "session-types" ? "text-[#140E05]" : "text-[#DFBE77]"
-                  )}
-                />
-                <span>Session Types</span>
-              </button>
-
-              {activeNavTab === "dispatch" && (
+            {/* Optional quick return button when viewing Dispatch / Session Types */}
+            {!isCalendarTabActive && (
+              <>
                 <button
                   type="button"
                   onClick={() => onNavTabChange("calendar")}
-                  className="wp-cal-matte-brass-btn inline-flex items-center gap-1.5 rounded-[8px] px-3 h-8 text-xs font-serif font-bold cursor-pointer whitespace-nowrap"
-                  title="Click to return to Calendar"
+                  className="wp-cal-matte-btn inline-flex items-center justify-center gap-2 rounded-[8px] px-4 h-[38px] text-[14px] font-serif font-semibold cursor-pointer whitespace-nowrap"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[#140E05]" />
-                  <span>Schedule Dispatch</span>
-                  <span className="ml-0.5 text-[10px] opacity-80">✕</span>
+                  <CalendarIcon className="h-4 w-4 text-[#DFBE77] shrink-0" />
+                  <span>Calendar</span>
                 </button>
-              )}
+                <span aria-hidden="true" className="wp-cal-hairline-divider hidden md:inline-block" />
+              </>
+            )}
 
-              <span aria-hidden="true" className="wp-cal-hairline-divider hidden sm:inline-block" />
-
-              {/* Distinct All Advocates Selector (Preserved separately from My Schedule scope) */}
-              <Select
-                value={normalizedAdvocateValue}
-                onValueChange={(val) => onAdvocateFilterChange?.(val)}
+            {/* 1. My Schedule ⌄ */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  data-testid="calendar-scope-dropdown"
+                  className="wp-cal-matte-btn inline-flex items-center justify-center gap-2.5 rounded-[8px] px-5 h-[38px] min-w-[168px] text-[14.5px] font-serif font-semibold cursor-pointer whitespace-nowrap"
+                  title="Switch between My Schedule & Team Schedule, or open scheduling consoles"
+                >
+                  <CalendarIcon className="h-4 w-4 text-[#DFBE77] shrink-0" />
+                  <span>{scopeBadgeLabel}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#DFBE77] opacity-90 shrink-0" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="adm-cal-dropdown w-64 text-[#FAF6EC] rounded-xl p-2 space-y-1 z-50"
               >
-                <SelectTrigger
-                  data-testid="calendar-advocates-select"
-                  className="wp-cal-matte-btn h-8 text-[12.5px] font-serif font-semibold text-[#F4ECDA] rounded-[8px] px-3 min-w-[144px] w-auto shrink-0"
+                <div className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider px-2 py-1 font-bold border-b border-white/10">
+                  Schedule Scope Filter
+                </div>
+                <DropdownMenuItem
+                  onClick={() => {
+                    onNavTabChange("calendar");
+                    onScopeChange?.("all");
+                    onAdvocateFilterChange?.("all");
+                  }}
+                  className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
                 >
-                  <div className="flex items-center gap-1.5 truncate">
-                    <Users className="h-3.5 w-3.5 text-[#DFBE77] shrink-0" />
-                    <span className="truncate">
-                      {normalizedAdvocateValue === "all" ? "All Advocates" : normalizedAdvocateValue}
-                    </span>
+                  <div className="flex items-center gap-2">
+                    <Users className="h-3.5 w-3.5 text-[#ECC97B]" />
+                    <span>Team Schedule (All Staff)</span>
                   </div>
-                </SelectTrigger>
-                <SelectContent className="adm-cal-dropdown text-[#FAF6EC] rounded-xl z-50">
-                  <SelectItem value="all">All Advocates</SelectItem>
-                  {advocateList.map((adv) => (
-                    <SelectItem key={adv.id} value={adv.name}>
-                      {adv.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <span aria-hidden="true" className="wp-cal-hairline-divider hidden sm:inline-block" />
-
-              {/* Filters & Layer Display Settings Dropdown */}
-              <DropdownMenu open={isLayerMenuOpen} onOpenChange={setIsLayerMenuOpen}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    data-testid="calendar-filters-btn"
-                    className="wp-cal-matte-btn inline-flex items-center gap-1.5 rounded-[8px] px-3.5 h-8 text-[13px] font-serif font-semibold cursor-pointer whitespace-nowrap"
-                    title="Calendar Layer Filters & Display Settings"
-                    aria-label="Calendar Layer Filters and Settings"
-                  >
-                    <Filter className="h-3.5 w-3.5 text-[#DFBE77] shrink-0" />
-                    <span>Filters</span>
-                    <Settings className="h-3 w-3 text-[#C6B697] opacity-80 shrink-0" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="adm-cal-dropdown w-56 text-[#FAF6EC] rounded-xl p-2 space-y-1 z-50"
-                >
-                  <div className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider px-2 py-1 font-bold border-b border-white/10">
-                    Layer Display Filters
-                  </div>
-                  {layerFilters && onLayerFiltersChange && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onLayerFiltersChange({
-                            ...layerFilters,
-                            showAppointments: !layerFilters.showAppointments,
-                          })
-                        }
-                        className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
-                      >
-                        <span>Appointments</span>
-                        {layerFilters.showAppointments && <Check className="h-3.5 w-3.5 text-emerald-400" />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onLayerFiltersChange({
-                            ...layerFilters,
-                            showProposedHolds: !layerFilters.showProposedHolds,
-                          })
-                        }
-                        className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
-                      >
-                        <span>Tentative Holds</span>
-                        {layerFilters.showProposedHolds && <Check className="h-3.5 w-3.5 text-amber-400" />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onLayerFiltersChange({
-                            ...layerFilters,
-                            showClosures: !layerFilters.showClosures,
-                          })
-                        }
-                        className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
-                      >
-                        <span>Office Closures</span>
-                        {layerFilters.showClosures && <Check className="h-3.5 w-3.5 text-rose-400" />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onLayerFiltersChange({
-                            ...layerFilters,
-                            showPto: !layerFilters.showPto,
-                          })
-                        }
-                        className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
-                      >
-                        <span>Staff PTO</span>
-                        {layerFilters.showPto && <Check className="h-3.5 w-3.5 text-blue-400" />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onLayerFiltersChange({
-                            ...layerFilters,
-                            showInternalEvents: !layerFilters.showInternalEvents,
-                          })
-                        }
-                        className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
-                      >
-                        <span>Internal Work</span>
-                        {layerFilters.showInternalEvents && <Check className="h-3.5 w-3.5 text-purple-400" />}
-                      </button>
-                      <div className="border-t border-white/10 my-1" />
-                      {onToggleShowWeekends && (
-                        <button
-                          type="button"
-                          onClick={() => onToggleShowWeekends(!showWeekends)}
-                          className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
-                        >
-                          <span>Show Weekends</span>
-                          {showWeekends && <Check className="h-3.5 w-3.5 text-[#ECC97B]" />}
-                        </button>
-                      )}
-                      {onToggleShowCanceled && (
-                        <button
-                          type="button"
-                          onClick={() => onToggleShowCanceled(!showCanceled)}
-                          className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
-                        >
-                          <span>Show Canceled</span>
-                          {showCanceled && <Check className="h-3.5 w-3.5 text-[#ECC97B]" />}
-                        </button>
-                      )}
-                      {onToggleLegend && (
-                        <button
-                          type="button"
-                          onClick={onToggleLegend}
-                          className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
-                        >
-                          <span>Extended Pattern Key</span>
-                          {isLegendOpen && <Check className="h-3.5 w-3.5 text-[#ECC97B]" />}
-                        </button>
-                      )}
-                    </>
+                  {scope === "all" && activeNavTab === "calendar" && (
+                    <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
                   )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    onNavTabChange("calendar");
+                    onScopeChange?.("my");
+                  }}
+                  className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
+                >
+                  <div className="flex items-center gap-2">
+                    <CalendarIcon className="h-3.5 w-3.5 text-[#ECC97B]" />
+                    <span>My Schedule (Byron)</span>
+                  </div>
+                  {scope === "my" && activeNavTab === "calendar" && (
+                    <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
+                  )}
+                </DropdownMenuItem>
 
-            {/* Far Right: Restrained Brushed-Gold + Schedule ⌄ Button */}
+                <div className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider px-2 pt-2 pb-1 font-bold border-t border-b border-white/10 mt-1">
+                  Desks &amp; Consoles
+                </div>
+                <DropdownMenuItem
+                  onClick={() => onNavTabChange("dispatch")}
+                  className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
+                >
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-3.5 w-3.5 text-[#ECC97B]" />
+                    <span>Schedule Dispatch Desk</span>
+                  </div>
+                  {activeNavTab === "dispatch" && (
+                    <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onNavTabChange("session-types")}
+                  className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
+                >
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-3.5 w-3.5 text-[#ECC97B]" />
+                    <span>Session Types (PG-008)</span>
+                  </div>
+                  {activeNavTab === "session-types" && (
+                    <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    onNavTabChange("requests");
+                    const el = document.getElementById("bottom-console-anchor");
+                    if (el) el.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center justify-between p-2 rounded-lg"
+                >
+                  <div className="flex items-center gap-2">
+                    <Briefcase className="h-3.5 w-3.5 text-[#ECC97B]" />
+                    <span>Scheduling Requests</span>
+                  </div>
+                  <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-mono font-extrabold text-white shadow-sm">
+                    {stats.pendingRequestsCount || 3}
+                  </span>
+                </DropdownMenuItem>
+
+                <div className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider px-2 pt-2 pb-1 font-bold border-t border-b border-white/10 mt-1">
+                  Operations &amp; Working Hours
+                </div>
+                <DropdownMenuItem
+                  onClick={() => {
+                    onNavTabChange("availability");
+                    onOpenAvailabilityClick?.();
+                  }}
+                  className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center gap-2 p-2 rounded-lg"
+                >
+                  <Clock className="h-3.5 w-3.5 text-cyan-400" />
+                  <span>Availability &amp; Time Blocks</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    onNavTabChange("closures");
+                    onOpenClosuresClick?.();
+                  }}
+                  className="cursor-pointer text-xs font-medium focus:bg-white/10 flex items-center gap-2 p-2 rounded-lg"
+                >
+                  <Building2 className="h-3.5 w-3.5 text-orange-400" />
+                  <span>Holidays &amp; Office Closures</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <span aria-hidden="true" className="wp-cal-hairline-divider hidden md:inline-block" />
+
+            {/* 2. Session Types */}
+            <button
+              type="button"
+              data-testid="calendar-session-types-btn"
+              onClick={() =>
+                onNavTabChange(activeNavTab === "session-types" ? "calendar" : "session-types")
+              }
+              className={cn(
+                "inline-flex items-center justify-center gap-2.5 rounded-[8px] px-5 h-[38px] min-w-[168px] text-[14.5px] font-serif font-semibold cursor-pointer whitespace-nowrap",
+                activeNavTab === "session-types"
+                  ? "wp-cal-matte-brass-btn font-bold"
+                  : "wp-cal-matte-btn"
+              )}
+              title="Configure Session Types & Durations (1:1 Advocate 1 hr, IEP 3 hrs, etc.)"
+            >
+              <Layers
+                className={cn(
+                  "h-4 w-4 shrink-0",
+                  activeNavTab === "session-types" ? "text-[#0B1526]" : "text-[#DFBE77]"
+                )}
+              />
+              <span>Session Types</span>
+            </button>
+
+            <span aria-hidden="true" className="wp-cal-hairline-divider hidden md:inline-block" />
+
+            {/* 3. Filters (Integrates Advocate Selector, Color Category Legend & Layer Display Filters cleanly!) */}
+            {(() => {
+              const activeFilterCount =
+                (normalizedAdvocateValue !== "all" ? 1 : 0) +
+                (activeCategoryFilter ? 1 : 0) +
+                (layerFilters
+                  ? Object.values(layerFilters).filter((v) => v === false).length
+                  : 0);
+              return (
+                <DropdownMenu open={isLayerMenuOpen} onOpenChange={setIsLayerMenuOpen}>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      data-testid="calendar-filters-btn"
+                      className="wp-cal-matte-btn inline-flex items-center justify-center gap-2.5 rounded-[8px] px-5 h-[38px] min-w-[144px] text-[14.5px] font-serif font-semibold cursor-pointer whitespace-nowrap"
+                      title="Advocate Filter, Color Legend & Calendar Layer Settings"
+                      aria-label="Calendar Filters, Advocates, and Color Legend"
+                    >
+                      <Filter className="h-4 w-4 text-[#DFBE77] shrink-0" />
+                      <span>Filters</span>
+                      {activeFilterCount > 0 && (
+                        <span
+                          data-testid="calendar-filters-active-badge"
+                          className="inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-[#DFBE77] text-[#0B1526] text-[10px] font-sans font-bold px-1"
+                        >
+                          {activeFilterCount}
+                        </span>
+                      )}
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    data-testid="calendar-filters-popover"
+                    className="adm-cal-dropdown w-[300px] max-h-[80vh] overflow-y-auto text-[#FAF6EC] rounded-xl p-2.5 space-y-2 z-50"
+                  >
+                    {/* Section A: Advocate Filter (Independent from My Schedule scope) */}
+                    <div>
+                      <div className="flex items-center justify-between px-2 py-1 border-b border-white/10">
+                        <span className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider font-bold">
+                          Filter by Advocate
+                        </span>
+                        {normalizedAdvocateValue !== "all" && (
+                          <button
+                            type="button"
+                            onClick={() => onAdvocateFilterChange?.("all")}
+                            className="text-[10px] text-[#ECC97B] hover:underline cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                      <div className="mt-1 space-y-0.5 max-h-36 overflow-y-auto pr-0.5">
+                        <button
+                          type="button"
+                          data-testid="calendar-advocate-opt-all"
+                          onClick={() => onAdvocateFilterChange?.("all")}
+                          className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Users className="h-3.5 w-3.5 text-[#DFBE77]" />
+                            <span>All Advocates</span>
+                          </span>
+                          {normalizedAdvocateValue === "all" && (
+                            <Check className="h-3.5 w-3.5 text-[#ECC97B]" />
+                          )}
+                        </button>
+                        {advocateList.map((adv) => (
+                          <button
+                            key={adv.id}
+                            type="button"
+                            data-testid={`calendar-advocate-opt-${adv.id}`}
+                            onClick={() => onAdvocateFilterChange?.(adv.name)}
+                            className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                          >
+                            <span className="truncate">{adv.name}</span>
+                            {normalizedAdvocateValue === adv.name && (
+                              <Check className="h-3.5 w-3.5 text-[#ECC97B] shrink-0" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Section B: Category Color Legend & 1-Click Filter */}
+                    <div>
+                      <div className="flex items-center justify-between px-2 py-1 border-t border-b border-white/10">
+                        <span className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider font-bold">
+                          Category Legend &amp; Filter
+                        </span>
+                        {activeCategoryFilter && (
+                          <button
+                            type="button"
+                            onClick={() => onCategoryFilterChange?.(null)}
+                            className="text-[10px] text-[#ECC97B] hover:underline cursor-pointer"
+                          >
+                            Show All
+                          </button>
+                        )}
+                      </div>
+                      <div className="mt-1 grid grid-cols-2 gap-1">
+                        {CALENDAR_ORB_CATEGORIES.map((cat) => {
+                          const isSelected = activeCategoryFilter === cat.key;
+                          return (
+                            <button
+                              key={cat.key}
+                              type="button"
+                              data-testid={`calendar-legend-filter-${cat.key}`}
+                              onClick={() => onCategoryFilterChange?.(isSelected ? null : cat.key)}
+                              className={cn(
+                                "flex items-center gap-2 px-2 py-1.5 rounded-lg text-[11.5px] font-serif text-left transition-all cursor-pointer",
+                                isSelected
+                                  ? "bg-[#DFBE77]/22 text-[#FFF8E4] ring-1 ring-[#ECC97B]/80 font-bold"
+                                  : "text-[#E6DCC6] hover:bg-white/10 hover:text-white"
+                              )}
+                            >
+                              <span
+                                className={cn("wp-cal-orb !w-[10px] !h-[10px]", cat.orbClass)}
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{cat.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Section C: Layer Display Filters */}
+                    {layerFilters && onLayerFiltersChange && (
+                      <div>
+                        <div className="text-[10px] font-mono text-[#E9CFA0] uppercase tracking-wider px-2 py-1 font-bold border-t border-b border-white/10">
+                          Layer Display Filters
+                        </div>
+                        <div className="mt-1 space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onLayerFiltersChange({
+                                ...layerFilters,
+                                showAppointments: !layerFilters.showAppointments,
+                              })
+                            }
+                            className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                          >
+                            <span>Appointments</span>
+                            {layerFilters.showAppointments && (
+                              <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onLayerFiltersChange({
+                                ...layerFilters,
+                                showProposedHolds: !layerFilters.showProposedHolds,
+                              })
+                            }
+                            className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                          >
+                            <span>Tentative Holds</span>
+                            {layerFilters.showProposedHolds && (
+                              <Check className="h-3.5 w-3.5 text-amber-400" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onLayerFiltersChange({
+                                ...layerFilters,
+                                showClosures: !layerFilters.showClosures,
+                              })
+                            }
+                            className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                          >
+                            <span>Office Closures</span>
+                            {layerFilters.showClosures && (
+                              <Check className="h-3.5 w-3.5 text-rose-400" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onLayerFiltersChange({
+                                ...layerFilters,
+                                showPto: !layerFilters.showPto,
+                              })
+                            }
+                            className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                          >
+                            <span>Staff PTO</span>
+                            {layerFilters.showPto && <Check className="h-3.5 w-3.5 text-blue-400" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onLayerFiltersChange({
+                                ...layerFilters,
+                                showInternalEvents: !layerFilters.showInternalEvents,
+                              })
+                            }
+                            className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                          >
+                            <span>Internal Work</span>
+                            {layerFilters.showInternalEvents && (
+                              <Check className="h-3.5 w-3.5 text-purple-400" />
+                            )}
+                          </button>
+                        </div>
+
+                        <div className="border-t border-white/10 mt-1.5 pt-1.5 space-y-0.5">
+                          {onToggleShowWeekends && (
+                            <button
+                              type="button"
+                              onClick={() => onToggleShowWeekends(!showWeekends)}
+                              className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                            >
+                              <span>Show Weekends</span>
+                              {showWeekends && <Check className="h-3.5 w-3.5 text-[#ECC97B]" />}
+                            </button>
+                          )}
+                          {onToggleShowCanceled && (
+                            <button
+                              type="button"
+                              onClick={() => onToggleShowCanceled(!showCanceled)}
+                              className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                            >
+                              <span>Show Canceled</span>
+                              {showCanceled && <Check className="h-3.5 w-3.5 text-[#ECC97B]" />}
+                            </button>
+                          )}
+                          {onToggleLegend && (
+                            <button
+                              type="button"
+                              onClick={onToggleLegend}
+                              className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-white/10 transition-colors text-left cursor-pointer"
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <Settings className="h-3 w-3 text-[#C6B697]" />
+                                <span>Extended Pattern Key</span>
+                              </span>
+                              {isLegendOpen && <Check className="h-3.5 w-3.5 text-[#ECC97B]" />}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              );
+            })()}
+
+            <span aria-hidden="true" className="wp-cal-hairline-divider hidden md:inline-block" />
+
+            {/* 4. Brushed Champagne-Gold + Schedule Button */}
             <div className="shrink-0">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
                     data-testid="calendar-schedule-btn"
-                    className="wp-cal-matte-brass-btn inline-flex items-center gap-1.5 rounded-[8px] px-4 h-8 text-[13.5px] font-serif font-bold cursor-pointer whitespace-nowrap"
+                    className="wp-cal-matte-brass-btn inline-flex items-center justify-center gap-2 rounded-[8px] px-6 h-[38px] min-w-[152px] text-[15px] font-serif font-bold cursor-pointer whitespace-nowrap"
                   >
-                    <Plus className="h-3.5 w-3.5 stroke-[2.8]" />
+                    <Plus className="h-4 w-4 stroke-[2.8]" />
                     <span>Schedule</span>
-                    <ChevronDown className="h-3.5 w-3.5 opacity-85 stroke-[2.4]" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
@@ -655,73 +738,67 @@ export default function CalendarConsoleHeader({
             </div>
           </div>
 
-          {/* ── ROW 2: Slim Horizontal Summary Strip (Today | This Week | Tentative Holds) ── */}
+          {/* ── ROW 2: Integrated Surface Statistics Strip (NO separate rounded card — fine top/bottom rules + brass dividers) ── */}
           <div
             data-testid="calendar-summary-strip"
-            className="wp-cal-summary-strip rounded-[8px] mx-2 sm:mx-4 lg:mx-6 px-4 py-1.5 flex items-center justify-around sm:justify-center gap-4 sm:gap-10 flex-wrap"
+            className="wp-cal-summary-strip w-full py-1.5 px-4 flex items-center justify-center gap-6 sm:gap-14 lg:gap-20 flex-wrap"
           >
             <button
               type="button"
               onClick={handleToday}
               data-testid="calendar-strip-today"
-              className="group inline-flex items-center gap-2 text-[13px] font-serif text-[#DDD1B8] hover:text-[#FFF8E4] transition-colors cursor-pointer"
+              className="group inline-flex items-center gap-2.5 text-[14.5px] font-serif text-[#E5DAC2] hover:text-[#FFF9EA] transition-colors cursor-pointer"
             >
-              <CalendarIcon className="h-3.5 w-3.5 text-[#DFBE77] shrink-0" />
+              <CalendarIcon className="h-4 w-4 text-[#DFBE77] shrink-0" />
               <span>Today</span>
-              <span className="font-bold text-[15px] tabular-nums text-[#FFF7E2]">
+              <span className="font-serif font-bold text-[19px] leading-none tabular-nums text-[#FFF9EC] drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]">
                 {stats.appointmentsCount}
               </span>
             </button>
 
-            <span aria-hidden="true" className="wp-cal-hairline-divider hidden sm:inline-block" />
+            <span aria-hidden="true" className="wp-cal-stats-divider hidden sm:inline-block" />
 
             <button
               type="button"
               onClick={() => onViewModeChange?.("week")}
               data-testid="calendar-strip-week"
-              className="group inline-flex items-center gap-2 text-[13px] font-serif text-[#DDD1B8] hover:text-[#FFF8E4] transition-colors cursor-pointer"
+              className="group inline-flex items-center gap-2.5 text-[14.5px] font-serif text-[#E5DAC2] hover:text-[#FFF9EA] transition-colors cursor-pointer"
             >
-              <Layers className="h-3.5 w-3.5 text-[#DFBE77] shrink-0" />
+              <Layers className="h-4 w-4 text-[#DFBE77] shrink-0" />
               <span>This Week</span>
-              <span className="font-bold text-[15px] tabular-nums text-[#FFF7E2]">
+              <span className="font-serif font-bold text-[19px] leading-none tabular-nums text-[#FFF9EC] drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]">
                 {stats.weekAppointmentsCount ?? stats.appointmentsCount}
               </span>
             </button>
 
-            <span aria-hidden="true" className="wp-cal-hairline-divider hidden sm:inline-block" />
+            <span aria-hidden="true" className="wp-cal-stats-divider hidden sm:inline-block" />
 
             <button
               type="button"
               onClick={onProposeHoldsClick}
               data-testid="calendar-strip-holds"
-              className="group inline-flex items-center gap-2 text-[13px] font-serif text-[#DDD1B8] hover:text-[#FFF8E4] transition-colors cursor-pointer"
+              className="group inline-flex items-center gap-2.5 text-[14.5px] font-serif text-[#E5DAC2] hover:text-[#FFF9EA] transition-colors cursor-pointer"
             >
-              <Hourglass className="h-3.5 w-3.5 text-[#DFBE77] shrink-0" />
+              <Hourglass className="h-4 w-4 text-[#DFBE77] shrink-0" />
               <span>Tentative Holds</span>
-              <span className="font-bold text-[15px] tabular-nums text-[#FFF7E2]">
+              <span className="font-serif font-bold text-[19px] leading-none tabular-nums text-[#FFF9EC] drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]">
                 {stats.holdsCount}
               </span>
-              {stats.holdsCount > 0 && (
-                <span
-                  aria-label={`${stats.holdsCount} active tentative holds`}
-                  className="wp-cal-amber-beacon h-2 w-2 rounded-full shrink-0"
-                />
-              )}
             </button>
           </div>
 
-          {/* ── ROW 3: Single-Row Date Navigation & View Controls (Inset clears hanging ivy leaf tips cleanly) ── */}
+          {/* ── ROW 3: True-Centered Month Centerpiece with Tapered Champagne-Gold Rules (Clears hanging ivy leaves!) ── */}
           <div
             data-testid="calendar-date-view-row"
-            className="flex items-center justify-between gap-3 flex-wrap py-0.5 px-2 sm:px-5 lg:px-7"
+            className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3 pt-0.5 pb-1 px-4 sm:px-14 lg:px-[88px] xl:px-[96px]"
           >
-            {/* Left: Today + Twin < > Steppers */}
-            <div className="flex items-center gap-1.5 shrink-0">
+            {/* Left: Dimensional Raised Navy Today + < > Controls */}
+            <div className="flex items-center justify-center md:justify-start gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleToday}
                 data-testid="calendar-nav-today"
-                className="wp-cal-matte-btn h-8 px-3.5 rounded-[7px] text-[12.5px] font-serif font-semibold cursor-pointer"
+                className="wp-cal-matte-btn h-[34px] px-4 rounded-[8px] text-[13.5px] font-serif font-semibold cursor-pointer"
               >
                 Today
               </button>
@@ -729,33 +806,37 @@ export default function CalendarConsoleHeader({
                 type="button"
                 onClick={handlePrevStep}
                 data-testid="calendar-nav-prev"
-                className="wp-cal-matte-btn h-8 w-8 rounded-[7px] text-[#DFBE77] hover:text-[#FFF8E2] flex items-center justify-center cursor-pointer"
+                className="wp-cal-matte-btn h-[34px] w-[36px] rounded-[8px] text-[#E6C77A] hover:text-[#FFF8E2] flex items-center justify-center cursor-pointer"
                 title="Previous"
                 aria-label="Previous period"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4 stroke-[2.2]" />
               </button>
               <button
                 type="button"
                 onClick={handleNextStep}
                 data-testid="calendar-nav-next"
-                className="wp-cal-matte-btn h-8 w-8 rounded-[7px] text-[#DFBE77] hover:text-[#FFF8E2] flex items-center justify-center cursor-pointer"
+                className="wp-cal-matte-btn h-[34px] w-[36px] rounded-[8px] text-[#E6C77A] hover:text-[#FFF8E2] flex items-center justify-center cursor-pointer"
                 title="Next"
                 aria-label="Next period"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4 stroke-[2.2]" />
               </button>
             </div>
 
-            {/* Center: Warm Ivory Month / Range Heading with Hairline Brass Rules (Opens Quick Date Jumper Mini Calendar!) */}
-            <div className="flex-1 flex items-center justify-center gap-3 min-w-[210px]">
-              <span aria-hidden="true" className="wp-cal-month-hairline hidden md:block" />
+            {/* Center: Prominent Raised Warm-Ivory Serif Month & Year Flanked by Tapered Gold Lines */}
+            <div className="flex items-center justify-center gap-4 min-w-[260px] lg:min-w-[440px]">
+              <span aria-hidden="true" className="wp-cal-month-hairline-left hidden sm:block" />
               <DropdownMenu open={isMiniCalOpen} onOpenChange={setIsMiniCalOpen}>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
                     data-testid="calendar-month-label-btn"
-                    className="font-serif text-[21px] sm:text-[23px] font-bold tracking-[0.01em] text-[#FAF4E4] hover:text-[#FFE394] transition-colors cursor-pointer px-2 py-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFBE77] whitespace-nowrap drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]"
+                    className="font-serif text-[26px] sm:text-[31px] leading-none font-bold tracking-[0.015em] text-[#FCF6E8] hover:text-[#FFE394] transition-colors cursor-pointer px-2 py-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFBE77] whitespace-nowrap"
+                    style={{
+                      textShadow:
+                        "0 1px 0 rgba(255,252,240,0.32), 0 3px 8px rgba(0,4,14,0.88), 0 1px 2px rgba(0,0,0,0.9)",
+                    }}
                     title="Click to open Quick Date Jumper"
                   >
                     {formattedRangeLabel}
@@ -817,8 +898,8 @@ export default function CalendarConsoleHeader({
                             item.isSelected
                               ? "wp-cal-matte-brass-btn font-bold scale-105"
                               : item.isCurrent
-                              ? "border border-[#ECC97B] text-[#ECC97B] font-bold hover:bg-[#ECC97B]/15"
-                              : "text-[#E8DEC8]/90 hover:bg-white/10 hover:text-white"
+                                ? "border border-[#ECC97B] text-[#ECC97B] font-bold hover:bg-[#ECC97B]/15"
+                                : "text-[#E8DEC8]/90 hover:bg-white/10 hover:text-white"
                           )}
                         >
                           {item.day}
@@ -828,72 +909,40 @@ export default function CalendarConsoleHeader({
                   </div>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <span aria-hidden="true" className="wp-cal-month-hairline hidden md:block" />
+              <span aria-hidden="true" className="wp-cal-month-hairline-right hidden sm:block" />
             </div>
 
-            {/* Right: Matte-Navy Day | Week | Month | Agenda Switcher */}
-            <div className="wp-cal-matte-view-track inline-flex items-center shrink-0">
-              {(["day", "week", "month", "agenda"] as const).map((mode, idx) => {
-                const isActive = viewMode === mode;
-                const label = mode.charAt(0).toUpperCase() + mode.slice(1);
-                return (
-                  <React.Fragment key={mode}>
-                    {idx > 0 &&
-                      !isActive &&
-                      viewMode !== (["day", "week", "month", "agenda"] as const)[idx - 1] && (
-                        <span aria-hidden="true" className="w-[1px] h-3.5 bg-[#C5A059]/25" />
-                      )}
-                    <button
-                      type="button"
-                      data-testid={`calendar-view-${mode}`}
-                      onClick={() => onViewModeChange?.(mode)}
-                      className={cn(
-                        "h-[28px] px-3 text-[12.5px] font-serif rounded-[7px] transition-all cursor-pointer whitespace-nowrap",
-                        isActive
-                          ? "wp-cal-matte-brass-btn font-bold"
-                          : "font-medium text-[#DFD5BE] hover:text-[#FFF8E6] hover:bg-white/[0.06]"
-                      )}
-                    >
-                      {label}
-                    </button>
-                  </React.Fragment>
-                );
-              })}
+            {/* Right: Compact Recessed Navy Day | Week | Month | Agenda Selector */}
+            <div className="flex items-center justify-center md:justify-end shrink-0">
+              <div className="wp-cal-matte-view-track inline-flex items-center">
+                {(["day", "week", "month", "agenda"] as const).map((mode, idx) => {
+                  const isActive = viewMode === mode;
+                  const label = mode.charAt(0).toUpperCase() + mode.slice(1);
+                  return (
+                    <React.Fragment key={mode}>
+                      {idx > 0 &&
+                        !isActive &&
+                        viewMode !== (["day", "week", "month", "agenda"] as const)[idx - 1] && (
+                          <span aria-hidden="true" className="w-[1px] h-4 bg-[#C5A059]/25" />
+                        )}
+                      <button
+                        type="button"
+                        data-testid={`calendar-view-${mode}`}
+                        onClick={() => onViewModeChange?.(mode)}
+                        className={cn(
+                          "h-[29px] px-3.5 text-[13.5px] font-serif rounded-[6.5px] transition-all cursor-pointer whitespace-nowrap",
+                          isActive
+                            ? "wp-cal-matte-brass-btn font-bold"
+                            : "font-medium text-[#E5DAC2] hover:text-[#FFF8E6] hover:bg-white/[0.06]"
+                        )}
+                      >
+                        {label}
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-
-          {/* ── COMPACT CATEGORY ORB FILTER STRIP (Preserves 1-click meeting category filtering in minimal height) ── */}
-          <div
-            data-testid="calendar-orb-legend-strip"
-            className="wp-cal-matte-legend-strip px-3 py-1 flex items-center justify-around gap-2 overflow-x-auto scrollbar-none"
-          >
-            {CALENDAR_ORB_CATEGORIES.map((cat) => {
-              const isSelected = activeCategoryFilter === cat.key;
-              const isDimmed = Boolean(activeCategoryFilter && !isSelected);
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  onClick={() => onCategoryFilterChange?.(isSelected ? null : cat.key)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11.5px] font-serif whitespace-nowrap transition-all cursor-pointer shrink-0",
-                    isSelected
-                      ? "bg-[#DFBE77]/20 text-[#FFF8E4] ring-1 ring-[#ECC97B]/80 font-bold"
-                      : isDimmed
-                      ? "text-[#C6B89D]/55 hover:text-[#FAF3E2]"
-                      : "text-[#E6DCC6] hover:text-[#FFFFFF]"
-                  )}
-                  title={
-                    isSelected
-                      ? `Showing ${cat.label} — click to show all`
-                      : `Filter calendar by ${cat.label}`
-                  }
-                >
-                  <span className={cn("wp-cal-orb !w-[10px] !h-[10px]", cat.orbClass)} aria-hidden="true" />
-                  <span>{cat.label}</span>
-                </button>
-              );
-            })}
           </div>
         </div>
       </div>

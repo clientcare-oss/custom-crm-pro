@@ -26,11 +26,14 @@
  * ```
  */
 import { ENV } from "./env";
+import { assertCloudFeaturePermitted } from "../services/aiPrivacy/enforcementEngine";
+import { AiGatewayError } from "../services/aiGateway/types";
 
 export type TranscribeOptions = {
   audioUrl: string; // URL to the audio file (e.g., S3 URL)
   language?: string; // Optional: specify language code (e.g., "en", "es", "zh")
   prompt?: string; // Optional: custom prompt for the transcription
+  companyId?: string;
 };
 
 // Native Whisper API segment format
@@ -74,6 +77,13 @@ export async function transcribeAudio(
   options: TranscribeOptions
 ): Promise<TranscriptionResponse | TranscriptionError> {
   try {
+    // 0. Fail-closed company AI & Data Privacy policy enforcement BEFORE any external audio fetch/STT
+    await assertCloudFeaturePermitted({
+      companyId: options.companyId,
+      featureId: "meeting_transcription",
+      capability: "stt",
+    });
+
     // Step 1: Validate environment configuration
     if (!ENV.forgeApiUrl) {
       return {

@@ -12,6 +12,7 @@ import {
   Archive,
   UploadCloud,
   CheckCircle2,
+  ShieldCheck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -23,6 +24,7 @@ export type SettingsSectionKey =
   | "import"
   | "operations"
   | "integrations"
+  | "ai-privacy"
   | "ai"
   | "colors"
   | "archived";
@@ -84,6 +86,13 @@ export const SETTINGS_BOXES: SettingsBoxConfig[] = [
     shortLabel: "Phone & Services",
     badge: "PG-014",
     icon: Plug,
+  },
+  {
+    key: "ai-privacy",
+    title: "AI & Data Privacy",
+    shortLabel: "Routing Room & Policies",
+    badge: "PG-024-AIP",
+    icon: ShieldCheck,
   },
   {
     key: "ai",

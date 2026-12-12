@@ -1,11 +1,18 @@
 import { invokeLLM, CF_MODELS } from "../_core/llm";
 import type { FirstMateDevLogEntry, FirstMateProvenance } from "../../shared/firstMate";
+import { assertCloudFeaturePermitted } from "../services/aiPrivacy/enforcementEngine";
+import { hasExplicitSavedCompanyPolicy } from "../db/aiPrivacyPolicy";
+import { AiGatewayError } from "../services/aiGateway/types";
+import { recordAiUsageEvent } from "../db/aiPrivacyProvidersAndWorkers";
+import { DEFAULT_PLATFORM_COMPANY_ID } from "../services/aiPrivacy/orgAuth";
 
 interface ChatCompletionOptions {
   messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
   response_format?: any;
   temperature?: number;
   stage: "FAST" | "DEEP" | "REPHRASE" | "ASK" | "SUMMARY";
+  companyId?: string;
+  actorUserId?: number | null;
 }
 
 export interface ChatCompletionResult<T = any> {
@@ -235,11 +242,27 @@ export async function executeOpenAiChat<T = any>(
   options: ChatCompletionOptions
 ): Promise<ChatCompletionResult<T>> {
   const startTime = Date.now();
+  const companyId = options.companyId?.trim() || DEFAULT_PLATFORM_COMPANY_ID;
+  const featureId = options.stage === "SUMMARY" ? "meeting_recap" : "meeting_transcription";
+
+  // Fail-closed centralized company AI policy check BEFORE any external OpenAI or CF call
+  const decision = await assertCloudFeaturePermitted({
+    companyId,
+    featureId,
+    capability: "inference",
+    actorUserId: options.actorUserId ?? null,
+    actorRole: "staff",
+    surface: "staff_crm",
+  });
+
   const openAiApiKey = process.env.OPENAI_API_KEY;
   const primaryModel = process.env.OPENAI_MODEL || "gpt-5.6-sol";
 
-  // 1. Primary Engine: OpenAI (Direct REST API with GPT-5.6 Sol primary)
-  if (openAiApiKey) {
+  // 1. Primary Engine: OpenAI (Direct REST API — only if approved by company provider policy)
+  if (
+    openAiApiKey &&
+    (decision.approvedProviderId === "openai" || !hasExplicitSavedCompanyPolicy(companyId))
+  ) {
     const candidateModels = primaryModel === "gpt-5.6-sol" 
       ? ["gpt-5.6-sol", "gpt-4o", "gpt-4o-mini"]
       : [primaryModel, "gpt-4o-mini"];
@@ -286,6 +309,27 @@ export async function executeOpenAiChat<T = any>(
             rawStructuredOutput: parsedData,
           };
 
+          await recordAiUsageEvent({
+            companyId,
+            featureId,
+            capability: "inference",
+            executionTarget: "cloud",
+            providerId: "openai",
+            model: openAiModel,
+            actorUserId: options.actorUserId ?? null,
+            actorRole: "staff",
+            surface: "staff_crm",
+            status: "succeeded",
+            blockReason: null,
+            promptTokens: json.usage?.prompt_tokens ?? null,
+            completionTokens: json.usage?.completion_tokens ?? null,
+            audioSeconds: null,
+            estimatedCostCents: 2,
+            costSource: "estimated",
+            payer: decision.payer,
+            durationMs: latencyMs,
+          }).catch(() => {});
+
           return {
             data: parsedData,
             rawContent,
@@ -320,6 +364,9 @@ export async function executeOpenAiChat<T = any>(
       messages: options.messages as any,
       model: cfModel,
       response_format: options.response_format,
+      companyId,
+      featureId,
+      actorUserId: options.actorUserId ?? null,
     });
 
     const latencyMs = Date.now() - startTime;
@@ -369,6 +416,7 @@ export async function executeOpenAiChat<T = any>(
       };
     }
   } catch (err: any) {
+    if (err instanceof AiGatewayError) throw err;
     console.warn(`[FirstMate AI] Cloudflare Workers AI Llama call error:`, err?.message);
   }
 

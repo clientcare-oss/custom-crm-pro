@@ -65,8 +65,109 @@ export const CALENDAR_ORB_CATEGORY_MAP: Record<CalendarOrbCategoryKey, CalendarO
     {} as Record<CalendarOrbCategoryKey, CalendarOrbCategoryDef>
   );
 
+export interface CalendarPaperPalette {
+  /** Matte pastel paper strip background color (confirmed) */
+  paperBg: string;
+  /** Narrow darker matching pigment strip on left edge (confirmed) */
+  paperEdge: string;
+  /** Translucent watercolor pigment wash color (tentative holds & active drafts) */
+  watercolorColor: string;
+  /** Readable human label */
+  label: string;
+}
+
+export const CALENDAR_PAPER_PALETTES: Record<CalendarOrbCategoryKey, CalendarPaperPalette> = {
+  iep: {
+    paperBg: "#B5D2EE",
+    paperEdge: "#4A7BB0",
+    watercolorColor: "#89B7E5",
+    label: "IEP Meeting",
+  },
+  advocacy: {
+    paperBg: "#C4D9AA",
+    paperEdge: "#628644",
+    watercolorColor: "#9EC07C",
+    label: "1:1 Advocacy",
+  },
+  discovery: {
+    paperBg: "#F4DF8D",
+    paperEdge: "#C59827",
+    watercolorColor: "#E8C95E",
+    label: "Discovery Call",
+  },
+  team: {
+    paperBg: "#CEB7E3",
+    paperEdge: "#7956A3",
+    watercolorColor: "#B495D3",
+    label: "Team Meeting",
+  },
+  deadline: {
+    paperBg: "#ECABB4",
+    paperEdge: "#B84C60",
+    watercolorColor: "#DD8290",
+    label: "Deadline",
+  },
+  other: {
+    paperBg: "#E6E0D3",
+    paperEdge: "#7B7466",
+    watercolorColor: "#C8C1B2",
+    label: "Other",
+  },
+};
+
+function parseHexToRgb(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return [r, g, b];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const toH = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${toH(r)}${toH(g)}${toH(b)}`;
+}
+
 /**
- * Classifies any appointment into one of the 6 Waypoint photorealistic enamel pill categories.
+ * Resolves the physical paper & translucent watercolor palette for a category,
+ * translating any optional custom hex category color into a soft pastel paper equivalent
+ * with a deeper matching left pigment edge and watercolor wash.
+ */
+export function getCategoryPaperPalette(
+  category: CalendarOrbCategoryKey,
+  customColorHex?: string | null
+): CalendarPaperPalette {
+  const base = CALENDAR_PAPER_PALETTES[category] || CALENDAR_PAPER_PALETTES.other;
+  if (!customColorHex) return base;
+  const rgb = parseHexToRgb(customColorHex);
+  if (!rgb) return base;
+  const [r, g, b] = rgb;
+  // Blend toward warm paper ivory (#F7F2E6 = 247, 242, 230) for soft pastel paper tone
+  const paperBg = rgbToHex(r * 0.42 + 247 * 0.58, g * 0.42 + 242 * 0.58, b * 0.42 + 230 * 0.58);
+  // Deepen slightly for the narrow left pigment edge
+  const paperEdge = rgbToHex(r * 0.72, g * 0.72, b * 0.72);
+  // Slightly softer mid-saturation wash for watercolor brushstroke
+  const watercolorColor = rgbToHex(r * 0.62 + 245 * 0.38, g * 0.62 + 240 * 0.38, b * 0.62 + 228 * 0.38);
+  return {
+    paperBg,
+    paperEdge,
+    watercolorColor,
+    label: base.label,
+  };
+}
+
+/**
+ * Classifies any appointment into one of the 6 Waypoint categories.
+ * Preserves the true underlying meeting category even for Tentative Holds / Drafts
+ * so an Annual IEP hold renders in Powder Blue watercolor instead of forcing yellow.
  */
 export function classifyAppointmentOrbCategory(apt: {
   title?: string | null;
@@ -77,7 +178,7 @@ export function classifyAppointmentOrbCategory(apt: {
   const combined = `${apt.meetingType || ""} ${apt.title || ""}`.toLowerCase();
   const status = (apt.status || "").toLowerCase();
 
-  // 1. Crimson Ruby — Deadlines, Records Due, Needs Coverage, Blackouts
+  // 1. Soft Rose — Deadlines, Records Due, Needs Coverage, Blackouts
   if (
     status === "needs coverage" ||
     combined.includes("deadline") ||
@@ -91,21 +192,7 @@ export function classifyAppointmentOrbCategory(apt: {
     return "deadline";
   }
 
-  // 2. Warm Amber-Gold — Discovery Calls, Parent Calls, Intake, Tentative Holds
-  if (
-    apt.isHold ||
-    combined.includes("discovery") ||
-    combined.includes("parent call") ||
-    combined.includes("callback") ||
-    combined.includes("intake") ||
-    combined.includes("free consult") ||
-    combined.includes("tentative") ||
-    combined.includes("hold")
-  ) {
-    return "discovery";
-  }
-
-  // 3. Sapphire Blue — IEP & 504 Meetings, Eligibility, MDR, Annual Reviews
+  // 2. Powder Blue — IEP & 504 Meetings, Eligibility, MDR, Annual Reviews, Reevaluations
   if (
     combined.includes("iep") ||
     combined.includes("504") ||
@@ -114,13 +201,28 @@ export function classifyAppointmentOrbCategory(apt: {
     combined.includes("mdr") ||
     combined.includes("annual review") ||
     combined.includes("re-eval") ||
+    combined.includes("reeval") ||
     combined.includes("mediation") ||
-    combined.includes("resolution")
+    combined.includes("resolution") ||
+    combined.includes("school meeting") ||
+    combined.includes("blueprint")
   ) {
     return "iep";
   }
 
-  // 4. Royal Amethyst Purple — Team Meetings, Staff Check-Ins, Case Reviews, Internal Work
+  // 3. Butter Yellow — Discovery Calls, Parent Calls, Intake, Free Consults
+  if (
+    combined.includes("discovery") ||
+    combined.includes("parent call") ||
+    combined.includes("callback") ||
+    combined.includes("intake") ||
+    combined.includes("free consult") ||
+    combined.includes("onboarding")
+  ) {
+    return "discovery";
+  }
+
+  // 4. Soft Lavender — Team Meetings, Staff Check-Ins, Case Reviews, Internal Work
   if (
     combined.includes("team") ||
     combined.includes("staff") ||
@@ -136,7 +238,7 @@ export function classifyAppointmentOrbCategory(apt: {
     return "team";
   }
 
-  // 5. Emerald Green — 1:1 Advocacy, Parent Advocacy, Records Review, Progress Updates, Strategy
+  // 5. Soft Sage Green — 1:1 Advocacy, Parent Advocacy, Records Review, Progress Updates, Strategy
   if (
     combined.includes("1:1") ||
     combined.includes("one-to-one") ||
@@ -149,9 +251,15 @@ export function classifyAppointmentOrbCategory(apt: {
     combined.includes("progress") ||
     combined.includes("follow-up") ||
     combined.includes("follow up") ||
-    combined.includes("session")
+    combined.includes("session") ||
+    combined.includes("debrief")
   ) {
     return "advocacy";
+  }
+
+  // Generic untyped tentative hold defaults to Discovery/Amber watercolor
+  if (apt.isHold || combined.includes("tentative") || combined.includes("hold")) {
+    return "discovery";
   }
 
   return "other";
@@ -227,12 +335,9 @@ export function formatParchmentPillLabel(
     }
   }
 
-  // Build concise type label
+  // Build concise type label (watercolor Hold badge is rendered separately so we keep ink concise)
   let shortType = fmt.sessionTypeShort;
   if (shortType === "1:1 Advocate") shortType = "1:1";
-  if (apt.isHold && !shortType.toLowerCase().includes("hold")) {
-    shortType = `Hold: ${shortType}`;
-  }
 
   // If no student name (e.g. "Team Sync", "Staff Check-In", "Records Due"), show time + title directly
   if (!shortPerson) {

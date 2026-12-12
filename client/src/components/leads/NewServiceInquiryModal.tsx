@@ -1,25 +1,30 @@
 /**
  * client/src/components/leads/NewServiceInquiryModal.tsx
  *
- * Waypoint Lead Center — Create Family Service Inquiry interactive window.
- * Matches the approved Precision Family Service Inquiry Form design:
- *  - Deep navy #000820 frame, matte #122B47 work surface, brushed-gold corner caps
- *  - Anchored champagne-gold serif title + edge-matched rule + top-right Close control
- *  - Recessed vertical track + sliding brushed-brass right-pointing place marker
- *  - Always-visible sans-serif field labels, multi-student focus & marker tracking
- *  - Controlled validation that focuses the offending field & moves the brass marker
- *  - Slim anchored footer with right-aligned brushed-brass "Create inquiry" press tab
+ * Waypoint Lead Center — Create Family Service Inquiry (Reference Document Holder Window).
+ *
+ * Implements the complete approved Waypoint Document Holder experience:
+ *  - Raised midnight-navy holder (#000820 / #122B47), 4 brushed-brass corner brackets
+ *  - Raised champagne-gold serif title + exact-width underline + recessed Close x control
+ *  - Centered 4K brushed-brass spring document clip + illuminated warm-ivory paper (#F4ECDE)
+ *  - Recessed left track + fine brass guide rod + 4K row-by-row brass triangular pointer
+ *  - Tactile Phone / Email / Text selection keys (accessible radio group)
+ *  - Multi-student individual ivory cards with angled navy file folder tabs ("Student 1 · Owen")
+ *    plus collapsible completed student tabs (never collapsing cards with validation errors)
+ *  - Permanent midnight-navy lower action ledge (* Required fields + brushed-gold "Create inquiry")
+ *  - Confirmed server-side completion sequence (emerald jeweled lens + clip lift + smooth withdrawal)
+ *  - Preserves ALL existing fields, validation, DoNotServe guard, duplicate matching, & call-center reuse
  */
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { Plus } from "lucide-react";
+import { AlertCircle, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { DoNotServeChannelGuard } from "@/components/do-not-serve/DoNotServeChannelGuard";
 import { hasUnresolvedMatch } from "@/components/do-not-serve/doNotServeStyles";
 import {
-  WaypointBrassButton,
+  WaypointPrimaryAction,
   WaypointSecondaryButton,
   WaypointWindow,
 } from "@/components/ui/WaypointWindow";
@@ -54,11 +59,12 @@ interface NewServiceInquiryFormProps {
     stage: string;
   }) => void;
   onCancel?: () => void;
-  /** Hide the inline submit footer when hosted inside WaypointWindow's anchored footer. */
+  /** Hide the inline submit footer when hosted inside WaypointWindow's anchored action ledge. */
   hideInlineFooter?: boolean;
   onPendingChange?: (pending: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
   onSavedChange?: (saved: boolean) => void;
+  onValidationCountChange?: (count: number) => void;
   compact?: boolean;
 }
 
@@ -85,6 +91,7 @@ export function NewServiceInquiryForm({
   onPendingChange,
   onDirtyChange,
   onSavedChange,
+  onValidationCountChange,
   compact = false,
 }: NewServiceInquiryFormProps) {
   const generatedId = useId();
@@ -106,6 +113,7 @@ export function NewServiceInquiryForm({
   const [students, setStudents] = useState<InquiryStudentDraft[]>(() => [
     createStudentDraft(""),
   ]);
+  const [collapsedStudentUids, setCollapsedStudentUids] = useState<Record<string, boolean>>({});
 
   const [concerns, setConcerns] = useState("");
   const [desiredOutcome, setDesiredOutcome] = useState("");
@@ -119,7 +127,7 @@ export function NewServiceInquiryForm({
     confirmation: string;
   } | null>(null);
 
-  // Field refs for deterministic focus & marker alignment on validation / add student
+  // Field refs for deterministic focus & row-by-row marker alignment
   const parentFirstNameRef = useRef<HTMLInputElement | null>(null);
   const parentLastNameRef = useRef<HTMLInputElement | null>(null);
   const parentPhoneRef = useRef<HTMLInputElement | null>(null);
@@ -149,7 +157,11 @@ export function NewServiceInquiryForm({
     onSavedChange?.(Boolean(savedResult));
   }, [savedResult, onSavedChange]);
 
-  // Focus newly added student's first field & bring brass marker alongside its heading
+  useEffect(() => {
+    onValidationCountChange?.(Object.keys(fieldErrors).length);
+  }, [fieldErrors, onValidationCountChange]);
+
+  // Focus newly added student's first field & glide brass pointer straight to that student's row
   useEffect(() => {
     const uid = pendingFocusStudentUidRef.current;
     if (!uid) return;
@@ -165,10 +177,10 @@ export function NewServiceInquiryForm({
         behavior: reducedMotion ? "auto" : "smooth",
       });
       input.focus({ preventScroll: true });
-      marker?.setActiveSection(`student-${uid}`, { instant: false });
+      marker?.setActiveTarget(`student-${uid}`, { instant: false });
       window.setTimeout(() => {
         marker?.recalculatePosition({ instant: true });
-      }, 220);
+      }, 240);
     });
   }, [students, marker]);
 
@@ -214,12 +226,14 @@ export function NewServiceInquiryForm({
       utils.callLogs.listAll.invalidate();
       utils.callLogs.listUnassigned.invalidate();
       utils.callLogs.unassignedCount.invalidate();
-      setSavedResult({
-        leadId: res.leadId,
-        parentContactId: res.parentContactId,
-        stage: res.stage || "inquiry",
-        confirmation: res.confirmation || "Inquiry saved · Ready for discovery",
-      });
+      if (!hideInlineFooter) {
+        setSavedResult({
+          leadId: res.leadId,
+          parentContactId: res.parentContactId,
+          stage: res.stage || "inquiry",
+          confirmation: res.confirmation || "Inquiry saved · Ready for discovery",
+        });
+      }
       toast.success("Inquiry saved · Ready for discovery");
       onSuccess?.({
         leadId: res.leadId,
@@ -245,10 +259,7 @@ export function NewServiceInquiryForm({
     });
   };
 
-  const focusFieldWithMarker = (
-    el: HTMLElement | null,
-    sectionId: string
-  ) => {
+  const focusFieldWithMarker = (el: HTMLElement | null, rowId: string) => {
     if (!el) return;
     const reducedMotion =
       typeof window !== "undefined" &&
@@ -258,10 +269,10 @@ export function NewServiceInquiryForm({
       behavior: reducedMotion ? "auto" : "smooth",
     });
     el.focus({ preventScroll: true });
-    marker?.setActiveSection(sectionId, { instant: false });
+    marker?.setActiveTarget(rowId, { instant: false });
     window.setTimeout(() => {
       marker?.recalculatePosition({ instant: true });
-    }, 180);
+    }, 200);
   };
 
   const handleAddStudent = () => {
@@ -277,12 +288,29 @@ export function NewServiceInquiryForm({
     setStudents((prev) => prev.filter((_, i) => i !== idx));
     if (removed) {
       delete studentFirstNameRefs.current[removed.uid];
+      setCollapsedStudentUids((prev) => {
+        if (!prev[removed.uid]) return prev;
+        const next = { ...prev };
+        delete next[removed.uid];
+        return next;
+      });
     }
     if (fallback) {
       requestAnimationFrame(() => {
-        marker?.setActiveSection(`student-${fallback.uid}`, { instant: false });
+        marker?.setActiveTarget(`student-${fallback.uid}`, { instant: false });
       });
     }
+  };
+
+  const handleToggleStudentCollapse = (uid: string) => {
+    setCollapsedStudentUids((prev) => ({
+      ...prev,
+      [uid]: !prev[uid],
+    }));
+    requestAnimationFrame(() => {
+      marker?.setActiveTarget(`student-${uid}`, { instant: false });
+      window.setTimeout(() => marker?.recalculatePosition({ instant: true }), 180);
+    });
   };
 
   const handleStudentChange = (
@@ -336,21 +364,25 @@ export function NewServiceInquiryForm({
       setFieldErrors(nextErrors);
       if (nextErrors.parentFirstName) {
         toast.error(nextErrors.parentFirstName);
-        focusFieldWithMarker(parentFirstNameRef.current, "parent");
+        focusFieldWithMarker(parentFirstNameRef.current, "parent-identity");
       } else if (nextErrors.parentLastName) {
         toast.error(nextErrors.parentLastName);
-        focusFieldWithMarker(parentLastNameRef.current, "parent");
+        focusFieldWithMarker(parentLastNameRef.current, "parent-identity");
       } else if (nextErrors.parentContact) {
         toast.error(nextErrors.parentContact);
-        focusFieldWithMarker(parentPhoneRef.current, "parent");
+        focusFieldWithMarker(parentPhoneRef.current, "parent-identity");
       } else if (nextErrors.studentFirstName) {
         toast.error(nextErrors.studentFirstName);
         const firstStu = students[0];
         if (firstStu) {
-          focusFieldWithMarker(
-            studentFirstNameRefs.current[firstStu.uid] ?? null,
-            `student-${firstStu.uid}`
-          );
+          // Ensure Student 1 is expanded when it has a validation error
+          setCollapsedStudentUids((prev) => ({ ...prev, [firstStu.uid]: false }));
+          requestAnimationFrame(() => {
+            focusFieldWithMarker(
+              studentFirstNameRefs.current[firstStu.uid] ?? null,
+              `student-${firstStu.uid}`
+            );
+          });
         }
       } else if (nextErrors.concerns) {
         toast.error(nextErrors.concerns);
@@ -382,19 +414,21 @@ export function NewServiceInquiryForm({
 
   if (savedResult) {
     return (
-      <InquirySavedConfirmation
-        parentFirstName={parentFirstName}
-        parentLastName={parentLastName}
-        studentCount={students.filter((s) => s.firstName.trim()).length}
-        leadId={savedResult.leadId}
-        stage={savedResult.stage}
-        onOpenLeadCenter={(path) => setLocation(path)}
-        onDone={onCancel}
-      />
+      <div className={!hideInlineFooter ? "wp-surface-ivory" : undefined}>
+        <InquirySavedConfirmation
+          parentFirstName={parentFirstName}
+          parentLastName={parentLastName}
+          studentCount={students.filter((s) => s.firstName.trim()).length}
+          leadId={savedResult.leadId}
+          stage={savedResult.stage}
+          onOpenLeadCenter={(path) => setLocation(path)}
+          onDone={onCancel}
+        />
+      </div>
     );
   }
 
-  return (
+  const formContent = (
     <form
       id={formId}
       noValidate
@@ -403,12 +437,12 @@ export function NewServiceInquiryForm({
         submitInquiry();
       }}
       data-testid="new-service-inquiry-form"
-      className={compact ? "space-y-4" : "space-y-5"}
+      className={compact ? "space-y-6" : "space-y-7"}
     >
       {/* Shared Do Not Serve Match Guard */}
       {hasUnresolvedMatch(dnsEvaluation) && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-[#D4AE5E]/40 bg-[#061326] px-3.5 py-2.5">
-          <span className="text-xs text-[#D5E0EE]">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-[#B88D3D]/65 bg-[#FDF7E8] px-4 py-3 shadow-sm">
+          <span className="text-xs sm:text-sm font-medium text-[#5A3D0A]">
             Restricted record alert detected. Verify details before saving or scheduling.
           </span>
           <DoNotServeChannelGuard
@@ -432,7 +466,7 @@ export function NewServiceInquiryForm({
         />
       )}
 
-      {/* ── SECTION 1: Parent or guardian ─────────────────────────────────── */}
+      {/* ── SECTION 1: Parent or guardian (Row 1 + Row 2 independently tracked) ── */}
       <InquiryParentSection
         formId={formId}
         parentFirstName={parentFirstName}
@@ -465,42 +499,52 @@ export function NewServiceInquiryForm({
         onAvailabilityChange={setAvailability}
       />
 
-      {/* ── SECTION 2: Student information (multi-student tracked headings) ── */}
-      <div className="pt-4 border-t border-[rgba(141,171,206,0.24)] space-y-3">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h3 className="wp-section-heading">Student information</h3>
+      {/* ── SECTION 2: Student information (file-tabbed repeatable document cards) ── */}
+      <div className="space-y-4">
+        <div className="wp-doc-divider" aria-hidden="true" />
+
+        <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+          <h3 className="wp-doc-section-heading">Student information</h3>
           <button
             type="button"
             data-testid="add-student-btn"
             onClick={handleAddStudent}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#F5EFE0] hover:text-[#FFE394] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9DCFF] rounded px-1.5 py-0.5"
+            className="wp-doc-add-btn"
           >
-            <Plus className="w-3.5 h-3.5 text-[#DFBE77]" />
+            <Plus className="w-4 h-4 text-[#9C7327] stroke-[2.5]" aria-hidden="true" />
             <span>Add another student</span>
           </button>
         </div>
 
-        <div className="space-y-3">
-          {students.map((stu, idx) => (
-            <InquiryStudentCard
-              key={stu.uid}
-              formId={formId}
-              student={stu}
-              index={idx}
-              canRemove={students.length > 1}
-              defaultLastName={parentLastName}
-              firstNameError={idx === 0 ? fieldErrors.studentFirstName : undefined}
-              firstNameRef={(el) => {
-                studentFirstNameRefs.current[stu.uid] = el;
-              }}
-              onChange={(field, value) => handleStudentChange(idx, field, value)}
-              onRemove={() => handleRemoveStudent(idx)}
-            />
-          ))}
+        <div className="space-y-5">
+          {students.map((stu, idx) => {
+            const stuHasError = idx === 0 && Boolean(fieldErrors.studentFirstName);
+            const canCollapse =
+              students.length > 1 && Boolean(stu.firstName.trim()) && !stuHasError;
+            return (
+              <InquiryStudentCard
+                key={stu.uid}
+                formId={formId}
+                student={stu}
+                index={idx}
+                canRemove={students.length > 1}
+                collapsible={canCollapse}
+                collapsed={Boolean(collapsedStudentUids[stu.uid])}
+                onToggleCollapse={() => handleToggleStudentCollapse(stu.uid)}
+                defaultLastName={parentLastName}
+                firstNameError={idx === 0 ? fieldErrors.studentFirstName : undefined}
+                firstNameRef={(el) => {
+                  studentFirstNameRefs.current[stu.uid] = el;
+                }}
+                onChange={(field, value) => handleStudentChange(idx, field, value)}
+                onRemove={() => handleRemoveStudent(idx)}
+              />
+            );
+          })}
         </div>
       </div>
 
-      {/* ── SECTION 3: Main concerns & Desired outcome ────────────────────── */}
+      {/* ── SECTION 3: Main concerns & Desired outcome ─────────────────────────── */}
       <InquiryConcernsSection
         formId={formId}
         concerns={concerns}
@@ -514,29 +558,43 @@ export function NewServiceInquiryForm({
         onDesiredOutcomeChange={setDesiredOutcome}
       />
 
-      {/* Inline footer ONLY when rendered outside WaypointWindow (e.g. Call Center NewLeadFlow) */}
+      {/* Inline footer ONLY when rendered standalone (e.g. Call Center NewLeadFlow) */}
       {!hideInlineFooter && (
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[rgba(141,171,206,0.24)]">
-          {onCancel && (
-            <WaypointSecondaryButton
-              onClick={onCancel}
-              disabled={createInquiryMutation.isPending}
+        <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#101A30]/15 flex-wrap">
+          <span className="text-xs font-medium text-[#4B5870]">* Required fields</span>
+          <div className="flex items-center gap-2.5">
+            {onCancel && (
+              <WaypointSecondaryButton
+                onClick={onCancel}
+                disabled={createInquiryMutation.isPending}
+              >
+                Cancel
+              </WaypointSecondaryButton>
+            )}
+            <WaypointPrimaryAction
+              type="submit"
+              data-testid="save-inquiry-btn"
+              isPending={createInquiryMutation.isPending}
+              pendingLabel="Creating inquiry..."
             >
-              Cancel
-            </WaypointSecondaryButton>
-          )}
-          <WaypointBrassButton
-            type="submit"
-            data-testid="save-inquiry-btn"
-            isPending={createInquiryMutation.isPending}
-            pendingLabel="Creating inquiry..."
-          >
-            Create inquiry
-          </WaypointBrassButton>
+              Create inquiry
+            </WaypointPrimaryAction>
+          </div>
         </div>
       )}
     </form>
   );
+
+  // When rendered standalone inside Call Center dark panel, wrap in clean ivory document card
+  if (!hideInlineFooter) {
+    return (
+      <div className="wp-surface-ivory rounded-xl bg-[#F4ECDE] border border-[#C5A059]/40 p-5 sm:p-6 shadow-md">
+        {formContent}
+      </div>
+    );
+  }
+
+  return formContent;
 }
 
 export function NewServiceInquiryModal({
@@ -555,40 +613,88 @@ export function NewServiceInquiryModal({
   const modalFormId = useId();
   const [isPending, setIsPending] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
+  const [validationCount, setValidationCount] = useState(0);
+  const [completionState, setCompletionState] = useState<
+    "idle" | "saving" | "confirmed"
+  >("idle");
+  const closeTimerRef = useRef<number | null>(null);
 
-  // Reset modal tracking state whenever reopened
   useEffect(() => {
     if (open) {
       setIsPending(false);
       setIsDirty(false);
-      setIsSaved(false);
+      setValidationCount(0);
+      setCompletionState("idle");
     }
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
   }, [open]);
+
+  const handleConfirmedSuccess = (result: {
+    leadId: number;
+    parentContactId: number;
+    stage: string;
+  }) => {
+    // Section 15: animate completion ONLY after confirmed server-side success
+    setCompletionState("confirmed");
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const delayMs = reducedMotion ? 100 : 540;
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onSuccess?.(result);
+    }, delayMs);
+  };
 
   return (
     <WaypointWindow
       open={open}
       onOpenChange={onOpenChange}
       title="Create Family Service Inquiry"
-      size="form"
+      variant="large"
+      surface="ivory"
+      showClip
       usePlaceMarker
-      hidePlaceMarker={isSaved}
-      preventClose={isPending}
-      hasUnsavedChanges={isDirty && !isSaved}
+      preventClose={isPending || completionState === "confirmed"}
+      hasUnsavedChanges={isDirty && completionState !== "confirmed"}
+      completionState={isPending ? "saving" : completionState}
+      confirmedText="Inquiry saved · Ready for discovery"
       data-testid="create-family-service-inquiry-window"
-      footer={
-        !isSaved ? (
-          <WaypointBrassButton
-            type="submit"
-            form={modalFormId}
-            data-testid="save-inquiry-btn"
-            isPending={isPending}
-            pendingLabel="Creating inquiry..."
+      footerLeft={
+        validationCount > 0 ? (
+          <span
+            role="status"
+            data-testid="inquiry-validation-summary"
+            className="inline-flex items-center gap-2 text-[#FFE394]"
           >
-            Create inquiry
-          </WaypointBrassButton>
-        ) : undefined
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              Please complete {validationCount} required{" "}
+              {validationCount === 1 ? "field" : "fields"}
+            </span>
+          </span>
+        ) : (
+          <span>* Required fields</span>
+        )
+      }
+      footer={
+        <WaypointPrimaryAction
+          type="submit"
+          form={modalFormId}
+          buttonSize="lg"
+          data-testid="save-inquiry-btn"
+          isPending={isPending}
+          pendingLabel="Creating inquiry..."
+          isConfirmed={completionState === "confirmed"}
+          confirmedLabel="Inquiry created"
+        >
+          Create inquiry
+        </WaypointPrimaryAction>
       }
     >
       <NewServiceInquiryForm
@@ -596,11 +702,9 @@ export function NewServiceInquiryModal({
         hideInlineFooter
         onPendingChange={setIsPending}
         onDirtyChange={setIsDirty}
-        onSavedChange={setIsSaved}
+        onValidationCountChange={setValidationCount}
         onCancel={() => onOpenChange(false)}
-        onSuccess={(res) => {
-          onSuccess?.(res);
-        }}
+        onSuccess={handleConfirmedSuccess}
       />
     </WaypointWindow>
   );

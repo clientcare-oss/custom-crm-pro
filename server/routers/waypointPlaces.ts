@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
+import { adminProcedure, protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import {
   buildIsolatedPublicPlacesSnapshot,
   getWaypointPlacesConfig,
@@ -52,7 +52,7 @@ export const waypointPlacesRouter = router({
   /**
    * Save Public Website Sub-Page Section Toggles (Controls what sections render on the public Wix embed)
    */
-  savePublicSubpageToggles: publicProcedure
+  savePublicSubpageToggles: adminProcedure
     .input(
       z.object({
         showBannerHeader: z.boolean().optional(),
@@ -345,7 +345,7 @@ export const waypointPlacesRouter = router({
     };
   }),
 
-  saveStudioConfig: protectedProcedure
+  saveStudioConfig: adminProcedure
     .input(
       z.object({
         weights: z
@@ -367,7 +367,7 @@ export const waypointPlacesRouter = router({
       return await saveWaypointPlacesConfig(input);
     }),
 
-  upsertCommunity: protectedProcedure
+  upsertCommunity: adminProcedure
     .input(
       z.object({
         id: z.string().optional(),
@@ -401,7 +401,7 @@ export const waypointPlacesRouter = router({
       return await upsertWaypointPlaceCommunity(input);
     }),
 
-  publishPublicSnapshot: protectedProcedure.mutation(async ({ ctx }) => {
+  publishPublicSnapshot: adminProcedure.mutation(async ({ ctx }) => {
     const actorName = ctx.user?.name || ctx.user?.email || "Byron Honea";
     return await publishWaypointPlacesSnapshot(actorName);
   }),

@@ -1,18 +1,25 @@
 /**
  * client/src/components/leads/NewServiceInquiryParts.tsx
  *
- * Modular UI sub-sections for Create Family Service Inquiry:
- *  - Saved confirmation view ("Inquiry saved · Ready for discovery")
- *  - Existing Contact / Lead duplicate match review panel
- *  - Tracked Student card row (each student card exposes its own brass marker heading)
+ * Waypoint Document Holder sub-sections for Create Family Service Inquiry:
+ *  - InquiryParentSection   (Parent or guardian + extending rule, Row 1 & Row 2 tracked individually)
+ *  - InquiryStudentCard     (Individual ivory document card with angled navy file tab "Student 1 · Owen")
+ *  - InquiryConcernsSection (Main concerns * & Desired outcome row, cleanly tracked)
+ *  - InquiryMatchAlertBanner (Warm-ivory compatible duplicate family/lead review banner)
+ *  - InquirySavedConfirmation (Saved confirmation card for inline Call Center mode)
  */
 
 import React from "react";
-import { AlertTriangle, CheckCircle2, Trash2 } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
-  WaypointBrassButton,
+  WaypointField,
+  WaypointFormSection,
+  WaypointPrimaryAction,
+  WaypointRepeatableDocument,
   WaypointSecondaryButton,
+  WaypointSelectionKeys,
+  type WaypointSelectionOption,
 } from "@/components/ui/WaypointWindow";
 
 export interface InquiryStudentDraft {
@@ -35,7 +42,7 @@ export interface InquiryPotentialMatch {
   students: Array<{ name: string }>;
 }
 
-const CONTACT_METHODS: Array<{ label: string; value: string }> = [
+const CONTACT_METHODS: WaypointSelectionOption[] = [
   { label: "Phone", value: "Phone" },
   { label: "Email", value: "Email" },
   { label: "Text", value: "Text / SMS" },
@@ -79,23 +86,29 @@ export function InquiryParentSection({
   onAvailabilityChange: (v: string) => void;
 }) {
   return (
-    <section data-waypoint-section="parent" className="space-y-3">
-      <h3 data-waypoint-heading className="wp-section-heading">
-        Parent or guardian
-      </h3>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label htmlFor={`${formId}-parent-first`} className="wp-field-label">
-            First name *
-          </label>
+    <WaypointFormSection
+      sectionId="parent"
+      heading="Parent or guardian"
+      showExtendingRule
+    >
+      {/* Row 1: Parent Identity & Direct Contact */}
+      <div
+        data-waypoint-row="parent-identity"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6"
+      >
+        <WaypointField
+          label="First name"
+          htmlFor={`${formId}-parent-first`}
+          required
+          error={errors.parentFirstName}
+        >
           <input
             ref={firstNameRef}
             id={`${formId}-parent-first`}
             type="text"
             value={parentFirstName}
             onChange={(e) => onFirstNameChange(e.target.value)}
-            placeholder="e.g. Sarah"
+            placeholder="First name"
             autoComplete="given-name"
             required
             aria-required="true"
@@ -103,24 +116,21 @@ export function InquiryParentSection({
             data-testid="inquiry-parent-first-name"
             className="wp-input"
           />
-          {errors.parentFirstName && (
-            <p role="alert" className="mt-1 text-[11px] text-amber-300">
-              {errors.parentFirstName}
-            </p>
-          )}
-        </div>
+        </WaypointField>
 
-        <div>
-          <label htmlFor={`${formId}-parent-last`} className="wp-field-label">
-            Last name *
-          </label>
+        <WaypointField
+          label="Last name"
+          htmlFor={`${formId}-parent-last`}
+          required
+          error={errors.parentLastName}
+        >
           <input
             ref={lastNameRef}
             id={`${formId}-parent-last`}
             type="text"
             value={parentLastName}
             onChange={(e) => onLastNameChange(e.target.value)}
-            placeholder="e.g. Sheep"
+            placeholder="Last name"
             autoComplete="family-name"
             required
             aria-required="true"
@@ -128,17 +138,13 @@ export function InquiryParentSection({
             data-testid="inquiry-parent-last-name"
             className="wp-input"
           />
-          {errors.parentLastName && (
-            <p role="alert" className="mt-1 text-[11px] text-amber-300">
-              {errors.parentLastName}
-            </p>
-          )}
-        </div>
+        </WaypointField>
 
-        <div>
-          <label htmlFor={`${formId}-parent-phone`} className="wp-field-label">
-            Phone number
-          </label>
+        <WaypointField
+          label="Phone number"
+          htmlFor={`${formId}-parent-phone`}
+          error={errors.parentContact}
+        >
           <input
             ref={phoneRef}
             id={`${formId}-parent-phone`}
@@ -151,17 +157,12 @@ export function InquiryParentSection({
             data-testid="inquiry-parent-phone"
             className="wp-input"
           />
-          {errors.parentContact && (
-            <p role="alert" className="mt-1 text-[11px] text-amber-300">
-              {errors.parentContact}
-            </p>
-          )}
-        </div>
+        </WaypointField>
 
-        <div>
-          <label htmlFor={`${formId}-parent-email`} className="wp-field-label">
-            Email address
-          </label>
+        <WaypointField
+          label="Email address"
+          htmlFor={`${formId}-parent-email`}
+        >
           <input
             id={`${formId}-parent-email`}
             type="email"
@@ -173,53 +174,43 @@ export function InquiryParentSection({
             data-testid="inquiry-parent-email"
             className="wp-input"
           />
-        </div>
+        </WaypointField>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-        <div>
+      {/* Row 2: Preferred Contact Method Keys & Best Time to Reach */}
+      <div
+        data-waypoint-row="parent-reach"
+        className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6 items-start pt-1"
+      >
+        <div className="min-w-0">
           <span className="wp-field-label" id={`${formId}-contact-method-label`}>
             Preferred contact method
           </span>
-          <div
-            role="group"
-            aria-labelledby={`${formId}-contact-method-label`}
-            className="flex flex-wrap items-center gap-2"
-          >
-            {CONTACT_METHODS.map((m) => {
-              const selected = preferredContactMethod === m.value;
-              return (
-                <button
-                  key={m.value}
-                  type="button"
-                  aria-pressed={selected}
-                  data-selected={selected ? "true" : "false"}
-                  onClick={() => onMethodChange(m.value)}
-                  className="wp-choice-pill"
-                >
-                  {m.label}
-                </button>
-              );
-            })}
-          </div>
+          <WaypointSelectionKeys
+            options={CONTACT_METHODS}
+            value={preferredContactMethod}
+            onChange={onMethodChange}
+            ariaLabelledBy={`${formId}-contact-method-label`}
+            testIdPrefix="inquiry-contact-method"
+          />
         </div>
 
-        <div>
-          <label htmlFor={`${formId}-availability`} className="wp-field-label">
-            Best time to reach
-          </label>
+        <WaypointField
+          label="Best time to reach"
+          htmlFor={`${formId}-availability`}
+        >
           <input
             id={`${formId}-availability`}
             type="text"
             value={availability}
             onChange={(e) => onAvailabilityChange(e.target.value)}
-            placeholder="e.g. Weekday mornings before 11am"
+            placeholder="Weekdays after 3 PM"
             data-testid="inquiry-availability"
             className="wp-input"
           />
-        </div>
+        </WaypointField>
       </div>
-    </section>
+    </WaypointFormSection>
   );
 }
 
@@ -228,6 +219,9 @@ export function InquiryStudentCard({
   student,
   index,
   canRemove,
+  collapsible,
+  collapsed,
+  onToggleCollapse,
   defaultLastName,
   firstNameError,
   firstNameRef,
@@ -238,111 +232,98 @@ export function InquiryStudentCard({
   student: InquiryStudentDraft;
   index: number;
   canRemove: boolean;
+  collapsible: boolean;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   defaultLastName: string;
   firstNameError?: string;
   firstNameRef: (el: HTMLInputElement | null) => void;
   onChange: (field: keyof Omit<InquiryStudentDraft, "uid">, value: string) => void;
   onRemove: () => void;
 }) {
-  return (
-    <section
-      data-waypoint-section={`student-${student.uid}`}
-      data-testid={`inquiry-student-card-${index + 1}`}
-      className="wp-recessed-group p-3.5 space-y-2.5"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h4
-          data-waypoint-heading
-          data-testid={`inquiry-student-heading-${index + 1}`}
-          className="wp-subsection-heading"
-        >
-          Student {index + 1}
-        </h4>
-        {canRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label={`Remove Student ${index + 1}`}
-            data-testid={`remove-student-btn-${index + 1}`}
-            className="inline-flex items-center gap-1 text-xs text-[#9FB2CA] hover:text-rose-300 transition-colors cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span className="sr-only sm:not-sr-only">Remove</span>
-          </button>
-        )}
-      </div>
+  const cleanFirst = student.firstName.trim();
+  const tabLabel = cleanFirst
+    ? `Student ${index + 1} · ${cleanFirst}`
+    : `Student ${index + 1}`;
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label
-            htmlFor={`${formId}-stu-first-${student.uid}`}
-            className="wp-field-label"
-          >
-            First name{index === 0 ? " *" : ""}
-          </label>
+  const summaryParts = [
+    [cleanFirst, (student.lastName || defaultLastName).trim()].filter(Boolean).join(" "),
+    student.gradeLevel.trim() ? `Grade ${student.gradeLevel.trim().replace(/^grade\s+/i, "")}` : "",
+    student.iepOr504 || "IEP",
+  ].filter(Boolean);
+
+  return (
+    <WaypointRepeatableDocument
+      rowId={`student-${student.uid}`}
+      tabLabel={tabLabel}
+      summaryText={summaryParts.join(" · ")}
+      collapsible={collapsible}
+      collapsed={collapsed}
+      onToggleCollapse={onToggleCollapse}
+      hasError={Boolean(firstNameError)}
+      canRemove={canRemove}
+      removeLabel={`Remove Student ${index + 1}`}
+      onRemove={onRemove}
+      testId={`inquiry-student-card-${index + 1}`}
+      tabTestId={`inquiry-student-heading-${index + 1}`}
+      removeTestId={`remove-student-btn-${index + 1}`}
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+        <WaypointField
+          label="First name"
+          htmlFor={`${formId}-stu-first-${student.uid}`}
+          required={index === 0}
+          error={firstNameError}
+        >
           <input
             ref={firstNameRef}
             id={`${formId}-stu-first-${student.uid}`}
             type="text"
             value={student.firstName}
             onChange={(e) => onChange("firstName", e.target.value)}
-            placeholder="Student First Name"
+            placeholder="Student first name"
             required={index === 0}
             aria-required={index === 0 || undefined}
             aria-invalid={Boolean(firstNameError) || undefined}
             data-testid={`inquiry-student-first-name-${index + 1}`}
             className="wp-input"
           />
-          {firstNameError && (
-            <p role="alert" className="mt-1 text-[11px] text-amber-300">
-              {firstNameError}
-            </p>
-          )}
-        </div>
+        </WaypointField>
 
-        <div>
-          <label
-            htmlFor={`${formId}-stu-last-${student.uid}`}
-            className="wp-field-label"
-          >
-            Last name
-          </label>
+        <WaypointField
+          label="Last name"
+          htmlFor={`${formId}-stu-last-${student.uid}`}
+        >
           <input
             id={`${formId}-stu-last-${student.uid}`}
             type="text"
             value={student.lastName}
             onChange={(e) => onChange("lastName", e.target.value)}
-            placeholder={defaultLastName.trim() ? defaultLastName.trim() : "Last Name"}
+            placeholder={defaultLastName.trim() ? defaultLastName.trim() : "Last name"}
             data-testid={`inquiry-student-last-name-${index + 1}`}
             className="wp-input"
           />
-        </div>
+        </WaypointField>
 
-        <div>
-          <label
-            htmlFor={`${formId}-stu-grade-${student.uid}`}
-            className="wp-field-label"
-          >
-            Grade
-          </label>
+        <WaypointField
+          label="Grade"
+          htmlFor={`${formId}-stu-grade-${student.uid}`}
+        >
           <input
             id={`${formId}-stu-grade-${student.uid}`}
             type="text"
             value={student.gradeLevel}
             onChange={(e) => onChange("gradeLevel", e.target.value)}
-            placeholder="Grade (e.g. Grade 5)"
+            placeholder="e.g. 5"
             data-testid={`inquiry-student-grade-${index + 1}`}
             className="wp-input"
           />
-        </div>
+        </WaypointField>
 
-        <div>
-          <label
-            htmlFor={`${formId}-stu-plan-${student.uid}`}
-            className="wp-field-label"
-          >
-            Plan type
-          </label>
+        <WaypointField
+          label="Plan type"
+          htmlFor={`${formId}-stu-plan-${student.uid}`}
+        >
           <select
             id={`${formId}-stu-plan-${student.uid}`}
             value={student.iepOr504}
@@ -355,9 +336,9 @@ export function InquiryStudentCard({
             <option value="Evaluation Needed">Seeking Evaluation</option>
             <option value="General">Unsure / Other</option>
           </select>
-        </div>
+        </WaypointField>
       </div>
-    </section>
+    </WaypointRepeatableDocument>
   );
 }
 
@@ -379,53 +360,61 @@ export function InquiryConcernsSection({
   onDesiredOutcomeChange: (v: string) => void;
 }) {
   return (
-    <div className="pt-4 border-t border-[rgba(141,171,206,0.24)] grid grid-cols-1 md:grid-cols-2 gap-4">
-      <section data-waypoint-section="concerns" className="space-y-2">
-        <label
-          htmlFor={`${formId}-concerns`}
-          data-waypoint-heading
-          className="wp-section-heading block cursor-pointer"
-        >
-          Main concerns *
-        </label>
-        <textarea
-          ref={concernsRef}
-          id={`${formId}-concerns`}
-          value={concerns}
-          onChange={(e) => onConcernsChange(e.target.value)}
-          placeholder="What is happening at school right now? What prompted the family to reach out?"
-          rows={3}
-          required
-          aria-required="true"
-          aria-invalid={Boolean(concernsError) || undefined}
-          data-testid="inquiry-main-concerns"
-          className="wp-textarea resize-none"
-        />
-        {concernsError && (
-          <p role="alert" className="text-[11px] text-amber-300">
-            {concernsError}
-          </p>
-        )}
-      </section>
+    <div className="pt-2 space-y-5">
+      <div className="wp-doc-divider" aria-hidden="true" />
 
-      <section data-waypoint-section="outcome" className="space-y-2">
-        <label
-          htmlFor={`${formId}-desired-outcome`}
-          data-waypoint-heading
-          className="wp-section-heading block cursor-pointer"
-        >
-          Desired outcome
-        </label>
-        <textarea
-          id={`${formId}-desired-outcome`}
-          value={desiredOutcome}
-          onChange={(e) => onDesiredOutcomeChange(e.target.value)}
-          placeholder="What is the family hoping changes or gets resolved?"
-          rows={3}
-          data-testid="inquiry-desired-outcome"
-          className="wp-textarea resize-none"
-        />
-      </section>
+      <div
+        data-waypoint-row="concerns"
+        data-waypoint-section="concerns"
+        className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-2"
+      >
+        <div className="space-y-2.5 min-w-0">
+          <label
+            htmlFor={`${formId}-concerns`}
+            data-waypoint-heading
+            className="wp-doc-section-heading block cursor-pointer"
+          >
+            Main concerns *
+          </label>
+          <textarea
+            ref={concernsRef}
+            id={`${formId}-concerns`}
+            value={concerns}
+            onChange={(e) => onConcernsChange(e.target.value)}
+            placeholder="What is happening at school right now? What prompted the family to reach out?"
+            rows={4}
+            required
+            aria-required="true"
+            aria-invalid={Boolean(concernsError) || undefined}
+            data-testid="inquiry-main-concerns"
+            className="wp-textarea resize-y"
+          />
+          {concernsError && (
+            <p role="alert" className="wp-field-error">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{concernsError}</span>
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2.5 min-w-0">
+          <label
+            htmlFor={`${formId}-desired-outcome`}
+            className="wp-doc-section-heading block cursor-pointer"
+          >
+            Desired outcome
+          </label>
+          <textarea
+            id={`${formId}-desired-outcome`}
+            value={desiredOutcome}
+            onChange={(e) => onDesiredOutcomeChange(e.target.value)}
+            placeholder="What is the family hoping changes or gets resolved?"
+            rows={4}
+            data-testid="inquiry-desired-outcome"
+            className="wp-textarea resize-y"
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -450,35 +439,35 @@ export function InquirySavedConfirmation({
   return (
     <div
       data-testid="inquiry-saved-confirmation"
-      className="wp-recessed-group p-6 text-[#F5F0E3] space-y-5"
+      className="wp-repeatable-card p-6 sm:p-7 text-[#101A30] space-y-5"
     >
-      <div className="flex items-start gap-3.5">
-        <div className="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-400/45 flex items-center justify-center shrink-0 mt-0.5">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+      <div className="flex items-start gap-4">
+        <div className="w-11 h-11 rounded-full bg-emerald-600/15 border border-emerald-700/35 flex items-center justify-center shrink-0 mt-0.5">
+          <CheckCircle2 className="w-6 h-6 text-emerald-700" />
         </div>
         <div className="space-y-1">
-          <h3 className="wp-section-heading text-lg">
+          <h3 className="wp-doc-section-heading text-xl">
             Inquiry saved · Ready for discovery
           </h3>
-          <p className="text-xs sm:text-sm text-[#B8C7DC] leading-relaxed">
+          <p className="text-sm text-[#394761] leading-relaxed">
             {parentFirstName} {parentLastName} and {studentCount} student
             {studentCount === 1 ? "" : "s"} are connected to a single Lead Center workspace.
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[rgba(141,171,206,0.2)]">
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#101A30]/15">
         {onDone && (
           <WaypointSecondaryButton onClick={onDone}>
             Done
           </WaypointSecondaryButton>
         )}
-        <WaypointBrassButton
+        <WaypointPrimaryAction
           data-testid="open-in-lead-center-btn"
           onClick={() => onOpenLeadCenter(`/leads/${leadId}/${stage || "inquiry"}`)}
         >
           Go to Lead Center →
-        </WaypointBrassButton>
+        </WaypointPrimaryAction>
       </div>
     </div>
   );
@@ -498,15 +487,15 @@ export function InquiryMatchAlertBanner({
   return (
     <div
       data-testid="inquiry-match-alert"
-      className="rounded-lg border border-[#D4AE5E]/55 bg-[#081A33] p-3.5 space-y-3"
+      className="rounded-lg border border-[#B88D3D]/70 bg-[#FDF7E8] p-4 space-y-3 shadow-sm"
     >
       <div className="flex items-start gap-2.5">
-        <AlertTriangle className="w-4 h-4 text-[#FFE394] shrink-0 mt-0.5" />
+        <AlertTriangle className="w-4 h-4 text-[#9A6B16] shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[#FFE394]">
+          <p className="text-xs sm:text-sm font-bold text-[#6E490A]">
             Matching family or lead record found
           </p>
-          <p className="text-xs text-[#C6D4E6]">
+          <p className="text-xs text-[#3C4A63] leading-relaxed">
             Review the matching record below. Choose to open or update the existing family record, or keep them separate if this is a different family.
           </p>
         </div>
@@ -516,23 +505,23 @@ export function InquiryMatchAlertBanner({
         {matches.map((m) => (
           <div
             key={m.contactId}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-[rgba(141,171,206,0.28)] bg-[#061326] p-3"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[#101A30]/15 bg-[#FCFAF6] p-3"
           >
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-semibold text-[#FFF4D4]">
+                <span className="text-sm font-bold text-[#101A30]">
                   {m.parentName}
                 </span>
-                <Badge className="bg-[#102347] text-[#FFE394] border-[#D4AF37]/40 text-[10px]">
+                <Badge className="bg-[#122B47] text-[#FFE394] border-[#C5A059]/60 text-[11px]">
                   Stage: {m.stageLabel}
                 </Badge>
                 {m.isAmbiguous && (
-                  <Badge className="bg-blue-950/70 text-blue-200 border-blue-400/30 text-[10px]">
+                  <Badge className="bg-blue-100 text-blue-900 border-blue-300 text-[11px]">
                     Ambiguous match — verify before merging
                   </Badge>
                 )}
               </div>
-              <p className="text-[11px] text-[#9FB2CA]">
+              <p className="text-xs text-[#4B5870]">
                 {m.reason}
                 {m.students.length > 0
                   ? ` · Students: ${m.students.map((s) => s.name).join(", ")}`
@@ -542,20 +531,20 @@ export function InquiryMatchAlertBanner({
 
             <div className="flex items-center gap-2 shrink-0">
               {m.leadId ? (
-                <WaypointBrassButton
+                <WaypointPrimaryAction
                   data-testid={`match-open-lead-${m.leadId}`}
                   onClick={() => onOpenLead(m.leadId!, m.currentStage || "inquiry")}
-                  className="!min-h-[30px] !px-3 !text-xs"
+                  className="!min-h-[34px] !px-3.5 !text-xs"
                 >
                   Open in Lead Center →
-                </WaypointBrassButton>
+                </WaypointPrimaryAction>
               ) : (
-                <WaypointBrassButton
+                <WaypointPrimaryAction
                   onClick={() => onUseExistingFamily(m.contactId)}
-                  className="!min-h-[30px] !px-3 !text-xs"
+                  className="!min-h-[34px] !px-3.5 !text-xs"
                 >
                   Use Existing Family
-                </WaypointBrassButton>
+                </WaypointPrimaryAction>
               )}
             </div>
           </div>
@@ -567,7 +556,7 @@ export function InquiryMatchAlertBanner({
           type="button"
           data-testid="create-separate-inquiry-btn"
           onClick={onBypass}
-          className="text-xs text-[#C6D4E6] hover:text-[#FFF4D4] underline underline-offset-2 cursor-pointer"
+          className="text-xs font-semibold text-[#122B47] hover:text-[#08172B] underline underline-offset-2 cursor-pointer"
         >
           Not the same family — create separate record
         </button>

@@ -419,6 +419,22 @@ export function registerRestApiRoutes(app: ReturnType<typeof Router>) {
   // AssemblyAI temporary token endpoint for First Mate Realtime transcription
   app.post("/api/first-mate/assembly-token", async (req: Request, res: Response) => {
     try {
+      const { assertCloudFeaturePermitted } = await import("./services/aiPrivacy/enforcementEngine");
+      try {
+        await assertCloudFeaturePermitted({
+          featureId: "meeting_transcription",
+          capability: "stt",
+          providerId: "assemblyai",
+          surface: "staff_crm",
+        });
+      } catch (policyErr: any) {
+        return res.status(403).json({
+          error:
+            policyErr?.message ||
+            "Cloud meeting transcription is blocked by company AI & Data Privacy policy.",
+          code: "LOCAL_ONLY_FAIL_CLOSED",
+        });
+      }
       const apiKey = process.env.ASSEMBLYAI_API_KEY;
       const expiresInSeconds = 480;
       if (apiKey) {

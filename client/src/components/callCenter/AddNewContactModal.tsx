@@ -1,19 +1,14 @@
-import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UserPlus, Loader2 } from "lucide-react";
+import React, { useId, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import {
+  WaypointField,
+  WaypointFormSection,
+  WaypointPrimaryAction,
+  WaypointSecondaryButton,
+  WaypointSelectionKeys,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 
 interface AddNewContactModalProps {
   open: boolean;
@@ -26,6 +21,7 @@ export function AddNewContactModal({
   onOpenChange,
   onSuccess,
 }: AddNewContactModalProps) {
+  const formId = useId();
   const utils = trpc.useUtils();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -34,27 +30,36 @@ export function AddNewContactModal({
   const [city, setCity] = useState("");
   const [state, setState] = useState("GA");
   const [status, setStatus] = useState<"Client" | "Lead" | "Prospect">("Lead");
+  const [completionState, setCompletionState] = useState<"idle" | "saving" | "confirmed">("idle");
 
   const createMutation = trpc.contacts.create.useMutation({
     onSuccess: (newContact) => {
+      setCompletionState("confirmed");
       toast.success("Contact created successfully");
       utils.contacts.list.invalidate();
       if (onSuccess) onSuccess(newContact);
-      onOpenChange(false);
-      // Reset
-      setFirstName("");
-      setLastName("");
-      setPhone("");
-      setEmail("");
-      setCity("");
+      const reduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      window.setTimeout(() => {
+        setCompletionState("idle");
+        onOpenChange(false);
+        setFirstName("");
+        setLastName("");
+        setPhone("");
+        setEmail("");
+        setCity("");
+      }, reduced ? 80 : 420);
     },
     onError: (err) => {
+      setCompletionState("idle");
       toast.error(`Failed to create contact: ${err.message}`);
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (createMutation.isPending) return;
     if (!firstName.trim()) {
       toast.error("First name is required");
       return;
@@ -70,127 +75,145 @@ export function AddNewContactModal({
     });
   };
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-[#061830] border border-sky-500/30 text-slate-100 p-6 rounded-2xl shadow-2xl">
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
-              <UserPlus className="h-5 w-5" />
-            </div>
-            <div>
-              <DialogTitle className="text-xl font-bold text-white tracking-tight">
-                Add New Contact
-              </DialogTitle>
-              <DialogDescription className="text-xs text-slate-400">
-                Quick entry for inbound callers and new inquiries
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
+  const isDirty = Boolean(
+    firstName.trim() || lastName.trim() || phone.trim() || email.trim() || city.trim()
+  );
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs text-slate-300">First Name *</Label>
-              <Input
+  return (
+    <WaypointWindow
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setCompletionState("idle");
+        onOpenChange(next);
+      }}
+      title="Add New Contact"
+      description="Quick entry for inbound callers and new inquiries"
+      variant="medium"
+      surface="ivory"
+      showClip
+      usePlaceMarker
+      preventClose={createMutation.isPending || completionState === "confirmed"}
+      hasUnsavedChanges={isDirty && completionState !== "confirmed"}
+      completionState={createMutation.isPending ? "saving" : completionState}
+      confirmedText="Contact saved"
+      data-testid="add-new-contact-window"
+      footerLeft={<span>* Required fields</span>}
+      footer={
+        <>
+          <WaypointSecondaryButton
+            onClick={() => onOpenChange(false)}
+            disabled={createMutation.isPending}
+          >
+            Cancel
+          </WaypointSecondaryButton>
+          <WaypointPrimaryAction
+            type="submit"
+            form={formId}
+            isPending={createMutation.isPending}
+            pendingLabel="Saving contact..."
+            isConfirmed={completionState === "confirmed"}
+            confirmedLabel="Contact saved"
+          >
+            Save contact
+          </WaypointPrimaryAction>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit} className="space-y-6">
+        <WaypointFormSection sectionId="contact-identity" heading="Contact details" showExtendingRule>
+          <div data-waypoint-row="contact-name" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <WaypointField label="First name" htmlFor={`${formId}-first`} required>
+              <input
+                id={`${formId}-first`}
+                type="text"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
-                placeholder="e.g. Jennifer"
-                className="bg-[#040D1A] border-slate-700 text-white focus:border-amber-400"
+                placeholder="First name"
+                className="wp-input"
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-slate-300">Last Name</Label>
-              <Input
+            </WaypointField>
+            <WaypointField label="Last name" htmlFor={`${formId}-last`}>
+              <input
+                id={`${formId}-last`}
+                type="text"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
-                placeholder="e.g. Smith"
-                className="bg-[#040D1A] border-slate-700 text-white focus:border-amber-400"
+                placeholder="Last name"
+                className="wp-input"
               />
-            </div>
+            </WaypointField>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs text-slate-300">Phone</Label>
-              <Input
+          <div data-waypoint-row="contact-reach" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <WaypointField label="Phone number" htmlFor={`${formId}-phone`}>
+              <input
+                id={`${formId}-phone`}
+                type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="(770) 555-0199"
-                className="bg-[#040D1A] border-slate-700 text-white focus:border-amber-400"
+                className="wp-input"
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-slate-300">Email</Label>
-              <Input
+            </WaypointField>
+            <WaypointField label="Email address" htmlFor={`${formId}-email`}>
+              <input
+                id={`${formId}-email`}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="parent@example.com"
-                className="bg-[#040D1A] border-slate-700 text-white focus:border-amber-400"
+                className="wp-input"
               />
-            </div>
+            </WaypointField>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2 space-y-1.5">
-              <Label className="text-xs text-slate-300">City</Label>
-              <Input
+          <div data-waypoint-row="contact-location" className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <WaypointField label="City" htmlFor={`${formId}-city`} className="sm:col-span-2">
+              <input
+                id={`${formId}-city`}
+                type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="e.g. Marietta"
-                className="bg-[#040D1A] border-slate-700 text-white focus:border-amber-400"
+                placeholder="City"
+                className="wp-input"
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-slate-300">State</Label>
-              <Input
+            </WaypointField>
+            <WaypointField label="State" htmlFor={`${formId}-state`}>
+              <input
+                id={`${formId}-state`}
+                type="text"
                 value={state}
                 onChange={(e) => setState(e.target.value.toUpperCase())}
                 placeholder="GA"
                 maxLength={2}
-                className="bg-[#040D1A] border-slate-700 text-white focus:border-amber-400 uppercase"
+                className="wp-input uppercase"
               />
-            </div>
+            </WaypointField>
           </div>
+        </WaypointFormSection>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs text-slate-300">Status Classification</Label>
-            <Select value={status} onValueChange={(v: any) => setStatus(v)}>
-              <SelectTrigger className="bg-[#040D1A] border-slate-700 text-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-[#061830] border-slate-700 text-slate-100">
-                <SelectItem value="Lead">Lead (Inquiry / Discovery)</SelectItem>
-                <SelectItem value="Prospect">Prospect (Warm Follow-Up)</SelectItem>
-                <SelectItem value="Client">Client (Retained / Active)</SelectItem>
-              </SelectContent>
-            </Select>
+        <div className="wp-doc-divider" aria-hidden="true" />
+
+        <WaypointFormSection sectionId="contact-status" heading="Classification" showExtendingRule>
+          <div data-waypoint-row="contact-classification">
+            <span id={`${formId}-status-label`} className="wp-field-label">
+              Status classification
+            </span>
+            <WaypointSelectionKeys
+              ariaLabelledBy={`${formId}-status-label`}
+              value={status}
+              onChange={(v) => setStatus(v as "Client" | "Lead" | "Prospect")}
+              options={[
+                { label: "Lead", value: "Lead" },
+                { label: "Prospect", value: "Prospect" },
+                { label: "Client", value: "Client" },
+              ]}
+            />
           </div>
-
-          <DialogFooter className="pt-3">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              className="text-slate-400 hover:text-white"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={createMutation.isPending}
-              className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-semibold gap-1.5"
-            >
-              {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save Contact
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </WaypointFormSection>
+      </form>
+    </WaypointWindow>
   );
 }
 

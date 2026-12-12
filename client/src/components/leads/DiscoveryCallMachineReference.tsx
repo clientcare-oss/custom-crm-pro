@@ -102,6 +102,7 @@ export function DiscoveryMachineFullAnswersModal({
       title={`Submitted Family Answers — ${passData.familyTopLine}${passData.hasFamilySuffix ? " Family" : ""}`}
       description="Reference view (your active call step and notes remain preserved)."
       size="form"
+      surface="navy"
       className="sm:max-w-[680px]"
       data-testid="discovery-full-answers-window"
       footer={

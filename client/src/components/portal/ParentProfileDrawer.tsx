@@ -264,6 +264,7 @@ export function ParentProfileDrawer({
       title="My Profile"
       description="Manage your personal information, contact methods, and advocacy communication preferences."
       size="form"
+      surface="navy"
       usePlaceMarker
       hasUnsavedChanges={hasUnsavedChanges}
       className="sm:max-w-[760px]"

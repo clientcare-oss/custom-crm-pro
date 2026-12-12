@@ -79,7 +79,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-[#000514]/76 backdrop-blur-[3px]",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-[#000514]/72 backdrop-blur-[4px]",
         className
       )}
       {...props}
@@ -150,7 +150,10 @@ function DialogContent({
             )}
           >
             {useWaypointSurface ? (
-              <span>Close</span>
+              <>
+                <span>Close</span>
+                <XIcon className="w-3.5 h-3.5 opacity-90" aria-hidden="true" />
+              </>
             ) : (
               <>
                 <XIcon />

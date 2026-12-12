@@ -81,9 +81,9 @@ export const systemRouter = router({
     return { phone: null };
   }),
 
-  // Sets the owner's business phone number — uses the logged-in user's own openId
+  // Sets the owner's business phone number — admin-only, uses the logged-in user's own openId
   // and updates all admin seats, resolved owner, and receiptSettings
-  setBusinessPhone: protectedProcedure
+  setBusinessPhone: adminProcedure
     .input(z.object({ phone: z.string().max(50) }))
     .mutation(async ({ ctx, input }) => {
       const trimmed = input.phone.trim();
@@ -173,8 +173,8 @@ export const systemRouter = router({
     return { logoUrl: null };
   }),
 
-  // Sets the owner's custom company logo URL
-  setCompanyLogo: protectedProcedure
+  // Sets the owner's custom company logo URL (admin-only)
+  setCompanyLogo: adminProcedure
     .input(z.object({ logoUrl: z.string().max(2048).nullable() }))
     .mutation(async ({ ctx, input }) => {
       cachedCompanyLogo = input.logoUrl;
@@ -219,11 +219,17 @@ export const systemRouter = router({
     return { configured };
   }),
 
-  // Save the Quo webhook signing secret into the DB — uses logged-in user's openId
+  // Save the Quo webhook signing secret into the DB — encrypted at rest per company
   setQuoSecret: adminProcedure
     .input(z.object({ secret: z.string().max(512) }))
     .mutation(async ({ ctx, input }) => {
-      await db.updateOwnerQuoSecret(ctx.user.openId, input.secret || null);
+      const { encryptCompanySecret } = await import("./credentialVault");
+      const { resolveAuthenticatedCompanyId } = await import("../services/aiPrivacy/orgAuth");
+      const companyId = resolveAuthenticatedCompanyId(ctx.user);
+      const storedSecret = input.secret
+        ? encryptCompanySecret(companyId, input.secret).encrypted
+        : null;
+      await db.updateOwnerQuoSecret(ctx.user.openId, storedSecret);
 
       // Also sync to quoSettings table
       const database = await db.getDb();
@@ -241,16 +247,16 @@ export const systemRouter = router({
             await database
               .update(quoSettings)
               .set({
-                webhookSecret: input.secret || null,
-                status: input.secret ? "connected" : "disconnected",
+                webhookSecret: storedSecret,
+                status: storedSecret ? "connected" : "disconnected",
                 updatedAt: new Date(),
               })
               .where(eq(quoSettings.id, existing.id));
           } else {
             await database.insert(quoSettings).values({
               ownerId: ctx.user.id,
-              status: input.secret ? "connected" : "disconnected",
-              webhookSecret: input.secret || null,
+              status: storedSecret ? "connected" : "disconnected",
+              webhookSecret: storedSecret,
               webhookUrl: "/api/quo/webhook",
               hasApiKey: false,
             });
@@ -316,21 +322,25 @@ export const systemRouter = router({
     };
   }),
 
-  // Save Gmail credentials to the database
+  // Save Gmail credentials to the database (app password encrypted per company)
   setGmailCredentials: adminProcedure
     .input(z.object({
       gmailUser: z.string().email(),
       gmailAppPassword: z.string().min(1),
     }))
     .mutation(async ({ ctx, input }) => {
-      await db.updateOwnerGmailCredentials(ctx.user.openId, input.gmailUser, input.gmailAppPassword);
+      const { encryptCompanySecret } = await import("./credentialVault");
+      const { resolveAuthenticatedCompanyId } = await import("../services/aiPrivacy/orgAuth");
+      const companyId = resolveAuthenticatedCompanyId(ctx.user);
+      const encryptedPass = encryptCompanySecret(companyId, input.gmailAppPassword).encrypted;
+      await db.updateOwnerGmailCredentials(ctx.user.openId, input.gmailUser, encryptedPass);
       const { connectGmailMailbox } = await import("../services/gmailCommunicationHub");
       await connectGmailMailbox({
         email: input.gmailUser,
-        displayName: "Waypoint Advocates Primary Mailbox",
+        displayName: "Primary Practice Mailbox",
         authType: "app_password",
         actorUserId: ctx.user.id,
-        actorName: ctx.user.name || "Byron Honea",
+        actorName: ctx.user.name || "Company Admin",
       });
       return { success: true };
     }),
@@ -354,10 +364,19 @@ export const systemRouter = router({
       if (!creds.gmailUser || !creds.gmailAppPassword) {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Gmail credentials not configured.' });
       }
+      const { decryptCompanySecretOrLegacy } = await import("./credentialVault");
+      const { resolveAuthenticatedCompanyId } = await import("../services/aiPrivacy/orgAuth");
+      const plainPass = decryptCompanySecretOrLegacy(
+        resolveAuthenticatedCompanyId(ctx.user),
+        creds.gmailAppPassword
+      );
+      if (!plainPass) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Stored Gmail credential could not be decrypted for this company.' });
+      }
       const nodemailer = await import('nodemailer');
       const transporter = nodemailer.createTransport({
         service: 'gmail',
-        auth: { user: creds.gmailUser, pass: creds.gmailAppPassword },
+        auth: { user: creds.gmailUser, pass: plainPass },
       });
       try {
         await transporter.verify();
@@ -460,8 +479,8 @@ export const systemRouter = router({
     };
   }),
 
-  // Mutation to update consolidated business profile across users, receiptSettings, and memory caches
-  updateBusinessProfile: protectedProcedure
+  // Mutation to update consolidated business profile across users, receiptSettings, and memory caches (admin-only)
+  updateBusinessProfile: adminProcedure
     .input(
       z.object({
         companyName: z.string().max(255).optional(),
@@ -582,6 +601,47 @@ export const systemRouter = router({
           ...(input.website && { website: input.website.trim() }),
           ...(input.supportContactInfo && { supportContactInfo: input.supportContactInfo.trim() }),
           ...(input.showBusinessAddress !== undefined && { showBusinessAddress: input.showBusinessAddress ? 1 : 0 }),
+        });
+      } catch {}
+
+      // 6. Keep canonical multi-tenant company_profiles synced
+      try {
+        const { updateCompanyProfile } = await import("../db/companyHeadquarters");
+        const { resolveAuthenticatedCompanyId, resolveUserOrgRole } = await import(
+          "../services/aiPrivacy/orgAuth"
+        );
+        const companyId = resolveAuthenticatedCompanyId(ctx.user);
+        await updateCompanyProfile({
+          companyId,
+          patch: {
+            ...(input.companyName !== undefined ? { companyName: input.companyName } : {}),
+            ...(input.receiptDisplayName !== undefined
+              ? { receiptDisplayName: input.receiptDisplayName }
+              : {}),
+            ...(input.phone !== undefined ? { mainPhone: input.phone } : {}),
+            ...(input.email !== undefined ? { clientCareEmail: input.email } : {}),
+            ...(input.replyToEmail !== undefined
+              ? { billingReplyToEmail: input.replyToEmail }
+              : {}),
+            ...(input.street !== undefined ? { mailingStreet: input.street } : {}),
+            ...(input.city !== undefined ? { mailingCity: input.city } : {}),
+            ...(input.state !== undefined ? { mailingState: input.state } : {}),
+            ...(input.zip !== undefined ? { mailingZip: input.zip } : {}),
+            ...(input.country !== undefined ? { mailingCountry: input.country } : {}),
+            ...(input.website !== undefined ? { website: input.website } : {}),
+            ...(input.supportContactInfo !== undefined
+              ? { supportFooterText: input.supportContactInfo }
+              : {}),
+            ...(input.logoUrl !== undefined ? { logoUrl: input.logoUrl } : {}),
+            ...(input.showBusinessAddress !== undefined
+              ? { showAddressOnReceipts: input.showBusinessAddress }
+              : {}),
+          },
+          actor: {
+            userId: ctx.user.id,
+            name: ctx.user.name || ctx.user.email || "Company Admin",
+            role: resolveUserOrgRole(ctx.user),
+          },
         });
       } catch {}
 

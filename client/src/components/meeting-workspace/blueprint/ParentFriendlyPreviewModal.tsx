@@ -65,6 +65,7 @@ export function ParentFriendlyPreviewModal({
         title="Parent Presentation Mode"
         description={`${studentName} · ${meetingType} · ${meetingDate} · ${targets.length} Discussion Topic(s) · Parent-Safe View`}
         size="reader"
+        surface="navy"
         data-testid="parent-blueprint-reader-window"
         headerActions={
           <div className="hidden sm:flex items-center gap-2">

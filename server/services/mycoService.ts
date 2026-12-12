@@ -12,6 +12,9 @@ import {
 } from "../db/myco";
 import { _execDnsSelectInternal } from "../db/doNotServe";
 import { evaluateDoNotServeCandidate } from "./doNotServeService";
+import { authorizeAiOperation } from "./aiPrivacy/enforcementEngine";
+import { decryptCompanySecretOrLegacy } from "../_core/credentialVault";
+import { DEFAULT_PLATFORM_COMPANY_ID } from "./aiPrivacy/orgAuth";
 
 export function sanitizeTextForMycoFerpa(text: string): string {
   if (!text) return "";
@@ -139,36 +142,49 @@ export async function syncCrmEventToMyco(input: {
   let deliveryNote = `Recorded spore "${spore.title}" in Myco collective memory (.myco/spores.json & D1).`;
 
   if (config.enabled && config.endpointUrl && /^https?:\/\//i.test(config.endpointUrl)) {
-    const payload = JSON.stringify({
-      event: input.eventType,
-      project: "custom-crm-pro",
-      practice: "Waypoint Advocates",
-      ferpaSanitized: shouldSanitize,
-      spore,
-      timestamp: new Date().toISOString(),
+    const syncAuth = await authorizeAiOperation({
+      featureId: "background_automations_ai",
+      capability: "inference",
+      requestedTarget: "cloud",
+      surface: "background_job",
     });
-    const sig = computeMycoSignature(payload, config.webhookSecret);
-
-    try {
-      const res = await fetch(config.endpointUrl, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-myco-signature": `sha256=${sig}`,
-          "x-myco-project": "custom-crm-pro",
-        },
-        body: payload,
-      });
-      if (res.ok) {
-        deliveryStatus = "delivered";
-        deliveryNote = `Synced spore "${spore.title}" to local Myco store and remote daemon (${res.status}).`;
-      } else {
-        deliveryStatus = "stored_locally";
-        deliveryNote = `Saved spore "${spore.title}" locally; remote endpoint returned HTTP ${res.status}.`;
-      }
-    } catch {
+    if (!syncAuth.allowed) {
       deliveryStatus = "stored_locally";
-      deliveryNote = `Saved spore "${spore.title}" locally (remote endpoint offline/unreachable).`;
+      deliveryNote = `Saved spore "${spore.title}" locally only; outbound AI sync paused by company privacy policy (${syncAuth.denyCode}).`;
+    } else {
+      const payload = JSON.stringify({
+        event: input.eventType,
+        project: "custom-crm-pro",
+        practice: "Waypoint Advocates",
+        ferpaSanitized: shouldSanitize,
+        spore,
+        timestamp: new Date().toISOString(),
+      });
+      const resolvedWebhookSecret =
+        decryptCompanySecretOrLegacy(DEFAULT_PLATFORM_COMPANY_ID, config.webhookSecret) || "";
+      const sig = computeMycoSignature(payload, resolvedWebhookSecret);
+
+      try {
+        const res = await fetch(config.endpointUrl, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-myco-signature": `sha256=${sig}`,
+            "x-myco-project": "custom-crm-pro",
+          },
+          body: payload,
+        });
+        if (res.ok) {
+          deliveryStatus = "delivered";
+          deliveryNote = `Synced spore "${spore.title}" to local Myco store and remote daemon (${res.status}).`;
+        } else {
+          deliveryStatus = "stored_locally";
+          deliveryNote = `Saved spore "${spore.title}" locally; remote endpoint returned HTTP ${res.status}.`;
+        }
+      } catch {
+        deliveryStatus = "stored_locally";
+        deliveryNote = `Saved spore "${spore.title}" locally (remote endpoint offline/unreachable).`;
+      }
     }
   }
 
@@ -285,11 +301,13 @@ export async function processMycoWebhookPayload(params: {
   const config = await getMycoConfig(ownerId);
 
   if (!params.skipAuthCheck) {
+    const resolvedWebhookSecret =
+      decryptCompanySecretOrLegacy(DEFAULT_PLATFORM_COMPANY_ID, config.webhookSecret) || "";
     const valid = verifyMycoWebhookAuth({
       rawBody: params.rawBody,
       signatureHeader: params.signatureHeader,
       secretHeader: params.secretHeader,
-      expectedSecret: config.webhookSecret,
+      expectedSecret: resolvedWebhookSecret,
     });
     if (!valid) {
       const log = await recordMycoSyncLog({
@@ -343,14 +361,14 @@ export async function processMycoWebhookPayload(params: {
   const sporePayload = params.body?.spore || params.body?.data || params.body || {};
   const rawTitle = String(
     sporePayload.title ||
-      params.body?.title ||
-      (candidateName ? `Myco Inbound Signal · ${candidateName}` : `Myco Event · ${eventType}`)
+    params.body?.title ||
+    (candidateName ? `Myco Inbound Signal · ${candidateName}` : `Myco Event · ${eventType}`)
   ).trim();
   const rawSummary = String(
     sporePayload.summary ||
-      sporePayload.content ||
-      params.body?.summary ||
-      `Received Myco event "${eventType}".`
+    sporePayload.content ||
+    params.body?.summary ||
+    `Received Myco event "${eventType}".`
   ).trim();
 
   const rawKind = String(sporePayload.kind || params.body?.kind || "discovery").toLowerCase();

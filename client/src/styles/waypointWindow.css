@@ -1,86 +1,227 @@
 /* ============================================================================
  * client/src/styles/waypointWindow.css
  *
- * Shared Waypoint Interactive Window Design System (4K Waypoint Realism):
- *  - Deep navy #000820 frame & matte #122B47 work surface
- *  - Precision brushed-gold corner caps (pinned to border box)
- *  - Communication-style gently raised champagne-gold serif title + flush rule
- *  - Recessed vertical track + sliding brushed-brass right-pointing place marker
- *  - Crisp focus illumination, always-visible field labels, warm ivory headings
- *  - Shallow brushed-brass engraved press tab with tactile click/keyboard press
- *  - Compact Waypoint popover / picker / sheet surfaces
+ * Waypoint Document Holder — Shared Interactive Window Design System (4K Realism)
+ *
+ * Physical Layers:
+ *  1. Dimmed & softly blurred CRM environment behind the window
+ *  2. Raised midnight-navy document holder (#000820 frame / #122B47 face / #071326 recess)
+ *  3. Four solid machined brushed-brass protective corner brackets
+ *  4. Raised navy header assembly + champagne-gold serif title + exact-width underline + Close x
+ *  5. Centered 4K brushed-brass spring document clip straddling header & ivory paper
+ *  6. Illuminated smooth warm-ivory working document (#F4ECDE) with layered paper edges
+ *  7. Recessed left mechanical tracking channel + brass guide rod + 4K row-tracking brass pointer
+ *  8. Crisp warm near-white recessed input wells (#FCFAF6) + dark navy ink (#101A30) + cool-blue focus
+ *  9. Tactile navy-brass & ivory selection keys + file-tabbed repeatable student cards
+ * 10. Independent permanent midnight-navy lower action ledge + brushed champagne-gold CTA + emerald lens
  * ============================================================================ */
 
 :root {
   --wp-win-frame: #000820;
   --wp-win-surface: #122b47;
   --wp-win-surface-mid: #0c1f37;
-  --wp-win-surface-deep: #071528;
-  --wp-win-recess: #061326;
+  --wp-win-surface-deep: #071326;
+  --wp-win-recess: #061122;
+
+  /* Illuminated ivory document tokens */
+  --wp-doc-paper: #f4ecde;
+  --wp-doc-paper-top: #fbf6eb;
+  --wp-doc-paper-edge: #e3d8c3;
+  --wp-doc-card: #f8f2e6;
+  --wp-doc-input-bg: #fcfaf6;
+  --wp-doc-input-border: rgba(102, 114, 130, 0.48);
+  --wp-doc-ink: #101a30;
+  --wp-doc-ink-muted: #4b5870;
+  --wp-doc-rule: rgba(16, 26, 48, 0.34);
+  --wp-doc-rule-soft: rgba(16, 26, 48, 0.16);
+
+  /* Dark-surface fallback tokens (confirm dialogs & dark popovers) */
   --wp-win-input-bg: #08182d;
   --wp-win-ivory: #f5f0e3;
   --wp-win-label: #e4e9f2;
   --wp-win-muted: #a4b5cc;
   --wp-win-border: rgba(139, 167, 202, 0.32);
   --wp-win-divider: rgba(141, 171, 206, 0.24);
+
+  /* Restrained champagne gold & aged brushed brass */
   --wp-win-brass-light: #f6df9d;
   --wp-win-brass-mid: #cfa552;
   --wp-win-brass-deep: #8b6524;
 }
 
 @layer components {
-/* ── Outer Window Shell (#000820 frame + matte #122B47 work surface) ───────── */
-.wp-window-shell {
-  background:
-    radial-gradient(ellipse 92% 52% at 50% 0%, rgba(28, 63, 102, 0.42) 0%, rgba(18, 43, 71, 0) 68%),
-    linear-gradient(180deg, #122b47 0%, #0d213a 48%, #09182c 100%);
-  color: var(--wp-win-ivory);
-  border: 1px solid rgba(154, 181, 212, 0.34);
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 3px #000820,
-    0 0 0 4px rgba(197, 160, 89, 0.22),
-    0 28px 72px rgba(0, 4, 14, 0.88),
-    inset 0 1px 0 rgba(255, 250, 234, 0.14),
-    inset 0 -1px 0 rgba(0, 6, 18, 0.85);
+/* ── Opening & Confirmed-Completion Keyframes (restrained mechanical motion) ─ */
+@keyframes wpHolderEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-/* Legacy scrollable Radix Dialog/AlertDialog surface with pinned border-box SVG corner caps */
+@keyframes wpSheetSlideIn {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wpClipClampIn {
+  0% {
+    transform: translate3d(-50%, -5px, 0) scaleY(1.03);
+  }
+  65% {
+    transform: translate3d(-50%, 1px, 0) scaleY(0.99);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0) scaleY(1);
+  }
+}
+
+@keyframes wpStudentTabSettle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ── Outer Midnight-Navy Document Holder Shell ───────────────────────────── */
+.wp-window-shell {
+  background:
+    radial-gradient(ellipse 90% 42% at 50% 0%, rgba(34, 72, 114, 0.44) 0%, rgba(18, 43, 71, 0) 70%),
+    linear-gradient(180deg, #122b47 0%, #0d213b 44%, #08172b 100%);
+  color: var(--wp-win-ivory);
+  border: 1.5px solid rgba(132, 162, 198, 0.34);
+  border-radius: 11px;
+  box-shadow:
+    0 0 0 2.5px #000820,
+    0 0 0 3.5px rgba(197, 160, 89, 0.2),
+    0 34px 86px rgba(0, 3, 12, 0.92),
+    0 12px 30px rgba(0, 4, 14, 0.72),
+    inset 0 1px 0 rgba(230, 240, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 6, 18, 0.9);
+}
+
+.wp-window-shell[data-state="open"] {
+  animation: wpHolderEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Standard Radix Dialog / AlertDialog surface with crisp brushed-brass corner brackets */
 .wp-dialog-surface {
   background-color: #0d213a;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fff2c8'/%3E%3Cstop offset='48%25' stop-color='%23d4ae5e'/%3E%3Cstop offset='100%25' stop-color='%238c6725'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 15V6C0 2.686 2.686 0 6 0h9v2.8H6.5C4.45 2.8 2.8 4.45 2.8 6.5V15H0z' fill='url(%23g)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fff2c8'/%3E%3Cstop offset='48%25' stop-color='%23d4ae5e'/%3E%3Cstop offset='100%25' stop-color='%238c6725'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M18 15V6c0-3.314-2.686-6-6-6H3v2.8h8.5c2.05 0 3.7 1.65 3.7 3.7V15H18z' fill='url(%23g)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%23fff2c8'/%3E%3Cstop offset='48%25' stop-color='%23d4ae5e'/%3E%3Cstop offset='100%25' stop-color='%238c6725'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 3v9c0 3.314 2.686 6 6 6h9v-2.8H6.5c-2.05 0-3.7-1.65-3.7-3.7V3H0z' fill='url(%23g)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='1' x2='0' y2='0'%3E%3Cstop offset='0%25' stop-color='%23fff2c8'/%3E%3Cstop offset='48%25' stop-color='%23d4ae5e'/%3E%3Cstop offset='100%25' stop-color='%238c6725'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M18 3v9c0 3.314-2.686 6-6 6H3v-2.8h8.5c2.05 0 3.7-1.65 3.7-3.7V3H18z' fill='url(%23g)'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse 92% 52% at 50% 0%, rgba(28, 63, 102, 0.42) 0%, rgba(18, 43, 71, 0) 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fff4cc'/%3E%3Cstop offset='42%25' stop-color='%23d8b464'/%3E%3Cstop offset='100%25' stop-color='%23855f20'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 20V7C0 3.134 3.134 0 7 0h13v4H7.5C5.567 4 4 5.567 4 7.5V20H0z' fill='url(%23g)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fff4cc'/%3E%3Cstop offset='42%25' stop-color='%23d8b464'/%3E%3Cstop offset='100%25' stop-color='%23855f20'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M24 20V7c0-3.866-3.134-7-7-7H4v4h12.5C18.433 4 20 5.567 20 7.5V20h4z' fill='url(%23g)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%23fff4cc'/%3E%3Cstop offset='42%25' stop-color='%23d8b464'/%3E%3Cstop offset='100%25' stop-color='%23855f20'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 4v13c0 3.866 3.134 7 7 7h13v-4H7.5C5.567 20 4 18.433 4 16.5V4H0z' fill='url(%23g)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='1' x2='0' y2='0'%3E%3Cstop offset='0%25' stop-color='%23fff4cc'/%3E%3Cstop offset='42%25' stop-color='%23d8b464'/%3E%3Cstop offset='100%25' stop-color='%23855f20'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M24 4v13c0 3.866-3.134 7-7 7H4v-4h12.5c1.933 0 3.5-1.567 3.5-3.5V4h4z' fill='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 92% 48% at 50% 0%, rgba(30, 66, 106, 0.44) 0%, rgba(18, 43, 71, 0) 68%),
     linear-gradient(180deg, #122b47 0%, #0d213a 50%, #08172b 100%);
   background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-position: top left, top right, bottom left, bottom right, center, center;
-  background-size: 16px 16px, 16px 16px, 16px 16px, 16px 16px, 100% 100%, 100% 100%;
+  background-size: 22px 22px, 22px 22px, 22px 22px, 22px 22px, 100% 100%, 100% 100%;
   background-origin: border-box;
   background-attachment: scroll;
   color: var(--wp-win-ivory);
-  border: 1px solid rgba(154, 181, 212, 0.34);
-  border-radius: 12px;
+  border: 1.5px solid rgba(145, 175, 208, 0.34);
+  border-radius: 11px;
   box-shadow:
-    0 0 0 3px #000820,
-    0 0 0 4px rgba(197, 160, 89, 0.22),
-    0 28px 72px rgba(0, 4, 14, 0.88),
-    inset 0 1px 0 rgba(255, 250, 234, 0.14);
+    0 0 0 2.5px #000820,
+    0 0 0 3.5px rgba(197, 160, 89, 0.2),
+    0 30px 76px rgba(0, 4, 14, 0.9),
+    inset 0 1px 0 rgba(255, 250, 234, 0.16);
 }
 
-/* Precision brushed-gold corner caps (SVG elements inside overflow-hidden WaypointWindow) */
+/* ── Machined Brushed-Brass Protective Corner Brackets ───────────────────── */
 .wp-corner-cap {
   position: absolute;
-  width: 18px;
-  height: 18px;
+  width: 40px;
+  height: 40px;
   pointer-events: none;
-  z-index: 30;
-  filter: drop-shadow(0 1px 2px rgba(0, 5, 14, 0.85));
+  z-index: 40;
+  filter: drop-shadow(0 2px 5px rgba(0, 4, 12, 0.88));
 }
 
-/* ── Communication-Style Champagne-Gold Serif Title + Flush Gold Underline ── */
+.wp-corner-cap--sm {
+  width: 26px;
+  height: 26px;
+}
+
+@media (max-width: 640px) {
+  .wp-corner-cap {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* ── Raised Navy Header Assembly ─────────────────────────────────────────── */
+.wp-holder-header {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background:
+    radial-gradient(ellipse 72% 90% at 50% 0%, rgba(44, 86, 132, 0.34) 0%, rgba(18, 43, 71, 0) 74%),
+    linear-gradient(180deg, #153150 0%, #0f2540 58%, #0a1b31 100%);
+  border-bottom: 1.5px solid #040d1b;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 234, 252, 0.2),
+    inset 0 -1px 0 rgba(162, 190, 224, 0.14),
+    0 6px 16px rgba(0, 5, 16, 0.55);
+}
+
+.wp-holder-header--large {
+  min-height: 98px;
+  padding: 20px 52px 22px 76px;
+}
+
+.wp-holder-header--medium {
+  min-height: 82px;
+  padding: 16px 36px 18px 48px;
+}
+
+.wp-holder-header--small,
+.wp-holder-header--confirm {
+  min-height: 68px;
+  padding: 14px 24px 16px 28px;
+}
+
+@media (max-width: 1024px) {
+  .wp-holder-header--large {
+    min-height: 82px;
+    padding: 16px 28px 18px 40px;
+  }
+  .wp-holder-header--medium {
+    min-height: 74px;
+    padding: 14px 24px 16px 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .wp-holder-header--large,
+  .wp-holder-header--medium,
+  .wp-holder-header--small,
+  .wp-holder-header--confirm {
+    min-height: 62px;
+    padding: 12px 16px 14px 20px;
+    gap: 10px;
+  }
+}
+
+/* ── Champagne-Gold Serif Title + Exact-Edge Brushed-Gold Underline ──────── */
 .wp-window-title-lockup {
   display: inline-flex;
   flex-direction: column;
@@ -93,30 +234,34 @@
   margin: 0;
   display: inline-block;
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
-  font-weight: 600;
-  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 700;
+  font-size: clamp(20px, 2.3vw, 43px);
   line-height: 1.12;
   letter-spacing: -0.006em;
   padding-bottom: 0.14em;
-  background: linear-gradient(180deg, #fffdf6 0%, #fff0c9 34%, #e6c479 72%, #bf9240 100%);
+  background: linear-gradient(180deg, #fffdf5 0%, #f8e6b8 36%, #e1bf74 72%, #b68939 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   filter:
     drop-shadow(0 1.5px 0 rgba(2, 8, 18, 0.96))
-    drop-shadow(0 4px 8px rgba(2, 8, 18, 0.78));
+    drop-shadow(0 4px 8px rgba(2, 8, 18, 0.72));
+}
+
+.wp-window-title--md {
+  font-size: clamp(20px, 1.85vw, 30px);
 }
 
 .wp-window-title--sm {
-  font-size: clamp(17px, 1.7vw, 22px);
+  font-size: clamp(18px, 1.5vw, 23px);
 }
 
 .wp-window-title-rule {
   display: block;
   width: 100%;
-  height: 2px;
-  margin-top: 1px;
-  border-radius: 1px;
+  height: 2.5px;
+  margin-top: 2px;
+  border-radius: 1.5px;
   background: linear-gradient(
     90deg,
     #b6893a 0%,
@@ -125,21 +270,21 @@
     #d6a74f 78%,
     #e6c272 100%
   );
-  box-shadow: 0 1px 0 rgba(2, 8, 18, 0.92), 0 2px 6px rgba(2, 8, 18, 0.65);
+  box-shadow: 0 1px 0 rgba(2, 8, 18, 0.94), 0 2px 6px rgba(2, 8, 18, 0.6);
 }
 
-/* Legacy Radix DialogTitle / AlertDialogTitle / SheetTitle automatic lockup */
+/* Standard DialogTitle / AlertDialogTitle automatic lockup */
 .wp-dialog-title-auto {
   position: relative;
   display: inline-block;
   width: fit-content;
-  max-width: calc(100% - 3.5rem);
+  max-width: calc(100% - 4.5rem);
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.005em;
   padding-bottom: 5px;
-  background: linear-gradient(180deg, #fffdf6 0%, #fff0c9 34%, #e6c479 72%, #bf9240 100%);
+  background: linear-gradient(180deg, #fffdf5 0%, #f7e4b4 36%, #dfbd72 72%, #b58939 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -155,7 +300,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1.75px;
+  height: 2px;
   border-radius: 1px;
   background: linear-gradient(
     90deg,
@@ -168,115 +313,885 @@
   box-shadow: 0 1px 0 rgba(2, 8, 18, 0.9);
 }
 
-/* ── Anchored Close Control (top-right) ──────────────────────────────────── */
+/* ── Recessed Top-Right Close Control ("Close x") ────────────────────────── */
 .wp-window-close-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 14px;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
   border-radius: 7px;
-  font-size: 13px;
-  font-weight: 500;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15.5px;
+  font-weight: 600;
   letter-spacing: 0.01em;
   color: #f3efe6;
-  background: linear-gradient(180deg, #102540 0%, #08162a 100%);
+  background: linear-gradient(180deg, #0d213a 0%, #071427 100%);
   border: 1px solid rgba(154, 181, 212, 0.36);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 2px 6px rgba(0, 6, 18, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 2px rgba(0, 4, 14, 0.75),
+    0 3px 8px rgba(0, 4, 14, 0.65);
   transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 90ms ease;
   cursor: pointer;
   flex-shrink: 0;
 }
 
-.wp-window-close-btn:hover {
+.wp-window-close-btn--sm {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  gap: 6px;
+}
+
+.wp-window-close-btn:hover:not(:disabled) {
   border-color: rgba(223, 190, 119, 0.72);
   background: linear-gradient(180deg, #163154 0%, #0b1e38 100%);
   color: #fff6dc;
 }
 
-.wp-window-close-btn:active {
+.wp-window-close-btn:active:not(:disabled) {
   transform: translateY(1px);
 }
 
 .wp-window-close-btn:focus-visible {
   outline: none;
-  border-color: #b9dcff;
-  box-shadow: 0 0 0 2px rgba(185, 220, 255, 0.55);
+  border-color: #8cc2ff;
+  box-shadow: 0 0 0 2.5px rgba(140, 194, 255, 0.55);
 }
 
-/* ── Signature Brass Place Marker Track & Triangle ───────────────────────── */
-.wp-marker-rail {
+.wp-window-close-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .wp-window-close-btn {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+}
+
+/* ── Centered 4K Brushed-Brass Spring Document Clip ──────────────────────── */
+.wp-doc-clip-anchor {
   position: relative;
-  width: 22px;
-  flex-shrink: 0;
+  height: 0;
+  width: 100%;
+  z-index: 35;
   pointer-events: none;
   user-select: none;
 }
 
-.wp-marker-groove {
+.wp-doc-clip-img {
   position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 8px;
-  width: 5px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #020814 0%, #051021 55%, #0c203a 100%);
-  border: 1px solid rgba(139, 169, 206, 0.24);
-  box-shadow:
-    inset 1px 1px 3px rgba(0, 0, 0, 0.92),
-    inset -1px 0 1px rgba(180, 208, 240, 0.12),
-    0 1px 0 rgba(255, 255, 255, 0.05);
+  left: 50%;
+  top: -24px;
+  width: clamp(195px, 16.8vw, 272px);
+  height: auto;
+  transform: translate3d(-50%, 0, 0);
+  transform-origin: 50% 25%;
+  filter:
+    drop-shadow(0 9px 11px rgba(16, 20, 28, 0.44))
+    drop-shadow(0 2px 3px rgba(6, 12, 22, 0.62));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), filter 240ms ease;
 }
 
+.wp-doc-clip-img--medium {
+  top: -20px;
+  width: clamp(168px, 14vw, 224px);
+}
+
+.wp-doc-clip-img--entering {
+  animation: wpClipClampIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wp-doc-clip-img--releasing {
+  transform: translate3d(-50%, -6px, 0) scaleY(1.04);
+  filter:
+    drop-shadow(0 14px 16px rgba(16, 20, 28, 0.34))
+    drop-shadow(0 3px 4px rgba(6, 12, 22, 0.5));
+}
+
+@media (max-width: 640px) {
+  .wp-doc-clip-img,
+  .wp-doc-clip-img--medium {
+    top: -13px;
+    width: 146px;
+  }
+}
+
+/* ── Middle Document Bay (Recessed Tray + Left Track + Ivory Sheet) ──────── */
+.wp-holder-bay {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  padding-right: 16px;
+  background:
+    linear-gradient(180deg, #040d1c 0%, #071326 12%, #071326 88%, #040c1a 100%);
+  box-shadow:
+    inset 0 8px 18px rgba(0, 4, 12, 0.72),
+    inset 0 -8px 16px rgba(0, 4, 12, 0.65);
+}
+
+@media (max-width: 1024px) {
+  .wp-holder-bay {
+    padding-right: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .wp-holder-bay {
+    padding-right: 0;
+  }
+}
+
+/* Illuminated Smooth Warm-Ivory Working Document (#F4ECDE) */
+.wp-doc-sheet-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background:
+    radial-gradient(ellipse 76% 110px at 50% 0%, rgba(255, 244, 210, 0.96) 0%, rgba(255, 241, 202, 0.48) 46%, rgba(244, 236, 222, 0) 100%),
+    linear-gradient(180deg, #f8f1e2 0%, #f4ecde 24%, #f1e8d8 86%, #ece2cf 100%);
+  color: var(--wp-doc-ink);
+  border-left: 1px solid rgba(255, 252, 244, 0.78);
+  border-right: 1px solid rgba(255, 252, 244, 0.62);
+  /* Layered paper stack edges + contact shadow onto dark #071326 tray */
+  box-shadow:
+    inset 0 11px 18px -10px rgba(7, 16, 32, 0.34),
+    inset 1px 0 0 rgba(255, 252, 244, 0.7),
+    inset -1px 0 0 rgba(210, 198, 174, 0.65),
+    -2px 0 0 #e6dcc8,
+    -4px 0 0 #cfc3ac,
+    -9px 0 16px rgba(0, 5, 16, 0.62),
+    2px 0 0 #e6dcc8,
+    4px 0 0 #cfc3ac,
+    9px 0 16px rgba(0, 5, 16, 0.62);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+}
+
+.wp-doc-sheet-frame--entering {
+  animation: wpSheetSlideIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wp-doc-sheet-frame--withdrawing {
+  transform: translate3d(0, 20px, 0);
+  opacity: 0.55;
+}
+
+/* Scrollable area inside the ivory sheet; scrollbar sits in dedicated outer rail */
+.wp-doc-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+.wp-doc-scroll--clipped {
+  padding: 46px 52px 32px 52px;
+}
+
+.wp-doc-scroll--unclipped {
+  padding: 28px 36px 28px 36px;
+}
+
+@media (max-width: 1024px) {
+  .wp-doc-scroll--clipped {
+    padding: 38px 28px 28px 28px;
+  }
+  .wp-doc-scroll--unclipped {
+    padding: 22px 24px 24px 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .wp-doc-scroll--clipped {
+    padding: 34px 18px 24px 18px;
+  }
+  .wp-doc-scroll--unclipped {
+    padding: 18px 16px 20px 16px;
+  }
+}
+
+/* Dedicated recessed right scrollbar rail matching Image 2 */
+.wp-doc-scroll::-webkit-scrollbar {
+  width: 16px;
+  height: 10px;
+}
+
+.wp-doc-scroll::-webkit-scrollbar-track {
+  background: #071326;
+  border-left: 1px solid rgba(132, 162, 198, 0.2);
+  box-shadow: inset 2px 0 6px rgba(0, 4, 14, 0.72);
+}
+
+.wp-doc-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #8b95a4 0%, #697383 100%);
+  border-radius: 999px;
+  border: 4px solid #071326;
+}
+
+.wp-doc-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #c7b07e 0%, #9b8048 100%);
+}
+
+/* Dark-surface navy scrollbar (for confirm / legacy dark windows) */
+.wp-window-scroll::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.wp-window-scroll::-webkit-scrollbar-track {
+  background: rgba(2, 10, 24, 0.65);
+}
+
+.wp-window-scroll::-webkit-scrollbar-thumb {
+  background: rgba(197, 160, 89, 0.36);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.wp-window-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(223, 190, 119, 0.6);
+  background-clip: content-box;
+}
+
+/* ── Recessed Left Mechanical Track + Brass Guide Rod + 4K Row Pointer ───── */
+.wp-marker-rail {
+  position: relative;
+  width: 56px;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 25;
+  background: linear-gradient(90deg, #050f20 0%, #071326 68%, #040c1b 100%);
+  border-right: 1px solid rgba(132, 162, 198, 0.16);
+  box-shadow: inset -3px 0 8px rgba(0, 4, 14, 0.78);
+}
+
+.wp-marker-groove {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #020813 0%, #040e1f 55%, #0a1b34 100%);
+  border: 1px solid rgba(139, 169, 206, 0.18);
+  box-shadow:
+    inset 1.5px 1px 4px rgba(0, 0, 0, 0.95),
+    inset -1px 0 1px rgba(180, 208, 240, 0.1);
+}
+
+/* Fine vertical polished brushed-brass guide rod centered in the recessed slot */
+.wp-marker-rod {
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #876424 0%,
+    #f2d896 42%,
+    #d6b162 72%,
+    #6e4f19 100%
+  );
+  box-shadow: 0 0 4px rgba(235, 198, 115, 0.25);
+}
+
+/* Moving 4K sculpted beveled brushed-brass triangular row pointer */
 .wp-marker-triangle {
   position: absolute;
-  left: 9px;
+  left: 26px;
   top: 0;
-  width: 12px;
-  height: 16px;
+  width: 34px;
+  height: 38px;
   pointer-events: none;
   will-change: transform;
+  z-index: 30;
   filter:
-    drop-shadow(0 2px 3px rgba(0, 4, 14, 0.9))
-    drop-shadow(0 0 4px rgba(235, 198, 115, 0.22));
+    drop-shadow(2px 4px 5px rgba(0, 5, 16, 0.62))
+    drop-shadow(0 1px 1px rgba(0, 5, 16, 0.72));
+}
+
+.wp-marker-triangle img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .wp-marker-triangle--glide {
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .wp-marker-triangle--instant {
   transition: none !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wp-marker-triangle,
-  .wp-marker-triangle--glide {
-    transition: none !important;
+@media (max-width: 1024px) {
+  .wp-marker-rail {
+    width: 40px;
+  }
+  .wp-marker-triangle {
+    left: 18px;
+    width: 26px;
+    height: 30px;
   }
 }
 
-/* ── Typography & Form Controls inside Waypoint Windows ──────────────────── */
+@media (max-width: 640px) {
+  .wp-marker-rail {
+    display: none;
+  }
+}
+
+/* ── Ivory Document Typography & Section Rules ───────────────────────────── */
+.wp-doc-section-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.wp-doc-section-heading {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: clamp(22px, 1.85vw, 31px);
+  line-height: 1.18;
+  color: var(--wp-doc-ink);
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
+}
+
+.wp-doc-section-rule {
+  flex: 1 1 auto;
+  height: 1.25px;
+  background: linear-gradient(90deg, rgba(16, 26, 48, 0.56) 0%, rgba(16, 26, 48, 0.38) 85%, rgba(16, 26, 48, 0.18) 100%);
+  transform: translateY(2px);
+}
+
+.wp-doc-divider {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(16, 26, 48, 0.18) 0%, rgba(16, 26, 48, 0.22) 50%, rgba(16, 26, 48, 0.14) 100%);
+}
+
+/* Ivory-mode compatibility for existing .wp-section-heading / .wp-field-label classes */
+.wp-surface-ivory .wp-section-heading {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: clamp(21px, 1.75vw, 30px);
+  line-height: 1.2;
+  color: var(--wp-doc-ink);
+  letter-spacing: -0.01em;
+}
+
+.wp-surface-ivory .wp-subsection-heading {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--wp-doc-ink);
+}
+
+.wp-surface-ivory .wp-field-label {
+  display: block;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(14px, 0.96vw, 17px);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--wp-doc-ink);
+  margin-bottom: 7px;
+}
+
+.wp-surface-ivory .wp-input,
+.wp-surface-ivory .wp-select,
+.wp-surface-ivory .wp-textarea {
+  width: 100%;
+  background-color: var(--wp-doc-input-bg);
+  color: var(--wp-doc-ink);
+  border: 1px solid var(--wp-doc-input-border);
+  border-radius: 6px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(15px, 1vw, 18px);
+  line-height: 1.4;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  box-shadow:
+    inset 0 1.5px 3px rgba(16, 26, 48, 0.1),
+    0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.wp-surface-ivory .wp-input,
+.wp-surface-ivory .wp-select {
+  height: clamp(46px, 3.2vw, 54px);
+  padding: 0 14px;
+}
+
+.wp-surface-ivory .wp-textarea {
+  padding: 12px 14px;
+  min-height: 92px;
+}
+
+.wp-surface-ivory .wp-input::placeholder,
+.wp-surface-ivory .wp-textarea::placeholder {
+  color: #788292;
+}
+
+.wp-surface-ivory .wp-input:hover:not(:disabled):not(:focus),
+.wp-surface-ivory .wp-select:hover:not(:disabled):not(:focus),
+.wp-surface-ivory .wp-textarea:hover:not(:disabled):not(:focus) {
+  border-color: rgba(44, 68, 102, 0.62);
+}
+
+.wp-surface-ivory .wp-input:focus,
+.wp-surface-ivory .wp-select:focus,
+.wp-surface-ivory .wp-textarea:focus,
+.wp-surface-ivory .wp-input:focus-visible,
+.wp-surface-ivory .wp-select:focus-visible,
+.wp-surface-ivory .wp-textarea:focus-visible {
+  outline: none;
+  background-color: #ffffff;
+  border-color: #4a8df8;
+  box-shadow:
+    inset 0 1px 2px rgba(16, 26, 48, 0.07),
+    0 0 0 1px #4a8df8,
+    0 0 0 4px rgba(74, 141, 248, 0.22);
+}
+
+.wp-surface-ivory .wp-input:disabled,
+.wp-surface-ivory .wp-select:disabled,
+.wp-surface-ivory .wp-textarea:disabled {
+  background-color: #ede6d7;
+  color: #6a7486;
+  cursor: not-allowed;
+}
+
+.wp-surface-ivory .wp-input[readonly],
+.wp-surface-ivory .wp-textarea[readonly] {
+  background-color: #f3ecde;
+  border-style: dashed;
+}
+
+.wp-surface-ivory .wp-input[aria-invalid="true"],
+.wp-surface-ivory .wp-select[aria-invalid="true"],
+.wp-surface-ivory .wp-textarea[aria-invalid="true"] {
+  border-color: #b42318;
+  background-color: #fffaf8;
+  box-shadow:
+    inset 0 1px 2px rgba(180, 35, 24, 0.1),
+    0 0 0 1px rgba(180, 35, 24, 0.55),
+    0 0 0 3px rgba(180, 35, 24, 0.14);
+}
+
+.wp-surface-ivory .wp-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23101A30' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+}
+
+.wp-surface-ivory .wp-select option {
+  background-color: #fcfaf6;
+  color: #101a30;
+}
+
+.wp-field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #991b1b;
+}
+
+/* ── Tactile Selection Keys (Phone / Email / Text & reusable radio keys) ─── */
+.wp-selection-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.wp-selection-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: clamp(44px, 3vw, 50px);
+  min-width: 96px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(14.5px, 0.96vw, 17px);
+  font-weight: 600;
+  color: var(--wp-doc-ink);
+  background: linear-gradient(180deg, #fdfbf6 0%, #ede5d6 100%);
+  border: 1px solid rgba(114, 122, 134, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(16, 26, 48, 0.08),
+    0 2px 3px rgba(16, 26, 48, 0.14);
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 90ms ease;
+  cursor: pointer;
+}
+
+.wp-selection-key:hover:not([data-selected="true"]):not(:disabled) {
+  border-color: rgba(16, 26, 48, 0.65);
+  background: linear-gradient(180deg, #ffffff 0%, #f2ebd9 100%);
+}
+
+.wp-selection-key:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.wp-selection-key[data-selected="true"] {
+  min-width: 118px;
+  color: #fff6dc;
+  background: linear-gradient(180deg, #1b3455 0%, #0c1f38 100%);
+  border: 1.5px solid #cfa552;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 206, 0.28),
+    inset 0 -1px 2px rgba(0, 6, 16, 0.72),
+    0 3px 8px rgba(10, 20, 38, 0.34);
+}
+
+.wp-selection-key:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px #f4ecde,
+    0 0 0 4px #4a8df8;
+}
+
+@media (max-width: 640px) {
+  .wp-selection-keys {
+    gap: 8px;
+  }
+  .wp-selection-key,
+  .wp-selection-key[data-selected="true"] {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+}
+
+/* ── Individual Repeatable Student Document Cards with Angled Navy File Tabs */
+.wp-repeatable-doc {
+  position: relative;
+  padding-top: 34px;
+  animation: wpStudentTabSettle 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wp-repeatable-tab-bar {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.wp-repeatable-tab {
+  position: relative;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 28px 0 22px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(14px, 0.95vw, 16.5px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #f8f2e2;
+  background: linear-gradient(180deg, #1a3454 0%, #0e223d 100%);
+  border: 1px solid rgba(164, 188, 218, 0.32);
+  border-bottom: none;
+  clip-path: polygon(10px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(246, 223, 157, 0.38),
+    0 -2px 6px rgba(10, 20, 38, 0.16);
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.wp-repeatable-tab--interactive {
+  cursor: pointer;
+}
+
+.wp-repeatable-tab--interactive:hover {
+  background: linear-gradient(180deg, #214068 0%, #122949 100%);
+  color: #fff7dc;
+}
+
+.wp-repeatable-tab--error {
+  background: linear-gradient(180deg, #6d1f26 0%, #4b1218 100%);
+  color: #ffe8e6;
+}
+
+.wp-repeatable-card {
+  position: relative;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fbf7ee 0%, #f5ede0 100%);
+  border: 1px solid rgba(114, 122, 134, 0.3);
+  padding: 20px 24px 22px 24px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 4px 12px rgba(16, 26, 48, 0.1),
+    0 1px 2px rgba(16, 26, 48, 0.08);
+}
+
+.wp-repeatable-card--collapsed {
+  padding: 12px 20px;
+}
+
+.wp-doc-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(14px, 0.96vw, 17px);
+  font-weight: 600;
+  color: var(--wp-doc-ink);
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: color 140ms ease, background-color 140ms ease;
+  cursor: pointer;
+}
+
+.wp-doc-add-btn:hover {
+  background-color: rgba(16, 26, 48, 0.06);
+  color: #0b1c36;
+}
+
+.wp-doc-add-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #4a8df8;
+}
+
+/* ── Independent Permanent Midnight-Navy Lower Action Ledge ──────────────── */
+.wp-action-ledge {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  background:
+    radial-gradient(ellipse 68% 80% at 50% 0%, rgba(30, 62, 102, 0.24) 0%, rgba(7, 19, 38, 0) 76%),
+    linear-gradient(180deg, #0d213a 0%, #071326 62%, #040c1b 100%);
+  border-top: 1.5px solid rgba(145, 175, 208, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.12),
+    0 -8px 20px rgba(0, 4, 14, 0.45);
+}
+
+.wp-action-ledge--large {
+  min-height: 86px;
+  padding: 15px 52px 17px 76px;
+}
+
+.wp-action-ledge--medium {
+  min-height: 74px;
+  padding: 13px 36px 15px 48px;
+}
+
+.wp-action-ledge--small,
+.wp-action-ledge--confirm {
+  min-height: 64px;
+  padding: 12px 24px 14px 28px;
+}
+
+@media (max-width: 1024px) {
+  .wp-action-ledge--large {
+    padding: 13px 28px 15px 40px;
+  }
+  .wp-action-ledge--medium {
+    padding: 12px 24px 14px 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .wp-action-ledge--large,
+  .wp-action-ledge--medium,
+  .wp-action-ledge--small,
+  .wp-action-ledge--confirm {
+    min-height: 60px;
+    padding: 11px 16px calc(12px + env(safe-area-inset-bottom, 0px)) 18px;
+  }
+}
+
+.wp-ledge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(13.5px, 0.92vw, 16px);
+  font-weight: 500;
+  color: #e6dfd0;
+}
+
+/* Illuminated Emerald Jeweled Completion Lens */
+.wp-emerald-lens {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #d4ffe5 0%, #34d399 42%, #059669 82%, #064e3b 100%);
+  border: 1px solid #d7b76e;
+  box-shadow:
+    0 0 8px rgba(52, 211, 153, 0.85),
+    0 0 16px rgba(16, 185, 129, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.72);
+  flex-shrink: 0;
+}
+
+/* ── Substantial Brushed Champagne-Gold Physical Primary Action Button ───── */
+.wp-brass-press-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 26px;
+  border-radius: 7px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  color: #081224;
+  text-shadow: 0 1px 0 rgba(255, 246, 212, 0.56);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.045) 0px,
+      rgba(255, 255, 255, 0.045) 1px,
+      rgba(0, 0, 0, 0.018) 1px,
+      rgba(0, 0, 0, 0.018) 3px
+    ),
+    linear-gradient(180deg, #f0d797 0%, #dab566 48%, #b68c3d 100%);
+  border: 1px solid #8a6423;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 251, 232, 0.85),
+    inset 0 -1.5px 1.5px rgba(64, 42, 8, 0.52),
+    0 2.5px 0 #3f2b0b,
+    0 8px 18px rgba(0, 4, 14, 0.62);
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 140ms ease;
+  cursor: pointer;
+}
+
+.wp-brass-press-btn--lg {
+  min-height: clamp(50px, 3.4vw, 58px);
+  min-width: clamp(190px, 13.5vw, 238px);
+  padding: 0 clamp(26px, 2vw, 38px);
+  font-size: clamp(16px, 1.05vw, 19px);
+}
+
+.wp-brass-press-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.wp-brass-press-btn:active:not(:disabled),
+.wp-brass-press-btn[data-pressed="true"]:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow:
+    inset 0 2px 4px rgba(52, 34, 6, 0.48),
+    inset 0 1px 0 rgba(255, 240, 198, 0.35),
+    0 0.5px 0 #3f2b0b,
+    0 2px 6px rgba(0, 4, 14, 0.55);
+}
+
+.wp-brass-press-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 226, 0.8),
+    0 0 0 2px #071326,
+    0 0 0 4.5px #8cc2ff;
+}
+
+.wp-brass-press-btn:disabled {
+  opacity: 0.68;
+  cursor: not-allowed;
+}
+
+.wp-brass-press-btn--confirmed {
+  color: #ecfdf5;
+  text-shadow: 0 1px 1px rgba(4, 34, 22, 0.72);
+  background: linear-gradient(180deg, #1b9b6d 0%, #127a54 55%, #0c5e40 100%);
+  border-color: #d7b76e;
+  box-shadow:
+    inset 0 1px 0 rgba(210, 255, 236, 0.45),
+    0 2px 0 #073826,
+    0 6px 16px rgba(0, 4, 14, 0.6);
+}
+
+/* Destructive confirmation press tab (deep crimson-brass) */
+.wp-brass-press-btn--destructive {
+  color: #fff6f2;
+  text-shadow: 0 1px 1px rgba(32, 4, 8, 0.7);
+  background: linear-gradient(180deg, #c64343 0%, #9f2929 52%, #7c1c1c 100%);
+  border-color: #d98e62;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 210, 200, 0.35),
+    inset 0 -1.5px 1px rgba(45, 5, 5, 0.7),
+    0 2px 0 #3d0c0c,
+    0 5px 14px rgba(0, 4, 14, 0.65);
+}
+
+@media (max-width: 640px) {
+  .wp-brass-press-btn--lg {
+    min-height: 44px;
+    min-width: 156px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+}
+
+/* ── Navy-Surface Form Controls (for confirm / dark-surface windows) ─────── */
+.wp-surface-navy .wp-section-heading,
 .wp-section-heading {
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
-  font-weight: 500;
-  font-size: 18px;
+  font-weight: 600;
+  font-size: 19px;
   line-height: 1.25;
   color: #f5f0e3;
   letter-spacing: 0.004em;
 }
 
+.wp-surface-navy .wp-subsection-heading,
 .wp-subsection-heading {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.3;
   color: #f2ecde;
 }
 
+.wp-surface-navy .wp-field-label,
 .wp-field-label {
   display: block;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -303,7 +1218,7 @@
 
 .wp-input,
 .wp-select {
-  height: 36px;
+  height: 38px;
   padding: 0 11px;
 }
 
@@ -347,7 +1262,6 @@
   color: #f5f0e3;
 }
 
-/* Segmented choice pill (e.g., Phone / Email / Text) */
 .wp-choice-pill {
   height: 34px;
   padding: 0 16px;
@@ -375,13 +1289,6 @@
     0 0 0 1px rgba(216, 178, 99, 0.3);
 }
 
-.wp-choice-pill:focus-visible {
-  outline: none;
-  border-color: #b9dcff;
-  box-shadow: 0 0 0 2px rgba(185, 220, 255, 0.55);
-}
-
-/* Recessed student / group card inside a Waypoint window */
 .wp-recessed-group {
   border-radius: 9px;
   border: 1px solid rgba(141, 171, 206, 0.3);
@@ -389,90 +1296,14 @@
   box-shadow: inset 0 1px 4px rgba(0, 4, 14, 0.55);
 }
 
-/* ── Shallow Brushed-Brass Engraved Press Tab Primary Action ─────────────── */
-.wp-brass-press-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 0 22px;
-  border-radius: 6px;
-  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
-  font-size: 14.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: #071224;
-  text-shadow: 0 1px 0 rgba(255, 246, 212, 0.55);
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.04) 0px,
-      rgba(255, 255, 255, 0.04) 1px,
-      rgba(0, 0, 0, 0.02) 1px,
-      rgba(0, 0, 0, 0.02) 3px
-    ),
-    linear-gradient(180deg, #ecd08c 0%, #d5af60 48%, #b38839 100%);
-  border: 1px solid #8a6423;
+.wp-surface-ivory .wp-recessed-group {
+  border-radius: 10px;
+  border: 1px solid rgba(114, 122, 134, 0.3);
+  background: linear-gradient(180deg, #fbf7ee 0%, #f5ede0 100%);
+  color: var(--wp-doc-ink);
   box-shadow:
-    inset 0 1px 0 rgba(255, 250, 226, 0.78),
-    inset 0 -1.5px 1px rgba(64, 42, 8, 0.58),
-    0 2px 0 #3f2b0b,
-    0 5px 14px rgba(0, 4, 14, 0.65);
-  transition: transform 80ms ease, box-shadow 80ms ease, filter 140ms ease;
-  cursor: pointer;
-}
-
-.wp-brass-press-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
-}
-
-.wp-brass-press-btn:active:not(:disabled),
-.wp-brass-press-btn[data-pressed="true"]:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow:
-    inset 0 2px 4px rgba(52, 34, 6, 0.5),
-    inset 0 1px 0 rgba(255, 240, 198, 0.35),
-    0 0.5px 0 #3f2b0b,
-    0 2px 6px rgba(0, 4, 14, 0.55);
-}
-
-.wp-brass-press-btn:focus-visible {
-  outline: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 250, 226, 0.78),
-    0 0 0 2px #000820,
-    0 0 0 4px #b9dcff;
-}
-
-.wp-brass-press-btn:disabled {
-  opacity: 0.68;
-  cursor: not-allowed;
-}
-
-/* Destructive confirmation press tab (deep crimson-brass) */
-.wp-brass-press-btn--destructive {
-  color: #fff6f2;
-  text-shadow: 0 1px 1px rgba(32, 4, 8, 0.7);
-  background: linear-gradient(180deg, #c64343 0%, #9f2929 52%, #7c1c1c 100%);
-  border-color: #d98e62;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 210, 200, 0.35),
-    inset 0 -1.5px 1px rgba(45, 5, 5, 0.7),
-    0 2px 0 #3d0c0c,
-    0 5px 14px rgba(0, 4, 14, 0.65);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wp-brass-press-btn,
-  .wp-window-close-btn {
-    transition: none;
-  }
-  .wp-brass-press-btn:active:not(:disabled),
-  .wp-brass-press-btn[data-pressed="true"]:not(:disabled) {
-    transform: none;
-  }
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 3px 10px rgba(16, 26, 48, 0.08);
 }
 
 /* ── Compact Popover / Picker / Menu / Select Surface ────────────────────── */
@@ -500,22 +1331,25 @@
     inset 0 1px 0 rgba(255, 248, 224, 0.12);
 }
 
-/* Custom subtle dark scrollbar inside Waypoint windows */
-.wp-window-scroll::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-.wp-window-scroll::-webkit-scrollbar-track {
-  background: rgba(2, 10, 24, 0.55);
-}
-
-.wp-window-scroll::-webkit-scrollbar-thumb {
-  background: rgba(197, 160, 89, 0.34);
-  border-radius: 999px;
-}
-
-.wp-window-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(223, 190, 119, 0.55);
+/* ── Reduced Motion Support ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .wp-window-shell[data-state="open"],
+  .wp-doc-sheet-frame--entering,
+  .wp-doc-clip-img--entering,
+  .wp-repeatable-doc {
+    animation: none !important;
+  }
+  .wp-marker-triangle,
+  .wp-marker-triangle--glide,
+  .wp-brass-press-btn,
+  .wp-window-close-btn,
+  .wp-doc-clip-img,
+  .wp-doc-sheet-frame {
+    transition: none !important;
+  }
+  .wp-brass-press-btn:active:not(:disabled),
+  .wp-brass-press-btn[data-pressed="true"]:not(:disabled) {
+    transform: none !important;
+  }
 }
 }

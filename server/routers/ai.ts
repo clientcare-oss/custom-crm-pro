@@ -271,11 +271,34 @@ export const aiRouter = router({
           content: m.content,
         })),
       ];
-      const response = await invokeLLM({ messages: llmMessages });
-      const reply =
-        (response.choices?.[0]?.message?.content as string) ??
-        "I couldn't generate a response right now. Please try again in a moment.";
-      return { reply, aiPolicyMode: (aiPolicy?.aiRoutingMode ?? "cloud_approved") as string };
+      const { resolveOrgAuthContext } = await import("../services/aiPrivacy/orgAuth");
+      const { AiGatewayError } = await import("../services/aiGateway/types");
+      const org = resolveOrgAuthContext(ctx.user);
+      try {
+        const response = await invokeLLM({
+          messages: llmMessages,
+          companyId: org.companyId,
+          featureId: "crofty_general_help",
+          actorUserId: org.userId,
+          actorRole: org.orgRole,
+          surface: isStaff ? "staff_crm" : "parent_portal",
+        });
+        const reply =
+          (response.choices?.[0]?.message?.content as string) ??
+          "I couldn't generate a response right now. Please try again in a moment.";
+        return { reply, aiPolicyMode: (aiPolicy?.aiRoutingMode ?? "cloud_approved") as string };
+      } catch (err) {
+        if (err instanceof AiGatewayError) {
+          return {
+            reply: isStaff
+              ? `Crofty AI assistance is currently restricted under your company's AI & Data Privacy policy (${err.message}). Non-AI navigation and guided checklist tools remain available, or you can request assistance from your company administrator in Settings → AI & Data Privacy.`
+              : "Crofty live AI answers are currently paused by your advocacy practice's privacy settings. Your records and guided tools remain available, and your advocate is ready to assist you.",
+            aiPolicyMode: "restricted",
+            blockedByPolicy: true,
+          };
+        }
+        throw err;
+      }
     }),
 
   dailyBriefing: protectedProcedure.query(async ({ ctx }) => {
@@ -357,8 +380,10 @@ export const aiRouter = router({
         mode: z.enum(["rewrite", "rephrase"]),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       const { invokeLLM } = await import("../_core/llm");
+      const { resolveOrgAuthContext } = await import("../services/aiPrivacy/orgAuth");
+      const org = resolveOrgAuthContext(ctx.user);
       const systemPrompt =
         input.mode === "rewrite"
           ? "You are a professional writing assistant. Rewrite the following text to be clearer, more professional, and well-structured. Keep the same meaning and intent. Return only the rewritten text, no explanations."
@@ -368,6 +393,11 @@ export const aiRouter = router({
           { role: "system", content: systemPrompt },
           { role: "user", content: input.text },
         ],
+        companyId: org.companyId,
+        featureId: "general_email_drafts",
+        actorUserId: org.userId,
+        actorRole: org.orgRole,
+        surface: org.orgRole === "parent" ? "parent_portal" : "staff_crm",
       });
       const result = response.choices?.[0]?.message?.content ?? input.text;
       return { text: result };

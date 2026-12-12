@@ -4,6 +4,7 @@ import { getDb } from "./db/connection";
 import { voyageLogs, contacts, projectTasks, projects } from "../drizzle/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { authorizeAiOperation } from "./services/aiPrivacy/enforcementEngine";
 
 export function registerVoyageWebhookRoutes(app: ReturnType<typeof Router>) {
   const router = Router();
@@ -162,8 +163,16 @@ export function registerVoyageWebhookRoutes(app: ReturnType<typeof Router>) {
       
       const deepgramKey = process.env.DEEPGRAM_API_KEY;
       let rawTranscript = "";
+
+      const sttAuth = await authorizeAiOperation({
+        featureId: "meeting_transcription",
+        capability: "stt",
+        requestedTarget: "cloud",
+        providerId: "deepgram",
+        surface: "background_job",
+      });
       
-      if (deepgramKey && !deepgramKey.startsWith("dg_placeholder")) {
+      if (sttAuth.allowed && deepgramKey && !deepgramKey.startsWith("dg_placeholder")) {
         try {
           const dgResponse = await fetch("https://api.deepgram.com/v1/listen?model=nova-3&diarize=true&smart_format=true&keywords=Baaarbra:3&keywords=Shawn%20Sheep:3&keywords=Waypoint%20Advocates:3&keywords=IEP:2&keywords=504%20Plan:2", {
             method: "POST",
@@ -230,8 +239,15 @@ Return a structured JSON output with this schema:
 }
       `.trim();
 
-      // Attempt calling OpenAI, Cloudflare Workers AI, or Gemini depending on credentials
-      if (openAiKey) {
+      // Attempt calling OpenAI, Cloudflare Workers AI, or Gemini ONLY if authorized by company policy
+      const recapAuth = await authorizeAiOperation({
+        featureId: "meeting_recap",
+        capability: "inference",
+        requestedTarget: "cloud",
+        surface: "background_job",
+      });
+
+      if (recapAuth.allowed && openAiKey) {
         try {
           const response = await fetch("https://api.openai.com/v1/chat/completions", {
             method: "POST",
@@ -250,7 +266,7 @@ Return a structured JSON output with this schema:
             structuredJson = JSON.parse(data.choices?.[0]?.message?.content || "{}");
           }
         } catch (e) {}
-      } else if (cfToken) {
+      } else if (recapAuth.allowed && cfToken) {
         try {
           const response = await fetch(
             `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`,

@@ -196,13 +196,15 @@
   }
 
   html {
-    overflow-x: hidden;
+    /* Keep root overflow visible so modal scroll-locks on body (Radix Dialog / react-remove-scroll)
+       propagate cleanly to the viewport instead of leaving a double scrollbar + extra margin-right jump */
+    background-color: var(--background);
     overflow-anchor: none;
   }
 
   body {
     @apply bg-background text-foreground;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-anchor: none;
   }
 

@@ -56,6 +56,8 @@ import {
 } from "../../db/meetingWorkspace";
 import { getRreAiPolicyConfig } from "../aiGateway/policyStore";
 import { AiGatewayError, type RreAiPolicyConfig } from "../aiGateway/types";
+import { authorizeAiOperation } from "../aiPrivacy/enforcementEngine";
+import { DEFAULT_PLATFORM_COMPANY_ID } from "../aiPrivacy/orgAuth";
 import {
   loadStudentPipelineDocuments,
   runStation01RecordsIntake,
@@ -357,6 +359,7 @@ export async function enqueueFullRecordsReviewPipeline(params: {
 export async function executeLeasedRreStep(
   step: RreJobStepRecord,
   runtimeOpts?: {
+    companyId?: string;
     documentsOverride?: RreNormalizedSourceDoc[];
     extraConcernSignals?: RrePipelineExecutionOptions["extraConcernSignals"];
     policyOverride?: RreAiPolicyConfig;
@@ -370,6 +373,41 @@ export async function executeLeasedRreStep(
   const review = await getRreReviewById(step.reviewId);
   const enableAiSynthesis =
     runtimeOpts?.enableAiSynthesis ?? Boolean(payload.enableAiSynthesis);
+
+  // Live company policy revalidation at step execution time (never trusts stale enqueue-time policy!)
+  // Note: `intake` & `dispatch_draft` are deterministic DB operations (no AI inference);
+  // when a local worker executor is actively executing a leased step, honor live policy without false offline block.
+  if (
+    !runtimeOpts?.policyOverride &&
+    step.capability !== "intake" &&
+    step.capability !== "dispatch_draft" &&
+    !runtimeOpts?.localWorkerExecutor
+  ) {
+    const companyId =
+      runtimeOpts?.companyId ||
+      (typeof payload.companyId === "string" ? payload.companyId : DEFAULT_PLATFORM_COMPANY_ID);
+    const liveAuth = await authorizeAiOperation({
+      companyId,
+      featureId: "records_review",
+      capability: step.capability === "ocr" ? "ocr" : "document_analysis",
+      requestedTarget: step.executionTarget === "cloud" ? "cloud" : "local_worker",
+      actorRole: "system",
+      surface: "background_job",
+      studentContactId: step.studentContactId,
+    });
+    if (!liveAuth.allowed) {
+      return failRreJobStep({
+        stepId: step.id,
+        workerId: step.workerId || "policy-guard",
+        leaseToken: step.leaseToken || "",
+        errorCode: liveAuth.denyCode || "POLICY_PAUSED",
+        errorMessage:
+          liveAuth.denyMessage ||
+          "Records Review step paused by active company AI & Data Privacy policy (zero cloud fallback).",
+        retryable: liveAuth.resolvedTarget === "paused",
+      });
+    }
+  }
 
   const actorType: RreActorType =
     step.executionTarget === "local_worker" ? "local_worker" : "background_automation";

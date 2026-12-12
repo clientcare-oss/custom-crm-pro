@@ -7,6 +7,9 @@ import { ENV } from "../_core/env";
 import { storagePut } from "../storage";
 import { notifyOwner } from "../_core/notification";
 import { brainDumpItems, brainDumpImages } from "../../drizzle/schema";
+import { assertCloudFeaturePermitted } from "../services/aiPrivacy/enforcementEngine";
+import { resolveOrgAuthContext } from "../services/aiPrivacy/orgAuth";
+import { recordAiUsageEvent } from "../db/aiPrivacyProvidersAndWorkers";
 
 export const voiceRouter = router({
 
@@ -17,7 +20,17 @@ export const voiceRouter = router({
         mimeType: z.string().default("audio/webm"),
         language: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        const org = resolveOrgAuthContext(ctx.user);
+        const startMs = Date.now();
+        const decision = await assertCloudFeaturePermitted({
+          companyId: org.companyId,
+          featureId: "meeting_transcription",
+          capability: "stt",
+          actorUserId: org.userId,
+          actorRole: org.orgRole,
+          surface: org.orgRole === "parent" ? "parent_portal" : "staff_crm",
+        });
         if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
           throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Voice transcription service is not configured" });
         }
@@ -53,6 +66,26 @@ export const voiceRouter = router({
         if (!result.text) {
           throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Transcription returned empty result" });
         }
+        await recordAiUsageEvent({
+          companyId: org.companyId,
+          featureId: "meeting_transcription",
+          capability: "stt",
+          executionTarget: "cloud",
+          providerId: decision.approvedProviderId || "openai",
+          model: "whisper-1",
+          actorUserId: org.userId,
+          actorRole: org.orgRole,
+          surface: org.orgRole === "parent" ? "parent_portal" : "staff_crm",
+          status: "succeeded",
+          blockReason: null,
+          promptTokens: null,
+          completionTokens: null,
+          audioSeconds: Math.max(1, Math.round(audioBuffer.length / 8000)),
+          estimatedCostCents: 1,
+          costSource: "estimated",
+          payer: decision.payer,
+          durationMs: Math.max(1, Date.now() - startMs),
+        }).catch(() => {});
         return { text: result.text.trim() };
       }),
   

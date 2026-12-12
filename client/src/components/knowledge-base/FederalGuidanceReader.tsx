@@ -103,6 +103,7 @@ export default function FederalGuidanceReader({
         title={document.title}
         description={`${document.issuingOffice} · ${document.documentType} · ${document.dateIssued}`}
         size="reader"
+        surface="navy"
         data-testid="federal-guidance-reader-window"
         headerActions={
           <div className="flex items-center gap-1.5">

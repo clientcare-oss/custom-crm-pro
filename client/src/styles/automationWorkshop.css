@@ -1,0 +1,1126 @@
+/* ============================================================================
+   AUTOMATION FACTORY — PHASE 2: ASSEMBLY WORKSHOP (`PG-013-WS`)
+   Authoritative Waypoint Realism engineering workspace stylesheet.
+   Visual reference: media_1797044994815_e67310e0.jpg
+   Deep foundation: #000820 · Visible navy surface: #122B47
+   Smooth warm ivory document: #F6EEDB -> #E9D9B8 · Brushed aged brass hardware
+   ============================================================================ */
+
+.awp-stage {
+  position: relative;
+  min-height: calc(100vh - 56px);
+  width: 100%;
+  background-color: #000820;
+  color: #f3ece0;
+  overflow-x: clip;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header (~100-110px proportional desktop height) */
+.awp-header {
+  min-height: 98px;
+  padding: 16px 28px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  position: relative;
+}
+
+@media (min-width: 1280px) {
+  .awp-header {
+    min-height: 104px;
+    padding: 18px 34px 14px;
+  }
+}
+
+.awp-title-heading {
+  position: relative;
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(1.75rem, 2.5vw, 2.45rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fff5da 0%, #ebd094 46%, #c8a258 84%, #a8823c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 3px rgba(0, 4, 14, 0.92));
+  padding-bottom: 6px;
+  margin: 0;
+}
+
+.awp-title-heading::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    rgba(235, 206, 138, 0.95) 0%,
+    rgba(197, 160, 89, 0.92) 72%,
+    rgba(150, 118, 56, 0.65) 100%
+  );
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+/* ─── WORKFLOW IDENTIFICATION RAIL (~55-65px) ─── */
+.awp-id-rail {
+  position: relative;
+  min-height: 56px;
+  padding: 8px 26px;
+  background: linear-gradient(180deg, #0d213e 0%, #07162d 58%, #040d1e 100%);
+  border-bottom: 1.5px solid rgba(190, 154, 86, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.12),
+    0 6px 18px rgba(0, 4, 14, 0.7);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.awp-workflow-title {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #f6efe0;
+  text-shadow: 0 1px 2px rgba(0, 4, 14, 0.85);
+}
+
+.awp-draft-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px 3px 6px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #132949 0%, #09172e 100%);
+  border: 1px solid rgba(197, 160, 89, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 220, 0.12),
+    0 2px 6px rgba(0, 4, 14, 0.7);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #efe6d4;
+}
+
+.awp-rail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #ece4d3;
+  background: linear-gradient(180deg, #142c50 0%, #0a1b36 100%);
+  border: 1px solid rgba(190, 154, 86, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.14),
+    0 2px 6px rgba(0, 4, 14, 0.65);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  white-space: nowrap;
+}
+
+.awp-rail-btn:hover:not(:disabled) {
+  border-color: #e6c67e;
+  color: #fff8e4;
+  background: linear-gradient(180deg, #1b3864 0%, #0f2547 100%);
+}
+
+.awp-rail-btn.is-active {
+  background: linear-gradient(180deg, #ebd295 0%, #c8a258 60%, #9f7932 100%);
+  color: #0b1424;
+  border-color: #f9e8bc;
+}
+
+.awp-rail-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.awp-rail-btn:focus-visible,
+.awp-plus-btn:focus-visible,
+.awp-tool-btn:focus-visible,
+.awp-station-btn:focus-visible {
+  outline: 2px solid #7ce8ff;
+  outline-offset: 2px;
+}
+
+/* ─── INTERACTIVE ASSEMBLY CONVEYOR BAY (~360-430px, expandable) ─── */
+.awp-conveyor-bay {
+  position: relative;
+  margin: 0;
+  border-left: 12px solid #09172e;
+  border-right: 12px solid #09172e;
+  background:
+    radial-gradient(ellipse 72% 45% at 50% 0%, rgba(255, 224, 148, 0.11) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(4, 13, 30, 0.56) 0%, rgba(5, 16, 36, 0.72) 78%, rgba(16, 26, 44, 0.88) 100%);
+  box-shadow:
+    inset 1px 0 0 rgba(197, 160, 89, 0.28),
+    inset -1px 0 0 rgba(197, 160, 89, 0.28),
+    inset 0 -10px 22px rgba(0, 4, 14, 0.8);
+  display: flex;
+  flex-direction: column;
+  min-height: 332px;
+  max-height: 440px;
+  transition: max-height 240ms ease;
+}
+
+.awp-conveyor-bay.is-expanded {
+  min-height: 460px;
+  max-height: 620px;
+}
+
+.awp-lamp-bar-5 {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.awp-canvas-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 48px 36px 34px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(197, 160, 89, 0.5) #061224;
+  min-height: 310px;
+}
+
+/* Warm brushed steel & brass workbench counter deck ledge separating conveyor & lower workbench */
+.awp-counter-ledge {
+  height: 14px;
+  background: linear-gradient(
+    180deg,
+    #4c3d22 0%,
+    #b6924a 18%,
+    #523f1e 42%,
+    #182947 72%,
+    #061022 100%
+  );
+  border-top: 1px solid rgba(246, 224, 164, 0.45);
+  border-bottom: 1px solid rgba(190, 154, 86, 0.45);
+  box-shadow:
+    0 -6px 18px rgba(235, 192, 102, 0.16),
+    0 6px 16px rgba(0, 4, 14, 0.85);
+  position: relative;
+  z-index: 5;
+}
+
+/* ─── SELECTED STATION COOL-BLUE ILLUMINATION & BRASS POINTER (Section 10) ─── */
+.awp-station-selectable {
+  position: relative;
+  cursor: pointer;
+  transition: transform 140ms ease, filter 160ms ease;
+}
+
+.awp-station-selectable:hover {
+  transform: translateY(-2px);
+}
+
+.awp-station-selectable.is-selected .af-parcel-card {
+  filter:
+    drop-shadow(0 0 3px #8bf0ff)
+    drop-shadow(0 0 14px rgba(82, 214, 255, 0.65))
+    drop-shadow(0 10px 12px rgba(0, 4, 14, 0.88));
+}
+
+.awp-station-selectable.is-selected .af-diamond-bg {
+  border-color: #9ff3ff;
+  box-shadow:
+    0 0 0 2.5px rgba(124, 232, 255, 0.92),
+    0 0 22px rgba(72, 212, 255, 0.65),
+    inset 0 0 0 3px rgba(84, 58, 16, 0.25),
+    inset 0 2px 3px rgba(255, 252, 238, 0.72),
+    0 10px 22px rgba(0, 4, 14, 0.9);
+}
+
+.awp-station-selectable.is-selected .awp-end-capsule {
+  border-color: #8bf0ff;
+  box-shadow:
+    0 0 0 2px rgba(124, 232, 255, 0.85),
+    0 0 18px rgba(72, 212, 255, 0.55);
+}
+
+/* Small brass selection pointer anchored directly beneath the selected station */
+.awp-selection-pointer {
+  position: absolute;
+  left: 50%;
+  bottom: -15px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 10px solid #e6c478;
+  filter: drop-shadow(0 2px 4px rgba(0, 4, 14, 0.95));
+  pointer-events: none;
+  z-index: 12;
+}
+
+.awp-selection-pointer::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 3px;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 6px solid #fff3cf;
+}
+
+/* ─── CIRCULAR BRUSHED-BRASS `+` INSERTION CONTROL (Section 12) ─── */
+.awp-plus-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 38% 32%, #1e3b68 0%, #0c1f3d 62%, #061124 100%);
+  border: 2.5px solid #d4b064;
+  color: #f8e3ab;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 245, 214, 0.25),
+    inset 0 -2px 4px rgba(0, 4, 14, 0.85),
+    0 4px 10px rgba(0, 4, 14, 0.9),
+    0 0 0 1px rgba(64, 45, 14, 0.9);
+  cursor: pointer;
+  transition: transform 130ms ease, border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  z-index: 6;
+}
+
+.awp-plus-btn:hover {
+  transform: scale(1.09);
+  border-color: #f8e4b0;
+  color: #ffffff;
+  box-shadow:
+    0 0 14px rgba(235, 198, 114, 0.55),
+    0 5px 12px rgba(0, 4, 14, 0.92);
+}
+
+.awp-plus-btn.is-targeted {
+  border-color: #8bf0ff;
+  background: radial-gradient(circle at 38% 32%, #295994 0%, #12315e 70%, #091c38 100%);
+  color: #ffffff;
+  box-shadow:
+    0 0 0 3px rgba(124, 232, 255, 0.55),
+    0 0 18px rgba(82, 214, 255, 0.7);
+  transform: scale(1.12);
+}
+
+.awp-plus-btn.is-primed {
+  border-color: #f6dd9a;
+  box-shadow:
+    0 0 0 3px rgba(235, 198, 114, 0.48),
+    0 0 14px rgba(235, 198, 114, 0.65);
+}
+
+/* Validation corner pill on conveyor station */
+.awp-node-issue-dot {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+  z-index: 14;
+  border: 1.5px solid #091426;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.awp-node-issue-dot.is-error {
+  background: linear-gradient(180deg, #ef5555 0%, #b42121 100%);
+  color: #fff5f5;
+}
+
+.awp-node-issue-dot.is-warning {
+  background: linear-gradient(180deg, #f8cf6a 0%, #c9891f 100%);
+  color: #141923;
+}
+
+/* ─── LOWER ENGINEERING WORKBENCH (~325-365px, expandable) ─── */
+.awp-workbench-bay {
+  position: relative;
+  padding: 16px 26px 18px;
+  border-left: 12px solid #09172e;
+  border-right: 12px solid #09172e;
+  background: linear-gradient(180deg, #061327 0%, #030c1c 100%);
+  box-shadow:
+    inset 1px 0 0 rgba(197, 160, 89, 0.25),
+    inset -1px 0 0 rgba(197, 160, 89, 0.25);
+  flex: 1 1 auto;
+}
+
+.awp-workbench-grid {
+  display: grid;
+  grid-template-columns: minmax(244px, 25%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  transition: grid-template-columns 200ms ease;
+}
+
+/* View State 2: Docked 3-column lower workbench when Mini Map is open
+   (matches media_1797045538490_479202a1.jpg — zero overlap on conveyor above!) */
+.awp-workbench-grid.has-minimap {
+  grid-template-columns: minmax(220px, 23%) minmax(340px, 37%) minmax(320px, 40%);
+  gap: 14px;
+}
+
+@media (max-width: 1240px) {
+  .awp-workbench-grid.has-minimap {
+    grid-template-columns: minmax(210px, 26%) minmax(0, 1fr);
+  }
+  .awp-workbench-grid.has-minimap > .awp-minimap-dock {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1024px) {
+  .awp-workbench-grid,
+  .awp-workbench-grid.has-minimap {
+    grid-template-columns: 1fr;
+  }
+  .awp-conveyor-bay,
+  .awp-workbench-bay {
+    border-left-width: 4px;
+    border-right-width: 4px;
+  }
+  .awp-workbench-bay {
+    padding: 12px 10px 16px;
+  }
+  .awp-header,
+  .awp-id-rail {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+/* Left ~25%: Physical Riveted Navy "Add a step" Toolbox */
+.awp-toolbox-panel {
+  position: relative;
+  padding: 16px 16px 18px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #163056 0%, #0d2240 44%, #08172e 100%);
+  border: 1.5px solid rgba(196, 160, 89, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.2),
+    inset 0 -3px 8px rgba(0, 4, 16, 0.72),
+    0 12px 26px rgba(0, 4, 14, 0.82);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.awp-toolbox-title {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #f6efe0;
+  text-align: center;
+  padding-bottom: 9px;
+  border-bottom: 1px solid rgba(197, 160, 89, 0.35);
+  margin: 0;
+}
+
+.awp-toolbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.awp-tool-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f0d99f 0%, #d4b064 48%, #b38b3e 92%, #9a742e 100%);
+  color: #101828;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid #fae8b8;
+  border-bottom-color: #6d4f1d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.75),
+    inset 0 -2px 2px rgba(72, 49, 14, 0.35),
+    0 4px 10px rgba(0, 4, 14, 0.72);
+  cursor: pointer;
+  transition: filter 130ms ease, transform 100ms ease, box-shadow 130ms ease;
+  text-align: left;
+}
+
+.awp-tool-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.85),
+    0 6px 14px rgba(0, 4, 14, 0.8),
+    0 0 10px rgba(230, 192, 110, 0.25);
+}
+
+.awp-tool-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.96);
+}
+
+.awp-tool-btn.is-active {
+  box-shadow:
+    0 0 0 2px #7ce8ff,
+    0 0 14px rgba(82, 214, 255, 0.5),
+    inset 0 1px 0 rgba(255, 252, 238, 0.85);
+}
+
+.awp-tool-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* Right ~75%: Layered Warm-Ivory Configuration Document under Physical Brass Clip */
+.awp-doc-holder {
+  position: relative;
+  padding: 12px 12px 12px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #163056 0%, #0c1f3d 48%, #071429 100%);
+  border: 1.5px solid rgba(196, 160, 89, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.2),
+    inset 0 -3px 8px rgba(0, 4, 16, 0.78),
+    0 12px 28px rgba(0, 4, 14, 0.85);
+  display: flex;
+  flex-direction: column;
+}
+
+.awp-doc-clip-img {
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 148px;
+  height: auto;
+  z-index: 12;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 4, 14, 0.82));
+}
+
+/* Smooth warm-ivory drafting paper (ZERO texture behind lettering per Section 5!) */
+.awp-ivory-sheet {
+  position: relative;
+  flex: 1 1 auto;
+  background: linear-gradient(180deg, #f8f1e2 0%, #f1e5cc 58%, #e8d8b7 100%);
+  border: 1.5px solid #c5a059;
+  border-radius: 6px;
+  padding: 20px 24px 16px;
+  color: #101a30;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(145, 112, 52, 0.18),
+    0 3px 0 #d9c7a3,
+    0 6px 14px rgba(0, 4, 14, 0.52);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.awp-ivory-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(126, 98, 48, 0.34);
+}
+
+.awp-ivory-title {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: #0e182c;
+  line-height: 1.15;
+}
+
+.awp-ivory-input,
+.awp-ivory-select,
+.awp-ivory-textarea {
+  background: #fdfbf6;
+  border: 1px solid #b8a074;
+  border-radius: 6px;
+  color: #0f192e;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 8px 12px;
+  box-shadow:
+    inset 0 1px 2px rgba(24, 34, 56, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.awp-ivory-input:focus,
+.awp-ivory-select:focus,
+.awp-ivory-textarea:focus {
+  outline: none;
+  border-color: #1b437a;
+  box-shadow: 0 0 0 2px rgba(27, 67, 122, 0.22);
+}
+
+.awp-ivory-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 18px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fcfaf4 0%, #ede3ce 100%);
+  border: 1px solid #a89268;
+  color: #182338;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(16, 26, 48, 0.14);
+}
+
+.awp-ivory-cancel-btn:hover {
+  background: #ffffff;
+  border-color: #7d663a;
+}
+
+.awp-ivory-apply-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 22px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1b365e 0%, #0e2240 58%, #08152b 100%);
+  border: 1px solid #b89550;
+  color: #f9f3e5;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 220, 0.22),
+    0 4px 10px rgba(8, 18, 36, 0.42);
+}
+
+.awp-ivory-apply-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #234678 0%, #122c52 100%);
+  border-color: #e6c478;
+}
+
+.awp-ivory-apply-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ─── BOTTOM TESTING & STATUS RAIL (~75-90px) ─── */
+.awp-footer-rail {
+  position: relative;
+  min-height: 76px;
+  padding: 12px 28px;
+  background: linear-gradient(180deg, #0d1f3c 0%, #061226 62%, #020816 100%);
+  border-top: 1.5px solid rgba(190, 154, 86, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.12),
+    0 -6px 20px rgba(0, 4, 14, 0.65);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+@media (min-width: 640px) {
+  .awp-footer-rail {
+    /* Stay completely clear of the bottom-right Crofty standby badge */
+    padding-right: 112px;
+  }
+}
+
+@media (max-width: 767px) {
+  .awp-stage {
+    padding-bottom: 92px;
+  }
+}
+
+/* Physical Mechanical Testing Lever + Test automation brass plate */
+.awp-test-lever-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  position: relative;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.awp-test-lever-img {
+  width: 76px;
+  height: auto;
+  display: block;
+  margin-right: -8px;
+  margin-top: -12px;
+  z-index: 3;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
+  filter: drop-shadow(0 5px 10px rgba(0, 4, 14, 0.88));
+}
+
+.awp-test-lever-group:hover .awp-test-lever-img {
+  filter: brightness(1.08) drop-shadow(0 6px 12px rgba(0, 4, 14, 0.92));
+}
+
+.awp-test-lever-group.is-pulled .awp-test-lever-img {
+  transform: rotate(-18deg) translateY(3px);
+}
+
+/* ─── DOCKED INTERACTIVE MINI MAP INSTRUMENT (Matches media_1797045538490_479202a1.jpg) ─── */
+.awp-minimap-dock {
+  position: relative;
+  border-radius: 11px;
+  padding: 5px;
+  background: linear-gradient(180deg, #ecd396 0%, #c8a156 42%, #9a7530 85%, #75561e 100%);
+  border: 1.5px solid #fae8ba;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 236, 0.78),
+    inset 0 -2px 4px rgba(56, 38, 10, 0.55),
+    0 12px 28px rgba(0, 4, 14, 0.85);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.awp-minimap-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #06152c;
+  border: 1px solid rgba(74, 52, 16, 0.65);
+}
+
+.awp-minimap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: linear-gradient(180deg, #f3dca4 0%, #d8b56c 54%, #ba9244 100%);
+  border-bottom: 1.5px solid #7e5d22;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 236, 0.8);
+}
+
+.awp-minimap-title {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #0d1729;
+  line-height: 1.1;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.55);
+}
+
+.awp-minimap-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 168px;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 45%, rgba(20, 48, 88, 0.45), transparent 75%),
+    linear-gradient(180deg, #061630 0%, #030e21 100%);
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.awp-minimap-viewport-frame {
+  position: absolute;
+  border: 1.5px solid rgba(235, 206, 134, 0.88);
+  background: rgba(235, 206, 134, 0.08);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px rgba(0, 6, 18, 0.85),
+    0 0 12px rgba(235, 206, 134, 0.25);
+  cursor: grab;
+  transition: box-shadow 120ms ease;
+}
+
+/* Authentic riveted L-bracket brass corners on the Mini Map viewing frame */
+.awp-minimap-corner {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: #f3d78e;
+  pointer-events: none;
+}
+.awp-minimap-corner.tl { top: -2px; left: -2px; border-top: 3px solid; border-left: 3px solid; }
+.awp-minimap-corner.tr { top: -2px; right: -2px; border-top: 3px solid; border-right: 3px solid; }
+.awp-minimap-corner.bl { bottom: -2px; left: -2px; border-bottom: 3px solid; border-left: 3px solid; }
+.awp-minimap-corner.br { bottom: -2px; right: -2px; border-bottom: 3px solid; border-right: 3px solid; }
+
+.awp-minimap-viewport-frame:active {
+  cursor: grabbing;
+  box-shadow:
+    0 0 0 1px rgba(0, 6, 18, 0.9),
+    0 0 16px rgba(124, 232, 255, 0.6);
+}
+
+.awp-minimap-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, #0b1c36 0%, #051023 100%);
+  border-top: 1px solid rgba(197, 160, 89, 0.45);
+}
+
+@media (min-width: 1241px) {
+  .awp-minimap-footer {
+    /* Keep "View full map" cleanly left of the bottom-right Crofty standby badge */
+    padding-right: 72px;
+  }
+}
+
+.awp-mm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #162f54 0%, #0a1b36 100%);
+  border: 1px solid rgba(206, 170, 96, 0.65);
+  color: #f4ece0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.16),
+    0 2px 5px rgba(0, 4, 14, 0.72);
+  transition: border-color 130ms ease, background 130ms ease;
+}
+
+.awp-mm-btn:hover {
+  border-color: #f4d993;
+  background: linear-gradient(180deg, #1e3e6e 0%, #0f264a 100%);
+  color: #ffffff;
+}
+
+/* ─── IN-WORKSHOP FULL MAP BLUEPRINT FRAME & TWIN BRASS PIPE RAILS (Matches media_1797045473516_1110b392.jpg) ─── */
+.awp-fullmap-bay {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 26px 26px;
+  border-left: 12px solid #09172e;
+  border-right: 12px solid #09172e;
+  min-height: 620px;
+}
+
+@media (max-width: 1024px) {
+  .awp-fullmap-bay {
+    padding: 12px 10px 20px;
+    border-left-width: 4px;
+    border-right-width: 4px;
+  }
+}
+
+/* Horizontal machined brushed-brass support pipe rails (top & bottom of Full Map) */
+.awp-brass-pipe-rail {
+  position: relative;
+  height: 12px;
+  margin: 0 6px;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    #785921 0%,
+    #f6e1a7 28%,
+    #cfa95c 54%,
+    #6a4d1a 86%,
+    #36250a 100%
+  );
+  border: 1px solid #3c2a0c;
+  box-shadow:
+    0 5px 14px rgba(0, 4, 14, 0.88),
+    0 0 16px rgba(235, 198, 114, 0.14);
+  z-index: 2;
+}
+
+.awp-brass-clamp-row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 7%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.awp-brass-clamp {
+  position: relative;
+  width: 26px;
+  height: 28px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #74551d 0%, #ebd295 36%, #f8e6b5 54%, #9e7934 86%, #593f13 100%);
+  border: 1px solid #3a270b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.7),
+    0 4px 10px rgba(0, 4, 14, 0.85);
+}
+
+.awp-brass-clamp::before,
+.awp-brass-clamp::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fff2c9, #7c5c20 65%, #342309 100%);
+}
+.awp-brass-clamp::before { top: 4px; }
+.awp-brass-clamp::after { bottom: 4px; }
+
+/* Outer riveted navy & brass blueprint frame */
+.awp-fullmap-frame {
+  position: relative;
+  z-index: 4;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #132c50 0%, #091a34 45%, #051126 100%);
+  border: 2.5px solid #cfa95c;
+  box-shadow:
+    inset 0 0 0 2px rgba(10, 24, 48, 0.85),
+    inset 0 1px 0 rgba(255, 246, 218, 0.25),
+    0 18px 40px rgba(0, 4, 14, 0.92);
+  overflow: hidden;
+  margin-top: -10px;
+  margin-bottom: -10px;
+}
+
+.awp-fullmap-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  background: linear-gradient(180deg, #142f56 0%, #0b1e3b 100%);
+  border-bottom: 1.5px solid rgba(206, 170, 96, 0.58);
+}
+
+.awp-fullmap-drafting-well {
+  position: relative;
+  flex: 1 1 auto;
+  margin: 12px 18px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(206, 170, 96, 0.58);
+  background-color: #04132b;
+  background-image:
+    linear-gradient(to right, rgba(66, 114, 176, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(66, 114, 176, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(96, 152, 224, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(96, 152, 224, 0.11) 1px, transparent 1px);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+  box-shadow:
+    inset 0 4px 24px rgba(0, 4, 16, 0.9),
+    inset 0 0 0 1px rgba(255, 240, 200, 0.08);
+  overflow: auto;
+  min-height: 410px;
+  max-height: 540px;
+}
+
+.awp-fullmap-bottombar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 11px 22px;
+  background: linear-gradient(180deg, #0b1c36 0%, #051023 100%);
+  border-top: 1.5px solid rgba(206, 170, 96, 0.48);
+}
+
+.awp-fullmap-selection-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 6px 4px 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #0d213f 0%, #071429 100%);
+  border: 1px solid rgba(206, 170, 96, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 214, 0.14);
+}
+
+/* ─── DUAL VIEW MECHANICAL SELECTOR KEYS (Conveyor | Grid — matches media_1797045734890_e595059e.jpg) ─── */
+.awp-view-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.awp-view-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 15px;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #e6dfd0;
+  background: linear-gradient(180deg, #132b4f 0%, #091830 62%, #051022 100%);
+  border: 1.5px solid rgba(196, 160, 89, 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 220, 0.14),
+    inset 0 -2px 4px rgba(0, 4, 14, 0.78),
+    0 3px 8px rgba(0, 4, 14, 0.72);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 130ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.awp-view-key:hover:not(.is-active) {
+  border-color: #e6c478;
+  color: #fff7e0;
+}
+
+.awp-view-key.is-active {
+  background: linear-gradient(180deg, #f3dca4 0%, #d4b064 52%, #a88035 96%);
+  color: #0b1424;
+  border-color: #fae8b8;
+  border-bottom-color: #6d4f1d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.8),
+    inset 0 -2px 2px rgba(72, 49, 14, 0.35),
+    0 4px 12px rgba(0, 4, 14, 0.78);
+}
+
+.awp-view-key:focus-visible,
+.awp-grid-tool-key:focus-visible {
+  outline: 2px solid #7ce8ff;
+  outline-offset: 2px;
+}
+
+/* ─── GRID VIEW LOWER 6-KEY ENGINEERING TOOL RAIL & IVORY CONFIG STRIP ─── */
+.awp-grid-tool-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px;
+  background: linear-gradient(180deg, #0d213f 0%, #07152b 100%);
+  border-top: 1.5px solid rgba(206, 170, 96, 0.52);
+}
+
+.awp-grid-tool-key {
+  position: relative;
+  flex: 1 1 118px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #f2ead9;
+  background: linear-gradient(180deg, #163056 0%, #0b1d38 65%, #071326 100%);
+  border: 1.5px solid rgba(204, 168, 94, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 214, 0.16),
+    0 3px 8px rgba(0, 4, 14, 0.72);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 130ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.awp-grid-tool-key:hover:not(:disabled):not(.is-active) {
+  border-color: #f0d38c;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.awp-grid-tool-key.is-active {
+  background: linear-gradient(180deg, #f3dca4 0%, #d4b064 52%, #ab8338 96%);
+  color: #0b1424;
+  border-color: #fae8b8;
+  border-bottom-color: #6b4e1c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.82),
+    0 4px 12px rgba(0, 4, 14, 0.82);
+}
+
+.awp-grid-tool-key:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.awp-grid-ivory-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin: 0 14px 14px;
+  padding: 12px 20px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f7f0e0 0%, #efe2c8 62%, #e6d5b4 100%);
+  border: 1.5px solid #c5a059;
+  color: #101a30;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 3px 10px rgba(0, 4, 14, 0.55);
+}
+
+@media (min-width: 640px) {
+  .awp-grid-ivory-strip {
+    padding-right: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .awp-station-selectable,
+  .awp-plus-btn,
+  .awp-tool-btn,
+  .awp-test-lever-img,
+  .awp-conveyor-bay {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -147,8 +147,11 @@ export function verifyQuoSignature(
  * Robust secret resolver: looks in database user record, quoSettings, or environment variables.
  */
 export async function resolveQuoWebhookSecret(): Promise<string | null> {
+  const { decryptCompanySecretOrLegacy } = await import("./_core/credentialVault");
+  const { DEFAULT_PLATFORM_COMPANY_ID } = await import("./services/aiPrivacy/orgAuth");
+
   const dbSecret = await db.getOwnerQuoSecret(ENV.ownerOpenId).catch(() => null);
-  if (dbSecret) return dbSecret;
+  if (dbSecret) return decryptCompanySecretOrLegacy(DEFAULT_PLATFORM_COMPANY_ID, dbSecret);
 
   const database = await db.getDb();
   if (database) {
@@ -162,7 +165,9 @@ export async function resolveQuoWebhookSecret(): Promise<string | null> {
         .from(quoSettings)
         .where(isNotNull(quoSettings.webhookSecret))
         .limit(1);
-      if (s?.webhookSecret) return s.webhookSecret;
+      if (s?.webhookSecret) {
+        return decryptCompanySecretOrLegacy(DEFAULT_PLATFORM_COMPANY_ID, s.webhookSecret);
+      }
 
       // Check users table
       const [u] = await database
@@ -170,7 +175,9 @@ export async function resolveQuoWebhookSecret(): Promise<string | null> {
         .from(users)
         .where(isNotNull(users.quoWebhookSecret))
         .limit(1);
-      if (u?.quoWebhookSecret) return u.quoWebhookSecret;
+      if (u?.quoWebhookSecret) {
+        return decryptCompanySecretOrLegacy(DEFAULT_PLATFORM_COMPANY_ID, u.quoWebhookSecret);
+      }
     } catch { }
   }
 

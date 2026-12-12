@@ -1,0 +1,509 @@
+/* ============================================================================
+   client/src/styles/automationDiagnostics.css
+   Phase 4 — Automation Factory: Activity & Diagnostics Control Room (`PG-013-ACT`)
+   Authoritative reference: `media_1797046732955_aea61f9b.jpg`
+   Foundations: Deep navy #000820, work surfaces #122B47, champagne-gold serif,
+   aged brushed brass hardware, smooth warm-ivory perforated tractor-feed paper.
+   ============================================================================ */
+
+.adx-stage {
+  position: relative;
+  min-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+  background-color: #000820;
+  color: #f4eee0;
+  overflow-x: clip;
+}
+
+/* Header Mode Toggle (Live runs | Simulations) + Date Range Control */
+.adx-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #0b1b36 0%, #050f22 100%);
+  border: 1.5px solid rgba(204, 168, 94, 0.65);
+  box-shadow: inset 0 2px 6px rgba(0, 4, 14, 0.85);
+}
+
+.adx-mode-btn {
+  position: relative;
+  padding: 6px 16px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #d7e2f2;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.adx-mode-btn:hover:not(.is-active) {
+  color: #ffffff;
+}
+
+.adx-mode-btn.is-active {
+  background: linear-gradient(180deg, #f5dea4 0%, #d4ae60 54%, #a87f32 100%);
+  color: #0b1424;
+  border-color: #fbe8b8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.82),
+    0 2px 8px rgba(0, 4, 14, 0.65);
+}
+
+.adx-date-select {
+  background: linear-gradient(180deg, #132c52 0%, #091830 100%);
+  border: 1.5px solid rgba(204, 168, 94, 0.62);
+  border-radius: 8px;
+  color: #f5efe0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.14);
+}
+
+.adx-date-select option {
+  background: #0a1b36;
+  color: #f5efe0;
+}
+
+/* ─── UPPER OPERATIONAL FILTER INSTRUMENT BAR (~76px) ─── */
+.adx-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 24px;
+  background: linear-gradient(180deg, rgba(16, 39, 71, 0.92) 0%, rgba(8, 22, 44, 0.96) 100%);
+  border-bottom: 1.5px solid rgba(202, 165, 92, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 4, 14, 0.65);
+}
+
+.adx-filter-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 15px 6px 9px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #eae3d2;
+  background: linear-gradient(180deg, #132c52 0%, #091a34 100%);
+  border: 1.5px solid rgba(196, 160, 89, 0.52);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 214, 0.12);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, filter 140ms ease;
+}
+
+.adx-filter-pill:hover:not(.is-active) {
+  border-color: #eccd88;
+}
+
+.adx-filter-pill.is-active {
+  background: linear-gradient(180deg, #f3dca2 0%, #d2ab5c 54%, #a88034 100%);
+  color: #0b1424;
+  border-color: #fae8b8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.85),
+    0 3px 10px rgba(0, 4, 14, 0.72);
+}
+
+.adx-search-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #040d1e;
+  border: 1.5px solid rgba(196, 160, 89, 0.56);
+  min-width: 240px;
+  max-width: 340px;
+  flex: 1 1 240px;
+}
+
+.adx-search-box:focus-within {
+  border-color: #f3d792;
+  box-shadow: 0 0 0 2px rgba(243, 215, 146, 0.22);
+}
+
+/* ─── MAIN CONTROL ROOM 2-COLUMN WORKSPACE (41% Left / 59% Right) ─── */
+.adx-control-room {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(360px, 41%) minmax(0, 59%);
+  gap: 22px;
+  padding: 18px 24px 16px;
+  align-items: start;
+}
+
+@media (max-width: 1120px) {
+  .adx-control-room {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 14px 16px;
+  }
+}
+
+/* ─── LEFT: RUN HISTORY SELECTION BOARD (MATCHES REFERENCE!) ─── */
+.adx-history-board {
+  position: relative;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(18, 43, 71, 0.96) 0%, rgba(7, 20, 42, 0.98) 100%);
+  border: 2.5px solid #cfa95c;
+  box-shadow:
+    inset 0 0 0 2px rgba(6, 16, 36, 0.88),
+    inset 0 1px 0 rgba(255, 245, 214, 0.24),
+    0 18px 36px rgba(0, 4, 14, 0.88);
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adx-board-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid rgba(206, 168, 92, 0.45);
+}
+
+.adx-board-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #f7eedb;
+  letter-spacing: 0.01em;
+}
+
+.adx-history-list-shell {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.adx-history-rows {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.adx-history-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #102647 0%, #081832 100%);
+  border: 1.5px solid rgba(132, 162, 204, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #efe8d8;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease, box-shadow 180ms ease;
+}
+
+.adx-history-row:hover:not(.is-selected) {
+  border-color: rgba(218, 182, 108, 0.68);
+}
+
+.adx-history-row.is-selected {
+  background: linear-gradient(180deg, #1b3864 0%, #102548 100%);
+  border-color: #f0cf84;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 214, 0.28),
+    0 0 0 1px rgba(244, 212, 138, 0.45),
+    0 6px 18px rgba(0, 4, 14, 0.78);
+  transform: translateX(2px);
+}
+
+.adx-status-pill {
+  padding: 3px 12px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.adx-status-pill.is-completed {
+  background: linear-gradient(180deg, #1a6638 0%, #124827 100%);
+  border-color: #4ade80;
+  color: #e6ffef;
+}
+
+.adx-status-pill.is-blocked {
+  background: linear-gradient(180deg, #9c6a1f 0%, #6b4610 100%);
+  border-color: #f6ce76;
+  color: #fff6dc;
+}
+
+.adx-status-pill.is-failed {
+  background: linear-gradient(180deg, #991b1b 0%, #6b1111 100%);
+  border-color: #f87171;
+  color: #fee2e2;
+}
+
+.adx-status-pill.is-waiting {
+  background: linear-gradient(180deg, #1f3c66 0%, #122544 100%);
+  border-color: #93c5fd;
+  color: #e6f2ff;
+}
+
+.adx-status-pill.is-cancelled {
+  background: #1b283f;
+  border-color: #64748b;
+  color: #cbd5e1;
+}
+
+/* ─── RIGHT: MECHANICAL EXECUTION REPORT PRINTER (MATCHES REFERENCE!) ─── */
+.adx-printer-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+/* 4K Brass Upper Roller + Centered Gooseneck Banker Inspection Lamp (spans wider than paper!) */
+.adx-roller-header {
+  position: relative;
+  width: 100%;
+  max-width: 780px;
+  z-index: 6;
+  margin-bottom: -112px;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.adx-roller-img {
+  width: 100%;
+  height: auto;
+  max-height: 290px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 14px 20px rgba(0, 4, 14, 0.88));
+}
+
+/* Warm golden banker lamp glow cone onto the top of the ivory report paper */
+.adx-lamp-glow-wash {
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 115px;
+  background: radial-gradient(
+    ellipse 60% 95% at 50% 0%,
+    rgba(255, 224, 146, 0.42) 0%,
+    rgba(255, 214, 120, 0.14) 55%,
+    rgba(255, 214, 120, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Perforated Continuous Tractor-Feed Warm Ivory Report Paper */
+.adx-report-paper-shell {
+  position: relative;
+  width: 82%;
+  max-width: 642px;
+  z-index: 4;
+  background: linear-gradient(180deg, #e5d5b3 0%, #faf4e5 8%, #f6eedc 92%, #ebdec2 100%);
+  color: #10192d;
+  padding: 64px 36px 28px 42px;
+  box-shadow:
+    0 24px 44px rgba(0, 4, 14, 0.86),
+    inset 0 18px 18px -14px rgba(32, 22, 6, 0.42);
+  border-left: 1px solid #cdb68a;
+  border-right: 1px solid #cdb68a;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.adx-report-paper-shell.is-feeding {
+  animation: adxPaperFeed 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adx-report-paper-shell.is-tearing {
+  animation: adxPaperTearAway 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes adxPaperFeed {
+  0% {
+    opacity: 0.72;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes adxPaperTearAway {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  40% {
+    transform: translateY(10px) rotate(-0.6deg);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+/* Tractor-feed punched sprocket holes down both left & right margins (exact reference!) */
+.adx-report-paper-shell::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 18px;
+  left: 11px;
+  width: 6px;
+  background-image: radial-gradient(circle, #352a19 2.3px, transparent 2.8px);
+  background-size: 6px 18px;
+  background-repeat: repeat-y;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.adx-paper-right-sprocket {
+  position: absolute;
+  top: 20px;
+  bottom: 18px;
+  right: 11px;
+  width: 6px;
+  background-image: radial-gradient(circle, #352a19 2.3px, transparent 2.8px);
+  background-size: 6px 18px;
+  background-repeat: repeat-y;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* Serrated perforated lower tear-away edge */
+.adx-report-paper-shell::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -11px;
+  height: 12px;
+  background-image:
+    linear-gradient(135deg, #ebdec2 50%, transparent 50%),
+    linear-gradient(225deg, #ebdec2 50%, transparent 50%);
+  background-size: 16px 12px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+/* Tilted LIVE RUN / SIMULATION ink stamp box */
+.adx-stamp-box {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 2px solid #1d2c48;
+  border-radius: 3px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1a2842;
+  transform: rotate(-5deg);
+  background: rgba(255, 250, 236, 0.65);
+  white-space: nowrap;
+}
+
+.adx-stamp-box.is-simulation {
+  border-color: #0e6487;
+  color: #0a4d68;
+  background: rgba(219, 245, 255, 0.7);
+}
+
+/* Operation rows inside perforated report paper */
+.adx-op-list-wrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-left: -34px;
+}
+
+.adx-op-rows {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.adx-op-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 0.92rem;
+  color: #121c30;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.adx-op-row:hover:not(.is-highlighted) {
+  background: rgba(18, 43, 71, 0.06);
+}
+
+.adx-op-row.is-highlighted {
+  background: linear-gradient(90deg, rgba(240, 206, 128, 0.56) 0%, rgba(246, 224, 168, 0.42) 100%);
+  border-color: #cfa048;
+  font-weight: 700;
+}
+
+.adx-op-row.is-not-started {
+  color: #5b677d;
+}
+
+/* ─── LOWER PERMANENT OPERATIONAL ACTION LEDGE (~74px) ─── */
+.adx-action-ledge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 24px;
+  background: linear-gradient(180deg, #0b1c36 0%, #050f22 100%);
+  border-top: 2px solid rgba(206, 168, 92, 0.52);
+  box-shadow: 0 -8px 20px rgba(0, 4, 14, 0.72);
+}
+
+@media (min-width: 640px) {
+  .adx-action-ledge {
+    padding-right: 98px; /* Clear of Crofty bottom-right dock */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adx-report-paper-shell.is-feeding,
+  .adx-report-paper-shell.is-tearing {
+    animation: none !important;
+  }
+}

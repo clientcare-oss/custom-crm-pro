@@ -2,7 +2,9 @@ import React, { useId, useState, useEffect } from "react";
 import { Plus, CheckCircle2, Send } from "lucide-react";
 import {
   WaypointBrassButton,
+  WaypointFormSection,
   WaypointSecondaryButton,
+  WaypointSelectionKeys,
   WaypointWindow,
 } from "@/components/ui/WaypointWindow";
 
@@ -105,11 +107,13 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
       }}
       title="Request a New Tool"
       description="Tell us what advocacy instrument, calculator, or document builder you want in the cabinet next."
-      size="form"
+      variant="medium"
+      surface="ivory"
+      showClip
       usePlaceMarker
       hidePlaceMarker={submitted}
-      className="sm:max-w-[680px]"
       data-testid="request-tool-window"
+      footerLeft={!submitted ? <span>* Required fields</span> : undefined}
       footer={
         !submitted ? (
           <>
@@ -141,13 +145,9 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
       }
     >
       {!submitted ? (
-        <form id={formId} onSubmit={handleSubmit} className="space-y-5 text-left">
-          <section data-waypoint-section="tool-basics" className="space-y-3">
-            <h3 data-waypoint-heading className="wp-section-heading">
-              Instrument details
-            </h3>
-
-            <div>
+        <form id={formId} onSubmit={handleSubmit} className="space-y-6 text-left">
+          <WaypointFormSection sectionId="tool-basics" heading="Instrument details" showExtendingRule>
+            <div data-waypoint-row="tool-name">
               <label htmlFor={`${formId}-name`} className="wp-field-label">
                 Instrument or tool name *
               </label>
@@ -161,7 +161,7 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div data-waypoint-row="tool-category" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor={`${formId}-cat`} className="wp-field-label">
                   Category
@@ -209,40 +209,27 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
               </div>
             </div>
 
-            <div>
-              <span className="wp-field-label">Priority / timing</span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {[
-                  "Nice to have",
-                  "Needed for upcoming IEP",
-                  "High practice priority",
-                ].map((level) => {
-                  const active = urgency === level;
-                  return (
-                    <button
-                      key={level}
-                      type="button"
-                      data-selected={active ? "true" : "false"}
-                      onClick={() => setUrgency(level)}
-                      className="wp-choice-pill !px-2.5 !text-xs text-center"
-                    >
-                      {level}
-                    </button>
-                  );
-                })}
-              </div>
+            <div data-waypoint-row="tool-urgency">
+              <span className="wp-field-label" id={`${formId}-urgency-label`}>
+                Priority / timing
+              </span>
+              <WaypointSelectionKeys
+                ariaLabelledBy={`${formId}-urgency-label`}
+                value={urgency}
+                onChange={setUrgency}
+                options={[
+                  { label: "Nice to have", value: "Nice to have" },
+                  { label: "Needed for upcoming IEP", value: "Needed for upcoming IEP" },
+                  { label: "High practice priority", value: "High practice priority" },
+                ]}
+              />
             </div>
-          </section>
+          </WaypointFormSection>
 
-          <section
-            data-waypoint-section="tool-workflow"
-            className="space-y-3 pt-4 border-t border-[rgba(141,171,206,0.24)]"
-          >
-            <h3 data-waypoint-heading className="wp-section-heading">
-              Workflow description
-            </h3>
+          <div className="wp-doc-divider" aria-hidden="true" />
 
-            <div>
+          <WaypointFormSection sectionId="tool-workflow" heading="Workflow description" showExtendingRule>
+            <div data-waypoint-row="tool-desc">
               <label htmlFor={`${formId}-desc`} className="wp-field-label">
                 What should this tool do? *
               </label>
@@ -252,28 +239,28 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe the workflow, inputs (e.g. uploading an evaluation or logging service minutes), and the output you'd like it to generate..."
-                className="wp-textarea resize-none leading-relaxed"
+                className="wp-textarea resize-y leading-relaxed"
               />
             </div>
 
             {savedRequests.length > 0 && (
-              <div className="pt-2 border-t border-[rgba(141,171,206,0.2)] space-y-2">
-                <span className="text-[11px] uppercase tracking-wider text-[#B4C4D8] font-semibold block">
+              <div className="pt-3 border-t border-[#101A30]/15 space-y-2">
+                <span className="text-xs uppercase tracking-wider text-[#4B5870] font-bold block">
                   Your Recent Tool Requests ({savedRequests.length})
                 </span>
-                <div className="max-h-28 overflow-y-auto space-y-1.5 pr-1">
+                <div className="max-h-32 overflow-y-auto space-y-1.5 pr-1">
                   {savedRequests.slice(0, 3).map((req) => (
                     <div
                       key={req.id}
-                      className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#061326] border border-[rgba(141,171,206,0.22)] text-xs"
+                      className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#FCFAF6] border border-[#101A30]/15 text-xs"
                     >
                       <div className="truncate pr-2">
-                        <span className="font-semibold text-[#FFF4D4]">
+                        <span className="font-semibold text-[#101A30]">
                           {req.toolName}
                         </span>
-                        <span className="text-[#9FB2CA] ml-2">· {req.category}</span>
+                        <span className="text-[#4B5870] ml-2">· {req.category}</span>
                       </div>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 shrink-0 font-medium">
                         Submitted {req.createdAt}
                       </span>
                     </div>
@@ -281,21 +268,21 @@ export function RequestToolModal({ open, onClose }: RequestToolModalProps) {
                 </div>
               </div>
             )}
-          </section>
+          </WaypointFormSection>
         </form>
       ) : (
-        <div className="py-6 text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center mx-auto text-emerald-300">
+        <div className="py-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-emerald-600/15 border border-emerald-700/35 flex items-center justify-center mx-auto text-emerald-700">
             <CheckCircle2 className="h-6 w-6" />
           </div>
           <div className="space-y-1.5 max-w-md mx-auto">
-            <h4 className="wp-section-heading text-xl">
+            <h4 className="wp-doc-section-heading text-xl">
               Request logged in workshop
             </h4>
-            <p className="text-sm text-[#C8D0E4] leading-relaxed">
+            <p className="text-sm text-[#394761] leading-relaxed">
               We’ve added{" "}
-              <span className="text-[#FFE394] font-semibold">“{toolName}”</span> to our
-              instrument roadmap under <span className="text-white">{category}</span>.
+              <span className="text-[#101A30] font-bold">“{toolName}”</span> to our
+              instrument roadmap under <span className="font-semibold text-[#101A30]">{category}</span>.
             </p>
           </div>
         </div>

@@ -74,6 +74,7 @@ export const PAGE_IDS: Record<string, PageIdInfo> = {
   "/lead-forms": { id: "PG-012", name: "Lead Forms Builder", category: "Marketing" },
   "/leads/forms": { id: "PG-012", name: "Lead Forms Builder", category: "Marketing", description: "Lead Center Form Studio" },
   "/automations": { id: "PG-013", name: "Automations Engine", category: "Automation" },
+  "/automations/new": { id: "PG-013-WS", name: "Assembly Workshop (New Automation)", category: "Automation", description: "Interactive visual workflow editor, Mini Map, Full Map, and Crofty Explain workspace" },
   "/automations/ai-vault": { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
   "/automations/ai": { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
   "/automations/prompts": { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
@@ -143,6 +144,8 @@ export const PAGE_IDS: Record<string, PageIdInfo> = {
   "/settings/business": { id: "PG-024-BIZ", name: "Company Settings → Business Profile", category: "Settings", description: "Consolidated business address, email, phone, and practice identity" },
   "/settings/receipts": { id: "PG-024-REC", name: "Company Settings → Receipts", category: "Settings", description: "Administrative control center for Waypoint payment receipt experience" },
   "/settings/import": { id: "PG-024-IMP", name: "Settings → Client CRM Import", category: "Settings", description: "Import existing client rosters and case records from external CRMs or CSV spreadsheets" },
+  "/settings/ai-privacy": { id: "PG-024-AIP", name: "Settings → AI & Data Privacy", category: "Settings", description: "Multi-tenant AI & Data Privacy Routing Room, local worker controls, and compliance diagnostics" },
+  "/settings/ai-data-privacy": { id: "PG-024-AIP", name: "Settings → AI & Data Privacy", category: "Settings", description: "Multi-tenant AI & Data Privacy Routing Room, local worker controls, and compliance diagnostics" },
   "/receipt": { id: "PG-047", name: "Waypoint Payment Receipt", category: "Billing", description: "Official branded Waypoint payment confirmation terminal and receipt" },
   "/archive": { id: "PG-048", name: "Archive", category: "CRM", description: "Staff-only archived records and Do Not Serve restriction register" },
   "/do-not-serve": { id: "PG-048-DNS", name: "Archive → Do Not Serve", category: "CRM", description: "Internal staff-only restriction register, matching alerts, and audit trail" },
@@ -245,6 +248,13 @@ export const DYNAMIC_ROUTES: DynamicRoutePattern[] = [
     category: "CRM",
   },
 
+  // Assembly Workshop Dynamic Edit Route
+  {
+    matcher: (path) => /^\/automations\/[^/]+\/edit/.test(path),
+    id: "PG-013-WS",
+    name: "Assembly Workshop",
+    category: "Automation",
+  },
   // State Complaint Workspace
   {
     matcher: (path) => /^\/tools\/state-complaint-builder\/[^/]+/.test(path) || /^\/state-complaint-builder\/[^/]+/.test(path),
@@ -447,6 +457,11 @@ export const CREW_QUARTERS_TAB_IDS: Record<string, PageIdInfo> = {
 // ─── Automations Tab & Sub-ID Mappings ───────────────────────────────────────
 export const AUTOMATIONS_TAB_IDS: Record<string, PageIdInfo> = {
   "workflows": { id: "PG-013", name: "Automations Engine", category: "Automation", description: "Trigger-based action sequences, smart file routing, and workflows" },
+  "workshop": { id: "PG-013-WS", name: "Assembly Workshop", category: "Automation", description: "Dedicated Waypoint Realism automation builder with Mini Map, Full Map, and Crofty Explain" },
+  "full-map": { id: "PG-013-MAP", name: "Assembly Workshop → Grid View", category: "Automation", description: "Interactive engineering blueprint editor of the complete automation workflow" },
+  "test-mode": { id: "PG-013-TST", name: "Assembly Workshop → Interactive Test Mode", category: "Automation", description: "Isolated Traveling Test Package & Grid Execution Pathway simulator with Virtual Clock, Time Dial, and Mechanical Receipt Printer" },
+  "activity": { id: "PG-013-ACT", name: "Automation Factory → Activity & Diagnostics", category: "Automation", description: "Operational control room for live runs, isolated simulations, automatic problem location, safe step recovery, historical replay, and connection health" },
+  "templates": { id: "PG-013-TPL", name: "Automation Factory → Automation Templates", category: "Automation", description: "Blueprint Archive cabinet, live mechanical drafting table, dynamic requirements sheet, safe Preview Test, and company blueprint versioning" },
   "ai-vault": { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
   "ai-vault-locked": { id: "PG-013-AI-LCK", name: "AI Prompt Vault — Lock Screen", category: "Automation", description: "Executive PIN lock screen guarding confidential AI prompt library" },
   "ai": { id: "PG-013-AI", name: "Locked AI Prompt Vault", category: "Automation", description: "Secure executive library prompts and AI model configuration" },
@@ -644,6 +659,8 @@ export const SETTINGS_SECTION_IDS: Record<string, PageIdInfo> = {
   "client-portal": { id: "PG-023", name: "Client Portal Experience Settings", category: "Portal Admin" },
   "import": { id: "PG-024-IMP", name: "Settings → Client CRM Import", category: "Settings", description: "Import existing client rosters and case records from external CRMs or CSV spreadsheets" },
   "crm-import": { id: "PG-024-IMP", name: "Settings → Client CRM Import", category: "Settings" },
+  "ai-privacy": { id: "PG-024-AIP", name: "Settings → AI & Data Privacy", category: "Settings", description: "Multi-tenant AI & Data Privacy Routing Room, local worker controls, and compliance diagnostics" },
+  "ai-data-privacy": { id: "PG-024-AIP", name: "Settings → AI & Data Privacy", category: "Settings" },
   "operations": { id: "PG-015", name: "Workflow Pipelines & Operations", category: "Automation" },
   "workflows": { id: "PG-015", name: "Workflow Pipelines & Operations", category: "Automation" },
   "integrations": { id: "PG-014", name: "Integrations & API Settings", category: "Settings" },
@@ -655,6 +672,12 @@ export const SETTINGS_SECTION_IDS: Record<string, PageIdInfo> = {
   "tokens": { id: "PG-024-TOK", name: "Master Color Tokens & Palette", category: "Design Tokens" },
   "archived": { id: "PG-030-ARC", name: "Archived Workspaces Reference", category: "Archived" },
   "legacy": { id: "PG-030-ARC", name: "Archived Workspaces Reference", category: "Archived" },
+  "my-settings": { id: "PG-024-MY", name: "Company Headquarters → My Settings", category: "Settings", description: "Personal advocate profile, privacy lock, availability, Crofty, and notification preferences" },
+  "platform-admin": { id: "PG-024-PLT", name: "Company Headquarters → Platform Admin", category: "Platform Admin", description: "Platform owner tenant directory, global AI safeguards, design tokens, and archived workspaces" },
+  "branding": { id: "PG-024-BRD", name: "Company Headquarters → Branding", category: "Settings", description: "Client-facing portal, receipt, agreement, and email branding customizer" },
+  "team": { id: "PG-024-TM", name: "Company Headquarters → Team & Access", category: "Settings", description: "Company staff seats, roles, and access governance" },
+  "scheduling": { id: "PG-024-SCH", name: "Company Headquarters → Scheduling", category: "Settings", description: "Practice scheduling defaults, timezone, and session types" },
+  "automations": { id: "PG-024-AUT", name: "Company Headquarters → Automations", category: "Settings", description: "Automation Factory safeguards, Locked AI Prompt Vault, and workflow orchestration" },
 };
 
 /**

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import {
   X,
@@ -653,24 +654,25 @@ export default function AppointmentDetailDrawer({
 
   if (!isRendered || !appointment) return null;
 
-  return (
+  const drawerPortalContent = (
     <>
       {/* ── Semi-Transparent Backdrop (Click to Close) ── */}
       <div
-        className={`fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] transition-opacity duration-300 motion-reduce:transition-none ${
+        className={`fixed inset-0 z-[70] bg-black/45 backdrop-blur-[2px] transition-opacity duration-300 motion-reduce:transition-none ${
           isAnimatedOpen ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* ── Slide-Out Drawer Container ── */}
+      {/* ── Slide-Out Drawer Container (Portal-Mounted Above Calendar Controls & Ivy Shelf) ── */}
       <div
         ref={drawerRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Appointment Details: ${appointment.title}`}
-        className={`fixed top-0 right-0 bottom-0 z-50 h-full w-full sm:w-[420px] md:w-[440px] max-w-full flex flex-col bg-[#000820] border-l border-[#3A2C18] shadow-[-16px_0_48px_rgba(0,0,0,0.85)] overflow-x-hidden transform transition-transform duration-300 ease-out motion-reduce:transition-none ${
+        data-testid="meeting-detail-ticket"
+        className={`fixed top-0 right-0 bottom-0 z-[75] h-full w-full sm:w-[420px] md:w-[440px] max-w-full flex flex-col bg-[#000820] border-l border-[#3A2C18] shadow-[-16px_0_48px_rgba(0,0,0,0.85)] overflow-x-hidden transform transition-transform duration-300 ease-out motion-reduce:transition-none ${
           isAnimatedOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
@@ -718,7 +720,7 @@ export default function AppointmentDetailDrawer({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-[#071D40] border-[#F5B544]/40 text-white z-[80]">
+                <SelectContent className="bg-[#071D40] border-[#F5B544]/40 text-white z-[95]">
                   <SelectItem value="Scheduled">Scheduled</SelectItem>
                   <SelectItem value="Confirmed">Confirmed</SelectItem>
                   <SelectItem value="Completed">Completed</SelectItem>
@@ -965,7 +967,7 @@ export default function AppointmentDetailDrawer({
           }}
         >
           {/* ─── Direct Text Overlay Content Layer on Edge-to-Edge Leather Dossier ─── */}
-          <div className="relative z-10 px-4 py-3.5">
+          <div className="relative z-10 px-4 pt-3.5 pb-24">
               {isEditing && editFormData ? (
                 /* ── FULL EDIT FORM (Overlaid on Dossier Texture) ── */
                 <div className="space-y-3">
@@ -1460,7 +1462,7 @@ export default function AppointmentDetailDrawer({
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                   align="start"
-                                  className="w-56 bg-[#071D40] border border-[#F5B544]/40 text-white shadow-[0_16px_40px_rgba(0,0,0,0.95)] z-50 p-1.5 rounded-xl"
+                                  className="w-56 bg-[#071D40] border border-[#F5B544]/40 text-white shadow-[0_16px_40px_rgba(0,0,0,0.95)] z-[95] p-1.5 rounded-xl"
                                 >
                                   <DropdownMenuItem
                                     onClick={handleContactClient}
@@ -1908,4 +1910,8 @@ export default function AppointmentDetailDrawer({
       />
     </>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(drawerPortalContent, document.body)
+    : drawerPortalContent;
 }

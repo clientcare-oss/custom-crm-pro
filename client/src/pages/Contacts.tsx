@@ -2,11 +2,12 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import VoiceInput from "@/components/VoiceInput";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  WaypointField,
+  WaypointFormSection,
+  WaypointPrimaryAction,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import { Loader2, Search, X, Clock, Sparkles, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -412,252 +413,266 @@ export default function Contacts() {
           </div>
         </div>
 
-        {/* Contact Create / Edit Dialog Modal */}
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="max-w-lg max-h-[85vh] flex flex-col p-0 overflow-hidden bg-[#0A1729] border border-[#B88943]/50 text-[#F0DFC5] rounded-2xl shadow-2xl">
-            <div className="p-4 sm:p-5 pb-3 border-b border-[#B88943]/25 shrink-0 flex flex-wrap items-center justify-between gap-2 bg-[#091526]">
-              <DialogTitle className="font-serif text-lg font-bold text-white">
-                {editingId ? "Edit Contact" : "Add New Contact"}
-              </DialogTitle>
-              {!editingId && (
-                <div className="flex items-center gap-1.5 pr-6">
-                  <button
-                    type="button"
-                    disabled={createSamplePairMutation.isPending}
-                    onClick={() => {
-                      createSamplePairMutation.mutate(
-                        {},
-                        {
-                          onSuccess: () => setOpen(false),
+        {/* Contact Create / Edit Document Holder Window */}
+        <WaypointWindow
+          open={open}
+          onOpenChange={setOpen}
+          title={editingId ? "Edit Contact" : "Add New Contact"}
+          variant="medium"
+          surface="ivory"
+          showClip
+          usePlaceMarker
+          preventClose={createMutation.isPending || updateMutation.isPending}
+          data-testid="contacts-editor-window"
+          headerActions={
+            !editingId ? (
+              <div className="hidden sm:flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={createSamplePairMutation.isPending}
+                  onClick={() => {
+                    createSamplePairMutation.mutate(
+                      {},
+                      {
+                        onSuccess: () => setOpen(false),
+                      }
+                    );
+                  }}
+                  className="wp-window-close-btn wp-window-close-btn--sm !text-xs"
+                  title="Quickly create a realistic sample student & parent pair"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#F3C876]" />
+                  <span>{createSamplePairMutation.isPending ? "Adding..." : "Add Sample Pair"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFillSample}
+                  className="wp-window-close-btn wp-window-close-btn--sm !text-xs"
+                  title="Autofill realistic sample contact data"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#FCE09E]" />
+                  <span>Fill Form</span>
+                </button>
+              </div>
+            ) : undefined
+          }
+          footerLeft={<span>* Required fields</span>}
+          footer={
+            <>
+              <WaypointSecondaryButton
+                onClick={() => setOpen(false)}
+                disabled={createMutation.isPending || updateMutation.isPending}
+              >
+                Cancel
+              </WaypointSecondaryButton>
+              <WaypointPrimaryAction
+                type="submit"
+                form="contacts-editor-form"
+                isPending={createMutation.isPending || updateMutation.isPending}
+                pendingLabel="Saving..."
+              >
+                {editingId ? "Update contact" : "Create contact"}
+              </WaypointPrimaryAction>
+            </>
+          }
+        >
+          <form id="contacts-editor-form" onSubmit={handleSubmit} className="space-y-6">
+            {hasUnresolvedMatch(draftDnsEval) && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-[#B88D3D]/65 bg-[#FDF7E8] px-4 py-3">
+                <span className="text-xs sm:text-sm font-medium text-[#5A3D0A]">
+                  Restricted record match detected on these contact details.
+                </span>
+                <DoNotServeChannelGuard
+                  evaluation={draftDnsEval}
+                  channel="contact_form"
+                  targetEntityType={editingId ? "contact" : "contact_draft"}
+                  targetEntityId={String(
+                    editingId || formData.phone || formData.email || formFullName || "draft"
+                  )}
+                />
+              </div>
+            )}
+
+            <WaypointFormSection sectionId="contact-core" heading="Contact information" showExtendingRule>
+              <div data-waypoint-row="contact-names" className="grid gap-5 md:grid-cols-2">
+                <WaypointField label="First / full name" required>
+                  <VoiceInput
+                    value={formData.firstName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, firstName: e.target.value })
+                    }
+                    placeholder="First or full name"
+                    className="wp-input"
+                    required
+                  />
+                </WaypointField>
+                <WaypointField label="Last name" hint="Auto-split if entered above">
+                  <VoiceInput
+                    value={formData.lastName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, lastName: e.target.value })
+                    }
+                    placeholder="Last name"
+                    className="wp-input"
+                  />
+                </WaypointField>
+              </div>
+
+              <div data-waypoint-row="contact-email-phone" className="grid gap-5 md:grid-cols-2">
+                <WaypointField label="Email address">
+                  <VoiceInput
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
+                    placeholder="parent@example.com"
+                    className="wp-input"
+                  />
+                </WaypointField>
+                <WaypointField label="Phone number">
+                  <PhoneInput
+                    value={formData.phone}
+                    onChange={(val) => setFormData({ ...formData, phone: val })}
+                    className="wp-input"
+                  />
+                </WaypointField>
+              </div>
+            </WaypointFormSection>
+
+            {!editingId && (
+              <>
+                <div className="wp-doc-divider" aria-hidden="true" />
+                <div data-waypoint-row="contact-linked-student" className="wp-repeatable-card space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="wp-field-label !mb-0">
+                      Linked student name (optional — creates &amp; links student file)
+                    </span>
+                    <span className="text-xs text-[#4B5870]">Simultaneous setup</span>
+                  </div>
+                  <VoiceInput
+                    value={formData.newStudentName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, newStudentName: e.target.value })
+                    }
+                    placeholder="Leave blank if no student"
+                    className="wp-input"
+                  />
+                  {formData.newStudentName.trim() && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                      <VoiceInput
+                        value={formData.schoolName}
+                        onChange={(e) =>
+                          setFormData({ ...formData, schoolName: e.target.value })
                         }
-                      );
-                    }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-serif font-bold bg-gradient-to-b from-[#142640] via-[#0C1A2E] to-[#071322] text-[#F5DC9F] border border-[#C5A059]/60 hover:border-[#FFE29A] hover:bg-[#1A3152] transition-all cursor-pointer shadow-xs"
-                    title="Quickly create a realistic sample student & parent pair"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-[#F3C876]" />
-                    <span>{createSamplePairMutation.isPending ? "Adding..." : "Add Sample Pair"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleFillSample}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-serif font-bold bg-[#E9BA6B]/15 text-[#FCE09E] border border-[#E9BA6B]/40 hover:bg-[#E9BA6B]/25 transition-all cursor-pointer shadow-xs"
-                    title="Autofill realistic sample contact data"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-[#FCE09E]" />
-                    <span>Fill Form</span>
-                  </button>
+                        placeholder="School name"
+                        className="wp-input"
+                      />
+                      <VoiceInput
+                        value={formData.gradeLevel}
+                        onChange={(e) =>
+                          setFormData({ ...formData, gradeLevel: e.target.value })
+                        }
+                        placeholder="Grade level"
+                        className="wp-input"
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 min-h-0">
-                    {hasUnresolvedMatch(draftDnsEval) && (
-                      <div className="flex items-center justify-between gap-2 rounded-lg border border-[#1E3158] bg-[#040D24] px-3.5 py-2.5">
-                        <span className="text-xs text-[#C7D4EC]">
-                          Restricted record match detected on these contact details.
-                        </span>
-                        <DoNotServeChannelGuard
-                          evaluation={draftDnsEval}
-                          channel="contact_form"
-                          targetEntityType={editingId ? "contact" : "contact_draft"}
-                          targetEntityId={String(
-                            editingId || formData.phone || formData.email || formFullName || "draft"
-                          )}
-                        />
-                      </div>
-                    )}
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <label className="block text-sm font-semibold">
-                          First / Full Name *
-                        </label>
-                        <VoiceInput
-                          value={formData.firstName}
-                          onChange={(e) =>
-                            setFormData({ ...formData, firstName: e.target.value })
-                          }
-                          placeholder="e.g. Sarah or Sarah Sterling"
-                          required
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="block text-sm font-semibold">
-                          Last Name <span className="text-[11px] font-normal text-[#7E97B8]">(or auto-split)</span>
-                        </label>
-                        <VoiceInput
-                          value={formData.lastName}
-                          onChange={(e) =>
-                            setFormData({ ...formData, lastName: e.target.value })
-                          }
-                          placeholder="Sterling"
-                        />
-                      </div>
-                    </div>
-                    {!editingId && (
-                      <div className="p-3 rounded-xl bg-[#061121] border border-[#B88943]/30 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <label className="block text-xs font-serif font-bold text-[#FCE09E]">
-                            Linked Student Name (Optional — creates & links student file)
-                          </label>
-                          <span className="text-[10px] text-[#7E97B8]">Simultaneous setup</span>
-                        </div>
-                        <VoiceInput
-                          value={formData.newStudentName}
-                          onChange={(e) =>
-                            setFormData({ ...formData, newStudentName: e.target.value })
-                          }
-                          placeholder="e.g. Lucas Sterling (leave blank if no student)"
-                          className="bg-[#050D1A] border-[#B88943]/30 text-white"
-                        />
-                        {formData.newStudentName.trim() && (
-                          <div className="grid grid-cols-2 gap-2.5 pt-1">
-                            <VoiceInput
-                              value={formData.schoolName}
-                              onChange={(e) =>
-                                setFormData({ ...formData, schoolName: e.target.value })
-                              }
-                              placeholder="School (e.g. North Atlanta High)"
-                              className="bg-[#050D1A] border-[#B88943]/30 text-white text-xs h-8.5"
-                            />
-                            <VoiceInput
-                              value={formData.gradeLevel}
-                              onChange={(e) =>
-                                setFormData({ ...formData, gradeLevel: e.target.value })
-                              }
-                              placeholder="Grade (e.g. 10th Grade)"
-                              className="bg-[#050D1A] border-[#B88943]/30 text-white text-xs h-8.5"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    <div className="space-y-2">
-                      <label className="block text-sm font-semibold">Email</label>
-                      <VoiceInput
-                        type="email"
-                        value={formData.email}
-                        onChange={(e) =>
-                          setFormData({ ...formData, email: e.target.value })
-                        }
-                        placeholder="john@example.com"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="block text-sm font-semibold">Phone</label>
-                      <PhoneInput
-                        value={formData.phone}
-                        onChange={(val) => setFormData({ ...formData, phone: val })}
-                      />
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2 p-3 rounded-xl bg-[#061121] border border-[#B88943]/30">
-                      <div className="space-y-2">
-                        <label className="block text-xs font-serif font-bold text-[#FCE09E]">
-                          Connected Spouse Name
-                        </label>
-                        <VoiceInput
-                          value={formData.secondParentName}
-                          onChange={(e) =>
-                            setFormData({ ...formData, secondParentName: e.target.value })
-                          }
-                          placeholder="e.g. Jonathan Sterling"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="block text-xs font-serif font-bold text-[#FCE09E]">
-                          Connected Spouse Phone
-                        </label>
-                        <PhoneInput
-                          value={formData.secondParentPhone}
-                          onChange={(val) =>
-                            setFormData({ ...formData, secondParentPhone: val })
-                          }
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="block text-sm font-semibold">Company</label>
-                      <VoiceInput
-                        value={formData.company}
-                        onChange={(e) =>
-                          setFormData({ ...formData, company: e.target.value })
-                        }
-                        placeholder="Acme Inc."
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="block text-sm font-semibold">
-                        Job Title
-                      </label>
-                      <VoiceInput
-                        value={formData.jobTitle}
-                        onChange={(e) =>
-                          setFormData({ ...formData, jobTitle: e.target.value })
-                        }
-                        placeholder="CEO"
-                      />
-                    </div>
-                    <div className="space-y-2 pt-1 border-t border-[#1e3250]/60">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-sm font-semibold flex items-center gap-1.5 text-[#F0DFC5]">
-                          <Clock className="h-3.5 w-3.5 text-[#E5C175]" />
-                          Preferred Contact Time
-                        </label>
-                        <span className="text-[11px] text-[#A69371]">e.g., Weekdays before 1pm</span>
-                      </div>
-                      <VoiceInput
-                        value={formData.bestTimeToCall}
-                        onChange={(e) =>
-                          setFormData({ ...formData, bestTimeToCall: e.target.value })
-                        }
-                        placeholder="e.g., Weekdays before 1:00 PM, Mornings 9am–11am"
-                      />
-                      {/* Rapid preset chips */}
-                      <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                        {[
-                          "Weekdays before 1:00 PM",
-                          "Mornings (9am – 12pm)",
-                          "Afternoons (1pm – 5pm)",
-                          "Evenings after 5:00 PM",
-                          "Anytime (Standard Hours)",
-                        ].map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setFormData({ ...formData, bestTimeToCall: preset })}
-                            className={cn(
-                              "text-[10.5px] px-2 py-0.5 rounded-md border transition-all cursor-pointer",
-                              formData.bestTimeToCall === preset
-                                ? "bg-[#C5A059] text-[#07162B] font-bold border-[#FFE394] shadow-xs"
-                                : "bg-[#091D38]/80 text-[#C6B697] border-[#1E3A63] hover:border-[#C5A059]/60 hover:text-[#FFF4D4]"
-                            )}
-                          >
-                            {preset}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex gap-2 pt-4">
-                      <MetalPlaqueButton
-                        type="submit"
-                        disabled={
-                          createMutation.isPending || updateMutation.isPending
-                        }
-                        className="w-full h-11"
-                      >
-                        {createMutation.isPending || updateMutation.isPending ? (
-                          <span className="flex items-center gap-2">
-                            <Loader2 className="h-4 w-4 animate-spin text-[#241703]" /> Saving...
-                          </span>
-                        ) : editingId ? (
-                          "Update Contact"
-                        ) : (
-                          "Create Contact"
-                        )}
-                      </MetalPlaqueButton>
-                    </div>
-                  </form>
-                </DialogContent>
-              </Dialog>
+              </>
+            )}
+
+            <div className="wp-doc-divider" aria-hidden="true" />
+
+            <WaypointFormSection sectionId="contact-family-org" heading="Family & organization" showExtendingRule>
+              <div data-waypoint-row="contact-spouse" className="grid gap-5 md:grid-cols-2">
+                <WaypointField label="Connected spouse name">
+                  <VoiceInput
+                    value={formData.secondParentName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, secondParentName: e.target.value })
+                    }
+                    placeholder="Spouse / co-parent name"
+                    className="wp-input"
+                  />
+                </WaypointField>
+                <WaypointField label="Connected spouse phone">
+                  <PhoneInput
+                    value={formData.secondParentPhone}
+                    onChange={(val) =>
+                      setFormData({ ...formData, secondParentPhone: val })
+                    }
+                    className="wp-input"
+                  />
+                </WaypointField>
+              </div>
+
+              <div data-waypoint-row="contact-org" className="grid gap-5 md:grid-cols-2">
+                <WaypointField label="Company / household">
+                  <VoiceInput
+                    value={formData.company}
+                    onChange={(e) =>
+                      setFormData({ ...formData, company: e.target.value })
+                    }
+                    placeholder="Household or company"
+                    className="wp-input"
+                  />
+                </WaypointField>
+                <WaypointField label="Role / title">
+                  <VoiceInput
+                    value={formData.jobTitle}
+                    onChange={(e) =>
+                      setFormData({ ...formData, jobTitle: e.target.value })
+                    }
+                    placeholder="Parent, Guardian, etc."
+                    className="wp-input"
+                  />
+                </WaypointField>
+              </div>
+
+              <div data-waypoint-row="contact-best-time" className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="wp-field-label !mb-0 flex items-center gap-1.5">
+                    <Clock className="h-4 w-4 text-[#8A631B]" />
+                    <span>Preferred contact time</span>
+                  </span>
+                  <span className="text-xs text-[#4B5870]">e.g., Weekdays before 1pm</span>
+                </div>
+                <VoiceInput
+                  value={formData.bestTimeToCall}
+                  onChange={(e) =>
+                    setFormData({ ...formData, bestTimeToCall: e.target.value })
+                  }
+                  placeholder="Weekdays before 1:00 PM, Mornings 9am–11am"
+                  className="wp-input"
+                />
+                <div className="flex items-center gap-2 flex-wrap pt-1">
+                  {[
+                    "Weekdays before 1:00 PM",
+                    "Mornings (9am – 12pm)",
+                    "Afternoons (1pm – 5pm)",
+                    "Evenings after 5:00 PM",
+                    "Anytime (Standard Hours)",
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, bestTimeToCall: preset })}
+                      className={cn(
+                        "text-xs px-3 py-1 rounded-md border transition-all cursor-pointer font-medium",
+                        formData.bestTimeToCall === preset
+                          ? "bg-[#122B47] text-[#F6DF9D] border-[#C5A059] shadow-xs"
+                          : "bg-[#FCFAF6] text-[#101A30] border-[#101A30]/25 hover:bg-[#EFE6D6]"
+                      )}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </WaypointFormSection>
+          </form>
+        </WaypointWindow>
 
         {/* ─── 5-Step Contact Import Modal (.csv, .vcf, .xlsx) ─── */}
         <ContactImportModal

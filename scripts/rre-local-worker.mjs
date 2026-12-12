@@ -65,7 +65,25 @@ async function callLocalLlm(systemPrompt, userPrompt) {
   };
 }
 
+async function sendDeviceHeartbeat() {
+  try {
+    await fetch(`${CRM_BASE_URL}/api/rre-worker/device-heartbeat`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        workerId: WORKER_ID,
+        availableModels: [LOCAL_LLM_MODEL],
+        capabilities: ["ocr", "extract", "infer", "embed", "compile"],
+        workerVersion: "2.0.0",
+      }),
+    });
+  } catch {
+    // Non-fatal: poll loop will retry on next interval
+  }
+}
+
 async function pollOnce() {
+  await sendDeviceHeartbeat();
   const claimRes = await fetch(`${CRM_BASE_URL}/api/rre-worker/claim`, {
     method: "POST",
     headers: authHeaders,

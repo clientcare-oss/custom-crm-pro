@@ -20,6 +20,7 @@ import {
   failRreJobStep,
   heartbeatRreJobStep,
   issueWorkerArtifactGrant,
+  requeuePausedLocalWorkerSteps,
   type RreJobStepCapability,
 } from "../db/rreJobs";
 import { AiGatewayError } from "../services/aiGateway/types";
@@ -27,6 +28,11 @@ import {
   claimNextLocalScanOcrJob,
   completeLocalScanOcrJob,
 } from "../services/searchablePdfOcrService";
+import {
+  authenticateRegisteredWorkerToken,
+  updateLocalWorkerState,
+} from "../db/aiPrivacyProvidersAndWorkers";
+import { DEFAULT_PLATFORM_COMPANY_ID } from "../services/aiPrivacy/orgAuth";
 
 const capabilityEnum = z.enum([
   "intake",
@@ -91,35 +97,66 @@ function timingSafeTokenMatch(presented: string, expected: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-function authenticateWorkerAuthHeader(
+async function authenticateWorkerAuthHeader(
   authHeader: string | null | undefined
-): { ok: true } | { ok: false; status: 401 | 503; error: string } {
-  const configuredToken = (process.env.RRE_LOCAL_WORKER_TOKEN || "").trim();
-  if (!configuredToken) {
-    return {
-      ok: false,
-      status: 503,
-      error:
-        "Local AI pull-worker protocol is disabled (RRE_LOCAL_WORKER_TOKEN is not configured).",
-    };
-  }
+): Promise<
+  | { ok: true; companyId: string; registeredWorkerId: string | null }
+  | { ok: false; status: 401 | 503; error: string }
+> {
   const raw = String(authHeader || "").trim();
+  const configuredToken = (process.env.RRE_LOCAL_WORKER_TOKEN || "").trim();
+
   if (!raw.toLowerCase().startsWith("bearer ")) {
+    if (!configuredToken) {
+      return {
+        ok: false,
+        status: 503,
+        error:
+          "Local AI pull-worker protocol is disabled (configure RRE_LOCAL_WORKER_TOKEN or register a company local worker token).",
+      };
+    }
     return {
       ok: false,
       status: 401,
       error: "Authentication required: Bearer worker token missing.",
     };
   }
+
   const presented = raw.slice(7).trim();
-  if (!presented || !timingSafeTokenMatch(presented, configuredToken)) {
+  if (!presented) {
     return {
       ok: false,
       status: 401,
       error: "Unauthorized: invalid local AI worker credentials.",
     };
   }
-  return { ok: true };
+
+  // 1. Check multi-tenant company-registered worker token first (SHA-256 bound to company_id)
+  const registered = await authenticateRegisteredWorkerToken(presented).catch(() => null);
+  if (registered) {
+    return {
+      ok: true,
+      companyId: registered.companyId,
+      registeredWorkerId: registered.workerId,
+    };
+  }
+
+  // 2. Fallback to environment RRE_LOCAL_WORKER_TOKEN for single-tenant default deployments & legacy tests
+  if (!configuredToken) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Unauthorized: invalid or revoked local AI worker token.",
+    };
+  }
+  if (!timingSafeTokenMatch(presented, configuredToken)) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Unauthorized: invalid local AI worker credentials.",
+    };
+  }
+  return { ok: true, companyId: DEFAULT_PLATFORM_COMPANY_ID, registeredWorkerId: null };
 }
 
 function mapErrorToStatus(err: unknown): { status: number; message: string } {
@@ -163,9 +200,18 @@ export async function handleRreWorkerRequest(request: Request): Promise<Response
     return jsonResponse({ error: "Method not allowed; use POST." }, 405);
   }
 
-  const auth = authenticateWorkerAuthHeader(request.headers.get("authorization"));
+  const auth = await authenticateWorkerAuthHeader(request.headers.get("authorization"));
   if (!auth.ok) {
     return jsonResponse({ error: auth.error }, auth.status);
+  }
+
+  // Keep registered multi-tenant worker heartbeat live on every authenticated worker poll/action
+  if (auth.registeredWorkerId) {
+    await updateLocalWorkerState({
+      companyId: auth.companyId,
+      workerId: auth.registeredWorkerId,
+      status: "online",
+    }).catch(() => {});
   }
 
   let body: unknown;
@@ -178,6 +224,33 @@ export async function handleRreWorkerRequest(request: Request): Promise<Response
   const subpath = url.pathname.replace(/^\/api\/rre-worker\/?/, "").replace(/\/+$/, "");
 
   try {
+    if (subpath === "device-heartbeat") {
+      const b = (body || {}) as Record<string, unknown>;
+      const resumedSteps = await requeuePausedLocalWorkerSteps().catch(() => 0);
+      if (auth.registeredWorkerId) {
+        const updated = await updateLocalWorkerState({
+          companyId: auth.companyId,
+          workerId: auth.registeredWorkerId,
+          status: "online",
+          availableModels: Array.isArray(b.availableModels)
+            ? b.availableModels.map(String)
+            : undefined,
+          capabilities: Array.isArray(b.capabilities)
+            ? b.capabilities.map(String)
+            : undefined,
+          currentWorkload:
+            typeof b.currentWorkload === "number" ? b.currentWorkload : undefined,
+          workerVersion:
+            typeof b.workerVersion === "string" ? b.workerVersion : undefined,
+        });
+        return jsonResponse(
+          { ok: true, companyId: auth.companyId, worker: updated, resumedSteps },
+          200
+        );
+      }
+      return jsonResponse({ ok: true, companyId: auth.companyId, resumedSteps }, 200);
+    }
+
     if (subpath === "claim") {
       const parsed = claimBodySchema.safeParse(body);
       if (!parsed.success) {

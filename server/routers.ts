@@ -84,6 +84,8 @@ import { studentPhotosRouter } from "./routers/studentPhotos";
 import { croftyVoiceMetricsRouter } from "./routers/croftyVoiceMetrics";
 import { mediaLibraryRouter } from "./routers/mediaLibrary";
 import { stateComplaintFormsRouter } from "./routers/stateComplaintForms";
+import { aiPrivacyRouter } from "./routers/aiPrivacy";
+import { companyHqRouter } from "./routers/companyHq";
 
 export const appRouter = router({
   studentPhotos: studentPhotosRouter,
@@ -152,6 +154,8 @@ export const appRouter = router({
   team: teamRouter,
   stateComplaint: stateComplaintRouter,
   stateComplaintForms: stateComplaintFormsRouter,
+  aiPrivacy: aiPrivacyRouter,
+  companyHq: companyHqRouter,
   brainDump: brainDumpRouter,
   billGuardian: billGuardianRouter,
   notes: notesRouter,

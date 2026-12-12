@@ -1,13 +1,17 @@
 /**
  * client/src/components/ui/WaypointPlaceMarker.tsx
  *
- * Signature Waypoint Interactive Window Brass Place Marker:
- *  - Recessed slim vertical track in the left inside margin
- *  - Single small right-pointing brushed-brass triangle (no tab stop, no drag)
- *  - Slides smoothly into vertical alignment with the focused section's heading
- *  - Stays steady when moving between fields inside the same section
- *  - Tracks scroll, viewport resize, mobile keyboard resize, and dynamic section changes
- *  - Instant positioning under prefers-reduced-motion: reduce
+ * Waypoint Document Holder — Recessed Left Mechanical Track & Row-Tracking Brass Pointer.
+ *
+ * Behavior:
+ *  - Tracks ROW-BY-ROW via [data-waypoint-row] (with seamless fallback to [data-waypoint-section])
+ *  - Moving horizontally across fields in the same row keeps the pointer rock-steady
+ *  - Moving to another row, adding a student, or hitting validation glides smoothly (210ms)
+ *  - On scroll: follows the active row without jitter; if the active row scrolls out of view
+ *    without active keyboard focus inside it, updates smoothly to the current visible working row
+ *  - Always clamped cleanly inside the recessed vertical track; never obscures document content
+ *  - Uses the 4K transparent machined brass pointer asset (/images/waypoint-window/brass-row-pointer-4k.png)
+ *  - Respects prefers-reduced-motion: reduce
  */
 
 import React, {
@@ -21,57 +25,98 @@ import React, {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
+import { WaypointPositionIndicator } from "@/components/ui/WaypointPositionIndicator";
 
-interface WaypointPlaceMarkerContextValue {
+export interface WaypointPlaceMarkerContextValue {
   activeSectionId: string | null;
-  setActiveSection: (sectionId: string, opts?: { instant?: boolean }) => void;
+  setActiveSection: (targetId: string, opts?: { instant?: boolean }) => void;
+  setActiveTarget: (targetId: string, opts?: { instant?: boolean }) => void;
   syncFromElement: (el: Element | null, opts?: { instant?: boolean }) => void;
   recalculatePosition: (opts?: { instant?: boolean }) => void;
 }
 
-const WaypointPlaceMarkerContext = createContext<WaypointPlaceMarkerContextValue | null>(
-  null
-);
+const WaypointPlaceMarkerContext =
+  createContext<WaypointPlaceMarkerContextValue | null>(null);
 
 export function useWaypointPlaceMarker(): WaypointPlaceMarkerContextValue | null {
   return useContext(WaypointPlaceMarkerContext);
 }
 
-const TRIANGLE_HEIGHT = 16;
-const TRIANGLE_HALF = TRIANGLE_HEIGHT / 2;
-const TRACK_END_PAD = 10;
+export const useWaypointSectionTracker = useWaypointPlaceMarker;
 
-function findHeadingForSection(sectionEl: Element): Element {
-  const explicit = sectionEl.querySelector("[data-waypoint-heading]");
-  if (explicit) return explicit;
-  const heading = sectionEl.querySelector("h2, h3, h4, legend");
-  return heading || sectionEl;
-}
+const POINTER_HEIGHT = 38;
+const POINTER_HALF = POINTER_HEIGHT / 2;
+const TRACK_END_PAD = 18;
 
-function getAllSections(root: HTMLElement): HTMLElement[] {
-  return Array.from(
+/** Return all trackable row targets first; if none exist, fall back to section targets. */
+function getTrackTargets(root: HTMLElement): {
+  elements: HTMLElement[];
+  attr: "data-waypoint-row" | "data-waypoint-section";
+} {
+  const rows = Array.from(root.querySelectorAll<HTMLElement>("[data-waypoint-row]"));
+  if (rows.length > 0) {
+    return { elements: rows, attr: "data-waypoint-row" };
+  }
+  const sections = Array.from(
     root.querySelectorAll<HTMLElement>("[data-waypoint-section]")
   );
+  return { elements: sections, attr: "data-waypoint-section" };
+}
+
+/** Find the exact vertical anchor element inside a row or section target. */
+function findAlignmentAnchor(
+  targetEl: HTMLElement,
+  attr: "data-waypoint-row" | "data-waypoint-section"
+): Element {
+  const explicitAnchor = targetEl.querySelector("[data-waypoint-anchor]");
+  if (explicitAnchor) return explicitAnchor;
+
+  if (attr === "data-waypoint-row") {
+    // Align cleanly to the vertical center of the row's primary input line (or tab/heading when collapsed)
+    const firstInput = targetEl.querySelector(
+      "input:not([type='hidden']), select, textarea, [role='radiogroup']"
+    );
+    if (firstInput) return firstInput;
+    const explicitHeading = targetEl.querySelector("[data-waypoint-heading]");
+    if (explicitHeading) return explicitHeading;
+    return targetEl;
+  }
+
+  const explicitHeading = targetEl.querySelector("[data-waypoint-heading]");
+  if (explicitHeading) return explicitHeading;
+  const heading = targetEl.querySelector("h2, h3, h4, legend");
+  return heading || targetEl;
 }
 
 export interface WaypointMarkerBodyProps {
   children: React.ReactNode;
-  /** Optional initial active section id (defaults to first section in DOM). */
+  /** Optional initial active row or section id (defaults to first target in DOM). */
   initialSectionId?: string | null;
   /** Optional external ref to the scrolling container. */
   scrollRef?: React.RefObject<HTMLDivElement | null>;
   className?: string;
   contentClassName?: string;
-  /** Hide the recessed brass marker rail (e.g., on confirmation / single-section states). */
+  sheetClassName?: string;
+  /** Render the illuminated ivory document sheet (default true) or legacy navy body. */
+  ivorySurface?: boolean;
+  /** Whether a brass document clip sits above the sheet (reserves generous top clearance). */
+  hasClip?: boolean;
+  /** Completion state for opening / confirmed-save sheet motion. */
+  sheetPhase?: "entering" | "idle" | "withdrawing";
+  /** Hide the recessed brass marker rail (e.g., on confirmation / compact states). */
   hideMarker?: boolean;
 }
 
-export function WaypointMarkerBody({
+export function WaypointSectionTracker({
   children,
   initialSectionId = null,
   scrollRef: externalScrollRef,
   className,
   contentClassName,
+  sheetClassName,
+  ivorySurface = true,
+  hasClip = false,
+  sheetPhase = "idle",
   hideMarker = false,
 }: WaypointMarkerBodyProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -80,47 +125,80 @@ export function WaypointMarkerBody({
   const railRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
 
-  const [activeSectionId, setActiveSectionId] = useState<string | null>(
+  const [activeTargetId, setActiveTargetId] = useState<string | null>(
     initialSectionId
   );
-  const activeSectionRef = useRef<string | null>(initialSectionId);
-  const [markerY, setMarkerY] = useState<number>(18);
+  const activeTargetRef = useRef<string | null>(initialSectionId);
+  const [markerY, setMarkerY] = useState<number>(44);
   const [hasMeasured, setHasMeasured] = useState<boolean>(false);
   const [instantMove, setInstantMove] = useState<boolean>(true);
 
   const computeMarkerY = useCallback(
-    (sectionId: string | null, instant: boolean) => {
+    (requestedId: string | null, instant: boolean, allowScrollSwitch = false) => {
       const scrollEl = scrollElRef.current;
       const railEl = railRef.current;
       if (!scrollEl || !railEl || hideMarker) return;
 
-      const sections = getAllSections(scrollEl);
-      if (sections.length === 0) return;
+      const { elements, attr } = getTrackTargets(scrollEl);
+      if (elements.length === 0) return;
 
-      let targetSection: HTMLElement | undefined;
-      if (sectionId) {
-        targetSection = sections.find(
-          (s) => s.getAttribute("data-waypoint-section") === sectionId
-        );
+      const railRect = railEl.getBoundingClientRect();
+      const scrollRect = scrollEl.getBoundingClientRect();
+      if (railRect.height <= 0) return;
+
+      let targetEl: HTMLElement | undefined;
+      if (requestedId) {
+        targetEl =
+          elements.find((el) => el.getAttribute(attr) === requestedId) ||
+          scrollEl.querySelector<HTMLElement>(
+            `[data-waypoint-row="${CSS.escape(requestedId)}"], [data-waypoint-section="${CSS.escape(requestedId)}"]`
+          ) ||
+          undefined;
       }
-      if (!targetSection) {
-        targetSection = sections[0];
-        const fallbackId = targetSection.getAttribute("data-waypoint-section");
-        if (fallbackId && fallbackId !== activeSectionRef.current) {
-          activeSectionRef.current = fallbackId;
-          setActiveSectionId(fallbackId);
+
+      // If scrolling and no focused control is currently inside the active target,
+      // switch cleanly to the visible working row when the active row leaves the viewport
+      if (allowScrollSwitch && targetEl) {
+        const activeEl = document.activeElement;
+        const focusInsideTarget = activeEl && targetEl.contains(activeEl);
+        const tRect = targetEl.getBoundingClientRect();
+        const isOutOfView =
+          tRect.bottom < scrollRect.top + 28 || tRect.top > scrollRect.bottom - 28;
+
+        if (isOutOfView && !focusInsideTarget) {
+          const visibleCandidate = elements.find((el) => {
+            const r = el.getBoundingClientRect();
+            return r.bottom >= scrollRect.top + 36 && r.top <= scrollRect.bottom - 36;
+          });
+          if (visibleCandidate) {
+            targetEl = visibleCandidate;
+            const nextId = visibleCandidate.getAttribute(attr);
+            if (nextId && nextId !== activeTargetRef.current) {
+              activeTargetRef.current = nextId;
+              setActiveTargetId(nextId);
+            }
+          }
         }
       }
 
-      const headingEl = findHeadingForSection(targetSection);
-      const railRect = railEl.getBoundingClientRect();
-      const headingRect = headingEl.getBoundingClientRect();
-      if (railRect.height <= 0) return;
+      if (!targetEl) {
+        targetEl = elements[0];
+        const fallbackId = targetEl.getAttribute(attr);
+        if (fallbackId && fallbackId !== activeTargetRef.current) {
+          activeTargetRef.current = fallbackId;
+          setActiveTargetId(fallbackId);
+        }
+      }
 
+      const anchorEl = findAlignmentAnchor(targetEl, attr);
+      const anchorRect = anchorEl.getBoundingClientRect();
       const rawY =
-        headingRect.top + headingRect.height / 2 - railRect.top - TRIANGLE_HALF;
+        anchorRect.top + anchorRect.height / 2 - railRect.top - POINTER_HALF;
       const minY = TRACK_END_PAD;
-      const maxY = Math.max(minY, railRect.height - TRIANGLE_HEIGHT - TRACK_END_PAD);
+      const maxY = Math.max(
+        minY,
+        railRect.height - POINTER_HEIGHT - TRACK_END_PAD
+      );
       const clampedY = Math.max(minY, Math.min(maxY, rawY));
 
       setInstantMove(instant);
@@ -131,27 +209,27 @@ export function WaypointMarkerBody({
   );
 
   const scheduleMeasure = useCallback(
-    (sectionId: string | null, instant: boolean) => {
+    (targetId: string | null, instant: boolean, allowScrollSwitch = false) => {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
       }
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
-        computeMarkerY(sectionId, instant);
+        computeMarkerY(targetId, instant, allowScrollSwitch);
       });
     },
     [computeMarkerY]
   );
 
-  const setActiveSection = useCallback(
-    (sectionId: string, opts?: { instant?: boolean }) => {
-      const changed = activeSectionRef.current !== sectionId;
-      activeSectionRef.current = sectionId;
+  const setActiveTarget = useCallback(
+    (targetId: string, opts?: { instant?: boolean }) => {
+      const changed = activeTargetRef.current !== targetId;
+      activeTargetRef.current = targetId;
       if (changed) {
-        setActiveSectionId(sectionId);
+        setActiveTargetId(targetId);
       }
-      // Smooth glide when switching sections (unless instant requested); steady when same section
-      scheduleMeasure(sectionId, opts?.instant ?? !changed);
+      // Smooth mechanical glide on row change; rock-steady inside the same row
+      scheduleMeasure(targetId, opts?.instant ?? !changed, false);
     },
     [scheduleMeasure]
   );
@@ -159,87 +237,101 @@ export function WaypointMarkerBody({
   const syncFromElement = useCallback(
     (el: Element | null, opts?: { instant?: boolean }) => {
       if (!el) return;
+      const rowEl = el.closest("[data-waypoint-row]");
+      if (rowEl) {
+        const rowId = rowEl.getAttribute("data-waypoint-row");
+        if (rowId) {
+          setActiveTarget(rowId, opts);
+          return;
+        }
+      }
       const sectionEl = el.closest("[data-waypoint-section]");
-      if (!sectionEl) return;
-      const sectionId = sectionEl.getAttribute("data-waypoint-section");
-      if (!sectionId) return;
-      setActiveSection(sectionId, opts);
+      if (sectionEl) {
+        const sectionId = sectionEl.getAttribute("data-waypoint-section");
+        if (sectionId) {
+          setActiveTarget(sectionId, opts);
+        }
+      }
     },
-    [setActiveSection]
+    [setActiveTarget]
   );
 
   const recalculatePosition = useCallback(
     (opts?: { instant?: boolean }) => {
-      scheduleMeasure(activeSectionRef.current, opts?.instant ?? true);
+      scheduleMeasure(activeTargetRef.current, opts?.instant ?? true, false);
     },
     [scheduleMeasure]
   );
 
-  // Initial synchronous layout measurement + re-measure when hideMarker toggles
+  // Synchronous initial positioning + settle measurement after opening animation
   useLayoutEffect(() => {
     if (hideMarker) return;
-    computeMarkerY(activeSectionRef.current, true);
-    const t = window.setTimeout(() => {
-      computeMarkerY(activeSectionRef.current, true);
-    }, 60);
-    return () => window.clearTimeout(t);
+    computeMarkerY(activeTargetRef.current, true, false);
+    const t1 = window.setTimeout(() => {
+      computeMarkerY(activeTargetRef.current, true, false);
+    }, 80);
+    const t2 = window.setTimeout(() => {
+      computeMarkerY(activeTargetRef.current, true, false);
+    }, 360);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
   }, [hideMarker, computeMarkerY]);
 
-  // Listen to focusin, scroll, window/visualViewport resize, ResizeObserver, and DOM mutations
   useEffect(() => {
     const scrollEl = scrollElRef.current;
     if (!scrollEl || hideMarker) return;
 
     const onFocusIn = (e: FocusEvent) => {
-      const target = e.target as Element | null;
-      syncFromElement(target, { instant: false });
+      syncFromElement(e.target as Element | null, { instant: false });
     };
 
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Element | null;
       if (!target) return;
-      // Align immediately when clicking any interactive control inside a section
       if (
         target.closest(
-          "input, textarea, select, button, [role='combobox'], [role='radio'], [role='checkbox'], [contenteditable='true']"
+          "input, textarea, select, button, label, [role='combobox'], [role='radio'], [role='checkbox'], [contenteditable='true']"
         )
       ) {
         syncFromElement(target, { instant: false });
       }
     };
 
-    const onScrollOrResize = () => {
-      // Zero-lag tracking during manual scroll or window resize
-      scheduleMeasure(activeSectionRef.current, true);
+    const onScroll = () => {
+      scheduleMeasure(activeTargetRef.current, true, true);
+    };
+
+    const onResize = () => {
+      scheduleMeasure(activeTargetRef.current, true, false);
     };
 
     scrollEl.addEventListener("focusin", onFocusIn);
     scrollEl.addEventListener("pointerdown", onPointerDown, { passive: true });
-    scrollEl.addEventListener("scroll", onScrollOrResize, { passive: true });
-    window.addEventListener("resize", onScrollOrResize, { passive: true });
-    window.visualViewport?.addEventListener("resize", onScrollOrResize);
-    window.visualViewport?.addEventListener("scroll", onScrollOrResize);
+    scrollEl.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.visualViewport?.addEventListener("resize", onResize);
+    window.visualViewport?.addEventListener("scroll", onResize);
 
-    const resizeObserver = new ResizeObserver(() => {
-      scheduleMeasure(activeSectionRef.current, true);
-    });
+    const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(scrollEl);
     if (scrollEl.firstElementChild) {
       resizeObserver.observe(scrollEl.firstElementChild);
     }
 
     const mutationObserver = new MutationObserver(() => {
-      scheduleMeasure(activeSectionRef.current, true);
+      scheduleMeasure(activeTargetRef.current, true, false);
     });
     mutationObserver.observe(scrollEl, { childList: true, subtree: true });
 
     return () => {
       scrollEl.removeEventListener("focusin", onFocusIn);
       scrollEl.removeEventListener("pointerdown", onPointerDown);
-      scrollEl.removeEventListener("scroll", onScrollOrResize);
-      window.removeEventListener("resize", onScrollOrResize);
-      window.visualViewport?.removeEventListener("resize", onScrollOrResize);
-      window.visualViewport?.removeEventListener("scroll", onScrollOrResize);
+      scrollEl.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("scroll", onResize);
       resizeObserver.disconnect();
       mutationObserver.disconnect();
       if (rafRef.current !== null) {
@@ -250,92 +342,107 @@ export function WaypointMarkerBody({
 
   const contextValue = useMemo<WaypointPlaceMarkerContextValue>(
     () => ({
-      activeSectionId,
-      setActiveSection,
+      activeSectionId: activeTargetId,
+      setActiveSection: setActiveTarget,
+      setActiveTarget,
       syncFromElement,
       recalculatePosition,
     }),
-    [activeSectionId, setActiveSection, syncFromElement, recalculatePosition]
+    [activeTargetId, setActiveTarget, syncFromElement, recalculatePosition]
+  );
+
+  const handleInteractiveSync = useCallback(
+    (target: EventTarget | null) => {
+      const el = target as Element | null;
+      if (!el || hideMarker) return;
+      if (
+        el.closest(
+          "input, textarea, select, button, label, [role='combobox'], [role='radio'], [role='checkbox'], [contenteditable='true']"
+        )
+      ) {
+        syncFromElement(el, { instant: false });
+      }
+    },
+    [hideMarker, syncFromElement]
   );
 
   return (
     <WaypointPlaceMarkerContext.Provider value={contextValue}>
       <div
         ref={wrapperRef}
+        onFocusCapture={(e) => {
+          if (!hideMarker) syncFromElement(e.target as Element | null, { instant: false });
+        }}
+        onClickCapture={(e) => handleInteractiveSync(e.target)}
         className={cn(
-          "relative flex flex-1 min-h-0 overflow-hidden",
+          ivorySurface ? "wp-holder-bay wp-surface-ivory" : "relative flex flex-1 min-h-0 overflow-hidden wp-surface-navy",
           className
         )}
       >
-        {/* Left recessed vertical track + single brushed-brass triangle */}
+        {/* Left recessed vertical mechanical track + shared CRM-wide WaypointPositionIndicator */}
         {!hideMarker && (
           <div
             ref={railRef}
-            className="wp-marker-rail ml-2.5 sm:ml-4 my-1.5"
+            className="wp-marker-rail"
             aria-hidden="true"
             data-testid="waypoint-place-marker-rail"
           >
-            <div className="wp-marker-groove" />
-            <div
+            <WaypointPositionIndicator
+              y={markerY + POINTER_HALF}
+              visible={hasMeasured}
+              size="large"
+              trackingMode="focused_field"
+              railVariant="recessed-navy"
+              showCarriage={true}
+              instant={instantMove}
+              activeTargetId={activeTargetId}
+              offsetX={-4}
+              className="h-full w-full"
               data-testid="waypoint-place-marker"
-              data-active-section={activeSectionId || ""}
-              data-marker-y={Math.round(markerY)}
-              className={cn(
-                "wp-marker-triangle",
-                instantMove ? "wp-marker-triangle--instant" : "wp-marker-triangle--glide",
-                hasMeasured ? "opacity-100" : "opacity-0"
-              )}
-              style={{
-                transform: `translate3d(0, ${markerY.toFixed(1)}px, 0)`,
-              }}
-            >
-              <svg
-                width="12"
-                height="16"
-                viewBox="0 0 12 16"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <defs>
-                  <linearGradient id="wpBrassMarkerGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#FFF2C6" />
-                    <stop offset="46%" stopColor="#DFB766" />
-                    <stop offset="100%" stopColor="#8F6722" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M1 1.4L10.8 8L1 14.6V1.4Z"
-                  fill="url(#wpBrassMarkerGrad)"
-                  stroke="#6A4A16"
-                  strokeWidth="0.9"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M1.8 2.9L8.9 7.7"
-                  stroke="rgba(255,250,232,0.72)"
-                  strokeWidth="0.9"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
+            />
           </div>
         )}
 
-        {/* Scrollable body aligned seamlessly with header & footer right edge */}
-        <div
-          ref={scrollElRef}
-          className={cn(
-            "wp-window-scroll flex-1 min-w-0 overflow-y-auto py-4 pr-4 sm:pr-7",
-            hideMarker ? "pl-4 sm:pl-7" : "pl-2 sm:pl-3",
-            contentClassName
-          )}
-        >
-          {children}
-        </div>
+        {/* Working document surface (illuminated warm ivory sheet OR dark navy body) */}
+        {ivorySurface ? (
+          <div
+            className={cn(
+              "wp-doc-sheet-frame",
+              sheetPhase === "entering" && "wp-doc-sheet-frame--entering",
+              sheetPhase === "withdrawing" && "wp-doc-sheet-frame--withdrawing",
+              sheetClassName
+            )}
+          >
+            <div
+              ref={scrollElRef}
+              className={cn(
+                "wp-doc-scroll",
+                hasClip ? "wp-doc-scroll--clipped" : "wp-doc-scroll--unclipped",
+                contentClassName
+              )}
+            >
+              {children}
+            </div>
+          </div>
+        ) : (
+          <div
+            ref={scrollElRef}
+            className={cn(
+              "wp-window-scroll flex-1 min-w-0 overflow-y-auto py-4 pr-4 sm:pr-7",
+              hideMarker ? "pl-4 sm:pl-7" : "pl-2 sm:pl-3",
+              contentClassName
+            )}
+          >
+            {children}
+          </div>
+        )}
       </div>
     </WaypointPlaceMarkerContext.Provider>
   );
 }
+
+/** Backwards-compatible export alias */
+export const WaypointMarkerBody = WaypointSectionTracker;
 
 export interface WaypointMarkerSectionProps
   extends React.HTMLAttributes<HTMLElement> {

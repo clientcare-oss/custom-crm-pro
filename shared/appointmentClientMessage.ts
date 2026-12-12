@@ -16,6 +16,29 @@ export const PENDING_LINK_HEADLINE = "Meeting link pending";
 const INTERNAL_NOTES_DELIMITER = "\n---[WAYPOINT_PRIVATE_INTERNAL_NOTES]---\n";
 const CLIENT_DIRECTIONS_PREFIX = "[CLIENT_DIRECTIONS]:";
 
+/**
+ * Matches all historical and current internal-notes delimiters across LF/CRLF
+ * including HTML comment delimiters (`<!--WAYPOINT_INTERNAL_NOTES-->`) and
+ * bracketed delimiters (`---[WAYPOINT_PRIVATE_INTERNAL_NOTES]---`).
+ */
+const ANY_INTERNAL_NOTES_DELIMITER_RE =
+  /(?:\r?\n)?\s*(?:<!--\s*WAYPOINT_(?:PRIVATE_)?INTERNAL_NOTES\s*-->|---\s*\[WAYPOINT_(?:PRIVATE_)?INTERNAL_NOTES\]\s*---)\s*(?:\r?\n)?/i;
+
+const ANY_INTERNAL_NOTES_DELIMITER_GLOBAL_RE =
+  /(?:\r?\n)?\s*(?:<!--\s*WAYPOINT_(?:PRIVATE_)?INTERNAL_NOTES\s*-->|---\s*\[WAYPOINT_(?:PRIVATE_)?INTERNAL_NOTES\]\s*---)\s*(?:\r?\n)?/gi;
+
+function cleanClientDirectionsText(value: string): string {
+  const withoutMarkers = value.replace(ANY_INTERNAL_NOTES_DELIMITER_GLOBAL_RE, "\n").trim();
+  if (withoutMarkers.startsWith(CLIENT_DIRECTIONS_PREFIX)) {
+    return withoutMarkers.slice(CLIENT_DIRECTIONS_PREFIX.length).trim();
+  }
+  return withoutMarkers;
+}
+
+function cleanInternalNotesText(value: string): string {
+  return value.replace(ANY_INTERNAL_NOTES_DELIMITER_GLOBAL_RE, "\n").trim();
+}
+
 export interface ParsedAppointmentContent {
   /** Custom client-facing message/directions (if customized by advocate) */
   customClientMessage: string;
@@ -66,21 +89,21 @@ export function parseAppointmentDescription(rawDescription?: string | null): Par
     };
   }
 
-  if (rawDescription.includes(INTERNAL_NOTES_DELIMITER)) {
-    const [clientPart, ...internalParts] = rawDescription.split(INTERNAL_NOTES_DELIMITER);
-    const cleanedClient = clientPart.startsWith(CLIENT_DIRECTIONS_PREFIX)
-      ? clientPart.slice(CLIENT_DIRECTIONS_PREFIX.length).trim()
-      : clientPart.trim();
+  const normalized = rawDescription.replace(/\r\n/g, "\n");
+  const delimiterMatch = ANY_INTERNAL_NOTES_DELIMITER_RE.exec(normalized);
+  if (delimiterMatch) {
+    const clientPart = normalized.slice(0, delimiterMatch.index);
+    const internalPart = normalized.slice(delimiterMatch.index + delimiterMatch[0].length);
     return {
-      customClientMessage: cleanedClient,
-      internalNotes: internalParts.join(INTERNAL_NOTES_DELIMITER).trim(),
+      customClientMessage: cleanClientDirectionsText(clientPart),
+      internalNotes: cleanInternalNotesText(internalPart),
     };
   }
 
-  const trimmed = rawDescription.trim();
+  const trimmed = normalized.trim();
   if (trimmed.startsWith(CLIENT_DIRECTIONS_PREFIX)) {
     return {
-      customClientMessage: trimmed.slice(CLIENT_DIRECTIONS_PREFIX.length).trim(),
+      customClientMessage: cleanClientDirectionsText(trimmed),
       internalNotes: "",
     };
   }
@@ -88,7 +111,7 @@ export function parseAppointmentDescription(rawDescription?: string | null): Par
   // Legacy plain-text descriptions are kept private as internal advocate notes by default
   return {
     customClientMessage: "",
-    internalNotes: trimmed,
+    internalNotes: cleanInternalNotesText(trimmed),
   };
 }
 
@@ -100,8 +123,8 @@ export function serializeAppointmentDescription(
   customClientMessage?: string | null,
   internalNotes?: string | null
 ): string {
-  const clientClean = (customClientMessage || "").trim();
-  const internalClean = (internalNotes || "").trim();
+  const clientClean = cleanClientDirectionsText(customClientMessage || "");
+  const internalClean = cleanInternalNotesText(internalNotes || "");
 
   // If the client message is identical to the default pending message, we store it so custom edits are preserved,
   // or if both are empty, return empty string.
@@ -160,7 +183,10 @@ export function resolveClientFacingMeetingView(params: {
   const parsed = parseAppointmentDescription(params.description);
   const rawCustom =
     params.customClientMessageOverride !== undefined
-      ? params.customClientMessageOverride.trim()
+      ? cleanClientDirectionsText(
+          parseAppointmentDescription(params.customClientMessageOverride).customClientMessage ||
+            params.customClientMessageOverride
+        )
       : parsed.customClientMessage.trim();
 
   // Determine whether the custom text is just the default pending text or has custom directions

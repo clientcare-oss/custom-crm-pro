@@ -43,7 +43,7 @@ interface ProposedMeetingDetailModalProps {
   proposedMeetingId: number | null;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (confirmedDateStr?: string) => void;
 }
 
 export default function ProposedMeetingDetailModal({
@@ -87,11 +87,19 @@ export default function ProposedMeetingDetailModal({
       toast.success(
         `Meeting Confirmed! ${data.releasedCount} other proposed hold(s) released automatically.`
       );
+      let confirmedDateStr: string | undefined;
+      if (confirmingSlot?.startTime) {
+        const d = new Date(confirmingSlot.startTime);
+        if (!isNaN(d.getTime())) {
+          const pad = (n: number) => String(n).padStart(2, "0");
+          confirmedDateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+      }
       utils.proposedMeetings.invalidate();
       utils.appointments.invalidate();
       setConfirmingSlot(null);
       refetch();
-      onSuccess?.();
+      onSuccess?.(confirmedDateStr);
     },
     onError: (err) => {
       toast.error(`Confirmation failed: ${err.message}`);

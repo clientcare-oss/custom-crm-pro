@@ -1,40 +1,22 @@
-import { useState, useMemo, useEffect } from "react";
+import { useId, useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+  WaypointField,
+  WaypointFormSection,
+  WaypointPrimaryAction,
+  WaypointRepeatableDocument,
+  WaypointSecondaryButton,
+  WaypointSelectionKeys,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Calendar as CalendarIcon,
-  Clock,
   Plus,
-  Trash2,
-  AlertTriangle,
   ChevronDown,
   ChevronUp,
-  User,
-  Users,
-  ShieldAlert,
   CheckCircle2,
   CalendarClock,
-  Building,
 } from "lucide-react";
-import { SIX_CORE_ZONES } from "@shared/timezones";
 
 interface CandidateSlotState {
   id: string;
@@ -81,6 +63,7 @@ export default function CreateProposedMeetingModal({
   initialDate,
   advocateList = DEFAULT_ADVOCATES,
 }: CreateProposedMeetingModalProps) {
+  const formId = useId();
   // Primary Choice: Confirmed Appointment vs Proposed Meeting / Hold Dates
   const [modalMode, setModalMode] = useState<"PROPOSED_HOLDS" | "CONFIRMED_APPOINTMENT">("PROPOSED_HOLDS");
 
@@ -388,553 +371,465 @@ export default function CreateProposedMeetingModal({
     }
   };
 
+  const isSaving =
+    createProposedMeetingMutation.isPending || createAppointmentMutation.isPending;
+
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-[#05142B] border border-[#3A2C18] text-[#FFF4D4] shadow-[0_16px_40px_rgba(0,0,0,0.95)] p-0 rounded-2xl">
-        {/* Header */}
-        <div className="p-6 border-b border-[#3A2C18]/80 bg-gradient-to-r from-[#07162B] via-[#091E38] to-[#07162B] rounded-t-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-mono font-bold tracking-widest text-[#C5A059] uppercase">
-              PG-007 · CALENDAR SCHEDULING SYSTEM
-            </span>
-          </div>
-          <DialogTitle className="text-xl font-serif font-bold text-[#FFF4D4] tracking-tight">
-            Schedule Client Meeting
-          </DialogTitle>
-          <p className="text-xs text-[#C6B697] mt-1">
-            Choose whether to place a confirmed appointment or temporarily protect multiple proposed meeting dates.
-          </p>
+    <WaypointWindow
+      open={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      title="Schedule Client Meeting"
+      description="Place a confirmed appointment or protect multiple proposed meeting dates until confirmed."
+      variant="large"
+      surface="ivory"
+      showClip
+      usePlaceMarker
+      preventClose={isSaving}
+      data-testid="schedule-client-meeting-window"
+      footerLeft={<span>* Required fields · PG-007 Calendar</span>}
+      footer={
+        <>
+          <WaypointSecondaryButton onClick={onClose} disabled={isSaving}>
+            Cancel
+          </WaypointSecondaryButton>
+          <WaypointPrimaryAction
+            type="submit"
+            form={formId}
+            buttonSize="lg"
+            isPending={isSaving}
+            pendingLabel={modalMode === "PROPOSED_HOLDS" ? "Holding dates..." : "Confirming..."}
+          >
+            {modalMode === "PROPOSED_HOLDS"
+              ? `Hold ${candidateSlots.length} candidate ${candidateSlots.length === 1 ? "date" : "dates"}`
+              : "Confirm appointment"}
+          </WaypointPrimaryAction>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit} className="space-y-6">
+        {/* Mode Switcher */}
+        <div data-waypoint-row="meeting-mode" className="space-y-3">
+          <span id={`${formId}-mode-label`} className="wp-field-label">
+            Scheduling mode
+          </span>
+          <WaypointSelectionKeys
+            ariaLabelledBy={`${formId}-mode-label`}
+            value={modalMode}
+            onChange={(v) => setModalMode(v as "PROPOSED_HOLDS" | "CONFIRMED_APPOINTMENT")}
+            options={[
+              { label: "Proposed Meeting / Hold Dates", value: "PROPOSED_HOLDS" },
+              { label: "Confirmed Appointment", value: "CONFIRMED_APPOINTMENT" },
+            ]}
+          />
 
-          {/* Mode Switcher Tabs */}
-          <div className="grid grid-cols-2 gap-2 mt-4 p-1 rounded-xl bg-[#020A17]/90 border border-[#3A2C18]">
-            <button
-              type="button"
-              onClick={() => setModalMode("PROPOSED_HOLDS")}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                modalMode === "PROPOSED_HOLDS"
-                  ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] font-bold shadow-md"
-                  : "text-[#C6B697] hover:text-[#FFF4D4] hover:bg-[#102B4E]/40"
-              }`}
-            >
-              <CalendarClock className="w-3.5 h-3.5" />
-              <span>PROPOSED MEETING / HOLD DATES</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setModalMode("CONFIRMED_APPOINTMENT")}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                modalMode === "CONFIRMED_APPOINTMENT"
-                  ? "bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] font-bold shadow-md"
-                  : "text-[#C6B697] hover:text-[#FFF4D4] hover:bg-[#102B4E]/40"
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>CONFIRMED APPOINTMENT</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          {/* Mode Explanation Banner */}
           {modalMode === "PROPOSED_HOLDS" ? (
-            <div className="p-3 rounded-xl bg-[#081B33]/80 border border-[#C5A059]/40 flex items-start gap-3 text-xs text-[#D8C7A5]">
-              <div className="h-6 w-6 rounded-md bg-[#102B4E] border border-[#C5A059]/50 flex items-center justify-center text-[#FFE394] shrink-0 mt-0.5">
-                <CalendarClock className="w-3.5 h-3.5" />
-              </div>
-              <div className="space-y-0.5">
-                <span className="font-semibold text-[#FFF4D4]">One Proposed Meeting · Multiple Candidate Slots</span>
-                <p className="text-[11px] text-[#C6B697]">
-                  All candidate dates will temporarily protect your calendar. When any date is confirmed later, all sibling holds will release automatically.
-                </p>
+            <div className="p-3.5 rounded-lg bg-[#FDF7E8] border border-[#C5A059]/60 flex items-start gap-3 text-xs text-[#3C4A63]">
+              <CalendarClock className="w-4 h-4 text-[#9A6B16] shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold text-[#101A30] block">
+                  One Proposed Meeting · Multiple Candidate Slots
+                </span>
+                <span>
+                  All candidate dates temporarily protect your calendar. When any date is confirmed later, sibling holds release automatically.
+                </span>
               </div>
             </div>
           ) : (
-            <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-700/50 flex items-start gap-3 text-xs text-emerald-200">
-              <div className="h-6 w-6 rounded-md bg-emerald-900 border border-emerald-500/50 flex items-center justify-center text-emerald-300 shrink-0 mt-0.5">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-              </div>
-              <div className="space-y-0.5">
-                <span className="font-semibold text-emerald-100">Confirmed Client Appointment</span>
-                <p className="text-[11px] text-emerald-300/80">
+            <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-700/30 flex items-start gap-3 text-xs text-emerald-950">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold block">Confirmed Client Appointment</span>
+                <span>
                   Use this when the meeting time has already been finalized with the family and school district.
-                </p>
+                </span>
               </div>
             </div>
           )}
+        </div>
 
-          {/* SECTION 1: CLIENT & STUDENT CONNECTION */}
-          <div className="space-y-3 p-4 rounded-xl border border-[#3A2C18] bg-[#020A17]/60">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold text-[#C5A059] tracking-wider uppercase">
-                1. CLIENT / STUDENT CONNECTION
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSourceType("CLIENT")}
-                  className={`text-[11px] px-2 py-0.5 rounded cursor-pointer ${
-                    sourceType === "CLIENT" ? "bg-[#102B4E] text-[#FFF4D4] font-semibold" : "text-[#A69371]"
-                  }`}
-                >
-                  Active Client
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSourceType("LEAD")}
-                  className={`text-[11px] px-2 py-0.5 rounded cursor-pointer ${
-                    sourceType === "LEAD" ? "bg-[#102B4E] text-[#FFF4D4] font-semibold" : "text-[#A69371]"
-                  }`}
-                >
-                  Lead / Prospect
-                </button>
-              </div>
-            </div>
+        <div className="wp-doc-divider" aria-hidden="true" />
 
+        {/* SECTION 1: CLIENT & STUDENT CONNECTION */}
+        <WaypointFormSection
+          sectionId="meeting-client"
+          heading="Client & student"
+          headerRight={
+            <WaypointSelectionKeys
+              ariaLabel="Record source"
+              value={sourceType}
+              onChange={(v) => setSourceType(v as "CLIENT" | "LEAD")}
+              options={[
+                { label: "Active Client", value: "CLIENT" },
+                { label: "Lead / Prospect", value: "LEAD" },
+              ]}
+            />
+          }
+        >
+          <div data-waypoint-row="meeting-participants">
             {sourceType === "CLIENT" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Family / Parent Selector */}
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Family / Parent Contact</Label>
-                  <Select value={selectedParentContactId} onValueChange={handleParentSelect}>
-                    <SelectTrigger className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9">
-                      <SelectValue placeholder="Select Parent / Family..." />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] max-h-56">
-                      {parentsList.map((p: any) => (
-                        <SelectItem key={p.id} value={String(p.id)} className="text-xs focus:bg-[#102B4E]">
-                          {p.firstName} {p.lastName} {p.company ? `(${p.company})` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <WaypointField label="Family / parent contact" htmlFor={`${formId}-parent`}>
+                  <select
+                    id={`${formId}-parent`}
+                    value={selectedParentContactId}
+                    onChange={(e) => handleParentSelect(e.target.value)}
+                    className="wp-select"
+                  >
+                    <option value="">Select parent / family...</option>
+                    {parentsList.map((p: any) => (
+                      <option key={p.id} value={String(p.id)}>
+                        {p.firstName} {p.lastName} {p.company ? `(${p.company})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </WaypointField>
 
-                {/* Student Selector */}
-                <div>
-                  <Label className="text-xs text-[#C6B697]">
-                    Student <span className="text-rose-400">*</span>
-                  </Label>
-                  <Select value={selectedStudentId} onValueChange={handleStudentSelect}>
-                    <SelectTrigger className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9">
-                      <SelectValue placeholder="Select Student..." />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] max-h-56">
-                      {filteredStudents.map((s: any) => (
-                        <SelectItem key={s.id} value={String(s.id)} className="text-xs focus:bg-[#102B4E]">
-                          {s.firstName} {s.lastName} {s.grade ? `· Grade ${s.grade}` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <WaypointField label="Student" htmlFor={`${formId}-student`} required>
+                  <select
+                    id={`${formId}-student`}
+                    value={selectedStudentId}
+                    onChange={(e) => handleStudentSelect(e.target.value)}
+                    className="wp-select"
+                  >
+                    <option value="">Select student...</option>
+                    {filteredStudents.map((s: any) => (
+                      <option key={s.id} value={String(s.id)}>
+                        {s.firstName} {s.lastName} {s.grade ? `· Grade ${s.grade}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </WaypointField>
               </div>
             ) : (
-              <div>
-                <Label className="text-xs text-[#C6B697]">Lead / Prospect</Label>
-                <Select value={selectedLeadId} onValueChange={setSelectedLeadId}>
-                  <SelectTrigger className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9">
-                    <SelectValue placeholder="Select Intake Lead / Prospect..." />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] max-h-56">
-                    {((leadsData as any[]) || []).map((l: any) => (
-                      <SelectItem key={l.id} value={String(l.id)} className="text-xs focus:bg-[#102B4E]">
-                        {l.studentName || l.contactName} ({l.parentName || "Parent"}) — {l.status || "Lead"}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <WaypointField label="Lead / prospect" htmlFor={`${formId}-lead`} required>
+                <select
+                  id={`${formId}-lead`}
+                  value={selectedLeadId}
+                  onChange={(e) => setSelectedLeadId(e.target.value)}
+                  className="wp-select"
+                >
+                  <option value="">Select intake lead / prospect...</option>
+                  {((leadsData as any[]) || []).map((l: any) => (
+                    <option key={l.id} value={String(l.id)}>
+                      {l.studentName || l.contactName} ({l.parentName || "Parent"}) — {l.status || "Lead"}
+                    </option>
+                  ))}
+                </select>
+              </WaypointField>
             )}
           </div>
 
-          {/* SECTION 2: MEETING TYPE & TEAM ASSIGNMENT */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <Label className="text-xs text-[#C6B697]">Meeting Type</Label>
-              <Select value={meetingType} onValueChange={setMeetingType}>
-                <SelectTrigger className="mt-1 bg-[#020A17] border-[#3A2C18] text-[#FFF4D4] text-xs h-9">
-                  <SelectValue placeholder="Select meeting type..." />
-                </SelectTrigger>
-                <SelectContent className="bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] max-h-56">
-                  {COMMON_MEETING_TYPES.map((t) => (
-                    <SelectItem key={t} value={t} className="text-xs focus:bg-[#102B4E]">
-                      {t}
-                    </SelectItem>
-                  ))}
-                  <SelectItem value="Other" className="text-xs focus:bg-[#102B4E]">
-                    Other / Custom Type...
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+          {/* Meeting Type & Assigned Advocate */}
+          <div data-waypoint-row="meeting-type-advocate" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <WaypointField label="Meeting type" htmlFor={`${formId}-type`}>
+              <select
+                id={`${formId}-type`}
+                value={meetingType}
+                onChange={(e) => setMeetingType(e.target.value)}
+                className="wp-select"
+              >
+                {COMMON_MEETING_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+                <option value="Other">Other / Custom Type...</option>
+              </select>
               {meetingType === "Other" && (
-                <Input
+                <input
                   type="text"
                   placeholder="Enter meeting type..."
                   value={customMeetingType}
                   onChange={(e) => setCustomMeetingType(e.target.value)}
-                  className="mt-1.5 bg-[#020A17] border-[#3A2C18] text-[#FFF4D4] text-xs h-8"
+                  className="wp-input mt-2"
                 />
               )}
-            </div>
+            </WaypointField>
 
-            <div>
-              <Label className="text-xs text-[#C6B697]">Assigned Waypoint Team Member</Label>
-              <Select value={assignedAdvocateName} onValueChange={setAssignedAdvocateName}>
-                <SelectTrigger className="mt-1 bg-[#020A17] border-[#3A2C18] text-[#FFF4D4] text-xs h-9">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-[#05142B] border-[#3A2C18] text-[#FFF4D4]">
-                  {advocateList.map((adv) => (
-                    <SelectItem key={adv.id} value={adv.name} className="text-xs focus:bg-[#102B4E]">
-                      {adv.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <WaypointField label="Assigned Waypoint team member" htmlFor={`${formId}-advocate`}>
+              <select
+                id={`${formId}-advocate`}
+                value={assignedAdvocateName}
+                onChange={(e) => setAssignedAdvocateName(e.target.value)}
+                className="wp-select"
+              >
+                {advocateList.map((adv) => (
+                  <option key={adv.id} value={adv.name}>
+                    {adv.name}
+                  </option>
+                ))}
+              </select>
+            </WaypointField>
           </div>
+        </WaypointFormSection>
 
-          {/* SECTION 3: PROPOSED MEETING GOVERNANCE (Only in Proposed Mode) */}
-          {modalMode === "PROPOSED_HOLDS" && (
-            <div className="p-4 rounded-xl border border-[#3A2C18] bg-[#020A17]/60 space-y-4">
-              <span className="text-xs font-mono font-bold text-[#C5A059] tracking-wider uppercase">
-                2. PROPOSED MEETING WORKFLOW GOVERNANCE
-              </span>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Who are we waiting on? */}
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Who are we waiting on?</Label>
-                  <Select value={waitingOn} onValueChange={(v: any) => setWaitingOn(v)}>
-                    <SelectTrigger className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFE394] text-xs h-9 font-semibold">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#05142B] border-[#3A2C18] text-[#FFF4D4]">
-                      <SelectItem value="School" className="text-xs focus:bg-[#102B4E]">School District</SelectItem>
-                      <SelectItem value="Parent / Client" className="text-xs focus:bg-[#102B4E]">Parent / Client</SelectItem>
-                      <SelectItem value="Waypoint" className="text-xs focus:bg-[#102B4E]">Waypoint Staff</SelectItem>
-                      <SelectItem value="Multiple Parties" className="text-xs focus:bg-[#102B4E]">Multiple Parties</SelectItem>
-                      <SelectItem value="Other" className="text-xs focus:bg-[#102B4E]">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
+        {/* SECTION 2: PROPOSED MEETING GOVERNANCE */}
+        {modalMode === "PROPOSED_HOLDS" && (
+          <>
+            <div className="wp-doc-divider" aria-hidden="true" />
+            <WaypointFormSection
+              sectionId="meeting-governance"
+              heading="Proposed meeting governance"
+              showExtendingRule
+            >
+              <div data-waypoint-row="meeting-waiting" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <WaypointField label="Who are we waiting on?" htmlFor={`${formId}-waiting`}>
+                  <select
+                    id={`${formId}-waiting`}
+                    value={waitingOn}
+                    onChange={(e) => setWaitingOn(e.target.value as any)}
+                    className="wp-select"
+                  >
+                    <option value="School">School District</option>
+                    <option value="Parent / Client">Parent / Client</option>
+                    <option value="Waypoint">Waypoint Staff</option>
+                    <option value="Multiple Parties">Multiple Parties</option>
+                    <option value="Other">Other</option>
+                  </select>
                   {waitingOn === "Other" && (
-                    <Input
+                    <input
                       type="text"
                       placeholder="Explain who we are waiting on..."
                       value={waitingOnOtherExplanation}
                       onChange={(e) => setWaitingOnOtherExplanation(e.target.value)}
-                      className="mt-1.5 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-8"
+                      className="wp-input mt-2"
                     />
                   )}
-                </div>
+                </WaypointField>
 
-                {/* Follow Up By Date */}
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Follow Up By Date</Label>
-                  <Input
+                <WaypointField
+                  label="Follow up by date"
+                  htmlFor={`${formId}-followup`}
+                  hint="Surfaces in Holds Needing Attention if not finalized by this date."
+                >
+                  <input
+                    id={`${formId}-followup`}
                     type="date"
                     value={followUpBy}
                     onChange={(e) => setFollowUpBy(e.target.value)}
-                    className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9"
+                    className="wp-input"
                   />
-                  <span className="text-[10px] text-[#A69371] mt-0.5 block">
-                    Surfaces in Holds Needing Attention work queue if not finalized by this date.
-                  </span>
-                </div>
+                </WaypointField>
               </div>
 
-              {/* How will the final date be determined? */}
-              <div>
-                <Label className="text-xs text-[#C6B697]">Final Date Determination Process</Label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1.5">
-                  <div
-                    onClick={() => setFinalDateProcess("WAYPOINT_CONFIRMS")}
-                    className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
-                      finalDateProcess === "WAYPOINT_CONFIRMS"
-                        ? "bg-[#102B4E] border-[#C5A059] text-[#FFF4D4]"
-                        : "bg-[#05142B] border-[#3A2C18] text-[#C6B697] hover:border-[#C5A059]/40"
-                    }`}
-                  >
-                    <div className="font-bold text-xs text-[#FFE394]">Waypoint Confirms</div>
-                    <div className="text-[10px] text-[#A69371] mt-0.5">
-                      Staff receives confirmation from school/parent and clicks Confirm This Date.
-                    </div>
-                  </div>
-
-                  <div
-                    onClick={() => setFinalDateProcess("PARENT_PREFERENCE_THEN_WAYPOINT")}
-                    className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
-                      finalDateProcess === "PARENT_PREFERENCE_THEN_WAYPOINT"
-                        ? "bg-[#102B4E] border-[#C5A059] text-[#FFF4D4]"
-                        : "bg-[#05142B] border-[#3A2C18] text-[#C6B697] hover:border-[#C5A059]/40"
-                    }`}
-                  >
-                    <div className="font-bold text-xs text-[#FFE394]">Parent Selects Preference</div>
-                    <div className="text-[10px] text-[#A69371] mt-0.5">
-                      Parent marks "Works For Me" in portal; hold stays protected until Waypoint confirms.
-                    </div>
-                  </div>
-
-                  <div
-                    onClick={() => setFinalDateProcess("PARENT_CAN_CONFIRM")}
-                    className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
-                      finalDateProcess === "PARENT_CAN_CONFIRM"
-                        ? "bg-[#102B4E] border-[#C5A059] text-[#FFF4D4]"
-                        : "bg-[#05142B] border-[#3A2C18] text-[#C6B697] hover:border-[#C5A059]/40"
-                    }`}
-                  >
-                    <div className="font-bold text-xs text-[#FFE394]">Parent Can Confirm</div>
-                    <div className="text-[10px] text-[#A69371] mt-0.5">
-                      Parent is authorized to lock the final slot directly from the Parent Portal.
-                    </div>
-                  </div>
-                </div>
+              <div data-waypoint-row="meeting-process">
+                <span className="wp-field-label" id={`${formId}-process-label`}>
+                  Final date determination process
+                </span>
+                <WaypointSelectionKeys
+                  ariaLabelledBy={`${formId}-process-label`}
+                  value={finalDateProcess}
+                  onChange={(v) => setFinalDateProcess(v as any)}
+                  options={[
+                    { label: "Waypoint Confirms", value: "WAYPOINT_CONFIRMS" },
+                    { label: "Parent Selects Preference", value: "PARENT_PREFERENCE_THEN_WAYPOINT" },
+                    { label: "Parent Can Confirm", value: "PARENT_CAN_CONFIRM" },
+                  ]}
+                />
               </div>
+            </WaypointFormSection>
+          </>
+        )}
+
+        <div className="wp-doc-divider" aria-hidden="true" />
+
+        {/* SECTION 3: CANDIDATE DATES / APPOINTMENT TIME */}
+        {modalMode === "PROPOSED_HOLDS" ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <h3 className="wp-doc-section-heading">
+                Candidate time slots ({candidateSlots.length} held)
+              </h3>
+              <button
+                type="button"
+                onClick={handleAddCandidateSlot}
+                className="wp-doc-add-btn"
+              >
+                <Plus className="w-4 h-4 text-[#9C7327] stroke-[2.5]" aria-hidden="true" />
+                <span>Add possible date</span>
+              </button>
             </div>
-          )}
 
-          {/* SECTION 4: CANDIDATE DATES / TIME SLOTS */}
-          {modalMode === "PROPOSED_HOLDS" ? (
-            <div className="space-y-3 p-4 rounded-xl border border-[#3A2C18] bg-[#020A17]/60">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-mono font-bold text-[#C5A059] tracking-wider uppercase">
-                    3. CANDIDATE TIME SLOTS ({candidateSlots.length} HELD)
-                  </span>
-                  <p className="text-[11px] text-[#A69371]">
-                    Add every date offered by the school or parent. All slots remain linked to this Proposed Meeting.
-                  </p>
-                </div>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleAddCandidateSlot}
-                  className="h-8 px-3 rounded-lg bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] font-bold text-xs hover:brightness-110 cursor-pointer flex items-center gap-1.5"
+            <div className="space-y-5">
+              {candidateSlots.map((slot, idx) => (
+                <WaypointRepeatableDocument
+                  key={slot.id}
+                  rowId={`slot-${slot.id}`}
+                  tabLabel={`Possible Date ${idx + 1}${slot.date ? ` · ${slot.date}` : ""}`}
+                  canRemove={candidateSlots.length > 1}
+                  removeLabel={`Remove Possible Date ${idx + 1}`}
+                  onRemove={() => handleRemoveCandidateSlot(slot.id)}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>ADD POSSIBLE DATE</span>
-                </Button>
-              </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <WaypointField label="Date" htmlFor={`${formId}-slot-date-${slot.id}`}>
+                      <input
+                        id={`${formId}-slot-date-${slot.id}`}
+                        type="date"
+                        value={slot.date}
+                        onChange={(e) => handleUpdateSlot(slot.id, "date", e.target.value)}
+                        className="wp-input"
+                      />
+                    </WaypointField>
 
-              {/* Slot list */}
-              <div className="space-y-2.5 pt-1">
-                {candidateSlots.map((slot, idx) => (
-                  <div
-                    key={slot.id}
-                    className="p-3 rounded-lg border border-[#3A2C18] bg-[#05142B] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-inner"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="h-6 w-6 rounded bg-[#102B4E] border border-[#3A2C18] text-[#FFE394] font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <span className="text-xs font-mono text-[#C6B697] uppercase font-semibold">
-                        POSSIBLE DATE {idx + 1}
-                      </span>
-                    </div>
+                    <WaypointField label="Start time" htmlFor={`${formId}-slot-time-${slot.id}`}>
+                      <input
+                        id={`${formId}-slot-time-${slot.id}`}
+                        type="time"
+                        value={slot.startTime}
+                        onChange={(e) => handleUpdateSlot(slot.id, "startTime", e.target.value)}
+                        className="wp-input"
+                      />
+                    </WaypointField>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
-                      {/* Date */}
-                      <div>
-                        <Input
-                          type="date"
-                          value={slot.date}
-                          onChange={(e) => handleUpdateSlot(slot.id, "date", e.target.value)}
-                          className="bg-[#020A17] border-[#3A2C18] text-[#FFF4D4] text-xs h-8"
-                        />
-                      </div>
-
-                      {/* Time */}
-                      <div>
-                        <Input
-                          type="time"
-                          value={slot.startTime}
-                          onChange={(e) => handleUpdateSlot(slot.id, "startTime", e.target.value)}
-                          className="bg-[#020A17] border-[#3A2C18] text-[#FFF4D4] text-xs h-8"
-                        />
-                      </div>
-
-                      {/* Duration */}
-                      <div>
-                        <Select
-                          value={String(slot.durationMinutes)}
-                          onValueChange={(v) => handleUpdateSlot(slot.id, "durationMinutes", Number(v))}
-                        >
-                          <SelectTrigger className="bg-[#020A17] border-[#3A2C18] text-[#FFF4D4] text-xs h-8">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className="bg-[#05142B] border-[#3A2C18] text-[#FFF4D4]">
-                            <SelectItem value="30" className="text-xs">30 mins</SelectItem>
-                            <SelectItem value="45" className="text-xs">45 mins</SelectItem>
-                            <SelectItem value="60" className="text-xs">60 mins (1 hr)</SelectItem>
-                            <SelectItem value="90" className="text-xs">90 mins (1.5 hrs)</SelectItem>
-                            <SelectItem value="120" className="text-xs">120 mins (2 hrs)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-
-                    {candidateSlots.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCandidateSlot(slot.id)}
-                        className="h-8 w-8 rounded text-[#A69371] hover:text-rose-400 hover:bg-rose-950/40 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    <WaypointField label="Duration" htmlFor={`${formId}-slot-dur-${slot.id}`}>
+                      <select
+                        id={`${formId}-slot-dur-${slot.id}`}
+                        value={String(slot.durationMinutes)}
+                        onChange={(e) => handleUpdateSlot(slot.id, "durationMinutes", Number(e.target.value))}
+                        className="wp-select"
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
+                        <option value="30">30 mins</option>
+                        <option value="45">45 mins</option>
+                        <option value="60">60 mins (1 hr)</option>
+                        <option value="90">90 mins (1.5 hrs)</option>
+                        <option value="120">120 mins (2 hrs)</option>
+                      </select>
+                    </WaypointField>
                   </div>
-                ))}
-              </div>
+                </WaypointRepeatableDocument>
+              ))}
             </div>
-          ) : (
-            /* Confirmed Appointment Single Date/Time */
-            <div className="space-y-3 p-4 rounded-xl border border-[#3A2C18] bg-[#020A17]/60">
-              <span className="text-xs font-mono font-bold text-[#C5A059] tracking-wider uppercase">
-                3. APPOINTMENT DATE & TIME
-              </span>
+          </div>
+        ) : (
+          <WaypointFormSection
+            sectionId="confirmed-datetime"
+            heading="Appointment date & time"
+            showExtendingRule
+          >
+            <div data-waypoint-row="confirmed-slot" className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <WaypointField label="Date" htmlFor={`${formId}-conf-date`}>
+                <input
+                  id={`${formId}-conf-date`}
+                  type="date"
+                  value={confirmedDate}
+                  onChange={(e) => setConfirmedDate(e.target.value)}
+                  className="wp-input"
+                />
+              </WaypointField>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Date</Label>
-                  <Input
-                    type="date"
-                    value={confirmedDate}
-                    onChange={(e) => setConfirmedDate(e.target.value)}
-                    className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9"
-                  />
-                </div>
+              <WaypointField label="Start time" htmlFor={`${formId}-conf-time`}>
+                <input
+                  id={`${formId}-conf-time`}
+                  type="time"
+                  value={confirmedStartTime}
+                  onChange={(e) => setConfirmedStartTime(e.target.value)}
+                  className="wp-input"
+                />
+              </WaypointField>
 
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Start Time</Label>
-                  <Input
-                    type="time"
-                    value={confirmedStartTime}
-                    onChange={(e) => setConfirmedStartTime(e.target.value)}
-                    className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9"
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Expected Duration</Label>
-                  <Select
-                    value={String(confirmedDuration)}
-                    onValueChange={(v) => setConfirmedDuration(Number(v))}
-                  >
-                    <SelectTrigger className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#05142B] border-[#3A2C18] text-[#FFF4D4]">
-                      <SelectItem value="30" className="text-xs">30 mins</SelectItem>
-                      <SelectItem value="45" className="text-xs">45 mins</SelectItem>
-                      <SelectItem value="60" className="text-xs">60 mins (1 hr)</SelectItem>
-                      <SelectItem value="90" className="text-xs">90 mins (1.5 hrs)</SelectItem>
-                      <SelectItem value="120" className="text-xs">120 mins (2 hrs)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+              <WaypointField label="Expected duration" htmlFor={`${formId}-conf-dur`}>
+                <select
+                  id={`${formId}-conf-dur`}
+                  value={String(confirmedDuration)}
+                  onChange={(e) => setConfirmedDuration(Number(e.target.value))}
+                  className="wp-select"
+                >
+                  <option value="30">30 mins</option>
+                  <option value="45">45 mins</option>
+                  <option value="60">60 mins (1 hr)</option>
+                  <option value="90">90 mins (1.5 hrs)</option>
+                  <option value="120">120 mins (2 hrs)</option>
+                </select>
+              </WaypointField>
             </div>
-          )}
+          </WaypointFormSection>
+        )}
 
-          {/* PROGRESSIVE DISCLOSURE: MORE DETAILS */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setShowMoreDetails(!showMoreDetails)}
-              className="text-xs text-[#C5A059] hover:text-[#FFE394] font-medium flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <span>{showMoreDetails ? "Hide Additional Details" : "+ More Details (School, Video Link, Notes)"}</span>
-              {showMoreDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
+        {/* PROGRESSIVE DISCLOSURE: MORE DETAILS */}
+        <div className="pt-1 space-y-4">
+          <button
+            type="button"
+            onClick={() => setShowMoreDetails(!showMoreDetails)}
+            className="wp-doc-add-btn"
+          >
+            <span>
+              {showMoreDetails
+                ? "Hide additional details"
+                : "+ More details (school, video link, notes)"}
+            </span>
+            {showMoreDetails ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
+          </button>
 
-            {showMoreDetails && (
-              <div className="mt-3 p-4 rounded-xl border border-[#3A2C18] bg-[#020A17]/60 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-xs text-[#C6B697]">School / District</Label>
-                    <Input
-                      type="text"
-                      placeholder="e.g. Fulton County Schools"
-                      value={schoolDistrict}
-                      onChange={(e) => setSchoolDistrict(e.target.value)}
-                      className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9"
-                    />
-                  </div>
-
-                  <div>
-                    <Label className="text-xs text-[#C6B697]">Virtual Meeting Link</Label>
-                    <Input
-                      type="text"
-                      placeholder="Google Meet, Zoom, or Teams link"
-                      value={virtualMeetingLink}
-                      onChange={(e) => setVirtualMeetingLink(e.target.value)}
-                      className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Physical Location / Room (Optional)</Label>
-                  <Input
+          {showMoreDetails && (
+            <div className="wp-repeatable-card space-y-5">
+              <div data-waypoint-row="meeting-location" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <WaypointField label="School / district" htmlFor={`${formId}-district`}>
+                  <input
+                    id={`${formId}-district`}
                     type="text"
-                    placeholder="e.g. Riverwood High School, Conference Room B"
+                    placeholder="e.g. Fulton County Schools"
+                    value={schoolDistrict}
+                    onChange={(e) => setSchoolDistrict(e.target.value)}
+                    className="wp-input"
+                  />
+                </WaypointField>
+
+                <WaypointField label="Virtual meeting link" htmlFor={`${formId}-vlink`}>
+                  <input
+                    id={`${formId}-vlink`}
+                    type="text"
+                    placeholder="Google Meet, Zoom, or Teams link"
+                    value={virtualMeetingLink}
+                    onChange={(e) => setVirtualMeetingLink(e.target.value)}
+                    className="wp-input"
+                  />
+                </WaypointField>
+              </div>
+
+              <div data-waypoint-row="meeting-room">
+                <WaypointField label="Physical location / room (optional)" htmlFor={`${formId}-loc`}>
+                  <input
+                    id={`${formId}-loc`}
+                    type="text"
+                    placeholder="e.g. Conference Room B"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-9"
+                    className="wp-input"
                   />
-                </div>
+                </WaypointField>
+              </div>
 
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Client Notes (Visible in Portal)</Label>
-                  <Textarea
+              <div data-waypoint-row="meeting-notes" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <WaypointField label="Client notes (visible in portal)" htmlFor={`${formId}-cnotes`}>
+                  <textarea
+                    id={`${formId}-cnotes`}
+                    rows={3}
                     placeholder="Preparation notes or documents to bring..."
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-18 resize-none"
+                    className="wp-textarea resize-y"
                   />
-                </div>
+                </WaypointField>
 
-                <div>
-                  <Label className="text-xs text-[#C6B697]">Internal Staff Notes</Label>
-                  <Textarea
+                <WaypointField label="Internal staff notes" htmlFor={`${formId}-inotes`}>
+                  <textarea
+                    id={`${formId}-inotes`}
+                    rows={3}
                     placeholder="Private advocate strategy or coordinator notes..."
                     value={internalNotes}
                     onChange={(e) => setInternalNotes(e.target.value)}
-                    className="mt-1 bg-[#05142B] border-[#3A2C18] text-[#FFF4D4] text-xs h-16 resize-none"
+                    className="wp-textarea resize-y"
                   />
-                </div>
+                </WaypointField>
               </div>
-            )}
-          </div>
-
-          {/* Footer Actions */}
-          <DialogFooter className="pt-4 border-t border-[#3A2C18]/80 flex items-center justify-between sm:justify-between gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              className="border-[#3A2C18] bg-[#020A17] text-[#C6B697] hover:bg-[#07162B] hover:text-[#FFF4D4] text-xs h-9 cursor-pointer"
-            >
-              Cancel
-            </Button>
-
-            <Button
-              type="submit"
-              disabled={createProposedMeetingMutation.isPending || createAppointmentMutation.isPending}
-              className="bg-gradient-to-r from-[#DFBE77] via-[#C5A059] to-[#9E7D3B] text-[#07162B] font-bold text-xs h-9 px-5 shadow-lg hover:brightness-110 cursor-pointer"
-            >
-              {modalMode === "PROPOSED_HOLDS" ? (
-                createProposedMeetingMutation.isPending ? "Holding Dates..." : `Hold ${candidateSlots.length} Candidate ${candidateSlots.length === 1 ? "Date" : "Dates"}`
-              ) : (
-                createAppointmentMutation.isPending ? "Confirming..." : "Confirm Appointment"
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            </div>
+          )}
+        </div>
+      </form>
+    </WaypointWindow>
   );
 }

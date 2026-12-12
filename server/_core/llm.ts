@@ -1,6 +1,9 @@
 import { ENV } from "./env";
 import { assertCloudCallPermitted } from "../services/aiGateway/policyStore";
 import { AiGatewayError, type AiProcessingCapability } from "../services/aiGateway/types";
+import { assertCloudFeaturePermitted } from "../services/aiPrivacy/enforcementEngine";
+import { recordAiUsageEvent } from "../db/aiPrivacyProvidersAndWorkers";
+import { DEFAULT_PLATFORM_COMPANY_ID } from "../services/aiPrivacy/orgAuth";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -70,6 +73,12 @@ export type InvokeParams = {
   messages: Message[];
   model?: string;
   capability?: AiProcessingCapability;
+  companyId?: string;
+  featureId?: string;
+  actorUserId?: number | null;
+  actorRole?: "platform_owner" | "company_admin" | "staff" | "parent" | "system";
+  surface?: "staff_crm" | "parent_portal" | "background_job";
+  studentContactId?: number | null;
   tools?: Tool[];
   toolChoice?: ToolChoice;
   tool_choice?: ToolChoice;
@@ -298,9 +307,71 @@ const normalizeResponseFormat = ({
   };
 };
 
+function mapCapabilityToDefaultFeature(cap?: AiProcessingCapability): string {
+  switch (cap) {
+    case "ocr":
+      return "document_ocr_classification";
+    case "document_analysis":
+    case "extraction":
+    case "embeddings":
+      return "records_review";
+    default:
+      return "crofty_general_help";
+  }
+}
+
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  // 0. Fail-closed Scope A policy check BEFORE any cloud binding or HTTP call
-  await assertCloudCallPermitted(params.capability ?? "inference");
+  const startMs = Date.now();
+  const companyId = params.companyId?.trim() || DEFAULT_PLATFORM_COMPANY_ID;
+  const featureId = params.featureId?.trim() || mapCapabilityToDefaultFeature(params.capability);
+  const capability = params.capability ?? "inference";
+
+  // 0. Centralized multi-tenant policy enforcement BEFORE any cloud binding or HTTP call
+  const authDecision = await assertCloudFeaturePermitted({
+    companyId,
+    featureId,
+    capability,
+    model: params.model,
+    actorUserId: params.actorUserId ?? null,
+    actorRole: params.actorRole ?? "staff",
+    surface: params.surface ?? "staff_crm",
+    studentContactId: params.studentContactId ?? null,
+  });
+  await assertCloudCallPermitted(capability);
+
+  const logUsage = async (
+    providerId: string,
+    usedModel: string,
+    status: "succeeded" | "failed",
+    usage?: { prompt_tokens?: number; completion_tokens?: number }
+  ) => {
+    const promptTokens = usage?.prompt_tokens ?? null;
+    const completionTokens = usage?.completion_tokens ?? null;
+    const estCents =
+      providerId === "cloudflare_workers_ai"
+        ? 1
+        : Math.max(1, Math.round((((promptTokens ?? 400) + (completionTokens ?? 200)) / 1000) * 1));
+    await recordAiUsageEvent({
+      companyId,
+      featureId,
+      capability,
+      executionTarget: "cloud",
+      providerId,
+      model: usedModel,
+      actorUserId: params.actorUserId ?? null,
+      actorRole: params.actorRole ?? "staff",
+      surface: params.surface ?? "staff_crm",
+      status,
+      blockReason: null,
+      promptTokens,
+      completionTokens,
+      audioSeconds: null,
+      estimatedCostCents: status === "succeeded" ? estCents : 0,
+      costSource: "estimated",
+      payer: authDecision.payer,
+      durationMs: Math.max(1, Date.now() - startMs),
+    }).catch(() => {});
+  };
 
   const {
     messages,
@@ -373,7 +444,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
       const toolCalls =
         response?.tool_calls || response?.choices?.[0]?.message?.tool_calls;
 
-      return {
+      const out: InvokeResult = {
         id: `cf-ai-binding-${Date.now()}`,
         created: Date.now(),
         model,
@@ -392,6 +463,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         ],
         ...(response?.usage ? { usage: response.usage } : {}),
       };
+      await logUsage("cloudflare_workers_ai", model, "succeeded", response?.usage);
+      return out;
     } catch (err: any) {
       if (err instanceof AiGatewayError) throw err;
       console.warn("[Workers AI Binding Error, falling back to HTTP gateway]:", err?.message);
@@ -480,17 +553,31 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         });
 
         if (openAiResponse.ok) {
-          return (await openAiResponse.json()) as InvokeResult;
+          const parsedOpenAi = (await openAiResponse.json()) as InvokeResult;
+          await logUsage("openai", openAiModel, "succeeded", parsedOpenAi.usage);
+          return parsedOpenAi;
         }
       } catch (fallbackErr: any) {
         console.warn("[invokeLLM] OpenAI fallback attempt encountered error:", fallbackErr?.message);
       }
     }
 
+    await logUsage(
+      url.includes("openai.com") ? "openai" : "cloudflare_workers_ai",
+      model,
+      "failed"
+    );
     throw new Error(
       `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
     );
   }
 
-  return (await response.json()) as InvokeResult;
+  const finalJson = (await response.json()) as InvokeResult;
+  await logUsage(
+    url.includes("openai.com") ? "openai" : "cloudflare_workers_ai",
+    model,
+    "succeeded",
+    finalJson.usage
+  );
+  return finalJson;
 }

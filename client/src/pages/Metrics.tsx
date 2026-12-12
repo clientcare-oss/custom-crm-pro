@@ -17,6 +17,7 @@ import FamilyExperienceSection from "@/components/metrics/FamilyExperienceSectio
 import MetricDrilldownModal from "@/components/metrics/MetricDrilldownModal";
 import TaxEstimatesSection from "@/components/metrics/TaxEstimatesSection";
 import CroftyVoiceUsageSection from "@/components/metrics/CroftyVoiceUsageSection";
+import AiPrivacyUsageSummarySection from "@/components/metrics/AiPrivacyUsageSummarySection";
 import {
   Dialog,
   DialogContent,
@@ -463,9 +464,12 @@ export default function Metrics() {
 
         {/* ── Section 11: Crofty Voice Usage (PG-042) ── */}
         {visibleSections.croftyVoiceUsage && (
-          <div id="metrics-crofty-voice" className="scroll-mt-4">
+          <div id="metrics-crofty-voice" className="scroll-mt-4 space-y-6">
             <ScopedErrorBoundary moduleName="Crofty Voice Usage">
               <CroftyVoiceUsageSection />
+            </ScopedErrorBoundary>
+            <ScopedErrorBoundary moduleName="AI Processing & Privacy Budget">
+              <AiPrivacyUsageSummarySection />
             </ScopedErrorBoundary>
           </div>
         )}

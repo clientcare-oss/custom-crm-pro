@@ -1,0 +1,648 @@
+/* ============================================================================
+   client/src/styles/automationTesting.css
+   Phase 3 — Automation Factory: Interactive Automation Testing (`PG-013-TST`)
+   Matches approved reference `media_1797046583750_7220a03a.jpg` (Conveyor Testing)
+   and synchronized Grid Testing Experience using Waypoint Realism craftsmanship.
+   ============================================================================ */
+
+/* ─── TEST MODE STATUS PILL & JEWELED PILOT ─── */
+.awt-status-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 15px 5px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #10284c 0%, #071730 100%);
+  border: 1.5px solid rgba(124, 224, 255, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 14px rgba(84, 214, 255, 0.25);
+  color: #e6f6ff;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.awt-status-plaque.is-passed {
+  border-color: rgba(74, 222, 128, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 16px rgba(52, 211, 153, 0.32);
+  color: #dcfce7;
+}
+
+.awt-status-plaque.is-failed {
+  border-color: rgba(248, 113, 113, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 16px rgba(239, 68, 68, 0.35);
+  color: #fee2e2;
+}
+
+.awt-test-mode-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(22, 54, 96, 0.95) 0%, rgba(11, 29, 56, 0.98) 100%);
+  border: 1px solid rgba(114, 219, 255, 0.6);
+  color: #9beeff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ─── CONVEYOR TESTING VIEW (MATCHES IMAGE 1 `media_1797046583750_7220a03a.jpg`) ─── */
+.awt-conveyor-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 345px;
+  max-height: 390px;
+  background:
+    radial-gradient(ellipse 92% 65% at 50% 10%, rgba(22, 56, 102, 0.42), rgba(5, 16, 36, 0.88) 72%),
+    linear-gradient(180deg, rgba(7, 19, 40, 0.84) 0%, rgba(4, 12, 27, 0.95) 100%);
+  border-bottom: 1.5px solid rgba(206, 168, 92, 0.42);
+  overflow: hidden;
+}
+
+.awt-conveyor-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 58px 34px 20px;
+  display: flex;
+  align-items: center;
+}
+
+/* Brushed-brass stanchion station sign mounted above steel roller tracks */
+.awt-station-plaque {
+  position: relative;
+  min-width: 126px;
+  max-width: 162px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f8ebc8 0%, #e4c681 52%, #c99f4d 100%);
+  border: 2px solid #7d5b20;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 238, 0.85),
+    inset 0 -2px 4px rgba(92, 62, 14, 0.45),
+    0 6px 14px rgba(0, 5, 16, 0.72);
+  color: #111829;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 200ms ease, opacity 220ms ease, filter 220ms ease;
+}
+
+.awt-station-plaque.is-subdued {
+  opacity: 0.44;
+  filter: saturate(0.55) brightness(0.84);
+}
+
+.awt-station-plaque.is-active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 240, 0.95),
+    0 0 0 2.5px #76ebff,
+    0 0 26px rgba(102, 232, 255, 0.68),
+    0 10px 22px rgba(0, 5, 16, 0.85);
+  transform: translateY(-2px);
+}
+
+.awt-station-plaque.is-failed {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 236, 0.8),
+    0 0 0 2.5px #f87171,
+    0 0 24px rgba(239, 68, 68, 0.68),
+    0 8px 18px rgba(0, 5, 16, 0.85);
+}
+
+.awt-station-plaque.is-passed {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 240, 0.92),
+    0 0 0 2px #4ade80,
+    0 0 18px rgba(74, 222, 128, 0.46),
+    0 8px 16px rgba(0, 5, 16, 0.78);
+}
+
+/* Brass stanchion legs connecting sign plaque down onto the roller rail */
+.awt-stanchion-legs {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 22px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.awt-stanchion-leg {
+  width: 6px;
+  height: 100%;
+  background: linear-gradient(90deg, #6e501b 0%, #e7c87e 50%, #5c4114 100%);
+  border-radius: 1px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+}
+
+/* Warm spotlight cone falling from overhead brass task lamp onto the active station */
+.awt-active-spotlight {
+  position: absolute;
+  top: -66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 210px;
+  height: 220px;
+  background: radial-gradient(
+    ellipse 55% 88% at 50% 6%,
+    rgba(255, 214, 128, 0.44) 0%,
+    rgba(246, 188, 86, 0.16) 46%,
+    rgba(246, 188, 86, 0) 78%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Cool-blue illuminated execution pathway running along the active conveyor rollers */
+.awt-roller-track {
+  position: relative;
+  height: 22px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #1a2436 0px,
+      #425169 4px,
+      #a8b6c9 8px,
+      #425169 12px,
+      #161f2e 15px
+    );
+  border-top: 2px solid #8a6d32;
+  border-bottom: 3px solid #594116;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.65),
+    0 5px 12px rgba(0, 0, 0, 0.78);
+  transition: box-shadow 260ms ease, border-color 260ms ease, opacity 240ms ease;
+}
+
+.awt-roller-track.is-lit-path {
+  border-bottom-color: #6ce8ff;
+  box-shadow:
+    inset 0 -2px 8px rgba(102, 232, 255, 0.58),
+    0 3px 18px rgba(72, 218, 255, 0.62),
+    0 5px 12px rgba(0, 0, 0, 0.78);
+}
+
+.awt-roller-track.is-subdued {
+  opacity: 0.42;
+}
+
+/* Physical 4K Navy Shipping Parcel with Brass Straps & TEST Tag riding the rollers */
+.awt-traveling-parcel-wrap {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -12px;
+  margin-bottom: -8px;
+  animation: awtParcelSettle 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes awtParcelSettle {
+  0% {
+    opacity: 0.4;
+    transform: translateX(-28px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.awt-traveling-parcel-img {
+  width: 96px;
+  height: auto;
+  display: block;
+  filter:
+    drop-shadow(0 6px 8px rgba(0, 4, 14, 0.92))
+    drop-shadow(0 0 12px rgba(102, 232, 255, 0.34));
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ─── LOWER 3-PANEL MECHANICAL TESTING CONSOLE (IMAGE 1 & IMAGE 2 SHARED!) ─── */
+.awt-console-grid {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr) 316px;
+  gap: 14px;
+  padding: 13px 20px;
+  background:
+    radial-gradient(ellipse 80% 100% at 50% 0%, rgba(18, 44, 82, 0.65), rgba(5, 16, 35, 0.98) 78%),
+    #06142a;
+  border-top: 2px solid rgba(206, 168, 92, 0.56);
+  border-bottom: 1.5px solid rgba(206, 168, 92, 0.42);
+  align-items: stretch;
+}
+
+@media (max-width: 1180px) {
+  .awt-console-grid {
+    grid-template-columns: 240px minmax(0, 1fr) 290px;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 960px) {
+  .awt-console-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Left Panel: Mechanical Brass Time Dial + Pivoting Lever */
+.awt-dial-bay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 14px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0d2241 0%, #061328 100%);
+  border: 1.5px solid rgba(202, 165, 92, 0.62);
+  box-shadow:
+    inset 0 2px 14px rgba(0, 4, 14, 0.85),
+    0 6px 18px rgba(0, 4, 14, 0.72);
+  transition: opacity 220ms ease, box-shadow 220ms ease;
+}
+
+.awt-dial-bay.is-inactive {
+  opacity: 0.68;
+}
+
+.awt-dial-bay.is-lit {
+  border-color: #ebd090;
+  box-shadow:
+    inset 0 2px 14px rgba(0, 4, 14, 0.85),
+    0 0 22px rgba(235, 198, 114, 0.3),
+    0 6px 18px rgba(0, 4, 14, 0.75);
+}
+
+.awt-dial-assembly {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.awt-dial-face {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.awt-dial-bezel-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 4, 14, 0.88));
+}
+
+.awt-dial-center-readout {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.awt-dial-duration-text {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #f6e0a2;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* Vertical Brass Skip Lever mounted beside the Time Dial */
+.awt-dial-lever-slot {
+  position: relative;
+  width: 34px;
+  height: 112px;
+  border-radius: 17px;
+  background: linear-gradient(90deg, #040c1a 0%, #0c1b33 50%, #040c1a 100%);
+  border: 2px solid #b58d42;
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.92),
+    0 2px 8px rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.awt-dial-lever-slot:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.awt-dial-lever-arm {
+  position: relative;
+  width: 10px;
+  height: 54px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #7c5c20 0%, #f5df9f 48%, #8f6b28 100%);
+  transform-origin: bottom center;
+  transform: translateY(-14px) rotate(12deg);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.8);
+}
+
+.awt-dial-lever-slot.is-pulled .awt-dial-lever-arm,
+.awt-dial-lever-slot:active:not(:disabled) .awt-dial-lever-arm {
+  transform: translateY(14px) rotate(165deg);
+}
+
+.awt-dial-lever-knob {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #fff4cf 0%, #dfc073 48%, #876321 95%);
+  border: 1.5px solid #593e10;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.85);
+}
+
+/* Center Panel: Warm Ivory & Brass Simulator / Operation / Status Plaque */
+.awt-center-plaque {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 24px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #faf4e5 0%, #efe2c6 62%, #e4d1ac 100%);
+  border: 2.5px solid #c5a059;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 2px rgba(154, 118, 48, 0.25),
+    0 10px 24px rgba(0, 4, 14, 0.8);
+  color: #10192d;
+}
+
+.awt-center-plaque.is-failed {
+  border-color: #dc2626;
+  background: linear-gradient(180deg, #fff5f5 0%, #fde8e8 100%);
+}
+
+.awt-center-plaque.is-passed {
+  border-color: #22c55e;
+  background: linear-gradient(180deg, #f3fcf6 0%, #e4f7ea 68%, #daf2e2 100%);
+}
+
+.awt-big-skip-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 22px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f6e1a8 0%, #d8b262 52%, #ae8435 100%);
+  border: 2px solid #75531a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 236, 0.88),
+    inset 0 -2px 4px rgba(96, 66, 16, 0.45),
+    0 5px 14px rgba(0, 4, 14, 0.45);
+  color: #0e1628;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 120ms ease, filter 140ms ease;
+}
+
+.awt-big-skip-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.awt-big-skip-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.awt-big-skip-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* Right Panel: Mechanical Brushed-Brass Receipt Printer & Warm Ivory Paper Tape */
+.awt-printer-bay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0d2241 0%, #061328 100%);
+  border: 1.5px solid rgba(202, 165, 92, 0.62);
+  box-shadow:
+    inset 0 2px 14px rgba(0, 4, 14, 0.85),
+    0 6px 18px rgba(0, 4, 14, 0.72);
+  overflow: hidden;
+}
+
+.awt-printer-slot-head {
+  position: relative;
+  height: 28px;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, #f3dca2 0%, #c8a052 55%, #846121 100%);
+  border: 1.5px solid #593e10;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.8),
+    0 4px 10px rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 5px;
+}
+
+.awt-printer-slit {
+  width: 86%;
+  height: 6px;
+  border-radius: 3px;
+  background: #070d18;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.95);
+}
+
+.awt-receipt-paper {
+  position: relative;
+  margin: -3px auto 0;
+  width: 90%;
+  background: linear-gradient(180deg, #ede0c4 0%, #fcf7eb 12%, #f8f0df 92%, #ece0c6 100%);
+  color: #131c30;
+  padding: 10px 12px 14px;
+  box-shadow:
+    0 10px 20px rgba(0, 4, 14, 0.72),
+    inset 0 6px 8px -6px rgba(0, 0, 0, 0.35);
+  border-left: 1px solid #d5c199;
+  border-right: 1px solid #d5c199;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Perforated serrated lower receipt edge */
+.awt-receipt-paper::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 9px;
+  background-image:
+    linear-gradient(135deg, #ece0c6 50%, transparent 50%),
+    linear-gradient(225deg, #ece0c6 50%, transparent 50%);
+  background-size: 12px 9px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+.awt-receipt-scroll {
+  max-height: 124px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 2px;
+}
+
+.awt-receipt-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 3px 5px;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  color: #152138;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.awt-receipt-row:hover {
+  background-color: rgba(18, 43, 79, 0.1);
+}
+
+.awt-receipt-row.is-failed {
+  color: #991b1b;
+  background-color: rgba(239, 68, 68, 0.12);
+  font-weight: 700;
+}
+
+.awt-receipt-row.is-passed {
+  color: #166534;
+  font-weight: 800;
+}
+
+/* Mechanical QC Stamp Press Descent & Inked TEST PASSED Imprint */
+.awt-qc-stamp-press {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-120%);
+  width: 92px;
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.awt-qc-stamp-press.is-stamping {
+  animation: awtStampDescend 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes awtStampDescend {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-90px);
+  }
+  35% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(28px);
+  }
+  58% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(28px) scaleY(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-70px);
+  }
+}
+
+.awt-passed-ink-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 2px auto 0;
+  padding: 3px 12px;
+  border: 2.5px solid #15803d;
+  border-radius: 4px;
+  color: #15803d;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.85rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+  background: rgba(22, 163, 74, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(21, 128, 61, 0.35);
+}
+
+/* ─── GRID TESTING VIEW ANIMATED TRACKING ORB ─── */
+@keyframes awtGridOrbPulse {
+  0%, 100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.22);
+  }
+}
+
+.awt-grid-tracking-orb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: awtGridOrbPulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .awt-traveling-parcel-wrap,
+  .awt-qc-stamp-press,
+  .awt-grid-tracking-orb,
+  .awt-dial-lever-arm,
+  .awt-station-plaque {
+    animation: none !important;
+    transition: none !important;
+  }
+}

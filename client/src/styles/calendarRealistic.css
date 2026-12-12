@@ -362,53 +362,48 @@
   background: radial-gradient(circle at 34% 28%, #ffffff 0%, #d2dce8 36%, #8e9cad 72%, #4a5564 100%);
 }
 
-/* ── 7. ANTIQUE BRASS-FRAMED WEATHERED PARCHMENT MONTH CALENDAR GRID ── */
+/* ── 7. REFINED BRUSHED-BRASS PERIMETER & WARM ARCHIVAL PARCHMENT MONTH GRID (Image 2 Reference) ── */
 .wp-cal-brass-frame {
   position: relative;
-  border-radius: 16px;
-  padding: 5px;
-  background: linear-gradient(145deg,
-    #f5d996 0%,
-    #c69a4d 14%,
-    #7e5b27 32%,
-    #e5c072 52%,
-    #6d4d20 74%,
-    #d2a858 90%,
-    #f6de9e 100%);
+  border-radius: 11px;
+  padding: 1.5px;
+  background: linear-gradient(160deg,
+    rgba(242, 217, 152, 0.9) 0%,
+    rgba(191, 153, 82, 0.82) 22%,
+    rgba(118, 92, 46, 0.78) 50%,
+    rgba(218, 183, 108, 0.85) 78%,
+    rgba(154, 121, 60, 0.84) 100%);
   box-shadow:
-    0 22px 46px rgba(0, 0, 0, 0.9),
-    0 8px 18px rgba(0, 0, 0, 0.94),
-    0 0 28px rgba(210, 164, 82, 0.14),
-    inset 0 1px 1px rgba(255, 250, 232, 0.68),
-    inset 0 -1.5px 2px rgba(48, 30, 8, 0.82);
+    0 22px 48px rgba(0, 4, 14, 0.88),
+    0 8px 18px rgba(0, 4, 12, 0.82),
+    0 0 0 1px rgba(0, 8, 24, 0.72),
+    inset 0 1px 0 rgba(255, 248, 224, 0.45);
 }
 
 .wp-cal-brass-inner {
   position: relative;
-  border-radius: 12px;
+  border-radius: 9.5px;
   overflow: hidden;
-  border: 1.5px solid #2b1a09;
-  box-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.55),
-    0 1px 0 rgba(255, 240, 198, 0.36);
+  border: 0.5px solid rgba(28, 20, 10, 0.45);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.32);
 }
 
-/* Deep Obsidian-Navy Serif Weekday Header Strip (SUN – SAT) */
+/* Compact Illuminated Midnight-Navy Serif Weekday Header Strip (SUN – SAT) */
 .wp-cal-parchment-dow {
   background:
-    radial-gradient(ellipse 80% 120% at 50% 0%, rgba(44, 78, 120, 0.38) 0%, transparent 74%),
-    linear-gradient(180deg, #10233b 0%, #091627 62%, #06101d 100%);
-  border-bottom: 2px solid #593e1d;
-  color: #f6e7c4;
+    radial-gradient(ellipse 75% 130% at 50% 0%, rgba(46, 84, 132, 0.42) 0%, transparent 72%),
+    linear-gradient(180deg, #162E4E 0%, #0D1F39 56%, #081529 100%);
+  border-bottom: 1.5px solid rgba(132, 104, 58, 0.65);
+  color: #F6EFE0;
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
-/* Continuous Antique Weathered Parchment Paper Grid Surface */
+/* Continuous Antique Weathered Parchment Paper Grid Surface (Exact 8 AM Today Background Preserved) */
 .wp-cal-parchment-body {
   position: relative;
   background-color: #e6d1ab;
@@ -418,12 +413,12 @@
   background-repeat: no-repeat;
 }
 
-/* Individual Day Cell on Parchment */
+/* Individual Day Cell on Parchment — Fine crisp architectural warm-sepia grid lines */
 .wp-cal-parchment-cell {
   position: relative;
   overflow: hidden;
-  border-right: 1px solid rgba(92, 62, 34, 0.54);
-  border-bottom: 1px solid rgba(92, 62, 34, 0.54);
+  border-right: 1px solid rgba(140, 112, 70, 0.32);
+  border-bottom: 1px solid rgba(140, 112, 70, 0.34);
   background: transparent;
   transition: background-color 140ms ease, box-shadow 140ms ease;
 }
@@ -433,8 +428,8 @@
 }
 
 .wp-cal-parchment-cell:hover {
-  background-color: rgba(255, 247, 224, 0.24);
-  box-shadow: inset 0 0 0 1px rgba(138, 94, 38, 0.34);
+  background-color: rgba(255, 251, 238, 0.36);
+  box-shadow: inset 0 0 0 1px rgba(164, 128, 66, 0.36);
 }
 
 /* ── 7b. EDGE-TO-EDGE BORDERLESS HOLIDAY ARTWORK OVERLAY (ZERO GOLD TRIM / ZERO ROUNDED CARDS) ── */
@@ -485,10 +480,10 @@
 /* High-contrast upper-left day numerals on holiday illustrations */
 .wp-cal-day-num-light {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1;
-  color: #180e05;
+  color: #1A140D;
   text-shadow:
     0 0 8px rgba(255, 246, 224, 1),
     0 0 14px rgba(255, 244, 218, 0.92),
@@ -497,8 +492,8 @@
 
 .wp-cal-day-num-dark {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1;
   color: #fff8e6;
   text-shadow:
@@ -545,52 +540,52 @@
 
 /* Leading / Trailing Out-of-Month Day Cells */
 .wp-cal-parchment-cell-outside {
-  background-color: rgba(110, 74, 38, 0.11);
+  background-color: rgba(132, 98, 56, 0.06);
 }
 
 .wp-cal-parchment-cell-outside:hover {
-  background-color: rgba(110, 74, 38, 0.17);
+  background-color: rgba(132, 98, 56, 0.12);
 }
 
 /* Highlighted Today Cell on Parchment */
 .wp-cal-parchment-cell-today {
-  background: radial-gradient(ellipse 90% 80% at 24% 16%, rgba(255, 244, 198, 0.42) 0%, rgba(214, 158, 56, 0.11) 70%, transparent 100%);
-  box-shadow: inset 0 0 0 2px rgba(178, 124, 38, 0.72);
+  background: radial-gradient(ellipse 90% 80% at 24% 16%, rgba(255, 248, 214, 0.56) 0%, rgba(214, 168, 72, 0.12) 70%, transparent 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(186, 138, 52, 0.65);
 }
 
 .wp-cal-day-num {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 15px;
+  font-size: 16.5px;
   font-weight: 700;
-  line-height: 1;
-  color: #1f140a;
-  text-shadow: 0 1px 0 rgba(255, 248, 232, 0.55);
+  line-height: 1.05;
+  color: #19130D;
+  text-shadow: 0 1px 0 rgba(255, 250, 238, 0.65);
 }
 
 .wp-cal-day-num-outside {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 15px;
+  font-size: 16.5px;
   font-weight: 600;
-  line-height: 1;
-  color: rgba(102, 72, 42, 0.56);
+  line-height: 1.05;
+  color: rgba(130, 102, 66, 0.56);
 }
 
 .wp-cal-day-num-today {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 22px;
+  min-width: 26px;
+  height: 24px;
   padding: 0 6px;
   border-radius: 9999px;
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1;
-  color: #fff8e6;
-  background: linear-gradient(180deg, #1b3659 0%, #0b1b30 100%);
-  border: 1.25px solid #d7ae5b;
-  box-shadow: 0 2px 6px rgba(24, 14, 4, 0.45);
+  color: #FFF8E6;
+  background: linear-gradient(180deg, #1A3558 0%, #0A1A30 100%);
+  border: 1.25px solid #D9B362;
+  box-shadow: 0 2px 6px rgba(20, 14, 4, 0.38);
 }
 
 /* ── 8. GLOSSY 3D BEVELED ENAMEL EVENT PILLS ON PARCHMENT ── */
@@ -697,80 +692,161 @@
     inset 0 1px 0 rgba(255, 224, 162, 0.32);
 }
 
-/* ── 9. REVISED BELOW-SHELF MATTE NAVY & RESTRAINED BRUSHED-GOLD CONTROLS ── */
+/* ── 9. REFERENCE-FIDELITY MACHINED NAVY METAL & BRUSHED CHAMPAGNE-GOLD CONTROLS (Image 2) ── */
 .wp-cal-matte-btn {
-  background: linear-gradient(180deg, #132844 0%, #0B1B31 55%, #071324 100%);
-  border: 1px solid rgba(197, 160, 89, 0.42);
-  color: #F4ECDA;
+  position: relative;
+  background:
+    radial-gradient(ellipse 88% 58% at 50% 0%, rgba(84, 126, 178, 0.28) 0%, transparent 72%),
+    linear-gradient(180deg, #1A3354 0%, #112541 48%, #0A1930 100%);
+  border: 1px solid rgba(136, 166, 206, 0.32);
+  border-top-color: rgba(196, 218, 246, 0.44);
+  border-bottom-color: rgba(6, 14, 28, 0.92);
+  color: #F6EEDD;
+  text-shadow: 0 1px 2px rgba(0, 6, 18, 0.85);
   box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.52),
-    inset 0 1px 0 rgba(255, 246, 220, 0.1);
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 120ms ease;
+    0 6px 14px rgba(0, 4, 14, 0.72),
+    0 2px 3px rgba(0, 2, 8, 0.9),
+    inset 0 1px 0 rgba(214, 232, 255, 0.24),
+    inset 0 -1px 2px rgba(0, 5, 16, 0.65);
+  transition: filter 140ms ease, border-color 140ms ease, transform 110ms ease, box-shadow 140ms ease;
 }
 
 .wp-cal-matte-btn:hover {
-  border-color: rgba(236, 201, 123, 0.78);
-  color: #FFF9EC;
-  background: linear-gradient(180deg, #183254 0%, #0E223C 55%, #09172B 100%);
+  filter: brightness(1.1);
+  border-color: rgba(218, 184, 108, 0.58);
+  border-top-color: rgba(242, 218, 158, 0.65);
+  color: #FFFBF0;
+  box-shadow:
+    0 8px 18px rgba(0, 4, 14, 0.82),
+    0 2px 4px rgba(0, 2, 8, 0.92),
+    inset 0 1px 0 rgba(255, 244, 210, 0.34),
+    inset 0 -1px 2px rgba(0, 5, 16, 0.62);
 }
 
 .wp-cal-matte-btn:active {
-  transform: scale(0.985);
+  transform: translateY(1px);
+  box-shadow:
+    0 2px 5px rgba(0, 4, 14, 0.8),
+    inset 0 2px 5px rgba(0, 5, 16, 0.72);
 }
 
 .wp-cal-matte-brass-btn {
-  background: linear-gradient(180deg, #EBD08A 0%, #CCA04D 52%, #AA7E30 100%);
-  border: 1px solid rgba(250, 230, 174, 0.85);
-  color: #140E05;
-  text-shadow: 0 1px 0 rgba(255, 246, 214, 0.45);
+  position: relative;
+  background:
+    radial-gradient(ellipse 92% 52% at 50% 4%, rgba(255, 251, 232, 0.45) 0%, transparent 66%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 248, 224, 0.04) 0px,
+      rgba(255, 248, 224, 0.04) 2px,
+      rgba(78, 52, 12, 0.035) 2px,
+      rgba(78, 52, 12, 0.035) 4px
+    ),
+    linear-gradient(180deg, #F0D796 0%, #D7B160 48%, #B58939 88%, #9D732B 100%);
+  border: 1px solid rgba(252, 235, 184, 0.78);
+  border-bottom-color: rgba(102, 70, 20, 0.9);
+  color: #0B1526;
+  text-shadow: 0 1px 0 rgba(255, 249, 226, 0.55);
   box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.58),
-    inset 0 1px 0 rgba(255, 252, 236, 0.65),
-    inset 0 -1px 2px rgba(68, 44, 10, 0.42);
-  transition: filter 140ms ease, transform 120ms ease;
+    0 6px 16px rgba(0, 4, 14, 0.76),
+    0 2px 4px rgba(0, 2, 8, 0.92),
+    inset 0 1px 0 rgba(255, 253, 242, 0.8),
+    inset 0 -1.5px 2px rgba(84, 56, 14, 0.5);
+  transition: filter 140ms ease, transform 110ms ease, box-shadow 140ms ease;
 }
 
 .wp-cal-matte-brass-btn:hover {
   filter: brightness(1.06);
+  box-shadow:
+    0 8px 20px rgba(0, 4, 14, 0.84),
+    0 0 14px rgba(232, 192, 102, 0.24),
+    inset 0 1px 0 rgba(255, 253, 244, 0.88),
+    inset 0 -1.5px 2px rgba(84, 56, 14, 0.45);
 }
 
 .wp-cal-matte-brass-btn:active {
-  transform: scale(0.985);
+  transform: translateY(1px);
+  box-shadow:
+    0 2px 6px rgba(0, 4, 14, 0.8),
+    inset 0 2px 4px rgba(84, 56, 14, 0.55);
 }
 
+/* Integrated Statistics Strip — NO outer box, strictly fine horizontal lines above & below */
 .wp-cal-summary-strip {
-  background: linear-gradient(180deg, rgba(11, 26, 46, 0.88) 0%, rgba(7, 18, 34, 0.94) 100%);
+  position: relative;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(16, 38, 66, 0.34) 18%,
+    rgba(20, 46, 78, 0.44) 50%,
+    rgba(16, 38, 66, 0.34) 82%,
+    transparent 100%
+  );
   border-top: 1px solid rgba(197, 160, 89, 0.28);
   border-bottom: 1px solid rgba(197, 160, 89, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.05),
+    inset 0 -1px 0 rgba(0, 6, 18, 0.42);
 }
 
 .wp-cal-hairline-divider {
   width: 1px;
-  height: 16px;
-  background: linear-gradient(180deg, transparent 0%, rgba(197, 160, 89, 0.5) 50%, transparent 100%);
+  height: 22px;
+  background: linear-gradient(180deg, transparent 0%, rgba(210, 174, 102, 0.58) 50%, transparent 100%);
   flex-shrink: 0;
 }
 
-.wp-cal-month-hairline {
+.wp-cal-stats-divider {
+  width: 1px;
+  height: 18px;
+  background: linear-gradient(180deg, transparent 0%, rgba(210, 174, 102, 0.52) 50%, transparent 100%);
+  flex-shrink: 0;
+}
+
+/* Fine Tapered Champagne-Gold Rules Flanking the Centered Month Title */
+.wp-cal-month-hairline-left {
   flex: 1 1 auto;
   height: 1px;
-  max-width: 180px;
-  background: linear-gradient(90deg, transparent 0%, rgba(197, 160, 89, 0.48) 50%, transparent 100%);
+  max-width: 190px;
+  min-width: 44px;
+  background: linear-gradient(90deg, transparent 0%, rgba(214, 178, 104, 0.28) 38%, rgba(232, 198, 124, 0.82) 100%);
 }
 
+.wp-cal-month-hairline-right {
+  flex: 1 1 auto;
+  height: 1px;
+  max-width: 190px;
+  min-width: 44px;
+  background: linear-gradient(270deg, transparent 0%, rgba(214, 178, 104, 0.28) 38%, rgba(232, 198, 124, 0.82) 100%);
+}
+
+/* Compact Recessed Navy Housing for Day | Week | Month | Agenda */
 .wp-cal-matte-view-track {
-  background: linear-gradient(180deg, #0A182B 0%, #06101E 100%);
-  border: 1px solid rgba(197, 160, 89, 0.42);
+  background: linear-gradient(180deg, #0A1930 0%, #0E223D 55%, #071326 100%);
+  border: 1px solid rgba(140, 168, 206, 0.34);
+  border-top-color: rgba(196, 216, 242, 0.36);
   border-radius: 9px;
-  padding: 2px;
+  padding: 2.5px;
   box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.52),
-    inset 0 1px 3px rgba(0, 0, 0, 0.65);
+    0 5px 14px rgba(0, 4, 14, 0.72),
+    inset 0 1px 4px rgba(0, 4, 12, 0.75);
 }
 
-.wp-cal-matte-legend-strip {
-  background: rgba(8, 21, 39, 0.78);
-  border: 1px solid rgba(197, 160, 89, 0.24);
-  border-radius: 8px;
+/* Responsive Empty Calendar Row Floor (~88-98px on 1080p desktop, expanding freely for populated dates) */
+.wp-cal-month-grid-5 {
+  --wp-cal-row-min-h: clamp(82px, calc((100vh - 385px) / 5), 100px);
+}
+
+.wp-cal-month-grid-6 {
+  --wp-cal-row-min-h: clamp(74px, calc((100vh - 385px) / 6), 88px);
+}
+
+.wp-cal-month-cell-sized {
+  min-height: var(--wp-cal-row-min-h, 92px);
+}
+
+@media (max-width: 1024px) {
+  .wp-cal-month-grid-5,
+  .wp-cal-month-grid-6 {
+    --wp-cal-row-min-h: 82px;
+  }
 }

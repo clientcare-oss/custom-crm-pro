@@ -808,8 +808,27 @@ function WixDomainCard() {
 }
 
 export default function Integrations() {
+  const returnTo = (() => {
+    if (typeof window === "undefined") return null;
+    const raw = new URLSearchParams(window.location.search).get("returnTo");
+    return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : null;
+  })();
+
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
+      {returnTo && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-950/20 px-4 py-2.5 text-sm">
+          <span className="text-foreground">
+            Returned from <strong>Automation Factory</strong> to resolve a connection issue.
+          </span>
+          <Link href={returnTo}>
+            <Button variant="outline" size="sm" className="cursor-pointer">
+              ← Return to Automation Factory
+            </Button>
+          </Link>
+        </div>
+      )}
+
       <div className="flex items-center gap-3 mb-2">
         <Plug className="h-7 w-7 text-accent" />
         <div>

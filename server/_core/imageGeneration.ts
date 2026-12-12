@@ -17,9 +17,11 @@
  */
 import { storagePut } from "server/storage";
 import { ENV } from "./env";
+import { assertCloudFeaturePermitted } from "../services/aiPrivacy/enforcementEngine";
 
 export type GenerateImageOptions = {
   prompt: string;
+  companyId?: string;
   originalImages?: Array<{
     url?: string;
     b64Json?: string;
@@ -34,6 +36,12 @@ export type GenerateImageResponse = {
 export async function generateImage(
   options: GenerateImageOptions
 ): Promise<GenerateImageResponse> {
+  // Enforce centralized company AI policy before any external cloud image generation call
+  await assertCloudFeaturePermitted({
+    companyId: options.companyId,
+    featureId: "worksheet_drafting",
+    capability: "inference",
+  });
   if (!ENV.forgeApiUrl) {
     throw new Error("BUILT_IN_FORGE_API_URL is not configured");
   }

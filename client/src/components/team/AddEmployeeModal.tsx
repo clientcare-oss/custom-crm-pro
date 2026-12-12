@@ -15,22 +15,13 @@ import {
   Layers,
 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  WaypointField,
+  WaypointFormSection,
+  WaypointPrimaryAction,
+  WaypointSecondaryButton,
+  WaypointSelectionKeys,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import {
   EmployeeRecord,
   RoleId,
@@ -219,193 +210,255 @@ export default function AddEmployeeModal({
   ];
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) { resetForm(); onClose(); } }}>
-      <DialogContent className="max-w-2xl bg-[#000821] border border-blue-800 text-white rounded-3xl p-6 shadow-2xl">
-        <DialogHeader className="border-b border-blue-900/60 pb-4">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-lg font-bold text-white flex items-center gap-2">
-              <Crown className="w-5 h-5 text-amber-400" />
-              <span>Add New Team Member</span>
-            </DialogTitle>
-            <span className="text-xs font-mono font-bold text-amber-400">
-              Step {step} of 7
-            </span>
-          </div>
-
-          {/* Stepper Progress Bar */}
-          <div className="flex items-center justify-between gap-1 pt-3">
-            {STEPS.map((s) => {
-              const Icon = s.icon;
-              const isPast = step > s.num;
-              const isCurrent = step === s.num;
-              return (
-                <div key={s.num} className="flex-1 flex flex-col items-center gap-1">
-                  <div
-                    className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold transition-all ${
-                      isPast
-                        ? "bg-emerald-500 text-slate-950 font-black"
-                        : isCurrent
-                        ? "bg-amber-400 text-slate-950 font-black ring-2 ring-amber-400/40"
-                        : "bg-[#000d2b] border border-blue-900/60 text-slate-500"
-                    }`}
-                  >
-                    {isPast ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <Icon className="w-3.5 h-3.5" />}
-                  </div>
-                  <span className={`text-[10px] hidden sm:block ${isCurrent ? "text-amber-300 font-bold" : "text-slate-400"}`}>
-                    {s.label}
-                  </span>
+    <WaypointWindow
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) {
+          resetForm();
+          onClose();
+        }
+      }}
+      title="Add New Team Member"
+      description={`Onboarding step ${step} of 7 · ${STEPS[step - 1]?.label}`}
+      variant="medium"
+      surface="ivory"
+      showClip
+      usePlaceMarker
+      preventClose={isSubmitting}
+      data-testid="add-employee-window"
+      footerLeft={
+        <span>
+          Step {step} of 7 · {STEPS[step - 1]?.label}
+        </span>
+      }
+      footer={
+        <>
+          {step > 1 && (
+            <WaypointSecondaryButton onClick={handleBack} disabled={isSubmitting}>
+              <ChevronLeft className="w-4 h-4" />
+              <span>Back</span>
+            </WaypointSecondaryButton>
+          )}
+          {step < 7 ? (
+            <WaypointPrimaryAction onClick={handleNext}>
+              <span>Continue</span>
+              <ChevronRight className="w-4 h-4" />
+            </WaypointPrimaryAction>
+          ) : (
+            <WaypointPrimaryAction
+              isPending={isSubmitting}
+              pendingLabel="Sending invitation..."
+              onClick={handleComplete}
+            >
+              <Check className="w-4 h-4 stroke-[2.5]" />
+              <span>Create employee &amp; send invite</span>
+            </WaypointPrimaryAction>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-6">
+        {/* Compact Stepper Progress Rail on Ivory Document */}
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#101A30]/15">
+          {STEPS.map((s) => {
+            const Icon = s.icon;
+            const isPast = step > s.num;
+            const isCurrent = step === s.num;
+            return (
+              <div key={s.num} className="flex-1 flex flex-col items-center gap-1.5">
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all ${
+                    isPast
+                      ? "bg-emerald-700 text-white shadow-xs"
+                      : isCurrent
+                        ? "bg-[#122B47] text-[#F6DF9D] border border-[#C5A059] shadow-sm"
+                        : "bg-[#EFE6D6] border border-[#101A30]/20 text-[#5B677C]"
+                  }`}
+                >
+                  {isPast ? (
+                    <Check className="w-4 h-4 stroke-[2.75]" />
+                  ) : (
+                    <Icon className="w-4 h-4" />
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        </DialogHeader>
+                <span
+                  className={`text-[11px] hidden sm:block ${
+                    isCurrent ? "text-[#101A30] font-bold" : "text-[#5B677C] font-medium"
+                  }`}
+                >
+                  {s.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
 
-        {/* Form Body Steps */}
-        <div className="py-4 text-xs">
-          {/* Step 1: Person */}
-          {step === 1 && (
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <Label className="text-xs text-white">Full Legal Name *</Label>
-                <Input
+        {/* Step 1: Person */}
+        {step === 1 && (
+          <WaypointFormSection sectionId="emp-person" heading="Personal details" showExtendingRule>
+            <div data-waypoint-row="emp-names" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <WaypointField label="Full legal name" htmlFor="emp-name" required>
+                <input
+                  id="emp-name"
+                  type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Rachel Adams"
-                  className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
+                  placeholder="Full legal name"
+                  className="wp-input"
                   autoFocus
                 />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs text-white">Preferred Name (optional)</Label>
-                <Input
+              </WaypointField>
+              <WaypointField label="Preferred name (optional)" htmlFor="emp-pref">
+                <input
+                  id="emp-pref"
+                  type="text"
                   value={preferredName}
                   onChange={(e) => setPreferredName(e.target.value)}
-                  placeholder="e.g. Rachel"
-                  className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
+                  placeholder="Preferred name"
+                  className="wp-input"
                 />
-              </div>
+              </WaypointField>
+            </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs text-white">Work Email Address *</Label>
-                <Input
+            <div data-waypoint-row="emp-contact" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <WaypointField label="Work email address" htmlFor="emp-email" required>
+                <input
+                  id="emp-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="rachel.adams@waypointadvocates.com"
-                  className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
+                  placeholder="name@waypointadvocates.com"
+                  className="wp-input"
                 />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs text-white">Work / Mobile Phone</Label>
-                <Input
+              </WaypointField>
+              <WaypointField label="Work / mobile phone" htmlFor="emp-phone">
+                <input
+                  id="emp-phone"
+                  type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="(404) 555-0155"
-                  className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
+                  className="wp-input"
                 />
-              </div>
+              </WaypointField>
             </div>
-          )}
+          </WaypointFormSection>
+        )}
 
-          {/* Step 2: Employment */}
-          {step === 2 && (
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <Label className="text-xs text-white">Job Title *</Label>
-                <Input
+        {/* Step 2: Employment */}
+        {step === 2 && (
+          <WaypointFormSection sectionId="emp-job" heading="Employment details" showExtendingRule>
+            <div data-waypoint-row="emp-title">
+              <WaypointField label="Job title" htmlFor="emp-title" required>
+                <input
+                  id="emp-title"
+                  type="text"
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
-                  placeholder="e.g. Education Advocate, Intake Specialist"
-                  className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
+                  placeholder="e.g. Special Education Advocate, Intake Specialist"
+                  className="wp-input"
                   autoFocus
                 />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs text-white">Employment Type</Label>
-                <Select value={employmentType} onValueChange={(v) => setEmploymentType(v as any)}>
-                  <SelectTrigger className="bg-[#000d2b] border-blue-900/60 text-xs text-white h-9 rounded-xl">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#000821] border border-blue-800 text-white text-xs">
-                    <SelectItem value="Full-Time">Full-Time Employee</SelectItem>
-                    <SelectItem value="Part-Time">Part-Time Employee</SelectItem>
-                    <SelectItem value="Contractor">Independent Contractor (1099)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs text-white">Start Date</Label>
-                  <Input
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs text-white">Manager / Supervisor</Label>
-                  <Input
-                    value={manager}
-                    onChange={(e) => setManager(e.target.value)}
-                    className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
-                  />
-                </div>
-              </div>
+              </WaypointField>
             </div>
-          )}
 
-          {/* Step 3: Role */}
-          {step === 3 && (
-            <div className="space-y-3">
-              <Label className="text-xs text-white font-bold">Select Primary Role</Label>
-              <div className="grid grid-cols-2 gap-2.5">
-                {Object.values(ROLE_DEFINITIONS).map((r) => {
-                  const isSelected = primaryRole === r.id;
-                  const Icon = r.icon;
-                  return (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setPrimaryRole(r.id)}
-                      className={`p-3 rounded-xl border flex items-center gap-3 text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? "border-amber-400 bg-amber-400/10 ring-1 ring-amber-400"
-                          : "border-blue-900/50 bg-[#000d2b] hover:border-blue-800"
-                      }`}
-                    >
-                      <div className={`p-2 rounded-lg ${r.badgeClass}`}>
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="font-bold text-white text-xs">{r.label}</div>
-                        <div className="text-[10px] text-slate-400 line-clamp-1">{r.description}</div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+            <div data-waypoint-row="emp-type">
+              <span className="wp-field-label" id="emp-type-label">
+                Employment type
+              </span>
+              <WaypointSelectionKeys
+                ariaLabelledBy="emp-type-label"
+                value={employmentType}
+                onChange={(v) => setEmploymentType(v as "Full-Time" | "Part-Time" | "Contractor")}
+                options={[
+                  { label: "Full-Time", value: "Full-Time" },
+                  { label: "Part-Time", value: "Part-Time" },
+                  { label: "Contractor", value: "Contractor" },
+                ]}
+              />
             </div>
-          )}
 
-          {/* Step 4: Access */}
-          {step === 4 && (
-            <div className="space-y-4">
-              <div className="p-4 rounded-xl border border-blue-900/50 bg-[#000d2b] space-y-2">
+            <div data-waypoint-row="emp-start" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <WaypointField label="Start date" htmlFor="emp-start-date">
+                <input
+                  id="emp-start-date"
+                  type="text"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="wp-input"
+                />
+              </WaypointField>
+              <WaypointField label="Manager / supervisor" htmlFor="emp-mgr">
+                <input
+                  id="emp-mgr"
+                  type="text"
+                  value={manager}
+                  onChange={(e) => setManager(e.target.value)}
+                  className="wp-input"
+                />
+              </WaypointField>
+            </div>
+          </WaypointFormSection>
+        )}
+
+        {/* Step 3: Role */}
+        {step === 3 && (
+          <WaypointFormSection sectionId="emp-role" heading="Select primary role" showExtendingRule>
+            <div data-waypoint-row="emp-role-grid" className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {Object.values(ROLE_DEFINITIONS).map((r) => {
+                const isSelected = primaryRole === r.id;
+                const Icon = r.icon;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setPrimaryRole(r.id)}
+                    className={`p-3.5 rounded-xl border flex items-center gap-3 text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? "border-[#C5A059] bg-[#122B47] text-[#FFF4D4] shadow-md"
+                        : "border-[#101A30]/20 bg-[#FCFAF6] text-[#101A30] hover:border-[#122B47]/50"
+                    }`}
+                  >
+                    <div className={`p-2 rounded-lg shrink-0 ${r.badgeClass}`}>
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm">{r.label}</div>
+                      <div
+                        className={`text-xs line-clamp-1 ${
+                          isSelected ? "text-[#C8D4E6]" : "text-[#4B5870]"
+                        }`}
+                      >
+                        {r.description}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </WaypointFormSection>
+        )}
+
+        {/* Step 4: Access */}
+        {step === 4 && (
+          <WaypointFormSection sectionId="emp-access" heading="Default permissions" showExtendingRule>
+            <div data-waypoint-row="emp-perms" className="space-y-4">
+              <div className="wp-repeatable-card space-y-2">
                 <div className="flex items-center gap-2">
-                  <Key className="w-4 h-4 text-emerald-400" />
-                  <span className="font-bold text-white text-xs">Role-Default Permissions</span>
+                  <Key className="w-4 h-4 text-emerald-700" />
+                  <span className="font-bold text-[#101A30] text-sm">
+                    Role-Default Permissions
+                  </span>
                 </div>
-                <p className="text-[11px] text-blue-200/80 leading-relaxed">
-                  Permissions will automatically inherit from the <strong>{ROLE_DEFINITIONS[primaryRole]?.label}</strong> role. You can customize granular overrides or individual module access at any time in their profile.
+                <p className="text-sm text-[#394761] leading-relaxed">
+                  Permissions will automatically inherit from the{" "}
+                  <strong>{ROLE_DEFINITIONS[primaryRole]?.label}</strong> role. You can customize
+                  granular overrides or individual module access at any time in their profile.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-blue-900/40 bg-[#000a26] text-[11px] text-slate-400 space-y-1">
-                <span className="font-semibold text-white">Default Module Grants:</span>
+              <div className="rounded-lg border border-[#101A30]/15 bg-[#FCFAF6] p-4 text-sm text-[#394761] space-y-1">
+                <span className="font-bold text-[#101A30]">Default Module Grants:</span>
                 <p>
                   {ROLE_DEFINITIONS[primaryRole]?.defaultModules.includes("all")
                     ? "Full CRM access across all operational modules."
@@ -413,144 +466,111 @@ export default function AddEmployeeModal({
                 </p>
               </div>
             </div>
-          )}
+          </WaypointFormSection>
+        )}
 
-          {/* Step 5: Schedule */}
-          {step === 5 && (
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <Label className="text-xs text-white">Standard Working Hours Summary</Label>
-                <Input
+        {/* Step 5: Schedule */}
+        {step === 5 && (
+          <WaypointFormSection sectionId="emp-schedule" heading="Standard schedule" showExtendingRule>
+            <div data-waypoint-row="emp-hours" className="space-y-3">
+              <WaypointField label="Standard working hours summary" htmlFor="emp-hours-input">
+                <input
+                  id="emp-hours-input"
+                  type="text"
                   value={scheduleSummary}
                   onChange={(e) => setScheduleSummary(e.target.value)}
                   placeholder="e.g. Mon–Fri 9:00 AM – 4:00 PM"
-                  className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
+                  className="wp-input"
                 />
-              </div>
-
-              <p className="text-[11px] text-slate-400">
-                Detailed day-by-day availability slots can be fine-tuned in the Schedule tab or modified directly by the employee in Crew Quarters → My Availability.
+              </WaypointField>
+              <p className="text-xs text-[#4B5870]">
+                Detailed day-by-day availability slots can be fine-tuned in the Schedule tab or
+                modified directly by the employee in Crew Quarters → My Availability.
               </p>
             </div>
-          )}
+          </WaypointFormSection>
+        )}
 
-          {/* Step 6: Pay */}
-          {step === 6 && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs text-white">Pay Type</Label>
-                  <Select value={payType} onValueChange={(v) => setPayType(v as any)}>
-                    <SelectTrigger className="bg-[#000d2b] border-blue-900/60 text-xs text-white h-9 rounded-xl">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#000821] border border-blue-800 text-white text-xs">
-                      <SelectItem value="Salary">Annual Salary</SelectItem>
-                      <SelectItem value="Hourly">Hourly Rate</SelectItem>
-                      <SelectItem value="Contractor">Contractor Rate</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+        {/* Step 6: Pay */}
+        {step === 6 && (
+          <WaypointFormSection sectionId="emp-pay" heading="Compensation" showExtendingRule>
+            <div data-waypoint-row="emp-pay-type" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <WaypointField label="Pay type" htmlFor="emp-pay-select">
+                <select
+                  id="emp-pay-select"
+                  value={payType}
+                  onChange={(e) => setPayType(e.target.value as any)}
+                  className="wp-select"
+                >
+                  <option value="Salary">Annual Salary</option>
+                  <option value="Hourly">Hourly Rate</option>
+                  <option value="Contractor">Contractor Rate</option>
+                </select>
+              </WaypointField>
 
-                <div className="space-y-1">
-                  <Label className="text-xs text-white">Compensation Amount</Label>
-                  <Input
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="$75,000 / yr or $32.00 / hr"
-                    className="bg-[#000d2b] border-blue-900/60 text-white text-xs h-9 rounded-xl"
-                  />
-                </div>
+              <WaypointField label="Compensation amount" htmlFor="emp-amount">
+                <input
+                  id="emp-amount"
+                  type="text"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="$75,000 / yr or $32.00 / hr"
+                  className="wp-input"
+                />
+              </WaypointField>
+            </div>
+
+            <div data-waypoint-row="emp-pay-freq">
+              <WaypointField label="Disbursement frequency" htmlFor="emp-freq">
+                <select
+                  id="emp-freq"
+                  value={frequency}
+                  onChange={(e) => setFrequency(e.target.value as any)}
+                  className="wp-select"
+                >
+                  <option value="Semi-Monthly">Semi-Monthly (1st &amp; 15th)</option>
+                  <option value="Bi-Weekly">Bi-Weekly (26 Paychecks)</option>
+                  <option value="Monthly">Monthly</option>
+                </select>
+              </WaypointField>
+            </div>
+          </WaypointFormSection>
+        )}
+
+        {/* Step 7: Invite */}
+        {step === 7 && (
+          <div data-waypoint-row="emp-invite" className="space-y-5 text-center py-3">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-700/15 border border-emerald-700/35 text-emerald-700 flex items-center justify-center mx-auto">
+              <Send className="w-6 h-6" />
+            </div>
+
+            <div className="space-y-1">
+              <h4 className="wp-doc-section-heading text-2xl">Ready to onboard {name}</h4>
+              <p className="text-sm text-[#394761] max-w-md mx-auto">
+                A new employee profile will be generated and connected to Crew Quarters, Calendar,
+                and the employee directory.
+              </p>
+            </div>
+
+            <div className="wp-repeatable-card text-left text-sm space-y-2 max-w-md mx-auto">
+              <div className="flex justify-between">
+                <span className="text-[#4B5870]">Role:</span>
+                <span className="font-bold text-[#101A30]">
+                  {ROLE_DEFINITIONS[primaryRole]?.label}
+                </span>
               </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs text-white">Disbursement Frequency</Label>
-                <Select value={frequency} onValueChange={(v) => setFrequency(v as any)}>
-                  <SelectTrigger className="bg-[#000d2b] border-blue-900/60 text-xs text-white h-9 rounded-xl">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#000821] border border-blue-800 text-white text-xs">
-                    <SelectItem value="Semi-Monthly">Semi-Monthly (1st &amp; 15th)</SelectItem>
-                    <SelectItem value="Bi-Weekly">Bi-Weekly (26 Paychecks)</SelectItem>
-                    <SelectItem value="Monthly">Monthly</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="flex justify-between">
+                <span className="text-[#4B5870]">Email:</span>
+                <span className="font-mono text-[#122B47]">{email}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#4B5870]">Pay:</span>
+                <span className="font-mono font-semibold text-emerald-800">{amount}</span>
               </div>
             </div>
-          )}
-
-          {/* Step 7: Invite */}
-          {step === 7 && (
-            <div className="space-y-4 text-center py-4">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">
-                <Send className="w-6 h-6" />
-              </div>
-
-              <div className="space-y-1">
-                <h4 className="text-base font-bold text-white">Ready to Onboard {name}!</h4>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  A new employee profile will be generated and connected to Crew Quarters, Calendar, and the employee directory.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-blue-900/50 bg-[#000d2b] text-left text-xs space-y-1 max-w-md mx-auto">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Role:</span>
-                  <span className="font-bold text-white">{ROLE_DEFINITIONS[primaryRole]?.label}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Email:</span>
-                  <span className="font-mono text-blue-300">{email}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Pay:</span>
-                  <span className="font-mono text-emerald-400">{amount}</span>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Footer Buttons */}
-        <DialogFooter className="border-t border-blue-900/60 pt-4 flex items-center justify-between">
-          {step > 1 ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleBack}
-              className="text-xs border-blue-800 text-blue-200 hover:text-white rounded-xl h-8 px-3 cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 mr-1" />
-              <span>Back</span>
-            </Button>
-          ) : (
-            <div />
-          )}
-
-          {step < 7 ? (
-            <Button
-              type="button"
-              onClick={handleNext}
-              className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs rounded-xl h-8 px-4 cursor-pointer"
-            >
-              <span>Continue</span>
-              <ChevronRight className="w-3.5 h-3.5 ml-1" />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              disabled={isSubmitting}
-              onClick={handleComplete}
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl h-8 px-5 cursor-pointer shadow-lg disabled:opacity-50"
-            >
-              <Check className="w-4 h-4 mr-1 stroke-[3]" />
-              <span>
-                {isSubmitting ? "Sending Invitation…" : "Create Employee & Send Invitation"}
-              </span>
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </div>
+        )}
+      </div>
+    </WaypointWindow>
   );
 }

@@ -1,0 +1,530 @@
+/**
+ * AI & Data Privacy Routing Room — 4K Waypoint Realism Stylesheet
+ * Page ID: PG-024-AIP (/settings/ai-privacy)
+ *
+ * Palette:
+ *  - Deep Foundation: #000820
+ *  - Visible Navy Work Surface: #122B47 / #0A1B33
+ *  - Raised Champagne Gold: #F5E0A6 / #DFBE77 / #C5A059
+ *  - Warm Ivory Reading Surface: #FBF6E9 -> #F3E9D2 (smooth, legible, zero noisy texture)
+ *  - Routing Signal Cyan: #4FD1FF (restrained active selection & conduit trace)
+ */
+
+.ai-routing-room-viewport {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+  background-color: #000820;
+  color: #f3ead6;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.ai-routing-room-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: #000820;
+  background-image:
+    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(6, 17, 36, 0.42) 0%, rgba(0, 8, 32, 0.72) 100%),
+    url("/images/ai-privacy/routing-room-backdrop-4k.jpg");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.ai-routing-room-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1580px;
+  margin: 0 auto;
+  padding: 12px clamp(16px, 5.2vw, 96px) 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Raised Champagne-Gold Serif Title */
+.ai-routing-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(1.75rem, 2.5vw, 2.4rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.08;
+  background: linear-gradient(180deg, #fff3cf 0%, #ebd08c 52%, #b98f3f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+}
+
+.ai-routing-title-rule {
+  height: 1.5px;
+  width: 100%;
+  margin-top: 4px;
+  background: linear-gradient(
+    90deg,
+    #e8cb84 0%,
+    rgba(212, 176, 98, 0.75) 68%,
+    rgba(212, 176, 98, 0) 100%
+  );
+}
+
+/* Executive Brushed-Brass Surfaces */
+.ai-brass-btn {
+  background: linear-gradient(180deg, #f1d99c 0%, #d4ae5e 48%, #ac8234 100%);
+  color: #071428;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
+  border: 1px solid #f7e4b2;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 251, 235, 0.75),
+    inset 0 -1px 2px rgba(74, 48, 8, 0.45);
+  transition: transform 140ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+
+.ai-brass-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.75),
+    0 0 14px rgba(235, 208, 140, 0.25),
+    inset 0 1px 0 rgba(255, 251, 235, 0.9);
+}
+
+.ai-brass-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ai-brass-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ai-navy-btn {
+  background: linear-gradient(180deg, #132c4c 0%, #09182e 100%);
+  color: #f3ead6;
+  border: 1px solid rgba(197, 160, 89, 0.55);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 240, 200, 0.12);
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.ai-navy-btn:hover:not(:disabled) {
+  border-color: rgba(235, 208, 140, 0.88);
+  background: linear-gradient(180deg, #1a3a61 0%, #0d213d 100%);
+  color: #fff8e8;
+}
+
+/* Status Pill (Local Worker Online / Offline / Paused) */
+.ai-worker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  background: rgba(5, 22, 24, 0.88);
+  border: 1px solid rgba(64, 196, 118, 0.5);
+  box-shadow:
+    0 3px 12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(130, 255, 175, 0.14);
+  color: #e9f7ee;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.ai-worker-pill[data-state="offline"] {
+  background: rgba(28, 16, 16, 0.9);
+  border-color: rgba(239, 108, 87, 0.55);
+  color: #fde6e1;
+}
+
+.ai-worker-pill[data-state="paused"] {
+  background: rgba(34, 24, 8, 0.92);
+  border-color: rgba(235, 186, 72, 0.62);
+  color: #fff2cf;
+}
+
+.ai-worker-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #b8ffd2 0%, #39e57b 45%, #127d3b 100%);
+  box-shadow: 0 0 10px rgba(57, 229, 123, 0.9), 0 0 3px #b8ffd2;
+}
+
+.ai-worker-pill[data-state="offline"] .ai-worker-led {
+  background: radial-gradient(circle at 35% 35%, #ffc7be 0%, #ef5a43 50%, #7d1b0f 100%);
+  box-shadow: 0 0 9px rgba(239, 90, 67, 0.85);
+}
+
+.ai-worker-pill[data-state="paused"] .ai-worker-led {
+  background: radial-gradient(circle at 35% 35%, #fff3b8 0%, #f0b429 50%, #8a5b08 100%);
+  box-shadow: 0 0 9px rgba(240, 180, 41, 0.85);
+}
+
+/* 3-Position Company Mode Bar */
+.ai-mode-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: linear-gradient(180deg, #061124 0%, #0a1b34 100%);
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  border-radius: 8px;
+  padding: 2px;
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.72),
+    inset 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+.ai-mode-segment {
+  position: relative;
+  padding: 9px 14px;
+  border-radius: 6px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: #e7dcc4;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all 220ms ease;
+  cursor: pointer;
+}
+
+.ai-mode-segment:hover:not([data-active="true"]) {
+  color: #fff6df;
+  background: rgba(255, 232, 179, 0.06);
+}
+
+.ai-mode-segment[data-active="true"] {
+  background: linear-gradient(180deg, #f3dc9f 0%, #d4ae5e 52%, #b08535 100%);
+  color: #071428;
+  font-weight: 700;
+  border-color: #fbe9bc;
+  box-shadow:
+    0 3px 12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 252, 236, 0.88);
+}
+
+/* Main Architectural Cabinet Bay */
+.ai-cabinet-bay {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(225px, 26%) minmax(280px, 33%) minmax(340px, 41%);
+  background:
+    radial-gradient(ellipse 30% 24% at 13% 0%, rgba(255, 210, 128, 0.16) 0%, transparent 72%),
+    radial-gradient(ellipse 30% 24% at 46% 0%, rgba(255, 210, 128, 0.14) 0%, transparent 72%),
+    radial-gradient(ellipse 35% 26% at 79% 0%, rgba(255, 206, 118, 0.22) 0%, transparent 74%),
+    linear-gradient(180deg, #07152a 0%, #0b1e39 55%, #071428 100%);
+  border: 1px solid rgba(197, 160, 89, 0.42);
+  border-radius: 6px;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(255, 236, 185, 0.12),
+    inset 0 12px 28px rgba(0, 0, 0, 0.48);
+  overflow: hidden;
+}
+
+.ai-cabinet-col {
+  position: relative;
+  padding: 16px 16px 14px;
+}
+
+.ai-cabinet-col + .ai-cabinet-col {
+  border-left: 1px solid rgba(197, 160, 89, 0.26);
+  box-shadow: inset 6px 0 14px rgba(0, 0, 0, 0.35);
+}
+
+.ai-section-heading {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.24rem;
+  font-weight: 600;
+  color: #f3e2b7;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+}
+
+.ai-section-rule {
+  height: 1px;
+  margin-top: 4px;
+  margin-bottom: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(223, 190, 119, 0.68) 0%,
+    rgba(223, 190, 119, 0.22) 72%,
+    transparent 100%
+  );
+}
+
+/* Feature Routing Bank Rows */
+.ai-feature-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5.5px 9px;
+  border-radius: 5px;
+  border: 1px solid rgba(197, 160, 89, 0.14);
+  background: rgba(6, 18, 36, 0.65);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+  cursor: pointer;
+}
+
+.ai-feature-row:hover {
+  background: rgba(18, 43, 71, 0.85);
+  border-color: rgba(197, 160, 89, 0.36);
+}
+
+.ai-feature-row[data-selected="true"] {
+  background: linear-gradient(90deg, rgba(16, 46, 78, 0.95) 0%, rgba(12, 37, 66, 0.98) 100%);
+  border: 1.5px solid #59d5ff;
+  box-shadow:
+    0 0 14px rgba(79, 209, 255, 0.42),
+    inset 0 0 10px rgba(79, 209, 255, 0.18);
+}
+
+.ai-feature-select {
+  appearance: none;
+  background: linear-gradient(180deg, #0d213d 0%, #071428 100%);
+  color: #f3ead6;
+  border: 1px solid rgba(197, 160, 89, 0.42);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 3px 24px 3px 8px;
+  min-width: 118px;
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+
+.ai-feature-select:hover,
+.ai-feature-select:focus {
+  border-color: #e6c67c;
+  outline: none;
+}
+
+/* Equipment Bay Shelf & Brass Nameplates */
+.ai-equipment-upper {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  align-items: end;
+  gap: 10px;
+  min-height: 236px;
+  padding: 12px 10px 4px 26px;
+  background:
+    radial-gradient(ellipse 46% 36% at 34% 6%, rgba(255, 212, 130, 0.28) 0%, transparent 72%),
+    radial-gradient(ellipse 42% 34% at 80% 6%, rgba(255, 212, 130, 0.24) 0%, transparent 72%);
+}
+
+.ai-shelf-divider {
+  height: 6px;
+  width: 100%;
+  background: linear-gradient(
+    180deg,
+    #f1d89c 0%,
+    #b68c3d 38%,
+    #4c3818 75%,
+    #061022 100%
+  );
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.72);
+}
+
+.ai-brass-plaque {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 108px;
+  padding: 3px 12px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ecd08a 0%, #c89d49 52%, #8e6722 100%);
+  border: 1px solid #f9e6b8;
+  color: #091628;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.79rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 250, 232, 0.8);
+}
+
+/* Satellite Dish Controlled Mechanical Motion */
+.ai-satellite-img {
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), filter 320ms ease, opacity 320ms ease;
+  transform-origin: 50% 68%;
+}
+
+.ai-satellite-img[data-active="true"] {
+  transform: rotate(-7deg) translateY(-2px);
+  filter: drop-shadow(0 0 16px rgba(235, 208, 140, 0.42)) brightness(1.08);
+  opacity: 1;
+}
+
+.ai-satellite-img[data-active="false"] {
+  transform: rotate(2deg);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.75)) brightness(0.84) saturate(0.75);
+  opacity: 0.85;
+}
+
+/* Local Processor Rack Glow */
+.ai-rack-img {
+  transition: filter 300ms ease, opacity 300ms ease;
+}
+
+.ai-rack-img[data-active="true"] {
+  filter: drop-shadow(0 0 18px rgba(79, 209, 255, 0.35)) brightness(1.06);
+}
+
+.ai-rack-img[data-active="false"] {
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.78)) brightness(0.82);
+}
+
+/* Lower Mechanical Brass Isolation Lever */
+.ai-lever-track {
+  position: relative;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #020813 0%, #081529 55%, #122644 100%);
+  border: 2px solid #b58d42;
+  box-shadow:
+    inset 0 4px 8px rgba(0, 0, 0, 0.92),
+    0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.ai-lever-handle {
+  position: absolute;
+  top: 50%;
+  width: 32px;
+  height: 62px;
+  transform: translate(-50%, -74%);
+  transition: left 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
+}
+
+/* Sloped Warm-Ivory Inspection Desk */
+.ai-inspection-desk-frame {
+  position: relative;
+  padding: 5px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #e5c67d 0%, #a57b30 45%, #5c4217 100%);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 248, 224, 0.85);
+}
+
+.ai-inspection-desk-clip {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 158px;
+  height: 18px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f7e4b2 0%, #cfa44e 42%, #8c641f 85%, #52380f 100%);
+  border: 1px solid #fff0c6;
+  box-shadow:
+    0 5px 10px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 240, 0.9);
+  z-index: 3;
+}
+
+.ai-inspection-desk-paper {
+  position: relative;
+  background: linear-gradient(180deg, #fcf8ec 0%, #f5ecda 68%, #ede0c5 100%);
+  color: #142238;
+  border-radius: 3px;
+  border: 1px solid rgba(112, 84, 34, 0.38);
+  padding: 16px 26px 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -8px 18px rgba(132, 102, 48, 0.14);
+}
+
+/* Bottom Footer Rail */
+.ai-routing-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #091930 0%, #040d1c 100%);
+  border: 1px solid rgba(197, 160, 89, 0.42);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(255, 236, 185, 0.12);
+}
+
+/* Mechanical Lower Diagnostics Drawer */
+.ai-diagnostics-drawer {
+  background: linear-gradient(180deg, #0b1f3b 0%, #051125 100%);
+  border: 1px solid rgba(197, 160, 89, 0.5);
+  border-radius: 8px;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 236, 185, 0.15);
+  overflow: hidden;
+  animation: aiDrawerSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes aiDrawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive Vertical Reorganization (zero horizontal page scrolling) */
+@media (max-width: 1120px) {
+  .ai-routing-room-stage {
+    padding: 12px 14px 24px;
+  }
+  .ai-cabinet-bay {
+    grid-template-columns: 1fr;
+  }
+  .ai-cabinet-col + .ai-cabinet-col {
+    border-left: none;
+    border-top: 1px solid rgba(197, 160, 89, 0.26);
+    box-shadow: none;
+  }
+  .ai-equipment-upper {
+    padding-left: 10px;
+  }
+}
+
+@media (max-width: 680px) {
+  .ai-mode-bar {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .ai-inspection-desk-paper {
+    padding: 18px 14px 14px;
+  }
+  .ai-routing-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-satellite-img,
+  .ai-rack-img,
+  .ai-lever-handle,
+  .ai-mode-segment,
+  .ai-feature-row,
+  .ai-diagnostics-drawer {
+    transition: none !important;
+    animation: none !important;
+  }
+}

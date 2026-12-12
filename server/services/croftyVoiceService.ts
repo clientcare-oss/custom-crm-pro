@@ -15,6 +15,9 @@
 
 import crypto from "crypto";
 import { getRreAiPolicyConfig } from "./aiGateway/policyStore";
+import { authorizeAiOperation } from "./aiPrivacy/enforcementEngine";
+import { recordAiUsageEvent } from "../db/aiPrivacyProvidersAndWorkers";
+import { DEFAULT_PLATFORM_COMPANY_ID } from "./aiPrivacy/orgAuth";
 import {
   buildCroftyClipId,
   DEFAULT_CUSTOMER_ID,
@@ -390,14 +393,43 @@ export async function synthesizeCroftyVoice(
     };
   }
 
-  // Fail-closed privacy guard: NEVER call external cloud TTS when local_only_ai is configured
-  const policy = await getRreAiPolicyConfig().catch(() => null);
-  if (policy?.aiRoutingMode === "local_only_ai") {
+  // Fail-closed privacy guard: check BOTH centralized multi-tenant policy AND legacy Scope A policy
+  // Never fall open on error!
+  let policyBlocked = false;
+  let resolvedPayer: "crm_platform" | "purchasing_company" | "company_provider_account" | "local_infrastructure" =
+    "crm_platform";
+  try {
+    const companyIdForAuth =
+      customerId && customerId !== DEFAULT_CUSTOMER_ID ? customerId : DEFAULT_PLATFORM_COMPANY_ID;
+    const legacyPolicy = await getRreAiPolicyConfig();
+    if (legacyPolicy?.aiRoutingMode === "local_only_ai") {
+      policyBlocked = true;
+    } else {
+      const decision = await authorizeAiOperation({
+        companyId: companyIdForAuth,
+        featureId: "voice_narration",
+        capability: "tts",
+        requestedTarget: "cloud",
+        actorRole: metering?.audience === "parent" ? "parent" : "staff",
+        surface: metering?.audience === "parent" ? "parent_portal" : "staff_crm",
+      });
+      if (!decision.allowed) {
+        policyBlocked = true;
+      } else {
+        resolvedPayer = decision.payer;
+      }
+    }
+  } catch {
+    // Fail closed if policy resolution itself fails
+    policyBlocked = true;
+  }
+
+  if (policyBlocked) {
     return {
       audioBase64: null,
       mimeType: null,
       provider: "local_only_blocked",
-      voiceLabel: "Local Browser Voice (Local-Only AI Policy)",
+      voiceLabel: "Local Browser Voice (Company AI Policy)",
       clipId,
       sourceKind: null,
       generationId: null,
@@ -504,6 +536,33 @@ export async function synthesizeCroftyVoice(
       // never fail speech delivery on telemetry write hiccup
     });
   }
+
+  // Record unified non-PII ledger entry for AI & Data Privacy usage / budget enforcement
+  await recordAiUsageEvent({
+    companyId: customerId && customerId !== DEFAULT_CUSTOMER_ID ? customerId : DEFAULT_PLATFORM_COMPANY_ID,
+    featureId: "voice_narration",
+    capability: "tts",
+    executionTarget: "cloud",
+    providerId:
+      synthesized.provider === "elevenlabs"
+        ? "elevenlabs"
+        : synthesized.provider === "openai_gpt4o_mini_tts"
+        ? "openai"
+        : "cloudflare_workers_ai",
+    model: synthesized.provider,
+    actorUserId: null,
+    actorRole: metering?.audience === "parent" ? "parent" : "staff",
+    surface: metering?.audience === "parent" ? "parent_portal" : "staff_crm",
+    status: "succeeded",
+    blockReason: null,
+    promptTokens: null,
+    completionTokens: null,
+    audioSeconds: Math.max(1, Math.round(metrics.estimatedDurationMs / 1000)),
+    estimatedCostCents: Math.max(0, Math.round(metrics.estimatedCostUsd * 100)),
+    costSource: metrics.creditsSource === "provider_reported" ? "verified_billing" : "estimated",
+    payer: resolvedPayer,
+    durationMs: metrics.estimatedDurationMs,
+  }).catch(() => {});
 
   return {
     audioBase64: synthesized.audioBase64,

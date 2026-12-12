@@ -1,245 +1,139 @@
 /**
  * client/src/components/ui/WaypointWindow.tsx
  *
- * Shared Waypoint Interactive Window primitives built directly on Radix Dialog:
- *  - Precision #000820 frame, matte #122B47 work surface, 4 brushed-gold corner caps
- *  - Anchored header with Communication-style champagne-gold serif title + flush rule + Close control
- *  - Optional recessed brass place marker body for multi-section forms
- *  - Anchored slim footer aligned to the exact right edge of the form fields above
- *  - Shallow brushed-brass press tab primary action with click/keyboard tactile response
- *  - Size presets matched to each job: compact, confirm, form, wide, reader
+ * Waypoint Document Holder — Shared CRM Interactive Window System.
+ *
+ * Three-row physical layout (never overlaps content):
+ *  1. Raised midnight-navy header assembly + champagne-gold serif title + Close x
+ *  2. Optional centered 4K brass spring clip + recessed left row-tracking rail + illuminated ivory sheet
+ *  3. Permanent midnight-navy lower action ledge + emerald completion lens + brushed champagne-gold CTA
+ *
+ * Variants (Section 16):
+ *  - large   (alias: size="form")    — 1560–1620px (max 90vw, 94dvh), full clip + row tracker + ivory doc
+ *  - medium  (alias: size="wide")    — 960–1080px, clip + ivory doc + action ledge
+ *  - small   (alias: size="compact") — 520–620px, simplified navy holder + ivory working surface
+ *  - confirm (alias: size="confirm") — 480–560px, clean restrained navy decision window (no oversized clip/track)
+ *  - reader  (alias: size="reader")  — 1220–1440px expandable document/worksheet reader
  */
 
-import React, { useState } from "react";
-import { Loader2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogTitle,
 } from "@/components/ui/dialog";
-import { WaypointMarkerBody } from "@/components/ui/WaypointPlaceMarker";
+import { WaypointSectionTracker } from "@/components/ui/WaypointPlaceMarker";
+import {
+  WaypointPositionIndicator,
+  useWaypointPositionTracker,
+  type WaypointPositionIndicatorProps,
+  type WaypointPositionIndicatorSize,
+  type WaypointPositionTrackingMode,
+} from "@/components/ui/WaypointPositionIndicator";
+import {
+  WaypointActionLedge,
+  WaypointBrassButton,
+  WaypointCornerCaps,
+  WaypointDialogHeader,
+  WaypointDocumentClip,
+  WaypointDocumentSurface,
+  WaypointField,
+  WaypointFormSection,
+  WaypointPrimaryAction,
+  WaypointRepeatableDocument,
+  WaypointSecondaryButton,
+  WaypointSelectionKeys,
+  WaypointWindowTitle,
+  type WaypointBrassButtonProps,
+  type WaypointHolderVariant,
+  type WaypointSelectionOption,
+} from "@/components/ui/WaypointDocumentPrimitives";
 import { cn } from "@/lib/utils";
+
+export {
+  WaypointActionLedge,
+  WaypointBrassButton,
+  WaypointCornerCaps,
+  WaypointDialogHeader,
+  WaypointDocumentClip,
+  WaypointDocumentSurface,
+  WaypointField,
+  WaypointFormSection,
+  WaypointPositionIndicator,
+  WaypointPrimaryAction,
+  WaypointRepeatableDocument,
+  WaypointSecondaryButton,
+  WaypointSelectionKeys,
+  WaypointWindowTitle,
+  useWaypointPositionTracker,
+  type WaypointBrassButtonProps,
+  type WaypointHolderVariant,
+  type WaypointPositionIndicatorProps,
+  type WaypointPositionIndicatorSize,
+  type WaypointPositionTrackingMode,
+  type WaypointSelectionOption,
+};
 
 export type WaypointWindowSize = "compact" | "confirm" | "form" | "wide" | "reader";
 
-const SIZE_CLASSES: Record<WaypointWindowSize, string> = {
-  compact: "sm:max-w-[440px]",
-  confirm: "sm:max-w-[480px]",
-  form: "sm:max-w-[920px]",
-  wide: "sm:max-w-[1060px]",
-  reader: "sm:max-w-[1160px] h-[min(90dvh,880px)]",
+function resolveVariant(
+  variant?: WaypointHolderVariant,
+  size?: WaypointWindowSize
+): WaypointHolderVariant {
+  if (variant) return variant;
+  switch (size) {
+    case "confirm":
+      return "confirm";
+    case "compact":
+      return "small";
+    case "wide":
+      return "medium";
+    case "reader":
+      return "reader";
+    case "form":
+    default:
+      return "large";
+  }
+}
+
+const VARIANT_SIZE_CLASSES: Record<WaypointHolderVariant, string> = {
+  large: "sm:max-w-[min(1580px,90vw)] max-h-[94dvh]",
+  medium: "sm:max-w-[min(1020px,92vw)] max-h-[92dvh]",
+  small: "sm:max-w-[min(600px,92vw)] max-h-[90dvh]",
+  confirm: "sm:max-w-[min(540px,92vw)] max-h-[88dvh]",
+  reader: "sm:max-w-[min(1440px,94vw)] h-[min(92dvh,920px)] max-h-[94dvh]",
 };
-
-/** Four small machined brushed-gold corner brackets hugging the outer frame corners. */
-export function WaypointCornerCaps() {
-  return (
-    <>
-      {/* Top-Left */}
-      <svg
-        className="wp-corner-cap top-0 left-0"
-        viewBox="0 0 18 18"
-        fill="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="wpCapTL" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#FFF2C8" />
-            <stop offset="48%" stopColor="#D4AE5E" />
-            <stop offset="100%" stopColor="#8C6725" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0 15V6C0 2.686 2.686 0 6 0h9v2.75H6.4C4.4 2.75 2.75 4.4 2.75 6.4V15H0z"
-          fill="url(#wpCapTL)"
-        />
-      </svg>
-
-      {/* Top-Right */}
-      <svg
-        className="wp-corner-cap top-0 right-0"
-        viewBox="0 0 18 18"
-        fill="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="wpCapTR" x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FFF2C8" />
-            <stop offset="48%" stopColor="#D4AE5E" />
-            <stop offset="100%" stopColor="#8C6725" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M18 15V6c0-3.314-2.686-6-6-6H3v2.75h8.6c2 0 3.65 1.65 3.65 3.65V15H18z"
-          fill="url(#wpCapTR)"
-        />
-      </svg>
-
-      {/* Bottom-Left */}
-      <svg
-        className="wp-corner-cap bottom-0 left-0"
-        viewBox="0 0 18 18"
-        fill="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="wpCapBL" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor="#FFF2C8" />
-            <stop offset="48%" stopColor="#D4AE5E" />
-            <stop offset="100%" stopColor="#8C6725" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0 3v9c0 3.314 2.686 6 6 6h9v-2.75H6.4c-2 0-3.65-1.65-3.65-3.65V3H0z"
-          fill="url(#wpCapBL)"
-        />
-      </svg>
-
-      {/* Bottom-Right */}
-      <svg
-        className="wp-corner-cap bottom-0 right-0"
-        viewBox="0 0 18 18"
-        fill="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="wpCapBR" x1="1" y1="1" x2="0" y2="0">
-            <stop offset="0%" stopColor="#FFF2C8" />
-            <stop offset="48%" stopColor="#D4AE5E" />
-            <stop offset="100%" stopColor="#8C6725" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M18 3v9c0 3.314-2.686 6-6 6H3v-2.75h8.6c2 0 3.65-1.65 3.65-3.65V3H18z"
-          fill="url(#wpCapBR)"
-        />
-      </svg>
-    </>
-  );
-}
-
-/** Gently raised champagne-gold serif title with fine underline ending at exact title edge. */
-export function WaypointWindowTitle({
-  children,
-  size = "default",
-  className,
-}: {
-  children: React.ReactNode;
-  size?: "default" | "sm";
-  className?: string;
-}) {
-  return (
-    <span className={cn("wp-window-title-lockup", className)}>
-      <span
-        className={cn(
-          "wp-window-title",
-          size === "sm" && "wp-window-title--sm"
-        )}
-      >
-        {children}
-      </span>
-      <span className="wp-window-title-rule" aria-hidden="true" />
-    </span>
-  );
-}
-
-export interface WaypointBrassButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  isPending?: boolean;
-  pendingLabel?: string;
-  tone?: "brass" | "destructive";
-}
-
-/** Shallow brushed-brass engraved press tab button with click & keyboard press feedback. */
-export const WaypointBrassButton = React.forwardRef<
-  HTMLButtonElement,
-  WaypointBrassButtonProps
->(function WaypointBrassButton(
-  {
-    children,
-    isPending = false,
-    pendingLabel,
-    tone = "brass",
-    disabled,
-    onKeyDown,
-    onKeyUp,
-    onBlur,
-    className,
-    type = "button",
-    ...props
-  },
-  ref
-) {
-  const [keyPressed, setKeyPressed] = useState(false);
-
-  return (
-    <button
-      ref={ref}
-      type={type}
-      disabled={disabled || isPending}
-      aria-busy={isPending || undefined}
-      data-pressed={keyPressed ? "true" : undefined}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && !disabled && !isPending) {
-          setKeyPressed(true);
-        }
-        onKeyDown?.(e);
-      }}
-      onKeyUp={(e) => {
-        if (keyPressed) setKeyPressed(false);
-        onKeyUp?.(e);
-      }}
-      onBlur={(e) => {
-        if (keyPressed) setKeyPressed(false);
-        onBlur?.(e);
-      }}
-      className={cn(
-        "wp-brass-press-btn",
-        tone === "destructive" && "wp-brass-press-btn--destructive",
-        className
-      )}
-      {...props}
-    >
-      {isPending ? (
-        <>
-          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-          <span>{pendingLabel || children}</span>
-        </>
-      ) : (
-        children
-      )}
-    </button>
-  );
-});
-
-export const WaypointSecondaryButton = React.forwardRef<
-  HTMLButtonElement,
-  React.ButtonHTMLAttributes<HTMLButtonElement>
->(function WaypointSecondaryButton({ className, type = "button", ...props }, ref) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      className={cn("wp-window-close-btn", className)}
-      {...props}
-    />
-  );
-});
 
 export interface WaypointWindowProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: React.ReactNode;
   description?: React.ReactNode;
+  /** Semantic Document Holder variant (preferred for new & migrated windows). */
+  variant?: WaypointHolderVariant;
+  /** Backwards-compatible size prop mapped to Document Holder variants. */
   size?: WaypointWindowSize;
-  /** Enable the recessed left vertical track and sliding brass place marker. */
+  /**
+   * Working surface treatment:
+   *  - "ivory" (default for large/medium/small/reader): illuminated smooth warm-ivory paper (#F4ECDE)
+   *  - "navy"  (default for confirm, or explicit dark-content compatibility): matte navy holder interior
+   */
+  surface?: "ivory" | "navy";
+  /** Show centered 4K brushed-brass spring clip straddling header & ivory paper. */
+  showClip?: boolean;
+  /** Enable the recessed left vertical track and sliding 4K row-tracking brass pointer. */
   usePlaceMarker?: boolean;
   /** Temporarily hide the brass place marker (e.g. confirmation state after saving). */
   hidePlaceMarker?: boolean;
-  /** Optional header actions rendered beside the Close button. */
+  /** Optional header actions rendered beside the Close x button. */
   headerActions?: React.ReactNode;
-  /** Optional anchored slim footer aligned with form fields above. */
+  /** Supporting left-side content on the permanent midnight-navy lower action ledge (e.g. "* Required fields"). */
+  footerLeft?: React.ReactNode;
+  /** Right-side action buttons on the permanent lower action ledge. */
   footer?: React.ReactNode;
+  /** Confirmed server-side completion animation state (Section 15). */
+  completionState?: "idle" | "saving" | "confirmed";
+  /** Text displayed beside the green jeweled lens during confirmed completion. */
+  confirmedText?: string;
   /** Prevent accidental dismissal while busy or submitting. */
   preventClose?: boolean;
   /** Guard unsaved entries before closing when true. */
@@ -258,11 +152,17 @@ export function WaypointWindow({
   onOpenChange,
   title,
   description,
+  variant,
   size = "form",
+  surface,
+  showClip,
   usePlaceMarker = false,
   hidePlaceMarker = false,
   headerActions,
+  footerLeft,
   footer,
+  completionState = "idle",
+  confirmedText = "Saved",
   preventClose = false,
   hasUnsavedChanges = false,
   closeLabel = "Close",
@@ -273,9 +173,32 @@ export function WaypointWindow({
   children,
 }: WaypointWindowProps) {
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const [entering, setEntering] = useState(false);
+
+  const resolvedVariant = resolveVariant(variant, size);
+  const resolvedSurface: "ivory" | "navy" =
+    surface ?? (resolvedVariant === "confirm" ? "navy" : "ivory");
+  const resolvedShowClip =
+    showClip ??
+    (resolvedSurface === "ivory" &&
+      (resolvedVariant === "large" ||
+        resolvedVariant === "medium" ||
+        resolvedVariant === "reader"));
+
+  // Signature restrained opening interaction (~360ms, no delayed input availability)
+  useEffect(() => {
+    if (!open) {
+      setEntering(false);
+      setConfirmDiscardOpen(false);
+      return;
+    }
+    setEntering(true);
+    const t = window.setTimeout(() => setEntering(false), 420);
+    return () => window.clearTimeout(t);
+  }, [open]);
 
   const requestClose = () => {
-    if (preventClose) return;
+    if (preventClose || completionState === "confirmed") return;
     if (hasUnsavedChanges && !confirmDiscardOpen) {
       setConfirmDiscardOpen(true);
       return;
@@ -293,7 +216,24 @@ export function WaypointWindow({
     requestClose();
   };
 
-  const isCompactTitle = size === "compact" || size === "confirm";
+  const clipPhase: "entering" | "idle" | "releasing" =
+    completionState === "confirmed"
+      ? "releasing"
+      : entering
+        ? "entering"
+        : "idle";
+
+  const sheetPhase: "entering" | "idle" | "withdrawing" =
+    completionState === "confirmed"
+      ? "withdrawing"
+      : entering
+        ? "entering"
+        : "idle";
+
+  const isCompactCorners =
+    resolvedVariant === "confirm" || resolvedVariant === "small";
+
+  const hasFooterLedge = Boolean(footer || footerLeft || completionState === "confirmed");
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -301,11 +241,17 @@ export function WaypointWindow({
         showCloseButton={false}
         frameVariant="unstyled"
         data-testid={testId}
+        data-waypoint-variant={resolvedVariant}
+        data-waypoint-surface={resolvedSurface}
         onOpenAutoFocus={(e) => {
-          if (size === "form" || size === "wide" || usePlaceMarker) {
+          if (
+            resolvedVariant === "large" ||
+            resolvedVariant === "medium" ||
+            usePlaceMarker
+          ) {
             const contentEl = e.currentTarget as HTMLElement | null;
             const firstField = contentEl?.querySelector<HTMLElement>(
-              "[data-waypoint-section] input:not([disabled]):not([type='hidden']), [data-waypoint-section] textarea:not([disabled]), [data-waypoint-section] select:not([disabled]), form input:not([disabled]):not([type='hidden'])"
+              "[data-waypoint-row] input:not([disabled]):not([type='hidden']), [data-waypoint-section] input:not([disabled]):not([type='hidden']), [data-waypoint-section] textarea:not([disabled]), [data-waypoint-section] select:not([disabled]), form input:not([disabled]):not([type='hidden'])"
             );
             if (firstField) {
               e.preventDefault();
@@ -314,7 +260,7 @@ export function WaypointWindow({
           }
         }}
         onEscapeKeyDown={(e) => {
-          if (preventClose) {
+          if (preventClose || completionState === "confirmed") {
             e.preventDefault();
             return;
           }
@@ -324,7 +270,7 @@ export function WaypointWindow({
           }
         }}
         onPointerDownOutside={(e) => {
-          if (preventClose) {
+          if (preventClose || completionState === "confirmed") {
             e.preventDefault();
             return;
           }
@@ -334,61 +280,48 @@ export function WaypointWindow({
           }
         }}
         className={cn(
-          "wp-window-shell p-0 gap-0 overflow-hidden flex flex-col w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] max-h-[92dvh]",
-          SIZE_CLASSES[size],
+          "wp-window-shell p-0 gap-0 overflow-hidden flex flex-col w-[calc(100vw-0.75rem)] sm:w-[calc(100vw-2rem)]",
+          VARIANT_SIZE_CLASSES[resolvedVariant],
           className
         )}
       >
-        <WaypointCornerCaps />
+        {/* 4 Machined Brushed-Brass Protective Corner Brackets */}
+        <WaypointCornerCaps compact={isCompactCorners} />
 
-        {/* Anchored Top Header */}
-        <header className="shrink-0 px-4 sm:px-7 pt-4 pb-3 border-b border-[rgba(141,171,206,0.24)] flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <DialogTitle plain className="p-0 m-0 text-left font-normal">
-              <WaypointWindowTitle size={isCompactTitle ? "sm" : "default"}>
-                {title}
-              </WaypointWindowTitle>
-            </DialogTitle>
-            {description ? (
-              <DialogDescription className="mt-1.5 text-xs sm:text-[13px] text-[#B4C4D8] leading-snug">
-                {description}
-              </DialogDescription>
-            ) : (
-              <DialogDescription className="sr-only">
-                {typeof title === "string" ? title : "Interactive window"}
-              </DialogDescription>
-            )}
-          </div>
+        {/* Row 1: Raised Midnight-Navy Header Assembly */}
+        <WaypointDialogHeader
+          title={title}
+          description={description}
+          variant={resolvedVariant}
+          headerActions={headerActions}
+          closeLabel={closeLabel}
+          preventClose={preventClose || completionState === "confirmed"}
+          onClose={requestClose}
+        />
 
-          <div className="flex items-center gap-2 shrink-0 pt-0.5">
-            {headerActions}
-            <button
-              type="button"
-              onClick={requestClose}
-              disabled={preventClose}
-              data-testid="waypoint-window-close-btn"
-              className="wp-window-close-btn"
-            >
-              {closeLabel}
-            </button>
-          </div>
-        </header>
+        {/* Centered 4K Brushed-Brass Spring Document Clip */}
+        {resolvedShowClip && (
+          <WaypointDocumentClip
+            size={resolvedVariant === "medium" ? "medium" : "large"}
+            phase={clipPhase}
+          />
+        )}
 
         {/* Inline Unsaved-Changes Guard Banner */}
         {confirmDiscardOpen && (
           <div
             role="alert"
             data-testid="waypoint-unsaved-guard"
-            className="shrink-0 mx-4 sm:mx-7 mt-3 rounded-lg border border-[#D4AE5E]/60 bg-[#071528] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+            className="shrink-0 z-30 mx-4 sm:mx-8 mt-2.5 mb-1 rounded-lg border border-[#D4AE5E]/70 bg-[#071528] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-lg"
           >
-            <p className="text-xs text-[#F5E6BF]">
-              You have unsaved entries in this window. Keep editing or discard your changes?
+            <p className="text-xs sm:text-[13px] text-[#F5E6BF]">
+              You have unsaved entries in this document. Keep editing or discard your changes?
             </p>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setConfirmDiscardOpen(false)}
-                className="wp-window-close-btn !h-7 !px-3 !text-xs"
+                className="wp-window-close-btn wp-window-close-btn--sm !h-8 !px-3 !text-xs"
               >
                 Keep editing
               </button>
@@ -399,7 +332,7 @@ export function WaypointWindow({
                   setConfirmDiscardOpen(false);
                   onOpenChange(false);
                 }}
-                className="h-7 px-3 rounded-md text-xs font-semibold bg-rose-900/70 hover:bg-rose-800/80 text-rose-100 border border-rose-400/40 cursor-pointer"
+                className="h-8 px-3 rounded-md text-xs font-semibold bg-rose-900/80 hover:bg-rose-800 text-rose-100 border border-rose-400/45 cursor-pointer"
               >
                 Discard changes
               </button>
@@ -407,20 +340,32 @@ export function WaypointWindow({
           </div>
         )}
 
-        {/* Scrollable Body (with or without Brass Place Marker) */}
+        {/* Row 2: Working Document Bay (flex-1 min-h-0; never overlaps header or ledge) */}
         {usePlaceMarker ? (
-          <WaypointMarkerBody
+          <WaypointSectionTracker
             scrollRef={scrollRef}
+            ivorySurface={resolvedSurface === "ivory"}
+            hasClip={resolvedShowClip}
+            sheetPhase={sheetPhase}
             hideMarker={hidePlaceMarker}
             contentClassName={bodyClassName}
           >
             {children}
-          </WaypointMarkerBody>
+          </WaypointSectionTracker>
+        ) : resolvedSurface === "ivory" ? (
+          <WaypointDocumentSurface
+            scrollRef={scrollRef}
+            hasClip={resolvedShowClip}
+            sheetPhase={sheetPhase}
+            contentClassName={bodyClassName}
+          >
+            {children}
+          </WaypointDocumentSurface>
         ) : (
           <div
             ref={scrollRef}
             className={cn(
-              "wp-window-scroll flex-1 min-h-0 overflow-y-auto px-4 sm:px-7 py-4",
+              "wp-surface-navy wp-window-scroll flex-1 min-h-0 overflow-y-auto px-5 sm:px-7 py-5",
               bodyClassName
             )}
           >
@@ -428,19 +373,24 @@ export function WaypointWindow({
           </div>
         )}
 
-        {/* Anchored Slim Footer (right edge aligned seamlessly with body fields above) */}
-        {footer && (
-          <footer
-            data-testid="waypoint-window-footer"
-            className="shrink-0 px-4 sm:px-7 py-3 border-t border-[rgba(141,171,206,0.24)] bg-[#061326]/72 flex items-center justify-end gap-2.5 flex-wrap"
+        {/* Row 3: Permanent Independent Midnight-Navy Lower Action Ledge */}
+        {hasFooterLedge && (
+          <WaypointActionLedge
+            variant={resolvedVariant}
+            leftContent={footerLeft}
+            confirmed={completionState === "confirmed"}
+            confirmedText={confirmedText}
           >
             {footer}
-          </footer>
+          </WaypointActionLedge>
         )}
       </DialogContent>
     </Dialog>
   );
 }
+
+/** Canonical Section 16 alias */
+export const WaypointDialog = WaypointWindow;
 
 export interface WaypointConfirmDialogProps {
   open: boolean;
@@ -458,7 +408,7 @@ export interface WaypointConfirmDialogProps {
   "data-testid"?: string;
 }
 
-/** Standard Waypoint confirmation window with generous space for choice and consequence. */
+/** Restrained Waypoint confirmation window (no oversized clip or tracking rail). */
 export function WaypointConfirmDialog({
   open,
   onOpenChange,
@@ -480,7 +430,9 @@ export function WaypointConfirmDialog({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
-      size="confirm"
+      variant="confirm"
+      surface="navy"
+      showClip={false}
       preventClose={isPending}
       data-testid={testId}
       footer={
@@ -491,14 +443,14 @@ export function WaypointConfirmDialog({
           >
             {cancelLabel}
           </WaypointSecondaryButton>
-          <WaypointBrassButton
+          <WaypointPrimaryAction
             tone={tone}
             isPending={isPending}
             pendingLabel={pendingLabel}
             onClick={onConfirm}
           >
             {confirmLabel}
-          </WaypointBrassButton>
+          </WaypointPrimaryAction>
         </>
       }
     >
@@ -506,10 +458,10 @@ export function WaypointConfirmDialog({
         {consequence && (
           <div
             className={cn(
-              "rounded-lg px-3.5 py-2.5 text-xs leading-relaxed border",
+              "rounded-lg px-4 py-3 text-xs sm:text-[13px] leading-relaxed border",
               tone === "destructive"
-                ? "bg-rose-950/45 border-rose-400/35 text-rose-100"
-                : "bg-[#071528] border-[#C5A059]/40 text-[#F5E6BF]"
+                ? "bg-rose-950/50 border-rose-400/35 text-rose-100"
+                : "bg-[#071528] border-[#C5A059]/45 text-[#F5E6BF]"
             )}
           >
             {consequence}

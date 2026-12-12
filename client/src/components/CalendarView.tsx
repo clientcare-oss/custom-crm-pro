@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import {
   AlertCircle,
@@ -26,6 +27,12 @@ import {
   classifyBlockOrbCategory,
   formatParchmentPillLabel,
 } from "./calendar/calendarCategoryHelpers";
+import {
+  CalendarPaperEventItem,
+  CalendarMorePaperStrip,
+  CalendarDraftPreview,
+  formatDraftInkLabel,
+} from "./calendar/CalendarPaperEventItem";
 import { resolveDayHolidayOverlay } from "@shared/calendarHolidays";
 
 import type { OperationalBlock } from "../../../drizzle/schema";
@@ -67,6 +74,10 @@ interface CalendarViewProps {
   layerFilters?: CalendarLayerFilters;
   activeCategoryFilter?: CalendarOrbCategoryKey | null;
   hideHeaderAndControls?: boolean;
+  /** Live watercolor scheduling draft preview painted onto the target date cell */
+  draftPreview?: CalendarDraftPreview | null;
+  /** Keys (appointment IDs or date|title signatures) that just transitioned from draft/hold to confirmed */
+  recentlyConfirmedKeys?: Set<string>;
 }
 
 const DEFAULT_STAFF = [
@@ -120,6 +131,8 @@ export default function CalendarView({
   },
   activeCategoryFilter = null,
   hideHeaderAndControls = false,
+  draftPreview = null,
+  recentlyConfirmedKeys,
 }: CalendarViewProps) {
   const [internalViewMode, setInternalViewMode] = useState<CalendarViewMode>("month");
   const [internalScope, setInternalScope] = useState<CalendarScope>("my");
@@ -298,6 +311,11 @@ export default function CalendarView({
     return map;
   }, [operationalBlocks, scope, filterAdvocate, loggedInAdvocateName, layerFilters]);
 
+  const totalWeeksInMonth = useMemo(() => {
+    const totalOccupied = firstDayOfMonth + daysInMonth;
+    return totalOccupied <= 35 ? 5 : 6;
+  }, [firstDayOfMonth, daysInMonth]);
+
   // Build complete 5-week or 6-week antique parchment calendar cells (including previous & next month edge days)
   const monthGridCells = useMemo(() => {
     const cells: React.ReactNode[] = [];
@@ -313,7 +331,7 @@ export default function CalendarView({
         <div
           key={`prev-${prevDay}`}
           onClick={() => setCurrentDate(cellDate)}
-          className="wp-cal-parchment-cell wp-cal-parchment-cell-outside min-h-[82px] px-2 pt-1.5 pb-1.5 cursor-pointer"
+          className="wp-cal-parchment-cell wp-cal-parchment-cell-outside wp-cal-month-cell-sized px-2.5 pt-2 pb-1.5 cursor-pointer"
           title={`Go to ${cellDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
         >
           <span className="wp-cal-day-num-outside">{prevDay}</span>
@@ -338,8 +356,10 @@ export default function CalendarView({
       const regularBlocks = dayBlocks.filter((b) => b !== allDayNoticeBlock);
 
       // Edge-to-edge Holiday / Office Closed Artwork Overlay (dynamic yearly calculation + closure block matching)
+      const hasDraftOnDay = Boolean(draftPreview && draftPreview.dateStr === dateStr);
       const holidayOverlay = resolveDayHolidayOverlay(year, dateStr, allDayNoticeBlock);
-      const hasScheduledItems = dayAppointments.length > 0 || regularBlocks.length > 0;
+      const hasScheduledItems =
+        dayAppointments.length > 0 || regularBlocks.length > 0 || hasDraftOnDay;
       const isDarkHolidayArt = Boolean(holidayOverlay && !hasScheduledItems && holidayOverlay.artwork.tone === "dark");
       const isDarkDateCorner = Boolean(
         holidayOverlay &&
@@ -361,8 +381,13 @@ export default function CalendarView({
       cells.push(
         <div
           key={`day-${day}`}
-          className={`wp-cal-parchment-cell min-h-[104px] px-1.5 pt-1.5 pb-2 cursor-pointer flex flex-col ${
+          data-cal-date={dateStr}
+          className={`wp-cal-parchment-cell wp-cal-month-cell-sized px-2.5 pt-2 pb-1.5 cursor-pointer flex flex-col ${
             isToday && !holidayOverlay ? "wp-cal-parchment-cell-today" : ""
+          } ${
+            hasDraftOnDay
+              ? "ring-1 ring-inset ring-[#C5A059]/75 bg-[#F7EED6]/35"
+              : ""
           }`}
           onClick={() => onDateClick?.(new Date(year, month, day))}
         >
@@ -399,28 +424,28 @@ export default function CalendarView({
                   }}
                   title="Tentative hold — click to review or confirm time"
                   aria-label="Tentative hold on this date"
-                  className="inline-flex items-center justify-center shrink-0 text-[#8B621D] hover:text-[#63430E] transition-transform hover:scale-110 cursor-pointer"
+                  className="inline-flex items-center justify-center shrink-0 -mt-0.5 transition-transform hover:scale-110 cursor-pointer"
                 >
                   <svg
-                    width="20"
-                    height="20"
+                    width="24"
+                    height="24"
                     viewBox="0 0 24 24"
                     fill="none"
                     aria-hidden="true"
-                    className="drop-shadow-[0_2px_3px_rgba(32,18,4,0.55)]"
+                    className="-rotate-6 drop-shadow-[0_2px_3px_rgba(44,28,8,0.48)]"
                   >
                     <defs>
                       <linearGradient id={`brassClip-${day}`} x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#FFF2BF" />
-                        <stop offset="42%" stopColor="#D8AA4C" />
-                        <stop offset="82%" stopColor="#8A5E18" />
-                        <stop offset="100%" stopColor="#E6C26D" />
+                        <stop offset="0%" stopColor="#FFF6CE" />
+                        <stop offset="35%" stopColor="#DFB65D" />
+                        <stop offset="72%" stopColor="#94681E" />
+                        <stop offset="100%" stopColor="#ECCB7B" />
                       </linearGradient>
                     </defs>
                     <path
                       d="M18.4 6.6a4.2 4.2 0 0 0-5.94 0L5.8 13.26a2.8 2.8 0 0 0 3.96 3.96l6.36-6.36a1.4 1.4 0 1 0-1.98-1.98l-5.66 5.66"
-                      stroke="#4B310A"
-                      strokeWidth="3.6"
+                      stroke="#53370C"
+                      strokeWidth="3.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -492,69 +517,96 @@ export default function CalendarView({
             )
           )}
 
-          {/* Glossy 3D Beveled Enamel Event Pills on Top of Artwork (z-20, 100% clickable & crisp) */}
-          <div className="relative z-20 space-y-[4px] overflow-hidden">
-            {regularBlocks.slice(0, 2).map((block) => {
+          {/* Physical Pastel Paper Strips (Confirmed) & Translucent Watercolor Brushstrokes (Holds / Live Drafts) */}
+          <div className="relative z-20 space-y-[4px] overflow-visible">
+            {regularBlocks.slice(0, 2).map((block, bIdx) => {
               const catKey = classifyBlockOrbCategory(block);
-              const catDef = CALENDAR_ORB_CATEGORY_MAP[catKey];
               return (
-                <button
+                <CalendarPaperEventItem
                   key={`month-block-${block.id}`}
-                  type="button"
+                  id={`block-${block.id}`}
+                  label={block.title}
+                  titleTooltip={block.title}
+                  categoryKey={catKey}
+                  isWatercolor={false}
+                  variantIndex={bIdx}
                   onClick={(e) => {
                     e.stopPropagation();
                     onOperationalBlockClick?.(block);
                   }}
-                  className={`wp-cal-evt-pill ${catDef.pillClass} text-left`}
-                  title={block.title}
-                >
-                  {catDef.showAlertIcon && (
-                    <AlertCircle className="h-3 w-3 shrink-0 fill-white text-[#9E1D24]" />
-                  )}
-                  <span className="truncate">{block.title}</span>
-                </button>
+                />
               );
             })}
 
-            {dayAppointments.slice(0, 3).map((apt) => {
+            {dayAppointments.slice(0, 3).map((apt, idx) => {
               const catKey = classifyAppointmentOrbCategory(apt as any);
-              const catDef = CALENDAR_ORB_CATEGORY_MAP[catKey];
               const fmtEvt = formatWaypointCalendarEvent(apt, loggedInAdvocateName);
               const pillText = formatParchmentPillLabel(apt as any, loggedInAdvocateName);
               const advocateFirst = (apt.assignedAdvocateName || "Byron Honea").split(" ")[0];
+              const isHoldOrTentative = Boolean(
+                (apt as any).isHold ||
+                  (apt as any).proposedMeetingId ||
+                  /^(tentative|pending|draft)$/i.test(apt.status || "")
+              );
+              const isJustConfirmed = Boolean(
+                !isHoldOrTentative &&
+                  recentlyConfirmedKeys &&
+                  (recentlyConfirmedKeys.has(String(apt.id)) ||
+                    recentlyConfirmedKeys.has(`${dateStr}|${apt.title || ""}`) ||
+                    recentlyConfirmedKeys.has(`${dateStr}|*`))
+              );
 
               return (
-                <button
+                <CalendarPaperEventItem
                   key={apt.id}
-                  type="button"
+                  id={apt.id}
+                  label={pillText}
+                  titleTooltip={`${fmtEvt.startTimeLabel} ${fmtEvt.studentLabel || "Student"} — ${fmtEvt.sessionTypeFull} (${advocateFirst})${isHoldOrTentative ? " [Tentative Hold]" : ""}`}
+                  categoryKey={catKey}
+                  customColorHex={(apt as any).customColor || (apt as any).colorHex || null}
+                  isWatercolor={isHoldOrTentative}
+                  watercolorTag={isHoldOrTentative ? "Hold" : undefined}
+                  showHoldPaperclip={isHoldOrTentative}
+                  isNeedsCoverage={apt.status === "Needs Coverage"}
+                  isCancelled={apt.status === "Cancelled"}
+                  isJustConfirmed={isJustConfirmed}
+                  variantIndex={idx}
                   onClick={(e) => {
                     e.stopPropagation();
                     onEventClick?.(apt);
                   }}
-                  className={`wp-cal-evt-pill ${catDef.pillClass} text-left`}
-                  title={`${fmtEvt.startTimeLabel} ${fmtEvt.studentLabel || "Student"} — ${fmtEvt.sessionTypeFull} (${advocateFirst})`}
-                >
-                  {catDef.showAlertIcon && (
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0 fill-white text-[#9E1D24]" />
-                  )}
-                  <span className="truncate">{pillText}</span>
-                </button>
+                />
               );
             })}
 
+            {/* Live Active Scheduling Draft Watercolor Preview */}
+            {hasDraftOnDay && draftPreview && (
+              <CalendarPaperEventItem
+                key={`draft-${draftPreview.dateStr}-${draftPreview.paintRevision}`}
+                id={`draft-${draftPreview.paintRevision}`}
+                label={formatDraftInkLabel(draftPreview)}
+                titleTooltip={`Live scheduling draft — ${draftPreview.meetingTypeLabel}${draftPreview.studentName ? ` for ${draftPreview.studentName}` : ""}`}
+                categoryKey={draftPreview.categoryKey}
+                customColorHex={draftPreview.customColorHex}
+                isWatercolor={true}
+                watercolorTag={draftPreview.badgeLabel}
+                draftPhase={draftPreview.phase}
+                onClick={(e) => {
+                  e.stopPropagation();
+                }}
+              />
+            )}
+
             {dayAppointments.length > 3 && (
-              <div className="flex items-center gap-1 pt-0.5">
-                <button
-                  type="button"
+              <div className="pt-0.5">
+                <CalendarMorePaperStrip
+                  count={dayAppointments.length - 3}
                   onClick={(e) => {
                     e.stopPropagation();
                     setOverflowDrawerDateStr(dateStr);
                   }}
-                  className="flex-1 flex items-center justify-between text-[10px] font-serif font-bold px-2 py-[2px] rounded-[5px] bg-[#2a1c0f]/85 border border-[#6e4d26]/80 text-[#FAF0D7] hover:bg-[#1b1108] transition-all cursor-pointer shadow-sm"
-                >
-                  <span>+{dayAppointments.length - 3} more</span>
-                  <ChevronRight className="w-2.5 h-2.5 text-[#ECC97B]" />
-                </button>
+                  ariaLabel={`View ${dayAppointments.length - 3} more appointments on ${dateStr}`}
+                />
               </div>
             )}
           </div>
@@ -569,7 +621,7 @@ export default function CalendarView({
         <div
           key={`next-${t}`}
           onClick={() => setCurrentDate(cellDate)}
-          className="wp-cal-parchment-cell wp-cal-parchment-cell-outside min-h-[82px] px-2 pt-1.5 pb-1.5 cursor-pointer"
+          className="wp-cal-parchment-cell wp-cal-parchment-cell-outside wp-cal-month-cell-sized px-2.5 pt-2 pb-1.5 cursor-pointer"
           title={`Go to ${cellDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
         >
           <span className="wp-cal-day-num-outside">{t}</span>
@@ -591,6 +643,8 @@ export default function CalendarView({
     onDateClick,
     onEventClick,
     onOperationalBlockClick,
+    draftPreview,
+    recentlyConfirmedKeys,
   ]);
 
   // Agenda View grouped appointments for the active month
@@ -785,35 +839,31 @@ export default function CalendarView({
                           </div>
                         </div>
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
-                          {apts.map((apt) => {
+                          {apts.map((apt, idx) => {
                             const catKey = classifyAppointmentOrbCategory(apt as any);
-                            const catDef = CALENDAR_ORB_CATEGORY_MAP[catKey];
                             const fmtEvt = formatWaypointCalendarEvent(apt, loggedInAdvocateName);
+                            const isHoldOrTentative = Boolean(
+                              (apt as any).isHold ||
+                                (apt as any).proposedMeetingId ||
+                                /^(tentative|pending|draft)$/i.test(apt.status || "")
+                            );
                             return (
-                              <button
+                              <CalendarPaperEventItem
                                 key={apt.id}
-                                type="button"
+                                id={apt.id}
+                                label={`${formatParchmentPillLabel(apt as any, loggedInAdvocateName)} · ${fmtEvt.advocateFirstName}`}
+                                titleTooltip={`${fmtEvt.startTimeLabel} ${fmtEvt.studentLabel || "Student"} — ${fmtEvt.sessionTypeFull} (${fmtEvt.advocateFirstName})`}
+                                categoryKey={catKey}
+                                customColorHex={(apt as any).customColor || (apt as any).colorHex || null}
+                                isWatercolor={isHoldOrTentative}
+                                watercolorTag={isHoldOrTentative ? "Hold" : undefined}
+                                showHoldPaperclip={isHoldOrTentative}
+                                isNeedsCoverage={apt.status === "Needs Coverage"}
+                                isCancelled={apt.status === "Cancelled"}
+                                variantIndex={idx}
+                                className="py-1.5 px-2.5 text-xs"
                                 onClick={() => onEventClick?.(apt)}
-                                className={`wp-cal-evt-pill ${catDef.pillClass} py-2 px-3 justify-between text-left`}
-                              >
-                                <span className="flex items-center gap-1.5 truncate">
-                                  {catDef.showAlertIcon && (
-                                    <AlertCircle className="h-3.5 w-3.5 shrink-0 fill-white text-[#9E1D24]" />
-                                  )}
-                                  {Boolean((apt as any).isHold) && (
-                                    <Paperclip
-                                      aria-hidden="true"
-                                      className="h-3.5 w-3.5 shrink-0 text-[#593C0B]"
-                                    />
-                                  )}
-                                  <span className="truncate">
-                                    {formatParchmentPillLabel(apt as any, loggedInAdvocateName)}
-                                  </span>
-                                </span>
-                                <span className="text-[10px] opacity-90 shrink-0 ml-2">
-                                  {fmtEvt.advocateFirstName}
-                                </span>
-                              </button>
+                              />
                             );
                           })}
                         </div>
@@ -858,21 +908,25 @@ export default function CalendarView({
                 </div>
               )}
 
-              {/* Deep Obsidian-Navy Serif Weekday Header Strip (SUN – SAT) */}
+              {/* Compact Illuminated Midnight-Navy Serif Weekday Header Strip (SUN – SAT) */}
               <div className="grid grid-cols-7">
                 {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((d) => (
-                  <div key={d} className="wp-cal-parchment-dow text-center py-2.5 select-none">
+                  <div key={d} className="wp-cal-parchment-dow text-center py-2 select-none">
                     {d}
                   </div>
                 ))}
               </div>
 
-              {/* Continuous Weathered Antique Parchment 7-Column Grid */}
-              <div className="wp-cal-parchment-body grid grid-cols-7">{monthGridCells}</div>
+              {/* Continuous Warm Archival Parchment 7-Column Grid (Responsive 5-week / 6-week row floor) */}
+              <div
+                className={`wp-cal-parchment-body grid grid-cols-7 ${
+                  totalWeeksInMonth === 6 ? "wp-cal-month-grid-6" : "wp-cal-month-grid-5"
+                }`}
+              >
+                {monthGridCells}
+              </div>
             </div>
           </div>
-          {/* Warm Polished Mahogany Desk Surface Reflection Beneath Frame */}
-          <div className="wp-cal-desk-sill mx-2" aria-hidden="true" />
         </div>
       )}
 
@@ -891,10 +945,10 @@ export default function CalendarView({
           year: "numeric",
         });
 
-        return (
+        const drawerPortalContent = (
           <>
             <div
-              className={`fixed inset-0 z-40 bg-black/55 backdrop-blur-[3px] transition-opacity duration-300 motion-reduce:transition-none ${
+              className={`fixed inset-0 z-[70] bg-black/50 transition-opacity duration-300 motion-reduce:transition-none ${
                 isOverflowAnimatedOpen ? "opacity-100" : "opacity-0 pointer-events-none"
               }`}
               onClick={() => setOverflowDrawerDateStr(null)}
@@ -904,7 +958,7 @@ export default function CalendarView({
               role="dialog"
               aria-modal="true"
               aria-label={`Appointments for ${drawerDateLabel}`}
-              className={`fixed top-0 right-0 bottom-0 z-50 h-full w-full sm:w-[400px] max-w-full flex flex-col bg-gradient-to-b from-[#0f2139] via-[#091628] to-[#050d1a] border-l-2 border-[#8a7052]/75 shadow-[-18px_0_48px_rgba(0,0,0,0.9)] transform transition-transform duration-300 ease-out motion-reduce:transition-none ${
+              className={`fixed top-0 right-0 bottom-0 z-[75] h-full w-full sm:w-[400px] max-w-full flex flex-col bg-gradient-to-b from-[#0f2139] via-[#091628] to-[#050d1a] border-l-2 border-[#C5A059]/75 shadow-[-18px_0_48px_rgba(0,0,0,0.9)] transform transition-transform duration-300 ease-out motion-reduce:transition-none ${
                 isOverflowAnimatedOpen ? "translate-x-0" : "translate-x-full"
               }`}
             >
@@ -928,66 +982,53 @@ export default function CalendarView({
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-                {drawerApts.map((apt) => {
-                  const isNeedsCoverage = apt.status === "Needs Coverage";
-                  const advocateName = (apt.assignedAdvocateName || "Byron Honea").split(" ")[0];
-                  const patternKey = detectItemPatternKey(apt as any);
-                  const patternDef = CALENDAR_PATTERNS[patternKey];
+              <div className="flex-1 overflow-y-auto p-4 space-y-2.5 wp-ticket-scroll">
+                {drawerApts.map((apt, idx) => {
+                  const catKey = classifyAppointmentOrbCategory(apt as any);
+                  const isHoldOrTentative = Boolean(
+                    (apt as any).isHold ||
+                      (apt as any).proposedMeetingId ||
+                      /^(tentative|pending|draft)$/i.test(apt.status || "")
+                  );
                   const fmtEvt = formatWaypointCalendarEvent(apt, loggedInAdvocateName);
+                  const advocateName = (apt.assignedAdvocateName || "Byron Honea").split(" ")[0];
 
                   return (
                     <div
                       key={apt.id}
-                      onClick={() => {
-                        setOverflowDrawerDateStr(null);
-                        onEventClick?.(apt);
-                      }}
-                      style={{ background: patternDef.inlineBackground }}
-                      className={`p-2.5 rounded-lg cursor-pointer hover:brightness-110 transition-all border !border-l-[6px] ${
-                        isNeedsCoverage
-                          ? "border-rose-600/80 shadow-sm shadow-rose-950"
-                          : patternDef.borderClass
-                      }`}
+                      className="rounded-lg bg-[#F5EBCE]/95 p-1.5 border border-[#8a7052]/45 shadow-sm"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`font-serif text-sm font-bold truncate leading-tight ${
-                            patternKey === "confirmed" ? "text-white" : "text-[#FAF6EC]"
-                          }`}
-                        >
-                          <span className="font-mono text-[#FFE394] mr-1.5">
-                            {fmtEvt.startTimeLabel}
-                          </span>
-                          {fmtEvt.studentLabel || "Student"}
-                        </span>
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/30 text-[#FFE394] shrink-0 flex items-center gap-1">
-                          <Clock className="w-2.5 h-2.5 text-[#ECC97B]" />
+                      <CalendarPaperEventItem
+                        id={apt.id}
+                        label={`${fmtEvt.startTimeLabel} ${fmtEvt.studentLabel || "Student"} — ${fmtEvt.sessionTypeFull}`}
+                        titleTooltip={`${fmtEvt.timeRangeLabel} · ${advocateName}`}
+                        categoryKey={catKey}
+                        customColorHex={(apt as any).customColor || (apt as any).colorHex || null}
+                        isWatercolor={isHoldOrTentative}
+                        watercolorTag={isHoldOrTentative ? "Hold" : undefined}
+                        showHoldPaperclip={isHoldOrTentative}
+                        isNeedsCoverage={apt.status === "Needs Coverage"}
+                        isCancelled={apt.status === "Cancelled"}
+                        variantIndex={idx}
+                        className="py-1.5 px-2.5 text-xs"
+                        onClick={() => {
+                          setOverflowDrawerDateStr(null);
+                          onEventClick?.(apt);
+                        }}
+                      />
+                      <div className="flex items-center justify-between px-2 pt-1 text-[10px] text-[#3A2B18] font-medium">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-2.5 h-2.5 text-[#8A6321]" />
                           {fmtEvt.timeRangeLabel}
                         </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-xs mt-1">
-                        <span
-                          className={`truncate font-medium ${
-                            patternKey === "confirmed" ? "text-emerald-100" : "text-[#D4DFEE]"
-                          }`}
-                        >
-                          {fmtEvt.sessionTypeFull}
-                        </span>
-                        <span
-                          className={`font-semibold shrink-0 ${
-                            patternKey === "confirmed" ? "text-emerald-300" : "text-[#ECC97B]"
-                          }`}
-                        >
-                          {advocateName}
-                        </span>
+                        <span className="font-semibold text-[#1B3152]">{advocateName}</span>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="shrink-0 p-3.5 border-t border-[#8a7052]/40 bg-[#071324] flex items-center gap-2">
+              <div className="shrink-0 p-3.5 pr-24 sm:pr-24 border-t border-[#8a7052]/40 bg-[#071324] flex items-center gap-2">
                 <Button
                   type="button"
                   onClick={() => {
@@ -1014,6 +1055,10 @@ export default function CalendarView({
             </div>
           </>
         );
+
+        return typeof document !== "undefined"
+          ? createPortal(drawerPortalContent, document.body)
+          : drawerPortalContent;
       })()}
     </div>
   );

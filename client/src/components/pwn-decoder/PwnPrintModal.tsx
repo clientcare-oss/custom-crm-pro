@@ -33,6 +33,7 @@ export const PwnPrintModal: React.FC<PwnPrintModalProps> = ({ review, onClose })
       title="Printer-Friendly PWN Review"
       description="Formatted Prior Written Notice documentation review ready for printing or PDF export."
       size="reader"
+      surface="navy"
       data-testid="pwn-print-reader-window"
       headerActions={
         <label className="hidden sm:flex items-center gap-1.5 text-xs text-[#C6D4E6] cursor-pointer select-none mr-1 print:hidden">

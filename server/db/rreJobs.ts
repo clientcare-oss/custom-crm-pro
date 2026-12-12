@@ -1472,3 +1472,76 @@ export async function verifyWorkerArtifactGrant(
     return { valid: false, reason: "Worker artifact grant verification failed" };
   }
 }
+
+/** Counts currently queued or paused/worker_unavailable RRE steps safely (for policy impact analysis). */
+export async function listQueuedStepsCountSafe(): Promise<number> {
+  try {
+    if (useMemoryStore()) {
+      let count = 0;
+      for (const s of Array.from(memSteps.values())) {
+        if (s.status === "queued" || s.status === "running" || s.status === "worker_unavailable") {
+          count++;
+        }
+      }
+      return count;
+    }
+    await ensureRreJobTables();
+    const rows = await execJobSql(
+      `SELECT COUNT(*) AS cnt FROM rre_job_steps WHERE status IN ('queued', 'running', 'worker_unavailable')`
+    );
+    return Number(rows[0]?.cnt ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Safely resumes steps previously marked `worker_unavailable` without creating duplicates
+ * (preserves existing `completed` steps and resets only paused steps back to `queued`).
+ */
+export async function requeuePausedLocalWorkerSteps(jobId?: number): Promise<number> {
+  const nowIso = new Date().toISOString();
+  if (useMemoryStore()) {
+    let resumed = 0;
+    for (const s of Array.from(memSteps.values())) {
+      if (s.status === "worker_unavailable" && (jobId == null || s.jobId === jobId)) {
+        s.status = "queued";
+        s.workerId = null;
+        s.leaseToken = null;
+        s.leaseExpiresAt = null;
+        s.errorCode = null;
+        s.errorMessage = null;
+        s.updatedAt = nowIso;
+        resumed++;
+      }
+    }
+    if (resumed > 0) {
+      for (const j of Array.from(memJobs.values())) {
+        if (j.status === "paused" && (jobId == null || j.id === jobId)) {
+          j.status = "queued";
+          j.progressLabel = "Resumed — local processor reconnected";
+          j.updatedAt = nowIso;
+        }
+      }
+    }
+    return resumed;
+  }
+  await ensureRreJobTables();
+  const whereClause = jobId != null ? `status = 'worker_unavailable' AND job_id = ?` : `status = 'worker_unavailable'`;
+  const params = jobId != null ? [nowIso, jobId] : [nowIso];
+  const res = await execJobWrite(
+    `UPDATE rre_job_steps
+     SET status = 'queued', worker_id = NULL, lease_token = NULL, lease_expires_at = NULL,
+         error_code = NULL, error_message = NULL, updated_at = ?
+     WHERE ${whereClause}`,
+    params
+  );
+  if (res.changes > 0) {
+    await execJobWrite(
+      `UPDATE rre_jobs SET status = 'queued', progress_label = 'Resumed — local processor reconnected', updated_at = ?
+       WHERE status = 'paused'${jobId != null ? " AND id = ?" : ""}`,
+      params
+    );
+  }
+  return res.changes;
+}

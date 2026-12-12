@@ -174,6 +174,29 @@ export default {
           );
         }
 
+        // Enforce centralized multi-tenant AI & Data Privacy policy BEFORE cloud STT token minting
+        const { assertCloudFeaturePermitted } = await import("./services/aiPrivacy/enforcementEngine");
+        const { resolveAuthenticatedCompanyId } = await import("./services/aiPrivacy/orgAuth");
+        try {
+          await assertCloudFeaturePermitted({
+            companyId: resolveAuthenticatedCompanyId(authUser),
+            featureId: "meeting_transcription",
+            capability: "stt",
+            providerId: "assemblyai",
+            actorUserId: authUser.id,
+            actorRole: "staff",
+            surface: "staff_crm",
+          });
+        } catch (policyErr: any) {
+          return new Response(
+            JSON.stringify({
+              error: policyErr?.message || "Cloud meeting transcription is blocked by company AI & Data Privacy policy.",
+              code: "LOCAL_ONLY_FAIL_CLOSED",
+            }),
+            { status: 403, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
+          );
+        }
+
         const apiKey = process.env.ASSEMBLYAI_API_KEY || (env && env.ASSEMBLYAI_API_KEY);
         const expiresInSeconds = 480;
         if (apiKey) {
@@ -209,7 +232,100 @@ export default {
       }
     }
 
-    // 4. Handle image uploads for BrainDump & Tasks (Strictly active Waypoint staff only)
+    // 4. Handle company logo uploads (Strictly company admin / platform owner)
+    if (url.pathname === "/api/upload-logo" && request.method === "POST") {
+      try {
+        const { authenticateClerkOrSession } = await import("./_core/context");
+        const { resolveAuthenticatedCompanyId, resolveUserOrgRole } = await import(
+          "./services/aiPrivacy/orgAuth"
+        );
+        const authUser = await authenticateClerkOrSession(request);
+        if (!authUser) {
+          return new Response(JSON.stringify({ error: "Authentication required" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
+        }
+        const orgRole = resolveUserOrgRole(authUser);
+        if (orgRole !== "platform_owner" && orgRole !== "company_admin") {
+          return new Response(
+            JSON.stringify({ error: "Forbidden: company admin access required to upload company logo" }),
+            {
+              status: 403,
+              headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+            }
+          );
+        }
+
+        const formData = await request.formData();
+        const file = (formData.get("file") || formData.get("logo") || formData.get("image")) as File | null;
+        if (!file) {
+          return new Response(JSON.stringify({ error: "No logo file provided" }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const MAX_LOGO_BYTES = 4 * 1024 * 1024;
+        if (file.size > MAX_LOGO_BYTES) {
+          return new Response(JSON.stringify({ error: "Logo file exceeds 4 MB limit" }), {
+            status: 413,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const ext = (file.name?.split(".").pop() || "").toLowerCase();
+        const allowedLogoExts = new Set(["png", "jpg", "jpeg", "webp", "gif"]);
+        const allowedLogoMimes = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+        const mimeType = (file.type || "").toLowerCase();
+        if (ext === "svg" || mimeType.includes("svg")) {
+          return new Response(
+            JSON.stringify({ error: "SVG uploads are blocked for security. Please upload PNG, JPG, WEBP, or GIF." }),
+            { status: 400, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        const safeExt = allowedLogoExts.has(ext) ? ext : "";
+        if (!safeExt && !allowedLogoMimes.has(mimeType)) {
+          return new Response(JSON.stringify({ error: "Only PNG, JPG, WEBP, or GIF logos are accepted" }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const arrayBuf = await file.arrayBuffer();
+        if (arrayBuf.byteLength > MAX_LOGO_BYTES) {
+          return new Response(JSON.stringify({ error: "Logo file exceeds 4 MB limit" }), {
+            status: 413,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const buffer = Buffer.from(arrayBuf);
+        const companyId = resolveAuthenticatedCompanyId(authUser);
+        const finalExt = safeExt || "png";
+        const finalMime = allowedLogoMimes.has(mimeType) ? mimeType : "image/png";
+        const key = `company-logos/${companyId}/${Date.now()}_${Math.random().toString(36).slice(2)}.${finalExt}`;
+        try {
+          const { storagePut } = await import("./storage");
+          const { url: storageUrl } = await storagePut(key, buffer, finalMime);
+          return new Response(JSON.stringify({ url: storageUrl, logoUrl: storageUrl, companyId }), {
+            status: 200,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
+        } catch (r2Err: any) {
+          console.warn("[Worker LogoUpload] storagePut failed, falling back to base64 Data URL:", r2Err);
+          const dataUrl = `data:${finalMime};base64,${buffer.toString("base64")}`;
+          return new Response(JSON.stringify({ url: dataUrl, logoUrl: dataUrl, companyId }), {
+            status: 200,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
+        }
+      } catch (err: any) {
+        console.error("[Worker LogoUpload Error]", err);
+        return new Response(JSON.stringify({ error: "Failed to process logo upload" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // 4a. Handle image uploads for BrainDump & Tasks (Strictly active Waypoint staff only)
     if (url.pathname === "/api/images/upload" && request.method === "POST") {
       try {
         const { authenticateClerkOrSession } = await import("./_core/context");

@@ -33,6 +33,14 @@ import {
   __markSmartFileTemplateDeletedForTests,
   __resetSmartFileTemplateTestState,
 } from "./automationHelpers";
+import {
+  computeTodaySummaryForRuns,
+  evaluateSingleAutomationForFloor,
+  loadFactoryConnectionSnapshot,
+  resolveAutomationCompanyId,
+} from "./automationFactoryHealth";
+import { DEFAULT_PLATFORM_COMPANY_ID } from "../services/aiPrivacy/orgAuth";
+import type { FactoryFloorAutomationSummary } from "../../shared/automationFactoryGraph";
 
 export {
   DEFAULT_BUSINESS_TIMEZONE,
@@ -117,6 +125,7 @@ export interface AutomationStepItem {
 
 export interface AutomationWorkflowRecord {
   id: number;
+  companyId?: string;
   name: string;
   description: string;
   triggerEvent: string;
@@ -1281,38 +1290,73 @@ function computeAutomationRunCounts(automationId: number) {
   };
 }
 
-export async function listAutomations(): Promise<AutomationWorkflowRecord[]> {
+export async function listAutomations(options?: {
+  companyId?: string;
+  includeArchived?: boolean;
+}): Promise<AutomationWorkflowRecord[]> {
   await hydrateAutomationsFromDbIfNeeded();
+
+  const filterCompanyId = options?.companyId?.trim() || null;
+  const includeArchived = options?.includeArchived ?? true;
 
   const list = Array.from(inMemoryAutomations.values())
     .filter((a) => !deletedAutomationIds.has(a.id))
+    .filter((a) => !filterCompanyId || resolveAutomationCompanyId(a) === filterCompanyId)
+    .filter((a) => includeArchived || a.triggerConfig?.archived !== true)
     .map((a) => ({
       ...a,
+      companyId: resolveAutomationCompanyId(a),
       ...computeAutomationRunCounts(a.id),
     }));
 
   return list.sort((a, b) => a.id - b.id);
 }
 
-export async function getAutomationById(id: number): Promise<AutomationWorkflowRecord | null> {
+export async function getAutomationById(
+  id: number,
+  options?: { companyId?: string }
+): Promise<AutomationWorkflowRecord | null> {
   await hydrateAutomationsFromDbIfNeeded();
   if (deletedAutomationIds.has(id)) return null;
   const item = inMemoryAutomations.get(id);
   if (!item) return null;
+  const itemCompanyId = resolveAutomationCompanyId(item);
+  if (options?.companyId && itemCompanyId !== options.companyId) {
+    return null;
+  }
   return {
     ...item,
+    companyId: itemCompanyId,
     ...computeAutomationRunCounts(id),
   };
 }
 
-export async function getAutomationStats() {
+export async function getAutomationStats(options?: { companyId?: string }) {
   await hydrateAutomationsFromDbIfNeeded();
-  const autos = Array.from(inMemoryAutomations.values()).filter(
-    (a) => !deletedAutomationIds.has(a.id)
+  const filterCompanyId = options?.companyId?.trim() || null;
+  const autos = Array.from(inMemoryAutomations.values())
+    .filter((a) => !deletedAutomationIds.has(a.id))
+    .filter((a) => !filterCompanyId || resolveAutomationCompanyId(a) === filterCompanyId);
+  const allowedIds = new Set(autos.map((a) => a.id));
+  const runs = Array.from(inMemoryRuns.values())
+    .filter((r) => r.status !== "simulated")
+    .filter((r) => {
+      if (!filterCompanyId) return true;
+      if (allowedIds.has(r.automationId)) return true;
+      return (
+        filterCompanyId === DEFAULT_PLATFORM_COMPANY_ID &&
+        !inMemoryAutomations.has(r.automationId)
+      );
+    });
+  const jobs = Array.from(inMemoryJobs.values()).filter(
+    (j) => !filterCompanyId || allowedIds.has(j.automationId)
   );
-  const runs = Array.from(inMemoryRuns.values()).filter((r) => r.status !== "simulated");
-  const jobs = Array.from(inMemoryJobs.values());
   const emailProviderStatus = await getEmailProviderStatus();
+  const todaySummary = computeTodaySummaryForRuns(
+    runs,
+    new Set(runs.map((r) => r.automationId)),
+    DEFAULT_BUSINESS_TIMEZONE
+  );
 
   return {
     totalAutomations: autos.length,
@@ -1328,7 +1372,119 @@ export async function getAutomationStats() {
     processingJobs: jobs.filter((j) => j.status === "processing").length,
     heldJobs: jobs.filter((j) => j.status === "held_paused" || j.status === "held_overdue").length,
     emailProviderStatus,
+    emailProvider: emailProviderStatus,
     businessTimeZone: DEFAULT_BUSINESS_TIMEZONE,
+    todaySummary: {
+      successfulRuns: todaySummary.successfulRuns,
+      failedRuns: todaySummary.failedRuns,
+      timezone: todaySummary.timezone,
+      dateLabel: todaySummary.dateLabel,
+    },
+  };
+}
+
+export async function getFactoryFloorSnapshot(options: {
+  companyId: string;
+  companyName?: string;
+  canEdit: boolean;
+  now?: Date;
+}): Promise<{
+  companyId: string;
+  companyName: string;
+  businessTimeZone: string;
+  canEdit: boolean;
+  automations: FactoryFloorAutomationSummary[];
+  counts: {
+    all: number;
+    running: number;
+    draft: number;
+    paused: number;
+    needsAttention: number;
+    archived: number;
+  };
+  todaySummary: {
+    successfulRuns: number;
+    failedRuns: number;
+    timezone: string;
+    dateLabel: string;
+  };
+  connections: {
+    emailConfigured: boolean;
+    emailSender: string | null;
+    emailProvider: string;
+    smsConfigured: boolean;
+    calendarStatus: "connected" | "unverified" | "disconnected";
+    localAiWorkersOnline: number;
+  };
+}> {
+  await hydrateAutomationsFromDbIfNeeded();
+  const companyId = options.companyId || DEFAULT_PLATFORM_COMPANY_ID;
+  const now = options.now || new Date();
+
+  const autos = Array.from(inMemoryAutomations.values())
+    .filter((a) => !deletedAutomationIds.has(a.id))
+    .filter((a) => resolveAutomationCompanyId(a) === companyId)
+    .sort((a, b) => a.id - b.id);
+
+  const allowedIds = new Set(autos.map((a) => a.id));
+  const runs = Array.from(inMemoryRuns.values()).filter((r) => {
+    if (r.status === "simulated") return false;
+    if (allowedIds.has(r.automationId)) return true;
+    return (
+      companyId === DEFAULT_PLATFORM_COMPANY_ID && !inMemoryAutomations.has(r.automationId)
+    );
+  });
+  const jobs = Array.from(inMemoryJobs.values()).filter((j) => allowedIds.has(j.automationId));
+
+  const conn = await loadFactoryConnectionSnapshot(companyId);
+  const todayStats = computeTodaySummaryForRuns(
+    runs,
+    new Set([...Array.from(allowedIds), ...runs.map((r) => r.automationId)]),
+    DEFAULT_BUSINESS_TIMEZONE,
+    now
+  );
+
+  const summaries = autos.map((auto) =>
+    evaluateSingleAutomationForFloor({
+      auto,
+      companyId,
+      runs,
+      jobs,
+      conn,
+      todayCounts: todayStats.perAutomationToday.get(auto.id),
+    })
+  );
+
+  const nonArchived = summaries.filter((s) => s.configState !== "archived");
+
+  return {
+    companyId,
+    companyName: options.companyName || "Waypoint Advocates",
+    businessTimeZone: DEFAULT_BUSINESS_TIMEZONE,
+    canEdit: options.canEdit,
+    automations: summaries,
+    counts: {
+      all: nonArchived.length,
+      running: nonArchived.filter((s) => s.filterBucket === "running").length,
+      draft: nonArchived.filter((s) => s.filterBucket === "draft").length,
+      paused: nonArchived.filter((s) => s.filterBucket === "paused").length,
+      needsAttention: nonArchived.filter((s) => s.filterBucket === "needs_attention").length,
+      archived: summaries.filter((s) => s.configState === "archived").length,
+    },
+    todaySummary: {
+      successfulRuns: todayStats.successfulRuns,
+      failedRuns: todayStats.failedRuns,
+      timezone: todayStats.timezone,
+      dateLabel: todayStats.dateLabel,
+    },
+    connections: {
+      emailConfigured: conn.emailConfigured,
+      emailSender: conn.emailSender,
+      emailProvider: conn.emailProvider,
+      smsConfigured: conn.smsConfigured,
+      calendarStatus: conn.calendarStatus,
+      localAiWorkersOnline: conn.localAiWorkersOnline,
+    },
   };
 }
 
@@ -1336,13 +1492,23 @@ export async function getAutomationStats() {
  * Deletes an automation definition, cancels any pending queued jobs for it,
  * and strictly preserves all completed/historical run records.
  */
-export async function deleteAutomation(id: number): Promise<{
+export async function deleteAutomation(
+  id: number,
+  options?: { companyId?: string }
+): Promise<{
   success: boolean;
   canceledPendingJobsCount: number;
   preservedHistoryCount: number;
 }> {
   await hydrateAutomationsFromDbIfNeeded();
   const existingAuto = inMemoryAutomations.get(id);
+  if (
+    existingAuto &&
+    options?.companyId &&
+    resolveAutomationCompanyId(existingAuto) !== options.companyId
+  ) {
+    throw new Error("Automation not found in your organization.");
+  }
   const snapshotName = existingAuto?.name || `Deleted Automation #${id}`;
 
   deletedAutomationIds.add(id);
@@ -1414,46 +1580,144 @@ export async function deleteAutomation(id: number): Promise<{
  * Duplicates an existing automation as an inactive draft (`isActive: false`)
  * with a new ID and zero copied execution history.
  */
-export async function duplicateAutomation(sourceId: number): Promise<AutomationWorkflowRecord> {
+export async function duplicateAutomation(
+  sourceId: number,
+  options?: { companyId?: string }
+): Promise<AutomationWorkflowRecord> {
   await hydrateAutomationsFromDbIfNeeded();
   const source = inMemoryAutomations.get(sourceId);
   if (!source || deletedAutomationIds.has(sourceId)) {
     throw new Error(`Automation #${sourceId} not found.`);
   }
+  const sourceCompanyId = resolveAutomationCompanyId(source);
+  if (options?.companyId && sourceCompanyId !== options.companyId) {
+    throw new Error(`Automation #${sourceId} not found.`);
+  }
 
-  const saved = await saveAutomation({
-    name: `${source.name} (Copy)`,
-    description: source.description,
-    triggerEvent: source.triggerEvent,
-    isActive: false, // Copies must always start as inactive drafts
-    triggerConfig: source.triggerConfig ? { ...source.triggerConfig } : null,
-    steps: source.steps.map((s) => ({
-      type: s.type,
-      title: s.title,
-      delayValue: s.delayValue,
-      delayUnit: s.delayUnit,
-      delayAnchor: s.delayAnchor,
-      config: { ...s.config },
-    })),
-  });
+  const nextTriggerCfg = source.triggerConfig
+    ? {
+        ...source.triggerConfig,
+        archived: false,
+        lifecycleState: "draft",
+        wasPreviouslyActivated: false,
+        _companyId: options?.companyId || sourceCompanyId,
+      }
+    : {
+        lifecycleState: "draft",
+        wasPreviouslyActivated: false,
+        _companyId: options?.companyId || sourceCompanyId,
+      };
 
-  const created = await getAutomationById(saved.id);
+  const saved = await saveAutomation(
+    {
+      name: `${source.name} (Copy)`,
+      description: source.description,
+      triggerEvent: source.triggerEvent,
+      isActive: false, // Copies must always start as inactive drafts
+      triggerConfig: nextTriggerCfg,
+      steps: source.steps.map((s) => ({
+        type: s.type,
+        title: s.title,
+        delayValue: s.delayValue,
+        delayUnit: s.delayUnit,
+        delayAnchor: s.delayAnchor,
+        config: { ...s.config },
+      })),
+    },
+    { companyId: options?.companyId || sourceCompanyId }
+  );
+
+  const created = await getAutomationById(saved.id, options);
   if (!created) {
     throw new Error("Failed to load duplicated automation.");
   }
   return created;
 }
 
-export async function saveAutomation(data: {
-  id?: number;
-  name: string;
-  description?: string;
-  triggerEvent: string;
-  isActive: boolean;
-  triggerConfig?: any;
-  steps: any[];
-}): Promise<{ id: number }> {
+export async function renameAutomation(
+  id: number,
+  newName: string,
+  options?: { companyId?: string }
+): Promise<AutomationWorkflowRecord> {
+  const existing = await getAutomationById(id, options);
+  if (!existing) {
+    throw new Error(`Automation #${id} not found.`);
+  }
+  const cleanName = newName.trim();
+  if (!cleanName) {
+    throw new Error("Automation name cannot be empty.");
+  }
+  await saveAutomation(
+    {
+      id: existing.id,
+      name: cleanName,
+      description: existing.description,
+      triggerEvent: existing.triggerEvent,
+      isActive: existing.isActive,
+      triggerConfig: existing.triggerConfig,
+      steps: existing.steps,
+    },
+    options
+  );
+  const updated = await getAutomationById(id, options);
+  if (!updated) throw new Error("Failed to reload renamed automation.");
+  return updated;
+}
+
+export async function setAutomationArchived(
+  id: number,
+  archived: boolean,
+  options?: { companyId?: string }
+): Promise<AutomationWorkflowRecord> {
+  const existing = await getAutomationById(id, options);
+  if (!existing) {
+    throw new Error(`Automation #${id} not found.`);
+  }
+  const nextTriggerCfg = {
+    ...(existing.triggerConfig || {}),
+    archived,
+    lifecycleState: archived
+      ? "archived"
+      : existing.triggerConfig?.wasPreviouslyActivated
+        ? "paused"
+        : "draft",
+  };
+  await saveAutomation(
+    {
+      id: existing.id,
+      name: existing.name,
+      description: existing.description,
+      triggerEvent: existing.triggerEvent,
+      isActive: archived ? false : existing.isActive,
+      triggerConfig: nextTriggerCfg,
+      steps: existing.steps,
+    },
+    options
+  );
+  const updated = await getAutomationById(id, options);
+  if (!updated) throw new Error("Failed to reload automation.");
+  return updated;
+}
+
+export async function saveAutomation(
+  data: {
+    id?: number;
+    name: string;
+    description?: string;
+    triggerEvent: string;
+    isActive: boolean;
+    triggerConfig?: any;
+    steps: any[];
+    companyId?: string;
+  },
+  options?: { companyId?: string }
+): Promise<{ id: number }> {
   await hydrateAutomationsFromDbIfNeeded();
+  const targetCompanyId =
+    options?.companyId?.trim() ||
+    data.companyId?.trim() ||
+    data.triggerConfig?._companyId ||
+    DEFAULT_PLATFORM_COMPANY_ID;
 
   // Validate Project Date trigger requires a defined date source before activation
   if (data.triggerEvent === "project_date" && data.isActive) {
@@ -1485,11 +1749,44 @@ export async function saveAutomation(data: {
   const now = new Date();
   let automationId = data.id;
   const previousRecord = automationId ? inMemoryAutomations.get(automationId) : undefined;
+  if (
+    previousRecord &&
+    options?.companyId &&
+    resolveAutomationCompanyId(previousRecord) !== options.companyId
+  ) {
+    throw new Error("Automation not found in your organization.");
+  }
 
   if (!automationId) {
     automationId = nextAutomationId++;
   }
   deletedAutomationIds.delete(automationId);
+
+  const mergedTriggerConfig: Record<string, any> | null = (() => {
+    const base = data.triggerConfig ? { ...data.triggerConfig } : {};
+    if (targetCompanyId !== DEFAULT_PLATFORM_COMPANY_ID || base._companyId) {
+      base._companyId = targetCompanyId;
+    }
+    const wasPreviouslyActivated = Boolean(
+      data.isActive ||
+        previousRecord?.isActive ||
+        previousRecord?.triggerConfig?.wasPreviouslyActivated ||
+        base.wasPreviouslyActivated
+    );
+    if (wasPreviouslyActivated) {
+      base.wasPreviouslyActivated = true;
+    }
+    if (base.archived !== true) {
+      if (data.isActive) {
+        base.lifecycleState = "enabled";
+      } else if (previousRecord?.isActive || base.lifecycleState === "paused") {
+        base.lifecycleState = "paused";
+      } else if (!base.lifecycleState) {
+        base.lifecycleState = "draft";
+      }
+    }
+    return Object.keys(base).length > 0 ? base : null;
+  })();
 
   const normalizedSteps: AutomationStepItem[] = (data.steps || []).map((step, idx) => ({
     stepNumber: idx + 1,
@@ -1506,11 +1803,12 @@ export async function saveAutomation(data: {
 
   const record: AutomationWorkflowRecord = {
     id: automationId,
+    companyId: targetCompanyId,
     name: data.name.trim(),
     description: data.description || "",
     triggerEvent: data.triggerEvent,
     isActive: Boolean(data.isActive),
-    triggerConfig: data.triggerConfig || null,
+    triggerConfig: mergedTriggerConfig,
     steps: normalizedSteps,
     createdAt: previousRecord?.createdAt || now.toISOString(),
     updatedAt: now.toISOString(),
@@ -1527,7 +1825,9 @@ export async function saveAutomation(data: {
     try {
       const db = await getDb();
       if (db) {
-        const triggerConfigStr = data.triggerConfig ? JSON.stringify(data.triggerConfig) : null;
+        const triggerConfigStr = record.triggerConfig
+          ? JSON.stringify(record.triggerConfig)
+          : null;
         let existingDbRows: any[] = [];
         try {
           existingDbRows = await db
@@ -1657,9 +1957,25 @@ export async function listAutomationRuns(filters?: {
   contactId?: number;
   status?: string;
   limit?: number;
+  companyId?: string;
 }): Promise<AutomationRunRecord[]> {
   await hydrateAutomationsFromDbIfNeeded();
   let runs = Array.from(inMemoryRuns.values());
+
+  if (filters?.companyId) {
+    const allowedIds = new Set(
+      Array.from(inMemoryAutomations.values())
+        .filter((a) => resolveAutomationCompanyId(a) === filters.companyId)
+        .map((a) => a.id)
+    );
+    runs = runs.filter((r) => {
+      if (allowedIds.has(r.automationId)) return true;
+      return (
+        filters.companyId === DEFAULT_PLATFORM_COMPANY_ID &&
+        !inMemoryAutomations.has(r.automationId)
+      );
+    });
+  }
 
   if (filters?.automationId !== undefined) {
     runs = runs.filter((r) => r.automationId === filters.automationId);
@@ -1685,9 +2001,19 @@ export async function listAutomationJobs(filters?: {
   contactId?: number;
   status?: string;
   limit?: number;
+  companyId?: string;
 }): Promise<AutomationJobRecord[]> {
   await hydrateAutomationsFromDbIfNeeded();
   let jobs = Array.from(inMemoryJobs.values());
+
+  if (filters?.companyId) {
+    const allowedIds = new Set(
+      Array.from(inMemoryAutomations.values())
+        .filter((a) => resolveAutomationCompanyId(a) === filters.companyId)
+        .map((a) => a.id)
+    );
+    jobs = jobs.filter((j) => allowedIds.has(j.automationId));
+  }
 
   if (filters?.automationId !== undefined) {
     jobs = jobs.filter((j) => j.automationId === filters.automationId);

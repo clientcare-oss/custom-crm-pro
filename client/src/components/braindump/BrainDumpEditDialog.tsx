@@ -5,18 +5,13 @@ import { Button } from "@/components/ui/button";
 import VoiceInput from "@/components/VoiceInput";
 import VoiceTextarea from "@/components/VoiceTextarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  WaypointField,
+  WaypointFormSection,
+  WaypointPrimaryAction,
+  WaypointSecondaryButton,
+  WaypointSelectionKeys,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import {
   Brain,
   X,
@@ -154,140 +149,151 @@ export default function BrainDumpEditDialog({
   const cats = Array.from(new Set([...DEFAULT_CATEGORIES, ...allCategories]));
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto" onPaste={handlePaste}>
-        <DialogHeader className="pb-1 border-b border-border/60">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <div className="p-1 rounded-md bg-violet-100 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400">
-              <Brain className="h-4 w-4" />
-            </div>
-            Edit Idea
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-3.5 pt-2 text-sm">
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1">Title</label>
-            <VoiceInput
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Idea title…"
-              className="text-sm font-medium h-9"
-              autoFocus
-            />
+    <WaypointWindow
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title="Edit Idea"
+      variant="medium"
+      surface="ivory"
+      showClip
+      usePlaceMarker
+      data-testid="braindump-edit-window"
+      footerLeft={<span>Ctrl+V pastes screenshots directly into this idea</span>}
+      footer={
+        <>
+          <WaypointSecondaryButton onClick={onClose}>Cancel</WaypointSecondaryButton>
+          <WaypointPrimaryAction onClick={handleSave} disabled={!title.trim()}>
+            Save changes
+          </WaypointPrimaryAction>
+        </>
+      }
+    >
+      <div className="space-y-6" onPaste={handlePaste}>
+        <WaypointFormSection sectionId="idea-core" heading="Idea details" showExtendingRule>
+          <div data-waypoint-row="idea-title">
+            <WaypointField label="Title" required>
+              <VoiceInput
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Idea title…"
+                className="wp-input"
+                autoFocus
+              />
+            </WaypointField>
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1">Details & Context</label>
-            <VoiceTextarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Details, context, or notes… (optional)"
-              className="min-h-[75px] text-xs leading-relaxed"
-            />
+          <div data-waypoint-row="idea-body">
+            <WaypointField label="Details & context">
+              <VoiceTextarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                placeholder="Details, context, or notes… (optional)"
+                className="wp-textarea min-h-[85px] leading-relaxed"
+              />
+            </WaypointField>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground">Category</label>
-              <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger className="text-xs h-8">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
+          <div data-waypoint-row="idea-classification" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="space-y-2">
+              <WaypointField label="Category">
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="wp-select"
+                >
                   {cats.map((c) => (
-                    <SelectItem key={c} value={c} className="text-xs">
+                    <option key={c} value={c}>
                       {c}
-                    </SelectItem>
+                    </option>
                   ))}
-                </SelectContent>
-              </Select>
+                </select>
+              </WaypointField>
               <VoiceInput
                 value={customCat}
                 onChange={(e) => setCustomCat(e.target.value)}
                 placeholder="Or custom category…"
-                className="text-xs h-7 mt-1"
+                className="wp-input !h-10 text-sm"
               />
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground">Priority</label>
-              <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
-                <SelectTrigger className="text-xs h-8">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(["low", "medium", "high", "urgent"] as Priority[]).map((p) => (
-                    <SelectItem key={p} value={p} className="text-xs capitalize">
-                      {PRIORITY_CONFIG[p].label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <WaypointField label="Priority">
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as Priority)}
+                className="wp-select"
+              >
+                {(["low", "medium", "high", "urgent"] as Priority[]).map((p) => (
+                  <option key={p} value={p}>
+                    {PRIORITY_CONFIG[p].label}
+                  </option>
+                ))}
+              </select>
+            </WaypointField>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-muted-foreground">Status</label>
-            <div className="grid grid-cols-4 gap-1.5">
-              {(["not_started", "in_progress", "done", "archived"] as Status[]).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setStatus(s)}
-                  className={`text-[11px] font-semibold py-1.5 px-2 rounded-lg border text-center transition-all ${
-                    status === s
-                      ? STATUS_CONFIG[s].color + " ring-2 ring-violet-400 font-bold shadow-2xs"
-                      : "bg-muted/40 text-muted-foreground border-border hover:bg-muted/70"
-                  }`}
-                >
-                  {STATUS_CONFIG[s].label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-              <ArrowRight className="h-3 w-3 text-amber-500" /> Next Step
-            </label>
-            <VoiceInput
-              value={nextStep}
-              onChange={(e) => setNextStep(e.target.value)}
-              placeholder="What's the immediate next action?"
-              className="text-xs h-8"
+          <div data-waypoint-row="idea-status">
+            <span className="wp-field-label">Status</span>
+            <WaypointSelectionKeys
+              ariaLabel="Status"
+              value={status}
+              onChange={(v) => setStatus(v as Status)}
+              options={(["not_started", "in_progress", "done", "archived"] as Status[]).map((s) => ({
+                label: STATUS_CONFIG[s].label,
+                value: s,
+              }))}
             />
           </div>
+        </WaypointFormSection>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-              <Tag className="h-3 w-3 text-violet-500" /> Tags
-            </label>
-            <div className="flex gap-2">
+        <div className="wp-doc-divider" aria-hidden="true" />
+
+        <WaypointFormSection sectionId="idea-action" heading="Next step & attachments" showExtendingRule>
+          <div data-waypoint-row="idea-next-step">
+            <WaypointField label="Next step">
+              <VoiceInput
+                value={nextStep}
+                onChange={(e) => setNextStep(e.target.value)}
+                placeholder="What's the immediate next action?"
+                className="wp-input"
+              />
+            </WaypointField>
+          </div>
+
+          <div data-waypoint-row="idea-tags" className="space-y-2">
+            <span className="wp-field-label flex items-center gap-1.5">
+              <Tag className="h-3.5 w-3.5 text-[#8A631B]" /> Tags
+            </span>
+            <div className="flex gap-2.5">
               <VoiceInput
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addTag())}
                 placeholder="Add tag, press Enter…"
-                className="text-xs h-8"
+                className="wp-input"
               />
-              <Button size="sm" variant="outline" onClick={addTag} className="text-xs px-3 h-8">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={addTag}
+                className="h-12 px-4 bg-[#FCFAF6] border-[#101A30]/35 text-[#101A30] hover:bg-[#EFE6D6]"
+              >
                 Add
               </Button>
             </div>
             {tags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-1.5">
+              <div className="flex flex-wrap gap-1.5 pt-1">
                 {tags.map((t) => (
                   <span
                     key={t}
-                    className="inline-flex items-center gap-1 text-[11px] bg-muted/80 border border-border/60 px-2 py-0.5 rounded-md font-medium text-foreground"
+                    className="inline-flex items-center gap-1 text-xs bg-[#122B47] text-[#FFF4D4] border border-[#C5A059]/50 px-2.5 py-1 rounded-md font-medium"
                   >
                     #{t}
                     <button
+                      type="button"
                       onClick={() => setTags(tags.filter((x) => x !== t))}
-                      className="text-muted-foreground hover:text-rose-500 ml-0.5"
+                      className="text-[#C8D4E6] hover:text-rose-300 ml-0.5 cursor-pointer"
                     >
-                      <X className="h-2.5 w-2.5" />
+                      <X className="h-3 w-3" />
                     </button>
                   </span>
                 ))}
@@ -295,13 +301,13 @@ export default function BrainDumpEditDialog({
             )}
           </div>
 
-          {/* ── Image Attachments ──────────────────────────────────────────── */}
-          <div className="space-y-2 pt-1 border-t border-border/60">
+          {/* Image Attachments */}
+          <div data-waypoint-row="idea-images" className="space-y-2.5 pt-2 border-t border-[#101A30]/15">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                <ImageIcon className="h-3.5 w-3.5 text-blue-500" /> Images & Screenshots
-              </label>
-              <span className="text-[10px] text-muted-foreground">Paste image with Ctrl+V</span>
+              <span className="wp-field-label !mb-0 flex items-center gap-1.5">
+                <ImageIcon className="h-4 w-4 text-[#122B47]" /> Images &amp; screenshots
+              </span>
+              <span className="text-xs text-[#4B5870]">Paste image with Ctrl+V</span>
             </div>
 
             <BrainDumpImageStrip
@@ -314,16 +320,16 @@ export default function BrainDumpEditDialog({
                 type="button"
                 size="sm"
                 variant="outline"
-                className="text-xs gap-1.5 h-7"
+                className="text-xs gap-1.5 h-9 bg-[#FCFAF6] border-[#101A30]/30 text-[#101A30] hover:bg-[#EFE6D6]"
                 disabled={isUploadingImage}
                 onClick={() => fileInputRef.current?.click()}
               >
                 {isUploadingImage ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <ImagePlus className="h-3 w-3" />
+                  <ImagePlus className="h-3.5 w-3.5" />
                 )}
-                {isUploadingImage ? "Uploading…" : "Add Image File"}
+                {isUploadingImage ? "Uploading…" : "Add image file"}
               </Button>
               <input
                 ref={fileInputRef}
@@ -335,22 +341,8 @@ export default function BrainDumpEditDialog({
               />
             </div>
           </div>
-
-          <div className="flex justify-end gap-2 pt-3 border-t border-border/60">
-            <Button variant="ghost" size="sm" onClick={onClose} className="text-xs h-8">
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleSave}
-              disabled={!title.trim()}
-              className="text-xs h-8 bg-violet-600 hover:bg-violet-700 text-white font-semibold"
-            >
-              Save Changes
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </WaypointFormSection>
+      </div>
+    </WaypointWindow>
   );
 }

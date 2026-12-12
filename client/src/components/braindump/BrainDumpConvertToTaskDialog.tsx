@@ -1,21 +1,13 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Image as ImageIcon } from "lucide-react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { CheckSquare, Image as ImageIcon, Loader2 } from "lucide-react";
+  WaypointField,
+  WaypointPrimaryAction,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import { BrainItem } from "./types";
 
 export default function BrainDumpConvertToTaskDialog({
@@ -27,6 +19,7 @@ export default function BrainDumpConvertToTaskDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const formId = useId();
   const [selectedAssignee, setSelectedAssignee] = useState<string>("");
   const { data: teamUsers = [] } = trpc.internalTasks.getTeamUsers.useQuery();
   const { data: itemImages = [] } = trpc.brainDumpImages.listByItem.useQuery(
@@ -43,7 +36,8 @@ export default function BrainDumpConvertToTaskDialog({
     onError: (e) => toast.error(e.message),
   });
 
-  const handleConvert = async () => {
+  const handleConvert = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!item) return;
     if (!selectedAssignee) {
       toast.error("Please select an assignee");
@@ -61,7 +55,6 @@ export default function BrainDumpConvertToTaskDialog({
       assigneeContactId = parseInt(selectedAssignee.substring(8));
     }
 
-    // Build resources from attached images
     const resources = (itemImages as { id: number; imageUrl: string }[]).map((img) => ({
       label: "image",
       url: img.imageUrl,
@@ -77,97 +70,88 @@ export default function BrainDumpConvertToTaskDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader className="pb-1 border-b border-border/60">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <div className="p-1 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-              <CheckSquare className="h-4 w-4" />
-            </div>
-            Convert Idea to Task
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4 pt-2 text-sm">
-          <div>
-            <span className="text-xs font-semibold text-muted-foreground block mb-1">Task Title</span>
-            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60 text-sm font-medium text-foreground">
-              {item?.title}
-            </div>
-          </div>
-
-          {item?.body && (
-            <div>
-              <span className="text-xs font-semibold text-muted-foreground block mb-1">Description</span>
-              <p className="text-xs text-muted-foreground line-clamp-3 bg-muted/20 p-2 rounded border border-border/40">
-                {item.body}
-              </p>
-            </div>
-          )}
-
-          {itemImages.length > 0 && (
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center gap-1">
-                <ImageIcon className="h-3.5 w-3.5 text-blue-500" />
-                {itemImages.length} image{itemImages.length > 1 ? "s" : ""} will attach to the task
-              </p>
-              <div className="flex gap-1.5 flex-wrap">
-                {(itemImages as { id: number; imageUrl: string }[]).map((img) => (
-                  <div key={img.id} className="w-10 h-10 rounded-md overflow-hidden border border-border shadow-2xs">
-                    <img src={img.imageUrl} alt="img" className="w-full h-full object-cover" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground block mb-1">Assign to</label>
-            <Select value={selectedAssignee} onValueChange={setSelectedAssignee}>
-              <SelectTrigger className="h-9 text-xs">
-                <SelectValue placeholder="Select assignee…" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__" className="text-xs">
-                  Unassigned
-                </SelectItem>
-                {teamUsers.length > 0 && (
-                  <>
-                    <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                      Staff
-                    </div>
-                    {teamUsers.map((user: any) => (
-                      <SelectItem key={user.id} value={`user-${user.id}`} className="text-xs">
-                        {user.name}
-                      </SelectItem>
-                    ))}
-                  </>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex gap-2 justify-end pt-3 border-t border-border/60">
-            <Button variant="ghost" size="sm" onClick={onClose} className="text-xs h-8">
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleConvert}
-              disabled={createTaskMutation.isPending || !selectedAssignee}
-              className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-            >
-              {createTaskMutation.isPending ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> Converting…
-                </>
-              ) : (
-                "Create Task"
-              )}
-            </Button>
+    <WaypointWindow
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title="Convert Idea to Task"
+      variant="small"
+      surface="ivory"
+      showClip={false}
+      preventClose={createTaskMutation.isPending}
+      data-testid="braindump-convert-task-window"
+      footerLeft={<span>* Required fields</span>}
+      footer={
+        <>
+          <WaypointSecondaryButton onClick={onClose} disabled={createTaskMutation.isPending}>
+            Cancel
+          </WaypointSecondaryButton>
+          <WaypointPrimaryAction
+            type="submit"
+            form={formId}
+            disabled={!selectedAssignee}
+            isPending={createTaskMutation.isPending}
+            pendingLabel="Converting..."
+          >
+            Create task
+          </WaypointPrimaryAction>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={handleConvert} className="space-y-5">
+        <div>
+          <span className="wp-field-label">Task title</span>
+          <div className="rounded-lg bg-[#FCFAF6] border border-[#101A30]/20 px-3.5 py-2.5 text-sm font-semibold text-[#101A30]">
+            {item?.title}
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+
+        {item?.body && (
+          <div>
+            <span className="wp-field-label">Description</span>
+            <p className="text-sm text-[#394761] line-clamp-3 bg-[#FCFAF6] p-3 rounded-lg border border-[#101A30]/15">
+              {item.body}
+            </p>
+          </div>
+        )}
+
+        {itemImages.length > 0 && (
+          <div>
+            <p className="wp-field-label flex items-center gap-1.5">
+              <ImageIcon className="h-4 w-4 text-[#122B47]" />
+              <span>
+                {itemImages.length} image{itemImages.length > 1 ? "s" : ""} will attach to the task
+              </span>
+            </p>
+            <div className="flex gap-2 flex-wrap">
+              {(itemImages as { id: number; imageUrl: string }[]).map((img) => (
+                <div
+                  key={img.id}
+                  className="w-12 h-12 rounded-md overflow-hidden border border-[#101A30]/20 shadow-xs"
+                >
+                  <img src={img.imageUrl} alt="Attachment" className="w-full h-full object-cover" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <WaypointField label="Assign to" htmlFor={`${formId}-assignee`} required>
+          <select
+            id={`${formId}-assignee`}
+            value={selectedAssignee}
+            onChange={(e) => setSelectedAssignee(e.target.value)}
+            className="wp-select"
+          >
+            <option value="">Select assignee…</option>
+            <option value="__none__">Unassigned</option>
+            {teamUsers.map((user: any) => (
+              <option key={user.id} value={`user-${user.id}`}>
+                {user.name}
+              </option>
+            ))}
+          </select>
+        </WaypointField>
+      </form>
+    </WaypointWindow>
   );
 }

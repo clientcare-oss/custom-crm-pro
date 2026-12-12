@@ -147,6 +147,7 @@ export async function getWaypointCountyDataFromCloudflare(countyFips5 = "${selec
       title="Public Website Sub-Page Controls & Wix Embed"
       description="Toggle which sections appear publicly on waypointadvocates.com/relocation — changes sync live to Cloudflare."
       size="wide"
+      surface="navy"
       usePlaceMarker
       data-testid="wix-embed-modal"
       footer={

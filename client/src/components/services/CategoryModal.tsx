@@ -1,15 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useId, useState, useEffect } from "react";
+import { Archive } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Folder, Archive, Trash2 } from "lucide-react";
+  WaypointField,
+  WaypointPrimaryAction,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import type { CatalogFolderItem } from "./serviceTypes";
 
 interface CategoryModalProps {
@@ -29,6 +25,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   onArchive,
   saving,
 }) => {
+  const formId = useId();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [icon, setIcon] = useState("folder");
@@ -52,7 +49,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || saving) return;
     await onSave({
       name: name.trim(),
       slug: slug.trim() || undefined,
@@ -62,78 +59,83 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md bg-[#001035] border border-blue-900/60 text-slate-100 shadow-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-white">
-            <Folder className="w-5 h-5 text-sky-400" />
-            {folder ? "Edit Category" : "New Service Category"}
-          </DialogTitle>
-        </DialogHeader>
+    <WaypointWindow
+      open={open}
+      onOpenChange={(v) => !v && onClose()}
+      title={folder ? "Edit Service Category" : "New Service Category"}
+      variant="small"
+      surface="ivory"
+      showClip={false}
+      preventClose={saving}
+      data-testid="service-category-window"
+      footerLeft={
+        folder && onArchive ? (
+          <button
+            type="button"
+            onClick={() => onArchive(folder.id)}
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F3D68A] hover:text-[#FFF4D4] cursor-pointer disabled:opacity-50"
+          >
+            <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Archive category</span>
+          </button>
+        ) : (
+          <span>* Required fields</span>
+        )
+      }
+      footer={
+        <>
+          <WaypointSecondaryButton onClick={onClose} disabled={saving}>
+            Cancel
+          </WaypointSecondaryButton>
+          <WaypointPrimaryAction
+            type="submit"
+            form={formId}
+            disabled={!name.trim()}
+            isPending={saving}
+            pendingLabel="Saving..."
+          >
+            {folder ? "Save changes" : "Create category"}
+          </WaypointPrimaryAction>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit} className="space-y-5">
+        <WaypointField label="Category name" htmlFor={`${formId}-cat-name`} required>
+          <input
+            id={`${formId}-cat-name`}
+            type="text"
+            placeholder="e.g. State Complaints & Legal"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (!folder) {
+                setSlug(
+                  e.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "_")
+                    .replace(/^_+|_+$/g, "")
+                );
+              }
+            }}
+            className="wp-input"
+            required
+          />
+        </WaypointField>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-blue-200/80">Category Name *</Label>
-            <Input
-              placeholder="e.g. State Complaints & Legal"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (!folder) {
-                  setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""));
-                }
-              }}
-              className="bg-[#082043] border border-sky-500/25 text-white placeholder:text-blue-200/50"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs text-blue-200/80">Slug Identifier</Label>
-            <Input
-              placeholder="e.g. state_complaints"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
-              className="bg-[#082043] border border-sky-500/25 text-white placeholder:text-blue-200/50 font-mono text-xs"
-            />
-          </div>
-
-          <DialogFooter className="flex items-center justify-between sm:justify-between pt-4 border-t border-blue-900/30">
-            {folder && onArchive ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onArchive(folder.id)}
-                className="border-amber-900/60 bg-amber-950/30 text-amber-300 hover:bg-amber-950/50 text-xs gap-1.5"
-              >
-                <Archive className="w-3.5 h-3.5" />
-                Archive Category
-              </Button>
-            ) : <div />}
-
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onClose}
-                disabled={saving}
-                className="text-slate-400 hover:text-white text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={saving || !name.trim()}
-                className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl"
-              >
-                {saving ? "Saving..." : folder ? "Save Changes" : "Create Category"}
-              </Button>
-            </div>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        <WaypointField label="Slug identifier" htmlFor={`${formId}-cat-slug`}>
+          <input
+            id={`${formId}-cat-slug`}
+            type="text"
+            placeholder="e.g. state_complaints"
+            value={slug}
+            onChange={(e) =>
+              setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
+            }
+            className="wp-input font-mono text-sm"
+          />
+        </WaypointField>
+      </form>
+    </WaypointWindow>
   );
 };

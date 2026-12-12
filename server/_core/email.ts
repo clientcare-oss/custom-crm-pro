@@ -58,7 +58,15 @@ export async function getGmailCredentials(): Promise<{ user: string; pass: strin
     if (ENV.ownerOpenId) {
       const creds = await db.getOwnerGmailCredentials(ENV.ownerOpenId);
       if (creds.gmailUser && creds.gmailAppPassword) {
-        return { user: creds.gmailUser, pass: creds.gmailAppPassword, source: "database" };
+        const { decryptCompanySecretOrLegacy } = await import("./credentialVault");
+        const { DEFAULT_PLATFORM_COMPANY_ID } = await import("../services/aiPrivacy/orgAuth");
+        const plainPass = decryptCompanySecretOrLegacy(
+          DEFAULT_PLATFORM_COMPANY_ID,
+          creds.gmailAppPassword
+        );
+        if (plainPass) {
+          return { user: creds.gmailUser, pass: plainPass, source: "database" };
+        }
       }
     }
   } catch {
@@ -228,10 +236,10 @@ export async function sendEmailDetailed(
       attachments:
         Array.isArray(payload.attachments) && payload.attachments.length > 0
           ? payload.attachments.map((att) => ({
-              filename: att.filename,
-              content: att.content,
-              contentType: att.contentType,
-            }))
+            filename: att.filename,
+            content: att.content,
+            contentType: att.contentType,
+          }))
           : undefined,
       headers: payload.idempotencyKey
         ? { "X-Waypoint-Idempotency-Key": payload.idempotencyKey }

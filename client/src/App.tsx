@@ -50,6 +50,7 @@ import BrainDump from "./pages/BrainDump";
 import IntakeForm from "./pages/IntakeForm";
 import DynamicForm from "./pages/DynamicForm";
 import AiConnections from "./pages/AiConnections";
+import AiPrivacyRoutingRoom from "./pages/AiPrivacyRoutingRoom";
 import BillGuardian from "./pages/BillGuardian";
 import Sponsors from "./pages/Sponsors";
 import GivingOverview from "./pages/giving/GivingOverview";
@@ -267,9 +268,10 @@ function Router() {
     const showStartScreen = isLocked || isStartScreenOpen || location === "/start";
     const isMediaLibraryFullViewport =
       location === "/tools/media-library" || location === "/media-library";
-    const isBillGuardianFullViewport = location === "/bill-guardian";
+    const isAiPrivacyFullViewport =
+      location === "/settings/ai-privacy" || location === "/settings/ai-data-privacy";
 
-    if (isMediaLibraryFullViewport || isBillGuardianFullViewport) {
+    if (isMediaLibraryFullViewport || isAiPrivacyFullViewport) {
       return (
         <>
           {showStartScreen && <WaypointStartScreen />}
@@ -277,7 +279,11 @@ function Router() {
             className={showStartScreen ? "hidden" : "contents"}
             aria-hidden={showStartScreen ? "true" : undefined}
           >
-            {isBillGuardianFullViewport ? <BillGuardian /> : <MediaLibrary />}
+            {isAiPrivacyFullViewport ? (
+              <AiPrivacyRoutingRoom />
+            ) : (
+              <MediaLibrary />
+            )}
           </div>
         </>
       );
@@ -378,6 +384,8 @@ function Router() {
           <Route path="/media-library" component={MediaLibrary} />
           <Route path="/templates" component={Templates} />
           <Route path="/leads/forms" component={LeadForms} />
+          <Route path="/automations/new" component={Automations} />
+          <Route path="/automations/:workflowId/edit" component={Automations} />
           <Route path="/automations" component={Automations} />
           <Route path="/waypoint-ai">{() => <Redirect to="/automations?tab=ai-vault" />}</Route>
           <Route path="/automations/ai-vault">{() => <Redirect to="/automations?tab=ai-vault" />}</Route>

@@ -8,11 +8,12 @@ import { Input } from "@/components/ui/input";
 import PageIdBadge from "@/components/PageIdBadge";
 import ScopedErrorBoundary from "@/components/ScopedErrorBoundary";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  WaypointField,
+  WaypointFormSection,
+  WaypointPrimaryAction,
+  WaypointSecondaryButton,
+  WaypointWindow,
+} from "@/components/ui/WaypointWindow";
 import { Button } from "@/components/ui/button";
 import VoiceInput from "@/components/VoiceInput";
 import { PhoneInput } from "@/components/PhoneInput";
@@ -1251,91 +1252,132 @@ export default function Students() {
           </div>
         )}
 
-        {/* ─── Add New Student Modal Workflow ─── */}
-        <Dialog open={newStudentOpen} onOpenChange={setNewStudentOpen}>
-          <DialogContent className="max-w-md max-h-[85vh] flex flex-col p-0 overflow-hidden bg-[#0A1729] border border-[#B88943]/50 text-[#F0DFC5] rounded-2xl shadow-2xl">
-            {/* Pinned Header */}
-            <div className="p-4 sm:p-5 pb-3 border-b border-[#B88943]/25 shrink-0 flex flex-wrap items-center justify-between gap-2 bg-[#091526]">
-              <DialogTitle className="font-serif text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                <Folder className="w-5 h-5 text-[#E9BA6B] shrink-0" />
-                <span>Add New Student</span>
-              </DialogTitle>
-              <div className="flex items-center gap-1.5 pr-6">
-                <button
-                  type="button"
-                  disabled={createSamplePairMutation.isPending}
-                  onClick={() => createSamplePairMutation.mutate({})}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-serif font-bold bg-gradient-to-b from-[#142640] via-[#0C1A2E] to-[#071322] text-[#F5DC9F] border border-[#C5A059]/60 hover:border-[#FFE29A] hover:bg-[#1A3152] transition-all cursor-pointer shadow-xs"
-                  title="Instantly generate and save a realistic sample student & parent pair"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[#F3C876]" />
-                  <span>{createSamplePairMutation.isPending ? "Adding..." : "Add Sample Pair"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleFillSampleData}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-serif font-bold bg-[#E9BA6B]/15 text-[#FCE09E] border border-[#E9BA6B]/40 hover:bg-[#E9BA6B]/25 transition-all cursor-pointer shadow-xs"
-                  title="Autofill realistic sample student data into this form"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[#FCE09E]" />
-                  <span>Fill Form</span>
-                </button>
-              </div>
+        {/* ─── Add New Student Document Holder Window ─── */}
+        <WaypointWindow
+          open={newStudentOpen}
+          onOpenChange={setNewStudentOpen}
+          title="Add New Student"
+          variant="medium"
+          surface="ivory"
+          showClip
+          usePlaceMarker
+          preventClose={createMutation.isPending}
+          data-testid="add-new-student-window"
+          headerActions={
+            <div className="hidden sm:flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={createSamplePairMutation.isPending}
+                onClick={() => createSamplePairMutation.mutate({})}
+                className="wp-window-close-btn wp-window-close-btn--sm !text-xs"
+                title="Instantly generate and save a realistic sample student & parent pair"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#F3C876]" />
+                <span>{createSamplePairMutation.isPending ? "Adding..." : "Add Sample Pair"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleFillSampleData}
+                className="wp-window-close-btn wp-window-close-btn--sm !text-xs"
+                title="Autofill realistic sample student data into this form"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#FCE09E]" />
+                <span>Fill Form</span>
+              </button>
             </div>
-
-            {/* Scrollable Form Body */}
-            <form
-              id="new-student-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!formData.firstName.trim()) {
-                  toast.error("Please enter the student's name");
-                  return;
-                }
-                const phoneErr = validatePhone(formData.phone);
-                if (phoneErr) {
-                  toast.error(phoneErr);
-                  return;
-                }
-                let sFirst = formatCapitalizedName(formData.firstName);
-                let sLast = formatCapitalizedName(formData.lastName);
-                if (!sLast && sFirst.includes(" ")) {
-                  const parts = sFirst.split(/\s+/);
-                  sFirst = formatCapitalizedName(parts[0] || sFirst);
-                  sLast = formatCapitalizedName(parts.slice(1).join(" "));
-                }
-                if (!sLast && formData.newParentName.trim().includes(" ")) {
-                  const pParts = formData.newParentName.trim().split(/\s+/);
-                  sLast = formatCapitalizedName(pParts.slice(1).join(" "));
-                }
-                const { parentContactId, newParentName, ...rest } = formData;
-                createMutation.mutate({
-                  ...rest,
-                  firstName: sFirst,
-                  lastName: sLast,
-                  phone: formatPhone(formData.phone),
-                  ...(parentContactId ? { parentContactId: parseInt(parentContactId, 10) } : {}),
-                  ...(!parentContactId && newParentName.trim() ? { newParentName: newParentName.trim() } : {}),
+          }
+          footerLeft={
+            <button
+              type="button"
+              disabled={createSamplePairMutation.isPending}
+              onClick={() => {
+                const typedStudent = `${formData.firstName} ${formData.lastName}`.trim();
+                const typedParent = formData.newParentName.trim();
+                createSamplePairMutation.mutate({
+                  ...(typedStudent ? { studentName: typedStudent } : {}),
+                  ...(typedParent ? { parentName: typedParent } : {}),
+                  ...(formData.schoolName.trim() ? { schoolName: formData.schoolName.trim() } : {}),
+                  ...(formData.gradeLevel.trim() ? { gradeLevel: formData.gradeLevel.trim() } : {}),
+                  ...(formData.planType ? { planType: formData.planType } : {}),
                 });
               }}
-              className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 min-h-0"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F3D68A] hover:text-[#FFF4D4] cursor-pointer disabled:opacity-50"
+              title="1-Click create both a student and a linked parent"
             >
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#CBD7E8]">Student Name *</label>
+              <Zap className="w-3.5 h-3.5 text-[#E9BA6B]" />
+              <span>{createSamplePairMutation.isPending ? "Adding..." : "1-Click Sample Pair"}</span>
+            </button>
+          }
+          footer={
+            <>
+              <WaypointSecondaryButton
+                onClick={() => setNewStudentOpen(false)}
+                disabled={createMutation.isPending}
+              >
+                Cancel
+              </WaypointSecondaryButton>
+              <WaypointPrimaryAction
+                type="submit"
+                form="new-student-form"
+                isPending={createMutation.isPending}
+                pendingLabel="Archiving..."
+              >
+                Create student file
+              </WaypointPrimaryAction>
+            </>
+          }
+        >
+          <form
+            id="new-student-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!formData.firstName.trim()) {
+                toast.error("Please enter the student's name");
+                return;
+              }
+              const phoneErr = validatePhone(formData.phone);
+              if (phoneErr) {
+                toast.error(phoneErr);
+                return;
+              }
+              let sFirst = formatCapitalizedName(formData.firstName);
+              let sLast = formatCapitalizedName(formData.lastName);
+              if (!sLast && sFirst.includes(" ")) {
+                const parts = sFirst.split(/\s+/);
+                sFirst = formatCapitalizedName(parts[0] || sFirst);
+                sLast = formatCapitalizedName(parts.slice(1).join(" "));
+              }
+              if (!sLast && formData.newParentName.trim().includes(" ")) {
+                const pParts = formData.newParentName.trim().split(/\s+/);
+                sLast = formatCapitalizedName(pParts.slice(1).join(" "));
+              }
+              const { parentContactId, newParentName, ...rest } = formData;
+              createMutation.mutate({
+                ...rest,
+                firstName: sFirst,
+                lastName: sLast,
+                phone: formatPhone(formData.phone),
+                ...(parentContactId ? { parentContactId: parseInt(parentContactId, 10) } : {}),
+                ...(!parentContactId && newParentName.trim() ? { newParentName: newParentName.trim() } : {}),
+              });
+            }}
+            className="space-y-6"
+          >
+            <WaypointFormSection sectionId="student-identity" heading="Student details" showExtendingRule>
+              <div data-waypoint-row="stu-names" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <WaypointField label="Student first name" required>
                   <VoiceInput
                     value={formData.firstName}
                     onChange={(e) => {
                       const val = autoCapStudentNameInput(e.target.value);
                       setFormData({ ...formData, firstName: val });
                     }}
-                    placeholder="e.g. Lucas or Lucas Sterling"
-                    className="bg-[#050D1A] border-[#B88943]/30 text-white"
+                    placeholder="First or full name"
+                    className="wp-input"
                     required
                   />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#CBD7E8]">Last Name <span className="text-[10px] font-normal text-[#7E97B8]">(or auto-split)</span></label>
+                </WaypointField>
+                <WaypointField label="Last name" hint="Auto-split if entered above">
                   <VoiceInput
                     value={formData.lastName}
                     onChange={(e) =>
@@ -1344,133 +1386,127 @@ export default function Students() {
                         lastName: autoCapStudentNameInput(e.target.value),
                       })
                     }
-                    placeholder="e.g. Sterling"
-                    className="bg-[#050D1A] border-[#B88943]/30 text-white"
+                    placeholder="Last name"
+                    className="wp-input"
                   />
-                </div>
+                </WaypointField>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#CBD7E8]">School Name</label>
+              <div data-waypoint-row="stu-school" className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <WaypointField label="School name">
                   <VoiceInput
                     value={formData.schoolName}
                     onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
-                    placeholder="e.g. North Atlanta High"
-                    className="bg-[#050D1A] border-[#B88943]/30 text-white"
+                    placeholder="School name"
+                    className="wp-input"
                   />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#CBD7E8]">Grade Level</label>
+                </WaypointField>
+                <WaypointField label="Grade level">
                   <VoiceInput
                     value={formData.gradeLevel}
                     onChange={(e) => setFormData({ ...formData, gradeLevel: e.target.value })}
-                    placeholder="e.g. 10th Grade"
-                    className="bg-[#050D1A] border-[#B88943]/30 text-white"
+                    placeholder="e.g. 5th Grade"
+                    className="wp-input"
                   />
-                </div>
+                </WaypointField>
               </div>
+            </WaypointFormSection>
 
-              <div className="space-y-1.5 p-2.5 rounded-xl bg-[#061121] border border-[#B88943]/30">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#FCE09E]">Parent / Family Contact</label>
-                  <button
-                    type="button"
-                    onClick={handleQuickAddSampleParent}
-                    disabled={quickAddParentMutation.isPending}
-                    className="text-[11px] text-[#E9BA6B] hover:underline flex items-center gap-1 cursor-pointer font-medium"
-                    title="Create and link a parent contact immediately"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>{quickAddParentMutation.isPending ? "Adding..." : "Quick Sample Parent"}</span>
-                  </button>
-                </div>
-                <VoiceInput
-                  value={formData.newParentName}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      newParentName: e.target.value,
-                      ...(e.target.value.trim() ? { parentContactId: "" } : {}),
-                    })
-                  }
-                  placeholder="Type new parent name (e.g. Sarah Sterling) to auto-create & link..."
-                  className="bg-[#050D1A] border-[#B88943]/30 text-white text-xs h-8.5"
-                />
-                <div className="flex items-center gap-2 pt-0.5">
-                  <span className="text-[10px] text-[#7E97B8] shrink-0">Or link existing:</span>
-                  <Select
+            <div className="wp-doc-divider" aria-hidden="true" />
+
+            <WaypointFormSection
+              sectionId="student-family"
+              heading="Parent & plan setup"
+              headerRight={
+                <button
+                  type="button"
+                  onClick={handleQuickAddSampleParent}
+                  disabled={quickAddParentMutation.isPending}
+                  className="wp-doc-add-btn !text-xs"
+                  title="Create and link a parent contact immediately"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#9C7327]" />
+                  <span>{quickAddParentMutation.isPending ? "Adding..." : "Quick Sample Parent"}</span>
+                </button>
+              }
+            >
+              <div data-waypoint-row="stu-parent" className="wp-repeatable-card space-y-4">
+                <WaypointField label="Create & link new parent contact">
+                  <VoiceInput
+                    value={formData.newParentName}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        newParentName: e.target.value,
+                        ...(e.target.value.trim() ? { parentContactId: "" } : {}),
+                      })
+                    }
+                    placeholder="Type new parent name to auto-create & link..."
+                    className="wp-input"
+                  />
+                </WaypointField>
+
+                <WaypointField label="Or link existing parent contact">
+                  <select
                     value={formData.parentContactId || "none"}
-                    onValueChange={(val) =>
+                    onChange={(e) => {
+                      const val = e.target.value;
                       setFormData({
                         ...formData,
                         parentContactId: val === "none" ? "" : val,
                         ...(val !== "none" ? { newParentName: "" } : {}),
-                      })
-                    }
+                      });
+                    }}
+                    className="wp-select"
                   >
-                    <SelectTrigger className="bg-[#050D1A] border-[#B88943]/30 text-white h-8 text-xs flex-1">
-                      <SelectValue placeholder="Select existing parent..." />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#0A1729] border-[#B88943]/40 text-white">
-                      <SelectItem value="none">— Create new or none —</SelectItem>
-                      {parents.map((p: any) => (
-                        <SelectItem key={p.id} value={p.id.toString()}>
-                          {p.firstName} {p.lastName}{p.company ? ` (${p.company})` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <option value="none">— Create new or none —</option>
+                    {parents.map((p: any) => (
+                      <option key={p.id} value={p.id.toString()}>
+                        {p.firstName} {p.lastName}
+                        {p.company ? ` (${p.company})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </WaypointField>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#CBD7E8]">Plan Type</label>
-                  <Select
+              <div data-waypoint-row="stu-plan" className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <WaypointField label="Plan type">
+                  <select
                     value={formData.planType}
-                    onValueChange={(val) => setFormData({ ...formData, planType: val })}
+                    onChange={(e) => setFormData({ ...formData, planType: e.target.value })}
+                    className="wp-select"
                   >
-                    <SelectTrigger className="bg-[#050D1A] border-[#B88943]/30 text-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#0A1729] border-[#B88943]/40 text-white">
-                      <SelectItem value="IEP">IEP (Special Education)</SelectItem>
-                      <SelectItem value="504">504 Plan (Accommodations)</SelectItem>
-                      <SelectItem value="BIP">Behavior Intervention Plan</SelectItem>
-                      <SelectItem value="No IEP/504 Yet">Initial Evaluation</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#CBD7E8]">Family Name / Notes</label>
+                    <option value="IEP">IEP (Special Education)</option>
+                    <option value="504">504 Plan (Accommodations)</option>
+                    <option value="BIP">Behavior Intervention Plan</option>
+                    <option value="No IEP/504 Yet">Initial Evaluation</option>
+                  </select>
+                </WaypointField>
+                <WaypointField label="Family name / notes">
                   <VoiceInput
                     value={formData.company}
                     onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                    placeholder="e.g. Sterling Family"
-                    className="bg-[#050D1A] border-[#B88943]/30 text-white"
+                    placeholder="Family name"
+                    className="wp-input"
                   />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[#CBD7E8]">Contact Phone</label>
-                <PhoneInput
-                  value={formData.phone}
-                  onChange={(val) => setFormData({ ...formData, phone: val })}
-                  className="bg-[#050D1A] border-[#B88943]/30 text-white"
-                />
+                </WaypointField>
+                <WaypointField label="Contact phone">
+                  <PhoneInput
+                    value={formData.phone}
+                    onChange={(val) => setFormData({ ...formData, phone: val })}
+                    className="wp-input"
+                  />
+                </WaypointField>
               </div>
 
               {/* Physical Document Marker Selection */}
-              <div className="space-y-1.5">
+              <div data-waypoint-row="stu-marker" className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#CBD7E8]">
-                    Physical Document Marker
-                  </label>
-                  <span className="text-[10px] text-[#8AA2C0] font-normal">Optional file clip</span>
+                  <span className="wp-field-label !mb-0">Physical document marker</span>
+                  <span className="text-xs text-[#4B5870]">Optional file clip</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 p-2 bg-[#050D1A] border border-[#B88943]/30 rounded-xl max-h-32 overflow-y-auto">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 bg-[#FCFAF6] border border-[#101A30]/20 rounded-xl max-h-40 overflow-y-auto">
                   {MARKER_OPTIONS.map((opt) => {
                     const isSelected = formData.markerType === opt.id;
                     return (
@@ -1479,71 +1515,33 @@ export default function Students() {
                         type="button"
                         onClick={() => setFormData({ ...formData, markerType: opt.id })}
                         className={cn(
-                          "flex items-center gap-2 p-1.5 rounded-lg border text-left transition-all cursor-pointer select-none",
+                          "flex items-center gap-2 p-2 rounded-lg border text-left transition-all cursor-pointer select-none",
                           isSelected
-                            ? "bg-[#142C4E] border-[#E9BA6B] text-[#FFF3D6] shadow-xs"
-                            : "border-transparent hover:bg-[#0D1D34] text-[#A6BCD6]"
+                            ? "bg-[#122B47] border-[#C5A059] text-[#FFF4D4] shadow-xs"
+                            : "border-transparent hover:bg-[#EFE6D6] text-[#101A30]"
                         )}
                       >
                         <div className="w-5 h-6 flex items-center justify-center shrink-0">
                           <MarkerPreview type={opt.id} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-medium leading-tight truncate">{opt.label}</p>
-                          <p className="text-[9px] text-[#768DA8] truncate">{opt.reason}</p>
+                          <p className="text-xs font-semibold leading-tight truncate">{opt.label}</p>
+                          <p
+                            className={`text-[10px] truncate ${
+                              isSelected ? "text-[#C8D4E6]" : "text-[#4B5870]"
+                            }`}
+                          >
+                            {opt.reason}
+                          </p>
                         </div>
                       </button>
                     );
                   })}
                 </div>
               </div>
-            </form>
-
-            {/* Pinned Footer: Guaranteed Always Visible */}
-            <div className="p-3.5 sm:p-4 border-t border-[#B88943]/25 bg-[#06101D] shrink-0 flex items-center justify-between gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={createSamplePairMutation.isPending}
-                onClick={() => {
-                  const typedStudent = `${formData.firstName} ${formData.lastName}`.trim();
-                  const typedParent = formData.newParentName.trim();
-                  createSamplePairMutation.mutate({
-                    ...(typedStudent ? { studentName: typedStudent } : {}),
-                    ...(typedParent ? { parentName: typedParent } : {}),
-                    ...(formData.schoolName.trim() ? { schoolName: formData.schoolName.trim() } : {}),
-                    ...(formData.gradeLevel.trim() ? { gradeLevel: formData.gradeLevel.trim() } : {}),
-                    ...(formData.planType ? { planType: formData.planType } : {}),
-                  });
-                }}
-                className="h-9 px-3 text-xs font-serif font-semibold bg-[#11233D] border-[#2A446B] text-[#F3C876] hover:text-white hover:bg-[#183156] cursor-pointer flex items-center gap-1.5 shadow-sm"
-                title="1-Click create both a student and a linked parent (uses any typed names above or generates a sample pair)"
-              >
-                <Zap className="w-3.5 h-3.5 text-[#E9BA6B]" />
-                <span>{createSamplePairMutation.isPending ? "Adding..." : "1-Click Sample Pair"}</span>
-              </Button>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setNewStudentOpen(false)}
-                  className="h-9 px-3 text-xs text-[#9BB1CF] hover:text-white hover:bg-white/5 cursor-pointer"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  form="new-student-form"
-                  disabled={createMutation.isPending}
-                  className="h-9 px-4 bg-gradient-to-b from-[#FCE09E] via-[#D8A452] to-[#B88943] text-[#1A1208] text-xs font-serif font-bold rounded-lg shadow-md hover:brightness-110 cursor-pointer"
-                >
-                  {createMutation.isPending ? "Archiving..." : "Create Student File"}
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+            </WaypointFormSection>
+          </form>
+        </WaypointWindow>
 
         {/* ─── Waypoint Admiralty Manage Company Tags Modal ─── */}
         <ManageCompanyTagsModal

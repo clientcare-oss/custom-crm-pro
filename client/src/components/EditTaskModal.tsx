@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import VoiceTextarea from "@/components/VoiceTextarea";
 import {
   WaypointBrassButton,
+  WaypointFormSection,
   WaypointSecondaryButton,
   WaypointWindow,
 } from "@/components/ui/WaypointWindow";
@@ -316,10 +317,12 @@ export function EditTaskModal({ task, open, onClose }: Props) {
       open={open}
       onOpenChange={(v) => { if (!v) onClose(); }}
       title="Edit Task"
-      size="form"
+      variant="medium"
+      surface="ivory"
+      showClip
       usePlaceMarker
       preventClose={isPending}
-      className="sm:max-w-[580px]"
+      footerLeft={<span>* Required fields</span>}
       footer={
         <>
           <WaypointSecondaryButton onClick={onClose} disabled={isPending}>
@@ -336,13 +339,10 @@ export function EditTaskModal({ task, open, onClose }: Props) {
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-6">
         {/* Section 1: Task details */}
-        <section data-waypoint-section="task-details" className="space-y-3">
-          <h3 data-waypoint-heading className="wp-section-heading">
-            Task details
-          </h3>
-          <div>
+        <WaypointFormSection sectionId="task-details" heading="Task details" showExtendingRule>
+          <div data-waypoint-row="task-title">
             <Label className="wp-field-label">Title *</Label>
             <VoiceInput
               value={title}
@@ -352,66 +352,69 @@ export function EditTaskModal({ task, open, onClose }: Props) {
             />
           </div>
 
-          <div>
+          <div data-waypoint-row="task-description">
             <Label className="wp-field-label">Description</Label>
             <VoiceTextarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional description..."
-              className="wp-textarea min-h-[70px] resize-none"
+              className="wp-textarea min-h-[82px] resize-y"
             />
           </div>
-        </section>
+        </WaypointFormSection>
+
+        <div className="wp-doc-divider" aria-hidden="true" />
 
         {/* Section 2: Schedule & assignment */}
-        <section
-          data-waypoint-section="task-assignment"
-          className="space-y-3 pt-4 border-t border-[rgba(141,171,206,0.24)]"
+        <WaypointFormSection
+          sectionId="task-assignment"
+          heading="Schedule & assignment"
+          showExtendingRule
         >
-          <h3 data-waypoint-heading className="wp-section-heading">
-            Schedule &amp; assignment
-          </h3>
-
-          {/* Task Type */}
-          <div>
-            <Label className="wp-field-label">Task type</Label>
-            <Select value={taskType} onValueChange={(v) => setTaskType(v as TaskType)}>
-              <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="general" className="text-xs">General</SelectItem>
-                <SelectItem value="client_facing" className="text-xs">Client-Facing</SelectItem>
-                <SelectItem value="case" className="text-xs">Case</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Student selector — only shown when converting General → Client-Facing/Case */}
-          {showStudentSelector && (
+          {/* Task Type + Optional Student */}
+          <div
+            data-waypoint-row="task-type"
+            className={showStudentSelector ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : ""}
+          >
             <div>
-              <Label className="wp-field-label">Student (Case)</Label>
-              <Select value={studentId} onValueChange={setStudentId}>
-                <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
-                  <SelectValue placeholder="Select student..." />
+              <Label className="wp-field-label">Task type</Label>
+              <Select value={taskType} onValueChange={(v) => setTaskType(v as TaskType)}>
+                <SelectTrigger className="w-full h-12 bg-[#FCFAF6] border-[rgba(102,114,130,0.48)] text-[#101A30] text-[15px] shadow-[inset_0_1.5px_3px_rgba(16,26,48,0.1)]">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {studentContacts.map((c: any) => (
-                    <SelectItem key={c.id} value={String(c.id)} className="text-xs">
-                      {c.firstName} {c.lastName}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="general" className="text-xs">General</SelectItem>
+                  <SelectItem value="client_facing" className="text-xs">Client-Facing</SelectItem>
+                  <SelectItem value="case" className="text-xs">Case</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {showStudentSelector && (
+              <div>
+                <Label className="wp-field-label">Student (Case)</Label>
+                <Select value={studentId} onValueChange={setStudentId}>
+                  <SelectTrigger className="w-full h-12 bg-[#FCFAF6] border-[rgba(102,114,130,0.48)] text-[#101A30] text-[15px] shadow-[inset_0_1.5px_3px_rgba(16,26,48,0.1)]">
+                    <SelectValue placeholder="Select student..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {studentContacts.map((c: any) => (
+                      <SelectItem key={c.id} value={String(c.id)} className="text-xs">
+                        {c.firstName} {c.lastName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+
+          <div data-waypoint-row="task-schedule" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Status */}
             <div>
               <Label className="wp-field-label">Status</Label>
               <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
+                <SelectTrigger className="w-full h-12 bg-[#FCFAF6] border-[rgba(102,114,130,0.48)] text-[#101A30] text-[15px] shadow-[inset_0_1.5px_3px_rgba(16,26,48,0.1)]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -441,15 +444,17 @@ export function EditTaskModal({ task, open, onClose }: Props) {
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="wp-input text-xs"
+                className="wp-input"
               />
             </div>
+          </div>
 
+          <div data-waypoint-row="task-assignee" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Priority */}
             <div>
               <Label className="wp-field-label">Priority</Label>
               <Select value={priority} onValueChange={setPriority}>
-                <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
+                <SelectTrigger className="w-full h-12 bg-[#FCFAF6] border-[rgba(102,114,130,0.48)] text-[#101A30] text-[15px] shadow-[inset_0_1.5px_3px_rgba(16,26,48,0.1)]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -464,7 +469,7 @@ export function EditTaskModal({ task, open, onClose }: Props) {
             <div>
               <Label className="wp-field-label">Assign to</Label>
               <Select value={assigneeId} onValueChange={setAssigneeId}>
-                <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
+                <SelectTrigger className="w-full h-12 bg-[#FCFAF6] border-[rgba(102,114,130,0.48)] text-[#101A30] text-[15px] shadow-[inset_0_1.5px_3px_rgba(16,26,48,0.1)]">
                   <SelectValue placeholder="Unassigned" />
                 </SelectTrigger>
                 <SelectContent>
@@ -509,13 +514,13 @@ export function EditTaskModal({ task, open, onClose }: Props) {
           </div>
 
           {/* Assignment Origin */}
-          <div className="pt-1">
+          <div data-waypoint-row="task-origin" className="pt-1">
             <Label className="wp-field-label flex items-center justify-between">
               <span>Assignment origin</span>
-              <span className="text-[11px] font-normal text-[#9FB2CA]">Who assigned this task</span>
+              <span className="text-xs font-normal text-[#4B5870]">Who assigned this task</span>
             </Label>
             <Select value={assignmentSource} onValueChange={(v) => setAssignmentSource(v as any)}>
-              <SelectTrigger className="text-xs h-9 bg-[#08182D] border-[rgba(145,173,206,0.36)] text-[#F7F4EC]">
+              <SelectTrigger className="w-full h-12 bg-[#FCFAF6] border-[rgba(102,114,130,0.48)] text-[#101A30] text-[15px] shadow-[inset_0_1.5px_3px_rgba(16,26,48,0.1)]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -543,7 +548,7 @@ export function EditTaskModal({ task, open, onClose }: Props) {
               </SelectContent>
             </Select>
           </div>
-        </section>
+        </WaypointFormSection>
       </div>
     </WaypointWindow>
   );

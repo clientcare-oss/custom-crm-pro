@@ -9,6 +9,8 @@ import {
   generateSessionSummary,
 } from "../firstMateAi";
 import { WHISPER_SPED_VOCABULARY_PROMPT } from "../firstMate/terminologyNormalizer";
+import { assertCloudFeaturePermitted } from "../services/aiPrivacy/enforcementEngine";
+import { resolveOrgAuthContext } from "../services/aiPrivacy/orgAuth";
 import { eq } from "drizzle-orm";
 import { firstMateSessionStore } from "../firstMate/sessionStore";
 import {
@@ -299,7 +301,17 @@ export const firstMateRouter = router({
         expiresInSeconds: z.number().min(60).max(600).default(480),
       }).optional()
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
+      const org = resolveOrgAuthContext(ctx.user);
+      await assertCloudFeaturePermitted({
+        companyId: org.companyId,
+        featureId: "meeting_transcription",
+        capability: "stt",
+        providerId: "assemblyai",
+        actorUserId: org.userId,
+        actorRole: org.orgRole,
+        surface: "staff_crm",
+      });
       const apiKey = process.env.ASSEMBLYAI_API_KEY;
       const expiresInSeconds = input?.expiresInSeconds ?? 480;
 
@@ -344,7 +356,16 @@ export const firstMateRouter = router({
    * BUILD 3: Mint an ephemeral Realtime client secret session token.
    * If OPENAI_API_KEY is present, connects to OpenAI Realtime. Otherwise gracefully defaults to Workers AI session.
    */
-  getRealtimeSessionToken: requireStaffModule("first-mate", "edit").mutation(async () => {
+  getRealtimeSessionToken: requireStaffModule("first-mate", "edit").mutation(async ({ ctx }) => {
+    const org = resolveOrgAuthContext(ctx.user);
+    await assertCloudFeaturePermitted({
+      companyId: org.companyId,
+      featureId: "meeting_transcription",
+      capability: "stt",
+      actorUserId: org.userId,
+      actorRole: org.orgRole,
+      surface: "staff_crm",
+    });
     const apiKey = process.env.OPENAI_API_KEY;
     if (apiKey) {
       try {
@@ -407,7 +428,16 @@ export const firstMateRouter = router({
         language: z.string().optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
+      const org = resolveOrgAuthContext(ctx.user);
+      await assertCloudFeaturePermitted({
+        companyId: org.companyId,
+        featureId: "meeting_transcription",
+        capability: "stt",
+        actorUserId: org.userId,
+        actorRole: org.orgRole,
+        surface: "staff_crm",
+      });
       const apiKey = process.env.OPENAI_API_KEY;
       const startTime = Date.now();
       // Default to user-specified language or "en", locking Whisper into that language to prevent YouTube subtitle hallucinations on ambient noise

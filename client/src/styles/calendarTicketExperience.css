@@ -1,0 +1,709 @@
+/* ============================================================================
+ * PG-007 CALENDAR — SCHEDULING TICKET & APPOINTMENT EXPERIENCE
+ * Physical Pastel Paper Strips, Translucent Watercolor Brushstrokes,
+ * Floating Brass-Clipped Scheduling Ticket & Matching Meeting Ticket Drawer.
+ *
+ * PRESERVATION GUARANTEE:
+ * Does NOT alter .wp-cal-canvas, .wp-cal-canvas::before, or .wp-cal-parchment-body
+ * (the approved 8 AM Today Calendar background & wooden shelf remain untouched).
+ * ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+ * 1. CONFIRMED APPOINTMENTS — PHYSICAL PASTEL PAPER STRIPS
+ * --------------------------------------------------------------------------- */
+.wp-cal-paper-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 22px;
+  padding: 2.5px 6px 2.5px 7px;
+  border-radius: 1.5px;
+  background-color: var(--wp-strip-bg, #b5d2ed);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 253, 248, 0.24) 0%,
+    rgba(255, 253, 248, 0) 48%,
+    rgba(42, 30, 14, 0.06) 100%
+  );
+  border-top: 0.5px solid rgba(255, 253, 248, 0.55);
+  border-right: 0.5px solid rgba(68, 52, 28, 0.16);
+  border-bottom: 0.5px solid rgba(54, 38, 18, 0.22);
+  border-left: 3.5px solid var(--wp-strip-edge, #4b7cb0);
+  box-shadow:
+    0 1.25px 2.25px rgba(32, 21, 9, 0.26),
+    0 0.5px 0.75px rgba(32, 21, 9, 0.14);
+  color: #0f1d33;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 150ms cubic-bezier(0.22, 0.85, 0.32, 1),
+    box-shadow 150ms ease,
+    filter 150ms ease;
+}
+
+/* Fine matte cotton rag paper grain over the pastel strip */
+.wp-cal-paper-strip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/assets/calendar/paper-strip-grain.png");
+  background-size: 180px 180px;
+  background-repeat: repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.52;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Subtle organic micro-sheen / slight torn edge highlight along right cut */
+.wp-cal-paper-strip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 252, 245, 0.32) 55%,
+    rgba(50, 35, 16, 0.12) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Subtle physical paper edge variation across adjacent strips */
+.wp-cal-paper-strip.wp-paper-edge-a {
+  clip-path: polygon(
+    0% 1%,
+    18% 0%,
+    42% 1.5%,
+    68% 0.5%,
+    92% 1%,
+    100% 0%,
+    99.7% 52%,
+    100% 99%,
+    78% 100%,
+    48% 98.5%,
+    22% 100%,
+    0% 99%
+  );
+}
+
+.wp-cal-paper-strip.wp-paper-edge-b {
+  clip-path: polygon(
+    0% 0%,
+    26% 1.2%,
+    55% 0%,
+    84% 1.5%,
+    100% 0.5%,
+    99.6% 48%,
+    100% 100%,
+    70% 98.8%,
+    36% 100%,
+    12% 99%,
+    0% 100%
+  );
+}
+
+.wp-cal-paper-strip:hover {
+  transform: translateY(-0.75px);
+  box-shadow:
+    0 2.5px 5px rgba(32, 21, 9, 0.3),
+    0 1px 1.5px rgba(32, 21, 9, 0.16);
+  filter: brightness(1.02);
+}
+
+.wp-cal-paper-strip:focus-visible {
+  outline: 2px solid #c5a059;
+  outline-offset: 1px;
+}
+
+.wp-cal-paper-strip-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+}
+
+.wp-cal-paper-strip-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #0e1c32;
+  text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+.wp-cal-paper-strip.is-cancelled {
+  opacity: 0.62;
+  filter: saturate(0.45);
+}
+
+.wp-cal-paper-strip.is-cancelled .wp-cal-paper-strip-text {
+  text-decoration: line-through;
+}
+
+.wp-cal-paper-strip.is-needs-coverage {
+  border-left-color: #a83344;
+  box-shadow:
+    0 1.25px 2.5px rgba(120, 24, 38, 0.32),
+    inset 0 0 0 0.5px rgba(168, 51, 68, 0.35);
+}
+
+/* ---------------------------------------------------------------------------
+ * 1B. DARK NAVY "+X MORE" PAPER STRIP
+ * --------------------------------------------------------------------------- */
+.wp-cal-more-paper-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 21px;
+  padding: 2px 7px 2px 8px;
+  border-radius: 1.5px;
+  background: linear-gradient(180deg, #1d324f 0%, #14243b 65%, #0f1c2f 100%);
+  border-top: 0.5px solid rgba(226, 200, 146, 0.32);
+  border-right: 0.5px solid rgba(10, 18, 32, 0.7);
+  border-bottom: 0.5px solid rgba(6, 12, 24, 0.85);
+  border-left: 3px solid #9e7d3b;
+  box-shadow:
+    0 1.5px 2.5px rgba(16, 12, 6, 0.38),
+    inset 0 0.5px 0 rgba(255, 245, 224, 0.14);
+  color: #f6eedc;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 10.5px;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 140ms ease,
+    filter 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.wp-cal-more-paper-strip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/assets/calendar/paper-strip-grain.png");
+  background-size: 160px 160px;
+  mix-blend-mode: soft-light;
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.wp-cal-more-paper-strip:hover {
+  transform: translateY(-0.5px);
+  filter: brightness(1.1);
+  box-shadow: 0 2.5px 5px rgba(12, 9, 4, 0.45);
+}
+
+.wp-cal-more-paper-strip:focus-visible {
+  outline: 2px solid #dfbe77;
+  outline-offset: 1px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. TENTATIVE HOLDS & ACTIVE SCHEDULING DRAFTS — WATERCOLOR BRUSHSTROKES
+ * --------------------------------------------------------------------------- */
+.wp-cal-watercolor-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 23px;
+  padding: 3px 10px 3px 8px;
+  background: transparent;
+  border: none;
+  color: #0e1c32;
+  font-family: "Libre Baskerville", "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+  isolation: isolate;
+  overflow: visible;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+
+/* Translucent pigment wash painted directly onto the parchment */
+.wp-cal-watercolor-wash {
+  position: absolute;
+  inset: -2px -4px -2px -3px;
+  background-color: var(--wp-wc-color, #95bee5);
+  opacity: 0.78;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: url("/assets/calendar/watercolor-stroke-a.png");
+  mask-image: url("/assets/calendar/watercolor-stroke-a.png");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wp-cal-watercolor-strip.wp-wc-variant-b .wp-cal-watercolor-wash {
+  -webkit-mask-image: url("/assets/calendar/watercolor-stroke-b.png");
+  mask-image: url("/assets/calendar/watercolor-stroke-b.png");
+}
+
+/* Organic wet-on-wet pigment bloom variation inside the brushstroke */
+.wp-cal-watercolor-bloom {
+  position: absolute;
+  inset: -2px -4px -2px -3px;
+  background-image: url("/assets/calendar/watercolor-bloom-a.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.34;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wp-cal-watercolor-strip.wp-wc-variant-b .wp-cal-watercolor-bloom {
+  background-image: url("/assets/calendar/watercolor-bloom-b.png");
+}
+
+.wp-cal-watercolor-strip:hover {
+  filter: saturate(1.12) brightness(0.985);
+}
+
+.wp-cal-watercolor-strip:focus-visible {
+  outline: 2px solid #c5a059;
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.wp-cal-watercolor-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.wp-cal-watercolor-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #0e1c32;
+}
+
+.wp-cal-wc-tag {
+  flex-shrink: 0;
+  font-family: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+  font-style: normal;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.5px 4px;
+  border-radius: 2px;
+  color: #162942;
+  background: rgba(255, 250, 238, 0.58);
+  border: 0.5px solid rgba(22, 41, 66, 0.22);
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. WAYPOINT SIGNATURE INTERACTION ANIMATIONS (400–650ms, REDUCED-MOTION SAFE)
+ * --------------------------------------------------------------------------- */
+@keyframes wpWatercolorPaintIn {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.25;
+  }
+  70% {
+    clip-path: inset(0 6% 0 0);
+    opacity: 0.86;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0.82;
+  }
+}
+
+@keyframes wpInkReveal {
+  0% {
+    opacity: 0;
+    transform: translateX(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wpWatercolorErase {
+  0% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0.82;
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+    opacity: 0;
+  }
+}
+
+@keyframes wpPaperSettleOverWatercolor {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(1.025);
+    box-shadow: 0 7px 14px rgba(24, 15, 5, 0.34);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(0.5px) scale(0.996);
+    box-shadow: 0 1px 2px rgba(24, 15, 5, 0.26);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow:
+      0 1.25px 2.25px rgba(32, 21, 9, 0.26),
+      0 0.5px 0.75px rgba(32, 21, 9, 0.14);
+  }
+}
+
+@keyframes wpUnderlyingWatercolorFade {
+  0% {
+    opacity: 0.8;
+  }
+  60% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.wp-cal-draft-paint-in .wp-cal-watercolor-wash,
+.wp-cal-draft-paint-in .wp-cal-watercolor-bloom {
+  animation: wpWatercolorPaintIn 480ms cubic-bezier(0.22, 0.86, 0.32, 1) forwards;
+}
+
+.wp-cal-draft-paint-in .wp-cal-watercolor-content {
+  animation: wpInkReveal 260ms ease-out 180ms both;
+}
+
+.wp-cal-draft-erase .wp-cal-watercolor-wash,
+.wp-cal-draft-erase .wp-cal-watercolor-bloom,
+.wp-cal-draft-erase .wp-cal-watercolor-content {
+  animation: wpWatercolorErase 320ms ease-in forwards;
+}
+
+.wp-cal-confirm-settle-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.wp-cal-confirm-under-wash {
+  position: absolute;
+  inset: -2px -4px -2px -3px;
+  background-color: var(--wp-wc-color, #95bee5);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: url("/assets/calendar/watercolor-stroke-a.png");
+  mask-image: url("/assets/calendar/watercolor-stroke-a.png");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  pointer-events: none;
+  z-index: 0;
+  animation: wpUnderlyingWatercolorFade 620ms ease-out forwards;
+}
+
+.wp-cal-paper-strip.wp-cal-confirm-settle {
+  position: relative;
+  z-index: 2;
+  animation: wpPaperSettleOverWatercolor 540ms cubic-bezier(0.2, 0.85, 0.28, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-cal-draft-paint-in .wp-cal-watercolor-wash,
+  .wp-cal-draft-paint-in .wp-cal-watercolor-bloom,
+  .wp-cal-draft-paint-in .wp-cal-watercolor-content,
+  .wp-cal-draft-erase .wp-cal-watercolor-wash,
+  .wp-cal-draft-erase .wp-cal-watercolor-bloom,
+  .wp-cal-draft-erase .wp-cal-watercolor-content,
+  .wp-cal-paper-strip.wp-cal-confirm-settle,
+  .wp-cal-confirm-under-wash {
+    animation: none !important;
+    transition: opacity 120ms ease !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. FLOATING BRASS-CLIPPED SCHEDULING TICKET & MATCHING MEETING TICKET
+ * --------------------------------------------------------------------------- */
+.wp-sched-ticket-shell {
+  position: fixed;
+  z-index: 75;
+  background: linear-gradient(175deg, #0b1e39 0%, #07152a 58%, #040d1c 100%);
+  border: 1.5px solid rgba(206, 170, 99, 0.85);
+  border-radius: 13px;
+  box-shadow:
+    0 24px 54px rgba(1, 6, 16, 0.82),
+    0 8px 20px rgba(1, 6, 16, 0.56),
+    inset 0 0 0 1px rgba(255, 232, 178, 0.14),
+    inset 0 1px 0 rgba(255, 239, 198, 0.24);
+  color: #f6eedc;
+  animation: wpTicketEnter 200ms cubic-bezier(0.2, 0.88, 0.28, 1) both;
+}
+
+@keyframes wpTicketEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-sched-ticket-shell {
+    animation: none;
+  }
+}
+
+.wp-sched-ticket-inner-rim {
+  position: absolute;
+  inset: 4px;
+  border-radius: 9px;
+  border: 0.75px solid rgba(197, 160, 89, 0.28);
+  pointer-events: none;
+}
+
+.wp-sched-ticket-clip {
+  position: absolute;
+  top: -21px;
+  left: 34px;
+  width: 34px;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.65));
+  z-index: 5;
+  user-select: none;
+}
+
+/* Machined brass pointer connecting ticket edge to active date cell */
+.wp-sched-ticket-pointer {
+  position: absolute;
+  width: 24px;
+  height: 16px;
+  pointer-events: none;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+}
+
+.wp-sched-ticket-pointer-left {
+  left: -20px;
+  flex-direction: row;
+}
+
+.wp-sched-ticket-pointer-right {
+  right: -20px;
+  flex-direction: row-reverse;
+}
+
+.wp-sched-ticket-pointer-stud {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fff0c4 0%, #d4af64 52%, #7d5b24 100%);
+  border: 1px solid #593e15;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+}
+
+.wp-sched-ticket-pointer-stem {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, #9c7936, #f0d494, #9c7936);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.wp-sched-ticket-title {
+  font-family: "Playfair Display", "Libre Baskerville", Georgia, serif;
+  color: #f6e7c4;
+  text-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.75);
+  letter-spacing: 0.015em;
+}
+
+.wp-sched-ticket-label {
+  display: block;
+  font-family: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: #e6dac2;
+  margin-bottom: 4px;
+  letter-spacing: 0.01em;
+}
+
+.wp-sched-ticket-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color-scheme: dark;
+  background: linear-gradient(180deg, #061122 0%, #09182e 100%);
+  border: 1px solid rgba(197, 160, 89, 0.42);
+  box-shadow:
+    inset 0 1.5px 4px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 240, 200, 0.06);
+  color: #f9f2e3;
+  font-size: 12.5px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.wp-sched-ticket-input:focus,
+.wp-sched-ticket-input:focus-visible {
+  outline: none;
+  border-color: #dfbe77;
+  box-shadow:
+    inset 0 1.5px 4px rgba(0, 0, 0, 0.65),
+    0 0 0 2px rgba(223, 190, 119, 0.24);
+}
+
+.wp-sched-ticket-input::placeholder {
+  color: rgba(188, 178, 158, 0.55);
+}
+
+.wp-sched-ticket-accordion {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #0a1b34 0%, #071326 100%);
+  border: 1px solid rgba(197, 160, 89, 0.36);
+  color: #f3e8d2;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.wp-sched-ticket-accordion:hover {
+  border-color: rgba(223, 190, 119, 0.68);
+  background: linear-gradient(180deg, #0f2444 0%, #09182e 100%);
+}
+
+/* Warm-ivory unfolded reference sheet for Meeting Guide & Checklist */
+.wp-sched-guide-sheet {
+  position: relative;
+  background: linear-gradient(180deg, #faf3e2 0%, #f3e7ce 100%);
+  color: #16263d;
+  border: 1px solid #c5a059;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 12px rgba(2, 8, 20, 0.45);
+  overflow: hidden;
+}
+
+.wp-sched-guide-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/assets/calendar/paper-strip-grain.png");
+  background-size: 220px 220px;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.wp-sched-btn-cancel {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #0f2341 0%, #09172b 100%);
+  border: 1px solid rgba(197, 160, 89, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 218, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+  color: #f2e6ce;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 140ms ease, border-color 140ms ease;
+}
+
+.wp-sched-btn-cancel:hover {
+  border-color: rgba(223, 190, 119, 0.72);
+  filter: brightness(1.1);
+}
+
+.wp-sched-btn-primary {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #ebd08f 0%, #d4af64 48%, #b3893c 100%);
+  border: 1px solid #f5dfa6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 251, 236, 0.7),
+    0 3px 10px rgba(0, 0, 0, 0.55);
+  color: #091527;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 140ms ease, transform 120ms ease;
+}
+
+.wp-sched-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.wp-sched-btn-primary:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.wp-sched-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Custom thin brass scrollbar inside tickets & drawers */
+.wp-ticket-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.wp-ticket-scroll::-webkit-scrollbar-track {
+  background: rgba(3, 10, 22, 0.5);
+  border-radius: 9999px;
+}
+.wp-ticket-scroll::-webkit-scrollbar-thumb {
+  background: rgba(197, 160, 89, 0.45);
+  border-radius: 9999px;
+}
+.wp-ticket-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(223, 190, 119, 0.7);
+}
